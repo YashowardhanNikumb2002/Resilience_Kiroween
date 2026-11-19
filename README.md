@@ -1,1 +1,64 @@
-# Resilience_Kiroween
+# Project Resilience
+
+An evidence-informed, person-centered support platform for people living with Alzheimer's disease and the family members and professionals who care for them. Built for the [Kiroween 2026](https://kiroween.devpost.com/) hackathon.
+
+> **Status: requirements stage.** There is no application code yet. The requirements spec is drafted and under team review.
+>
+> **Fictional data only.** This project is a hackathon prototype. It is not a diagnostic tool, not medical advice, and not a clinically validated product. It never diagnoses, and it never changes medications or care instructions.
+
+## What it aims to do
+
+A mobile-friendly web app that reduces caregiver burden while protecting the person's dignity, autonomy, preferences and continuity of care:
+
+- Short caregiver onboarding in plain language
+- Individual profile with preferences, strengths, routines and support needs
+- Daily tasks with a status (completed, declined, postponed and so on) recorded separately from the level of support needed
+- Shift handoffs that the next caregiver must acknowledge
+- ABC (Antecedent, Behavior, Consequence) observations in non-judgmental language
+- Guidance with cited sources and honest uncertainty, drawn from a reviewed knowledge library
+- A progress overview built around comfort, participation and continuity, not clinical scores
+
+Forum, wearable data and doctor-visit notes are later-phase or preview features. See the requirements for exact priorities (P0, P1, P2).
+
+## Documents
+
+| Document | Purpose |
+|---|---|
+| [`docs/research/Project_Resilience_Expanded_RD_Case_Study_v2.md`](docs/research/Project_Resilience_Expanded_RD_Case_Study_v2.md) | The approved R&D case study by Nishita Amle. Source of truth for product intent. A Markdown conversion of the original `.docx` on the `docs` branch. |
+| [`.kiro/specs/mvp-requirements/requirements.md`](.kiro/specs/mvp-requirements/requirements.md) | MVP requirements: roles, user stories with acceptance criteria, safety and privacy rules, hackathon constraints, decisions log and traceability to the case study. |
+
+## Team
+
+| Name | Role |
+|---|---|
+| Nishita Amle | Product Owner. Psychology background, former Registered Behavior Technician (RBT). Original idea and research. |
+| Yash | Backend and AI |
+| Suchith | Frontend |
+
+## How we work with Kiro
+
+The project follows a requirements-first workflow in Kiro: spec, then design, then tasks, then implementation. Specs live in `.kiro/specs/`. Steering files, hooks and other Kiro configuration will also live under `.kiro/`. The `.kiro` directory is intentionally committed.
+
+## Roadmap
+
+1. Requirements review and open decisions (in progress)
+2. Steering files for safety rules, terminology and stack
+3. `design.md`: architecture, data model, authorization, tech stack evaluation
+4. `tasks.md` and implementation, starting with the P0 end-to-end demo
+5. Deployed demo with synthetic data, demo video and submission
+
+Submission deadline: **December 4, 2026, 2:00 PM PT**.
+
+## Running the project
+
+Not available yet. Setup and run instructions will be added when the first code lands.
+
+## Safety and privacy
+
+- Only fictional patient data is used. Never commit real patient information, credentials or API keys.
+- AI output is decision support. It is not professional medical advice.
+- Care plans, medication schedules and clinician instructions are never changed automatically.
+
+## License
+
+To be decided before the repository becomes public (open decision OD-18 in the requirements).
