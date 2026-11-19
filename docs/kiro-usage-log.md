@@ -1,0 +1,50 @@
+# Kiro Usage Log
+
+Running record of how we use Kiro to build Project Resilience. It is the source for the "how Kiro was used" write-up that Kiroween 2026 requires (requirement HC-7). Judges score Technological Implementation on how well and how variedly we use Kiro, so we record what we did, what worked, and what did not.
+
+Rules for this file:
+- Add an entry when you use a Kiro feature in a meaningful way, or when Kiro changes a decision. Short is fine.
+- Be accurate. Record non-use and failures too. Do not claim a feature we did not use.
+- Newest entries go at the bottom of the Log section. Use the date (YYYY-MM-DD) and your name.
+- Do not paste patient data, credentials or API keys.
+
+## Coverage checklist
+
+Update the status as we go. The write-up needs one paragraph per topic, including topics we did not use.
+
+| Topic | Status | Notes |
+|---|---|---|
+| Kiro IDE | Used | Main environment so far. |
+| Kiro CLI | Not used yet | |
+| Kiro Web | Not used yet | |
+| Kiro Crew | Not used yet | |
+| Spec-driven development (requirements, design, tasks) | In progress | Requirements drafted. Design and tasks to come. |
+| Vibe coding (for comparison) | Not used yet | Note where we choose vibe over spec, and why. |
+| Steering docs | In progress | First steering rule added (this log). Safety, terminology and stack rules planned. |
+| Agent hooks | Not used yet | |
+| Custom agents | Not used yet | Sub-agents built into Kiro were used. See log. |
+| MCP | Not used yet | |
+| Property-based testing | Not used yet | Candidate properties are listed in the log entry of 2026-11-19. |
+| Kiro powers | Not used yet | |
+
+## Log
+
+### 2026-11-18 · Yash · Spec-driven requirements first
+- Started with a requirements-first spec instead of code. The approved R&D case study was the source of truth, and the spec records what it says and what it does not.
+- Kiro read the full case study from the `docs` branch, checked it against the Downloads copy (identical), then drafted `.kiro/specs/mvp-requirements/requirements.md`: 12 requirements with acceptance criteria, safety, privacy and accessibility rules, user journeys, and a traceability table back to the case study.
+- Took 16 open decisions to the team one at a time (OD-1 to OD-16) and recorded the answers in the spec.
+- What worked: forcing every open question into a numbered decision with a proposed default made team review fast.
+
+### 2026-11-18 · Yash · Format validation and a built-in sub-agent
+- The spec format validator rejected the first draft (missing title, Introduction, Requirements and Glossary headings).
+- Used Kiro's built-in requirements workflow sub-agent to restructure the file without changing content. It also added user stories for R11 and R12, which the team still needs to review.
+- Lesson: draft in the Kiro spec structure from the start. It avoids a restructuring pass.
+
+### 2026-11-18 · Yash · Web research inside the workflow
+- Used Kiro's web search and fetch to read the official Kiroween 2026 rules and to find candidate knowledge-library sources.
+- The rules changed our plan: public repo with license, `/.kiro` committed, working app available until Jan 29 2027, under-3-minute video, and a Kiro usage write-up. These became requirements HC-1 to HC-12 in the spec.
+
+### 2026-11-19 · Yash · Decisions and steering
+- Team chose the Frankenstein category (OD-17) and Yash confirmed the HC owner assignments.
+- Added this log and the steering rule `.kiro/steering/kiro-usage-log.md` so Kiro reminds us to add entries (HC-7).
+- Property-based testing candidates, for when design is done: task status and support level stay independent (R4.5); a user can only read records in their own care circle (R2.2); an unacknowledged handoff cannot be marked acknowledged without viewing pending items (R5.9); no guidance response is produced without an approved source (R7.3, R7.4); suggestions never change the profile or clinician instructions without a recorded human confirmation (R3.7, S-6).

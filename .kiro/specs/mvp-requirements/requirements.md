@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT. 16 decisions (OD-1 to OD-16) are answered and 4 hackathon decisions (OD-17 to OD-20) are open (section 10). Awaiting final team sign-off and Nishita's content reviews. No design or implementation has started. |
+| **Status** | DRAFT. OD-1 to OD-17 are decided (including the Frankenstein category), and 3 hackathon decisions (OD-18 to OD-20) are open (section 10). Awaiting final team sign-off and Nishita's content reviews. No design or implementation has started. |
 | **Authoritative source** | `Project_Resilience_Expanded_RD_Case_Study_v2.docx` (branch `docs`, SHA-1 `b8b5ace6f510385a94d0d772dfb087f214bfd904`). Section references below use that document's numbering ("RD §n"). |
 | **Source document is unchanged** | This spec derives from the R&D document. It does not replace or edit it. Where the document is silent, the item is listed as an Open Decision (section 10), not invented. |
 | **Owners** | Product: Nishita Amle. Backend/AI: Yash. Frontend: Suchith. |
@@ -432,14 +432,14 @@ Source: official rules at https://kiroween.devpost.com/rules (fetched 2026-11-18
 
 ### Hackathon requirements
 
-Owner status: Yash confirmed HC-2, HC-3 and HC-4 on 2026-11-19. All other owners are proposals until the person confirms. Suchith (GitHub `pinreddysu`) has not yet confirmed HC-5. Nishita has not yet confirmed HC-6 or HC-9.
+Owner status: Yash confirmed HC-2, HC-3 and HC-4 on 2026-11-19. On the same date Yash confirmed all other owner assignments on behalf of the team. Suchith (GitHub `pinreddysu`) and Nishita should still acknowledge HC-5, HC-6 and HC-9 directly.
 
 | ID | Requirement | Testable criterion | Owner |
 |---|---|---|---|
 | HC-1 | New work only. THE project SHALL be built after Oct 30, 2026, and the submission SHALL disclose pre-existing work (the R&D case study document, standard frameworks and templates). | The submission text has a "Pre-existing work" list naming the R&D case study and each framework or template used. The first commit date in the repo is after Oct 30, 2026. | Team |
-| HC-2 | Public GitHub repo (not GitLab or Bitbucket) containing all source, assets and run instructions, with an OSI open-source license file detectable in the repo About section. | A signed-out visitor can open the repo, see the license in the About section, and follow the README to run the app. | Yash (confirmed) |
-| HC-3 | THE `/.kiro` directory SHALL be committed at the repo root and SHALL NOT be listed in `.gitignore`. | `.kiro/` is visible in the public repo at root. `git check-ignore .kiro` returns no match. | Yash (confirmed) |
-| HC-4 | Public URL to a working app. If the app is private, demo credentials and test instructions go in the submission form. The app SHALL be free and available until Jan 29, 2027, and run consistently as shown in the video. | A signed-out visitor (or a tester using the form credentials) completes journey J1 on the URL. The URL still responds on Jan 29, 2027. | Yash (confirmed) |
+| HC-2 | Public GitHub repo (not GitLab or Bitbucket) containing all source, assets and run instructions, with an OSI open-source license file detectable in the repo About section. | A signed-out visitor can open the repo, see the license in the About section, and follow the README to run the app. | Yash |
+| HC-3 | THE `/.kiro` directory SHALL be committed at the repo root and SHALL NOT be listed in `.gitignore`. | `.kiro/` is visible in the public repo at root. `git check-ignore .kiro` returns no match. | Yash |
+| HC-4 | Public URL to a working app. If the app is private, demo credentials and test instructions go in the submission form. The app SHALL be free and available until Jan 29, 2027, and run consistently as shown in the video. | A signed-out visitor (or a tester using the form credentials) completes journey J1 on the URL. The URL still responds on Jan 29, 2027. | Yash |
 | HC-5 | Demo video under 3 minutes, public on YouTube, showing the project working end to end on the intended device (mobile web), with no third-party trademarks (including CentralReach) and no copyrighted music. | Video length is under 3:00. A signed-out viewer can play it. A frame-by-frame check finds no third-party logo or music. It shows mobile-width screens. | Suchith |
 | HC-6 | Written description of features and functionality. | The submission form contains a description that covers each P0 feature in section 6. | Nishita |
 | HC-7 | Kiro usage write-up covering: Kiro IDE, CLI, Web and Crew; custom agents; agent hooks; spec-driven development vs vibe coding; steering docs; MCP; property-based testing; Kiro powers. THE team SHALL keep a running "Kiro usage log" in the repo (docs or `.kiro`) from day one. | The log file exists with dated entries from the first working day. The write-up has one paragraph per listed topic, stating use or non-use. | Team |
@@ -562,7 +562,7 @@ All 16 decisions below were made by the team on 2026-11-18. The criteria in sect
 | OD-14 | Numeric targets | Accepted as proposed: pattern card at 3 of the last 5 recorded days; library of 8 to 15 entries; about 8th-grade reading level; 44 px tap targets; WCAG 2.2 AA; usable in 3 s on a mid-range phone on 4G. | Decided |
 | OD-15 | Regulatory scope | None for a synthetic-data demo. A legal and security review is required before any real-data use. | Decided |
 | OD-16 | Tech stack | Evaluate Next.js, TypeScript, Tailwind, Supabase/PostgreSQL and Vercel in the design phase against R2, R7 and NFR-4. Not locked yet. | Decided, evaluate in design |
-| OD-17 | Hackathon category (HC-8) | Frankenstein is the closest fit: it combines a person-centered care framework, a source-grounded retrieval library, and shift/handoff workflows. Costume Contest would conflict with the calm, dignity-first UI. Skeleton Crew needs two apps. Resurrection has no obvious fit. Also decide the honest theme angle for Stage One. Proposed default: Frankenstein. Owner: team. | Open |
+| OD-17 | Hackathon category (HC-8) | Frankenstein, decided by the team on 2026-11-19. It combines a person-centered care framework, a source-grounded retrieval library, and shift/handoff workflows. Still to write: one honest paragraph on theme fit for Stage One (owner: Nishita with Yash). | Decided (theme-fit paragraph pending) |
 | OD-18 | Public repo and license (HC-2, HC-3, HC-10) | Choose an OSI license (proposed default MIT or Apache-2.0) and the date the repo becomes public. Pre-publication checklist: no real data, no secrets, README with run instructions. Owner: team. | Open |
 | OD-19 | Publishing the R&D document (HC-1, HC-10) | The `docs` branch document contains Nishita's family anecdote. Nishita must consent to publishing it, or an anonymized or redacted version is used in the public repo. Owner: Nishita. | Open |
 | OD-20 | Submission Representative and credits (HC-10) | Appoint one Representative. Each member files the Kiro credit request by Dec 1 12:00 pm PT and confirms eligibility. Owner: team. | Open |
@@ -605,11 +605,11 @@ Library entry count: at least 8 entries are needed. Candidates 4 to 9 cover both
 - [ ] Suchith: mobile flows, NFR-1 to NFR-4, accessibility section.
 - [ ] Team: answer OD-1 to OD-16 (at least OD-1, 2, 3, 4, 6).
 - [ ] Team: confirm P0 scope fits the remaining hackathon window.
-- [ ] Team: decide OD-17 (hackathon category and Stage One theme angle).
+- [x] Team: decide OD-17 (Frankenstein, 2026-11-19). [ ] Write the Stage One theme-fit paragraph.
 - [ ] Team: decide OD-18 (OSI license, public date, pre-publication checklist).
 - [ ] Nishita: decide OD-19 (consent to publish the R&D document, or approve a redacted version).
 - [ ] Team: decide OD-20 (appoint the Representative; each member files the Kiro credit request by Dec 1 12:00 pm PT).
-- [ ] Team: start the Kiro usage log in the repo (HC-7).
+- [x] Team: start the Kiro usage log in the repo (HC-7). Log: `docs/kiro-usage-log.md`; steering rule: `.kiro/steering/kiro-usage-log.md`.
 
 After approval, proposed next steps (not started):
 1. Add steering files in `.kiro/steering/`: product safety rules, terminology, tech stack and conventions.
