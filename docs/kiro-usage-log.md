@@ -20,7 +20,7 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 | Kiro Crew | Not used yet | |
 | Spec-driven development (requirements, design, tasks) | In progress | Requirements drafted. Design and tasks to come. |
 | Vibe coding (for comparison) | Not used yet | Note where we choose vibe over spec, and why. |
-| Steering docs | In progress | First steering rule added (this log). Safety, terminology and stack rules planned. |
+| Steering docs | Used | Four always-on files: usage log, product safety, terminology and copy, tech stack and workflow. All in `.kiro/steering/`. |
 | Agent hooks | Not used yet | |
 | Custom agents | Not used yet | Sub-agents built into Kiro were used. See log. |
 | MCP | Not used yet | |
@@ -48,3 +48,9 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 - Team chose the Frankenstein category (OD-17) and Yash confirmed the HC owner assignments.
 - Added this log and the steering rule `.kiro/steering/kiro-usage-log.md` so Kiro reminds us to add entries (HC-7).
 - Property-based testing candidates, for when design is done: task status and support level stay independent (R4.5); a user can only read records in their own care circle (R2.2); an unacknowledged handoff cannot be marked acknowledged without viewing pending items (R5.9); no guidance response is produced without an approved source (R7.3, R7.4); suggestions never change the profile or clinician instructions without a recorded human confirmation (R3.7, S-6).
+
+### 2026-11-19 · Yash · Steering files for safety, language and workflow
+- Turned the safety and privacy rules from the R&D case study and the spec into an always-on steering file (`product-safety.md`), so every future Kiro session starts with the same limits: no diagnosis, no medication decisions, no silent plan changes, fictional data only.
+- Added `terminology-and-copy.md` (one term per concept, wording to avoid, standard disclaimer text) and `tech-stack-and-workflow.md`.
+- Deliberately recorded the tech stack as "proposed, not decided" and told Kiro not to scaffold code before `design.md` is approved. This keeps steering from locking in a decision the team has not made.
+- Not yet tested: whether these rules change Kiro's output in later sessions. We will note concrete effects here once we have code and guidance content.
