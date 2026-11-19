@@ -1,0 +1,615 @@
+# Requirements Document
+
+## Introduction
+
+**Project Resilience: MVP Requirements Specification.** Section numbers 1 to 11 below are kept from the reviewed draft. Requirement N under "Requirements" is the item cited elsewhere as RN (for example, Requirement 4 is R4). "Section 2 Terminology" is now the Glossary. The user stories of Requirements 11 and 12 were added for format only, because the draft had none. The team should confirm their wording.
+
+| | |
+|---|---|
+| **Status** | DRAFT. 16 decisions (OD-1 to OD-16) are answered and 4 hackathon decisions (OD-17 to OD-20) are open (section 10). Awaiting final team sign-off and Nishita's content reviews. No design or implementation has started. |
+| **Authoritative source** | `Project_Resilience_Expanded_RD_Case_Study_v2.docx` (branch `docs`, SHA-1 `b8b5ace6f510385a94d0d772dfb087f214bfd904`). Section references below use that document's numbering ("RD §n"). |
+| **Source document is unchanged** | This spec derives from the R&D document. It does not replace or edit it. Where the document is silent, the item is listed as an Open Decision (section 10), not invented. |
+| **Owners** | Product: Nishita Amle. Backend/AI: Yash. Frontend: Suchith. |
+| **Approval needed from** | Nishita (psychological framing, caregiver language, guidance content, progress indicators). Yash and Suchith (feasibility). |
+
+Requirement style: user stories with acceptance criteria in EARS form ("WHEN … THE SYSTEM SHALL …"). Each criterion is written so it can become a test. Priorities follow RD §15.1: **P0** core demo, **P1** differentiator, **P2** prototype/roadmap.
+
+---
+
+## 1. Product scope and user roles
+
+### 1.1 Mission
+A mobile-friendly, psychology-informed web platform that reduces caregiver burden while protecting the dignity, autonomy, preferences and continuity of care of a person living with Alzheimer's disease (RD Executive Summary, §2).
+
+### 1.2 What this product is not (binding boundaries; RD §16)
+- Not a diagnostic tool, clinical protocol, monitoring service or emergency-response system.
+- Not a source of medical advice. It never decides, changes or infers medication, dose, diagnosis or care orders.
+- Not validated for clinical outcomes. Outcomes are described as observed trends only (RD §3 Evidence Boundary).
+- CentralReach is a workflow inspiration only (RD Appendix A). The clinical foundation is person-centered dementia care, not ABA alone.
+
+### 1.3 In scope for the hackathon MVP
+Caregiver onboarding · fictional patient profile · daily tasks with status and support level · ABC observations · cited contextual guidance · shifts and handoffs with acknowledgment · basic patient-centered progress overview · synthetic data only.
+
+### 1.4 Out of scope for the MVP (see section 6)
+Live forum, live wearable or HealthKit data, document text extraction, provider portals, notifications, real patient data, any clinical validation claim.
+
+### 1.5 User roles (RD §17.2)
+
+| Role | MVP status | Description |
+|---|---|---|
+| **Person receiving care** | Subject of the record. No own login in MVP (see OD-3). | Their preferences, strengths, assent and "what makes a good day" are first-class data. |
+| **Family caregiver** | P0 | Unpaid relative. Primary first user (see OD-1). |
+| **Care-circle owner** | P0 | A family caregiver who created the circle. Invites members, sets roles, controls consent. |
+| **Professional helper** | P0 (limited) | Paid aide or nurse invited into the circle with narrower permissions. |
+| **Moderator** | P2 | Reviews forum content. Not built in MVP. |
+| **Administrative staff** | P2 | Maintains the knowledge library. In MVP this is a named reviewer (Nishita) editing seed content. |
+
+### 1.6 Permission matrix (proposed; confirm in OD-1)
+R = view, C = create, E = edit, A = approve/confirm, — = none.
+
+| Capability | Owner | Family caregiver | Professional helper |
+|---|---|---|---|
+| Invite/remove members, set roles, manage consent | A | — | — |
+| Patient profile | R, E, A | R, E (changes versioned) | R (limited fields) |
+| Clinician instruction fields (medication schedule references, appointments) | R, E, A | R | R |
+| Verify medication administration | C | C | C (if granted by owner) |
+| Daily plan template | R, E, A | R, E | R |
+| Task entries | R, C, E | R, C, E | R, C, E (own entries) |
+| ABC observations | R, C, E | R, C, E | R, C, E (own entries) |
+| Shifts | R, C, E | R, C (own) | R |
+| Handoffs | R, C, acknowledge | R, C, acknowledge | R, C, acknowledge |
+| Guidance flow | Use | Use | Use |
+| Progress overview | R | R | R (summary only) |
+| Accept profile/routine suggestions | A | — | — |
+| Audit log | R | — | — |
+
+---
+
+## Glossary
+
+Formerly section 2, Terminology (one term per concept).
+
+| Term | Meaning |
+|---|---|
+| **Care circle** | The set of invited people authorized to see one person's record. |
+| **Task status** | What happened to a task: completed, offered, declined, postponed, not attempted, needs follow-up (RD §6.1). |
+| **Support level** | How much help the person needed when they took part: independent, verbal cue or reassurance, visual cue or setup, partial physical assistance, full assistance (RD §6.2). Independent of task status. |
+| **Recorded fact** | Something a named person entered, with source and timestamp. |
+| **Pattern noticed** | A software-detected theme across recorded facts. Always shows the underlying entries. Never a diagnosis. |
+| **Suggestion** | An option offered to the caregiver. It has a source and an uncertainty statement. It is decision support, not an order. |
+| **Clinician instruction** | Information the care team entered from an authorized clinician. Owned by humans, separate from suggestions. |
+| **Approved source** | A knowledge-library entry reviewed and marked approved, with source, review date, applicability and limitations. |
+
+Every item shown in the UI SHALL carry one of three visible labels: **Recorded**, **Pattern noticed**, or **Suggestion**.
+
+---
+
+## Requirements
+
+Formerly section 3, user stories and acceptance criteria.
+
+### Requirement 1: Caregiver onboarding (P0) · RD §4, 4.1, 4.2
+
+**User Story:** As a caregiver new to dementia care, I want a short plain-language orientation before I record anything, so that I can respond calmly and record facts without blame.
+
+#### Acceptance Criteria
+1. WHEN a user with a caregiver role first enters a care circle, THE SYSTEM SHALL offer the orientation before the first task, ABC or handoff entry. The user MAY skip after a confirmation, and THE SYSTEM SHALL show a reminder on the next sign-in.
+2. THE orientation SHALL contain four parts in this order: Understand change, Support a choice, Notice context, Coordinate care (RD §4.2).
+3. THE orientation SHALL include one short scenario with a sample ABC observation, one respectful response, an example handoff, and guidance on when to seek professional help.
+4. THE orientation SHALL present SEAT (Sensory, Escape/avoid, Attention/connection, Tangible/familiar goal) as an optional reflection aid. THE SYSTEM SHALL state beside it that SEAT is not a complete model, and SHALL list pain, infection, sleep, medications, communication difficulty, unfamiliar surroundings and sensory limits as other factors.
+5. THE orientation SHALL be completable in about five minutes (target: reading time of 5 minutes or less at 200 words per minute, including the scenario).
+6. THE SYSTEM SHALL save progress per user and let the user reopen any part from the main navigation at any time.
+7. THE orientation text SHALL NOT diagnose, prescribe, or promise outcomes, and SHALL display the standard guidance disclaimer (section 8.1).
+8. THE SYSTEM SHALL record completion with a timestamp per user.
+
+### Requirement 2: Accounts, roles, consent and audit (P0) · RD §16, 17.2
+
+**User Story:** As the care-circle owner, I want to control who sees the person's information, so that their privacy and the family's trust are protected.
+
+#### Acceptance Criteria
+1. THE SYSTEM SHALL require sign-in before any patient data is displayed.
+2. THE SYSTEM SHALL deny access to every patient record by default, and grant it only to members of that person's care circle in a role that permits the action (matrix 1.6).
+3. WHEN a user requests a record outside their circle or role, THE SYSTEM SHALL return no record content and show a plain-language "you don't have access" message.
+4. WHEN the owner invites a member, THE SYSTEM SHALL require a role selection and SHALL record who invited whom and when.
+5. WHEN the owner removes a member, THE SYSTEM SHALL end that member's access immediately, and SHALL keep the member's earlier entries attributed to them.
+6. THE SYSTEM SHALL store a consent record per care circle containing: who gave consent, whether it is the person or a legal decision-maker, the person's assent status when feasible, the date, and the permitted uses (including whether patient context may be used by AI guidance).
+7. WHERE consent for AI use of patient context is not recorded, THE SYSTEM SHALL provide guidance from the knowledge library only and SHALL NOT include patient records in any AI request.
+8. THE SYSTEM SHALL write an audit entry for: sign-in, invite/remove, role change, consent change, profile edit, clinician-instruction edit, verified medication administration, handoff submit/acknowledge, guidance request, and acceptance or rejection of any suggestion.
+9. THE owner SHALL be able to view the audit log. Entries SHALL show actor, action, record, and time, and SHALL NOT be editable through the application.
+
+### Requirement 3: Individualized patient profile (P0) · RD §5, 5.1
+
+**User Story:** As a caregiver, I want a profile that describes the person as an individual, so that anyone caring for them starts from who they are and not from a list of problems.
+
+#### Acceptance Criteria
+1. THE profile SHALL hold these groups: Identity and connection (preferred name, relationships, languages, routines, interests, meaningful roles); Daily support (wake/sleep, meals, mobility, communication, hearing/vision needs, enjoyed activities); Known context (past distress situations, possible unmet needs, helpful strategies, dislikes); Strengths and goals (choices they can still make, enjoyed tasks, meaningful measures of a good day); Care instructions (see criterion 5).
+2. THE profile SHALL show the preferred name first and SHALL NOT display a risk score.
+3. WHEN any profile field is created or changed, THE SYSTEM SHALL store the author, timestamp and source type (person, caregiver, shift record, clinician summary), and SHALL keep the previous value viewable.
+4. THE SYSTEM SHALL provide a free-text "what matters to me / how I like to be spoken to" field, written from the person's perspective where they or the family can supply it.
+5. THE profile SHALL keep **Care instructions** (medication schedule references, appointments, dietary considerations, care contacts) in a visibly separate section labelled "Entered from clinician or care team", and the SYSTEM SHALL prevent any AI or suggestion feature from writing to it.
+6. THE MVP profile SHALL be pre-filled with a fictional person (section 4.4 of this spec) and SHALL display a "Fictional demo data" banner on every screen that shows patient information.
+7. (P1) WHEN the SYSTEM detects a pattern that could justify a profile or routine note, THE SYSTEM SHALL create a **proposal** shown as "Pattern noticed", linked to the underlying entries. The proposal SHALL change nothing until an authorized member accepts it, and the accepted change SHALL record the proposal and the confirming person.
+8. THE SYSTEM SHALL NEVER change a diagnosis, medication schedule, or safety threshold automatically.
+
+### Requirement 4: Daily care plan and tasks (P0) · RD §6, 6.1, 6.2
+
+**User Story:** As a caregiver, I want an editable day plan where I record both what happened and how much support was needed, so that I preserve the person's choice and the next caregiver sees the real picture.
+
+#### Acceptance Criteria
+1. THE SYSTEM SHALL provide an editable routine template whose tasks are grouped into Morning, Afternoon, Evening, or a named shift.
+2. WHEN a user opens today's plan, THE SYSTEM SHALL show each task with due time (if any), assigned caregiver (if any) and current status.
+3. THE SYSTEM SHALL record **task status** from exactly: completed, offered, declined, postponed, not attempted, needs follow-up.
+4. THE SYSTEM SHALL record **support level** from exactly: independent, verbal cue or reassurance, visual cue or setup, partial physical assistance, full assistance (see OD-6 on the four-level variant).
+5. Status and support level SHALL be stored in separate fields. A change to one SHALL NOT change the other.
+6. WHEN the status is declined, not attempted or postponed, THE SYSTEM SHALL NOT offer a support level, because the person did not take part. (Proposed rule; confirm in OD-6.)
+7. WHEN the status is completed, THE SYSTEM SHALL ask for a support level, and SHALL allow "not recorded" so the caregiver is not blocked.
+8. THE SYSTEM SHALL let the caregiver add optional duration, comfort or preference note, a factual reason for non-completion, context, a link to an ABC observation, and a follow-up flag. Caregiver and timestamp SHALL be captured automatically.
+9. THE SYSTEM SHALL NOT compute or display a disease stage or an overall independence score.
+10. THE SYSTEM SHALL use neutral wording. Labels such as "noncompliant", "refused" (as a character judgement) or "failed" SHALL NOT appear in system-provided labels.
+11. WHEN a user edits or deletes a task entry, THE SYSTEM SHALL keep the earlier version in history with editor and time.
+12. WHEN a medication-related task is recorded, THE SYSTEM SHALL provide three distinct entry types: **scheduled reminder**, **observation about willingness**, and **administration verified by an authorized caregiver**. Only the third SHALL count as administered. Dismissing a reminder SHALL NOT mark a dose as taken.
+13. IF a caregiver indicates a possible missed, uncertain or double dose, THEN THE SYSTEM SHALL show "Follow your care plan or contact the prescriber or pharmacist" with the care contacts from the profile, and SHALL NOT advise what to do about the dose.
+14. WHEN a task is changed in the routine template, THE SYSTEM SHALL require an explicit save by an authorized user, and SHALL log the change.
+
+### Requirement 5: Shifts, handoffs and acknowledgment (P0) · RD §7, 7.1, 7.2
+
+**User Story:** As a caregiver ending a shift, I want a structured handoff that the next caregiver must acknowledge, so that nothing important depends on memory or a text message.
+
+#### Acceptance Criteria
+1. THE SYSTEM SHALL let an authorized user create a shift with date, start, end and one or more assigned members, and view upcoming coverage.
+2. WHEN a caregiver starts a shift, THE SYSTEM SHALL show first: the latest handoff, important changes, unfinished tasks from the prior shift, pending follow-ups, and relevant profile notes.
+3. WHILE a shift is in progress, THE SYSTEM SHALL let the caregiver check off tasks, add brief observation notes, and start an ABC/incident entry.
+4. WHEN a caregiver begins end-of-shift, THE SYSTEM SHALL pre-fill a draft handoff from that shift's records, and the caregiver SHALL be able to edit every field.
+5. THE handoff SHALL contain: Coverage (caregiver, date, start/end, next person); Completed care; Exceptions (missed/declined/delayed tasks with factual reason and follow-up status); Observation highlights; Incidents and response (linked ABC records); Next-shift priorities.
+6. WHEN the caregiver submits, THE SYSTEM SHALL block submission if Coverage is empty and SHALL ask for explicit confirmation if Exceptions or Next-shift priorities are empty ("Nothing to report?").
+7. THE submitted handoff SHALL display, for each task, its status and support level.
+8. WHEN a handoff is submitted, THE SYSTEM SHALL mark it "Awaiting acknowledgment" until the next assigned caregiver confirms. Notification delivery is out of scope (section 6), so the status SHALL be visible at next sign-in and on the shift-start screen.
+9. WHEN the next caregiver acknowledges, THE SYSTEM SHALL record who and when. THE acknowledgment action SHALL require viewing the essential pending items (unfinished tasks and follow-ups).
+10. WHEN a handoff stays unacknowledged, THE SYSTEM SHALL show it as unacknowledged on the shift screen and the owner's overview.
+11. A submitted handoff SHALL NOT be silently editable. A correction SHALL create a visible addendum with author and time.
+12. A professional helper SHALL see only the handoff fields the permission matrix allows.
+13. THE SYSTEM SHALL keep drafts and not lose them if the user navigates away or the connection drops (see E-4).
+
+### Requirement 6: ABC observation tracking (P0) · RD §8.1, 8.3
+
+**User Story:** As a caregiver, I want to log what happened in a few short, non-judgmental fields, so that I record facts rather than labels and the care team can see patterns later.
+
+#### Acceptance Criteria
+1. THE SYSTEM SHALL provide an ABC form with fields: Before (antecedent), What happened (behavior), After (consequence), Helpful context (checklist: pain, fatigue, hunger, sensory overload, routine change, other), Outcome (more comfortable / still distressed / declined help / needs follow-up).
+2. THE form SHALL require only "What happened". Other fields SHALL be optional, so a caregiver in a hurry can save in under one minute (target).
+3. THE form SHALL show plain-language prompts and examples, such as "Said 'not now', pushed the towel away", beside each field.
+4. THE SYSTEM SHALL provide behavior tags (agitation, repeated questions, wandering/exit-seeking, distress during hygiene, sleep or late-day changes, communication frustration, medication refusal, changes around meals or preferred activities) and SHALL also provide positive and neutral tags (successful reassurance, enjoyable activity).
+5. THE SYSTEM SHALL present tags as descriptors with the text "Tags organize notes. They are not diagnoses."
+6. WHEN the entered text contains judgmental labels from a maintained list (for example "noncompliant", "stubborn", "manipulative"), THE SYSTEM SHALL show a gentle prompt to describe what was seen or heard. The user SHALL be able to save anyway.
+7. THE SYSTEM SHALL NOT assign a behavioral "function" or a medical cause to an observation automatically.
+8. THE SYSTEM SHALL let the caregiver link an ABC record to a task, a shift and a handoff, and SHALL show the link in both directions.
+9. THE SYSTEM SHALL offer SEAT as an optional "reflection" section. Saved reflections SHALL be labelled "Caregiver reflection (not a finding)".
+10. WHEN a caregiver tags or describes a sudden change, a fall, new confusion, possible medication issue, or unsafe exit, THE SYSTEM SHALL show the escalation notice (S-3) before or beside the save confirmation.
+11. THE SYSTEM SHALL record author, time and shift automatically. Edits SHALL keep history.
+
+### Requirement 7: Source-grounded contextual guidance (P0 core / P1 AI) · RD §8.2, 9, 9.1, 9.2, 14
+
+**User Story:** As a caregiver in a difficult moment, I want short, respectful options with sources and honest uncertainty, so that I can choose my response and am not told what to do.
+
+#### Acceptance Criteria
+1. THE SYSTEM SHALL provide a "What's happening?" flow reachable in at most two taps from any screen, where the caregiver describes the situation in free text or picks a scenario card.
+2. THE response SHALL contain: a short plain-language explanation; at most three low-risk options; for each option, its source, the source's review date, and how it relates to the person's recorded preferences; an uncertainty statement; and when to seek professional help.
+3. THE SYSTEM SHALL draw guidance only from entries with status **approved** in the knowledge library. Each entry SHALL store: title, publisher, URL or citation, publication or review date, applicability, limitations, reviewer, approval date, version.
+4. IF no approved entry matches, THEN THE SYSTEM SHALL say so and show general safety and escalation information. It SHALL NOT produce an ungrounded answer.
+5. THE SYSTEM SHALL exclude forum posts and any user-generated content from the retrieval set.
+6. THE SYSTEM SHALL NOT diagnose a cause, prescribe a behavioral treatment plan, change or comment on medication doses, interpret a side effect from data, or promise that a response will work.
+7. THE SYSTEM SHALL NOT suggest deception or coercion (for example inventing a false reason). Suggestions SHALL favor truthful validation, real choice and explanation (RD §14 Ethical Refinement).
+8. WHERE AI-use consent exists (R2.6), THE SYSTEM SHALL show which patient records were used, in a "Context used" list the caregiver can open. WHERE it does not, THE SYSTEM SHALL say "General guidance only".
+9. WHEN the caregiver's text or recent records indicate red flags (sudden change from baseline, repeatedly unresolved tasks, escalating support needs, concerning symptoms, safety risk), THE SYSTEM SHALL show the escalation notice first, above any suggestion.
+10. THE SYSTEM SHALL display the disclaimer in section 8.1 on every guidance response.
+11. WHEN the caregiver tries an option, THE SYSTEM SHALL offer to record what happened as an ABC entry or note. THE SYSTEM SHALL NOT state or imply that the option caused the outcome.
+12. THE SYSTEM SHALL log each guidance request: time, user, question, sources used, patient records used, output shown, and uncertainty statement (provenance, RD §16).
+13. IF the AI service is unavailable or times out, THEN THE SYSTEM SHALL fall back to pre-written scenario cards from the approved library, and say that live guidance is unavailable.
+14. THE MVP library SHALL contain a small controlled set (proposed: 8 to 15 entries) covering at minimum the two MVP scenarios (OD-2). Nishita SHALL approve each entry before it is marked approved.
+15. Guidance SHALL NEVER alter the plan, profile or clinician instructions. Any resulting change SHALL follow R3.7.
+
+### Requirement 8: Patient-centered progress overview (P0 basic / P1 patterns) · RD §6.2, 13
+
+**User Story:** As a caregiver or owner, I want to see how care is going in terms that matter to the person, so that "progress" means comfort, participation and continuity, not only completed checkboxes.
+
+#### Acceptance Criteria
+1. THE overview SHALL show, for a selectable period (default 7 days): support-level history per task; status counts; positive and comfort observations (calm moments, enjoyable activities, successful reassurance); handoff continuity (submitted, acknowledged, follow-ups closed); count of choices offered.
+2. EVERY figure SHALL link to the underlying entries, showing who recorded each.
+3. THE overview SHALL label each element **Recorded** or **Pattern noticed**.
+4. THE overview SHALL NOT show incident count or checklist completion as the sole headline measure.
+5. THE overview SHALL NOT show a disease-progression score, stage, or "decline" ranking. A higher support level SHALL be presented as context with neutral wording.
+6. THE overview SHALL state "Trends are descriptive and do not show cause and effect."
+7. WHERE entries come from different caregivers, THE overview SHALL make the recorder visible, so a single observer's view is not presented as consensus.
+8. (P1) WHEN the same task needs a higher support level on at least 3 of the last 5 recorded days (default; configurable), THE SYSTEM SHALL show a "Pattern noticed" card listing those entries, a suggestion to discuss with the care team if appropriate, and a dismiss action.
+9. THE SYSTEM SHALL handle a period with little data by showing "Not enough entries to show a trend" and SHALL NOT interpolate.
+10. (P1, optional) THE SYSTEM SHALL allow a caregiver to record a self-reported confidence/strain rating, shown only to that caregiver unless they choose to share it.
+
+### Requirement 9: Doctor-visit documentation (P1, manual only) · RD §5.2, 10
+
+**User Story:** As a caregiver, I want to record what the doctor said and the follow-ups, so that instructions are not lost between visits and shifts.
+
+#### Acceptance Criteria
+1. THE SYSTEM SHALL let an authorized member record visit date, provider, a manually typed summary, and a list of follow-up items, with an optional demo attachment (fictional).
+2. THE SYSTEM SHALL mark each visit record "Entered by caregiver, awaiting confirmation" until an authorized member confirms it.
+3. WHEN a visit record is confirmed, THE SYSTEM SHALL list its follow-ups in the profile Care instructions section with source "Visit on <date>".
+4. THE SYSTEM SHALL NOT edit medication entries from an uploaded or typed visit summary. A mention of a medication change SHALL create a prompt: "Please update the medication reference with the care team's verified instruction."
+5. THE MVP SHALL NOT include automatic text extraction (future, RD §10).
+6. THE SYSTEM SHALL restrict visit records to circle members and exclude them from the forum and from external services.
+7. Visit follow-ups that are open SHALL appear in the shift-start screen and in handoffs.
+
+### Requirement 10: Community forum preview (P2) · RD §12, 12.1, 12.2
+
+**User Story:** As a caregiver, I want to see where peer experience will live, so that I understand the future product without being exposed to unmoderated content.
+
+#### Acceptance Criteria
+1. THE MVP SHALL show a read-only sample forum with a small set of seeded, moderator-reviewed posts, labelled "Sample community preview".
+2. THE preview SHALL show categories (daily routines, communication, caregiver well-being, handoff tips, accessibility, "what helped us"), a "personal experience, not professional advice" label, and the reminder to remove identifying details.
+3. THE MVP SHALL NOT allow posting, replying or reactions.
+4. THE forum SHALL be visually and technically separate from the private care record. THE SYSTEM SHALL NOT auto-post from any profile.
+5. Forum content SHALL be excluded from guidance retrieval and from any model training.
+
+### Requirement 11: Wearable preview (P2) · RD §11, 11.1, 11.2
+
+**User Story:** As a caregiver, I want to see labelled sample wearable data, so that I understand what a future device connection could show without any live data.
+
+#### Acceptance Criteria
+1. THE MVP SHALL show fictional sample sleep/activity charts labelled "Sample data, not from a real device".
+2. THE wording SHALL be "observed together" and SHALL NOT use "caused by", "because" or medical interpretation.
+3. THE MVP SHALL NOT connect to HealthKit or any live device (RD §11.2).
+4. THE preview SHALL include a note on future opt-in, revocable, minimum-collection consent.
+
+### Requirement 12: Demo data and environment (P0) · RD §16
+
+**User Story:** As a team member, I want only fictional data in a resettable demo, so that no real patient data is exposed.
+
+#### Acceptance Criteria
+1. THE SYSTEM SHALL contain only fictional people, caregivers, providers and documents in all environments used for the hackathon.
+2. THE repository SHALL NOT contain real patient data, credentials or API keys. THE team SHALL use environment variables or a secrets manager.
+3. THE team SHALL provide a repeatable way to reset the demo to its starting state (seed data for the "Stroll & Purpose" scenario).
+4. THE demo SHALL display a persistent "Fictional demo data. Not medical advice." indicator.
+
+---
+
+## 4. Functional summary and the fictional demo person
+
+### 4.1 Functional requirements index
+
+| ID | Capability | Priority |
+|---|---|---|
+| FR-1 | Onboarding orientation (R1) | P0 |
+| FR-2 | Sign-in, care circle, roles, consent, audit (R2) | P0 |
+| FR-3 | Living patient profile (R3) | P0 |
+| FR-4 | Daily plan, task status and support level (R4) | P0 |
+| FR-5 | Shifts, handoffs, acknowledgment (R5) | P0 |
+| FR-6 | ABC observations (R6) | P0 |
+| FR-7 | Cited guidance with escalation (R7) | P0 core, P1 AI/pattern |
+| FR-8 | Patient-centered progress overview (R8) | P0 basic, P1 patterns |
+| FR-9 | Doctor-visit documentation, manual (R9) | P1 |
+| FR-10 | Forum preview (R10) | P2 |
+| FR-11 | Wearable preview (R11) | P2 |
+| FR-12 | Demo data and environment (R12) | P0 |
+
+### 4.2 Core data entities (RD §17.2; schemas belong to the design phase)
+Person profile · care circle and membership · consent record · care plan/routine template · task · task performance (status, support level) · shift · handoff and acknowledgment · ABC observation · doctor-visit record · knowledge source · guidance request/suggestion · review flag/proposal · audit entry · forum thread/post (preview) · wearable sample (preview).
+
+### 4.3 Provenance rule (all entities)
+Every record SHALL store author, timestamp and source type, and SHALL preserve edit history.
+
+### 4.4 Fictional demo person (from RD §14 and §15.1; to be named and approved by Nishita)
+An older man (placeholder name) with Alzheimer's and hearing loss. He values independent errands such as visiting the bank, dislikes being treated like a child, and the midday heat is a concern. Demo caregivers: Caregiver A, Caregiver B. Final names, routine and history are for Nishita to approve (OD-7).
+
+---
+
+## 5. Core end-to-end user journeys
+
+### J1. Golden path (RD §15, P0)
+1. Caregiver A signs in, completes the orientation (R1).
+2. Opens the fictional profile and reads preferences and hearing accommodations (R3).
+3. Starts a shift and sees the previous handoff (R5.2).
+4. Works the morning checklist. Marks a task **completed** with **verbal cue** (R4).
+5. Has a difficult moment and logs an ABC observation (R6).
+6. Opens "What's happening?" and reads cited options with uncertainty (R7).
+7. Tries an option and records the outcome (R7.11).
+8. Ends the shift with a handoff (R5.4–R5.6).
+9. Caregiver B signs in, sees profile context, the ABC record, support levels and the source, then acknowledges (R5.9).
+10. Either caregiver opens the progress overview (R8).
+
+### J2. "Stroll & Purpose" (RD §14)
+Caregiver enters "Wants to walk to the bank at noon." The system shows heat and hearing context from the profile, a validating phrase, a real choice (look at the checkbook now, or plan a cooler time), environment tips, and escalation information for safety. The caregiver records the result without blame and the postponed outing reaches the handoff. No invented excuse is suggested.
+
+### J3. Handoff continuity
+Caregiver A leaves a pending appointment note. Caregiver B sees it at shift start, cannot acknowledge without viewing pending items, and the owner sees acknowledgment status.
+
+### J4. Red flag and escalation
+A caregiver describes a sudden change (for example new confusion or a fall). The system shows the escalation notice first, gives no explanation of cause, and offers a note for the handoff.
+
+### J5. Unauthorized or failed access
+A removed member or non-member tries to open a record. The system shows no content. A network failure during handoff keeps the draft and retries safely.
+
+### J6. Future preview
+The user opens the labelled forum and wearable previews, sees fictional content, and sees no posting or live data.
+
+---
+
+## 6. MVP and future priorities
+
+| Tier | Scope | Features |
+|---|---|---|
+| **P0 Core demo** | Must work end to end and persist | R1 onboarding · R2 access/consent/audit (essential subset) · R3 profile · R4 tasks · R5 shifts/handoff · R6 ABC · R7 guidance (scenario cards plus cited retrieval for the two MVP scenarios) · R8 basic overview · R12 demo data |
+| **P1 Differentiator** | If time allows, in this order | R7 live AI guidance over the library · R8.8 pattern cards · R3.7 profile proposals · R9 manual visit summary · R8.10 caregiver self-report |
+| **P2 Prototype** | Labelled previews | R10 forum sample · R11 wearable sample |
+| **Future** | Not in the hackathon | Live forum with moderation · HealthKit/companion app · document extraction · provider portals · notifications · richer roles and audit exports · person-facing view · language options · clinician-reviewed strategies · validated evaluation pilot |
+
+Note: the R&D document places guidance in P1 (RD §15.1). The team's brief lists it in the MVP. This spec keeps a P0 minimum (cited scenario cards) and makes live AI generation P1. Confirm in OD-4.
+
+---
+
+## 7. Non-functional requirements
+
+| ID | Requirement | Target (assumption unless stated in RD) |
+|---|---|---|
+| NFR-1 Mobile | All P0 flows SHALL work at 360 px width in portrait with no horizontal scrolling. | Assumption |
+| NFR-2 Usability | Primary actions SHALL be reachable by a one-handed thumb. Tap targets SHALL be at least 44×44 px. Plain language and minimal jargon (RD §2). | 44 px is an assumption |
+| NFR-3 Reading level | System text SHALL aim for about 8th-grade reading level or lower. | Assumption |
+| NFR-4 Performance | On a mid-range phone on 4G, main screens SHALL become usable within 3 s (95th percentile) and saves SHALL confirm within 2 s. | Assumption |
+| NFR-5 Reliability | No accepted entry SHALL be lost. Drafts SHALL autosave. | |
+| NFR-6 Security | Encrypted transport. Encryption at rest from the platform. Authorization enforced at the data layer, not only in the UI. Secrets outside the repo. | RD §16 |
+| NFR-7 Privacy | Collect only needed data. Provide a way to delete all demo data. Export/deletion for real users is future. | RD §16 |
+| NFR-8 Auditability | Actions in R2.8 SHALL be logged. | RD §16 |
+| NFR-9 Provenance | Every guidance answer SHALL be traceable (R7.12). | RD §16 |
+| NFR-10 Accessibility | See section 8.3. | |
+| NFR-11 Maintainability | Requirements, design and tasks SHALL live in `.kiro/specs/`. Safety rules SHALL be encoded in steering files. | Team goal |
+| NFR-12 Testability | Every acceptance criterion SHALL map to at least one automated or scripted manual test. | Team goal |
+| NFR-13 Browser support | Current Safari on iOS and Chrome on Android, plus current desktop Chrome/Safari. | Assumption |
+
+---
+
+## 8. Safety, privacy, accessibility and error handling
+
+### 8.1 Standard guidance disclaimer (required wording to be approved by Nishita)
+"This is general information to support your own judgment. It is not medical advice and does not diagnose. For sudden changes or safety concerns, contact the person's clinician or emergency services."
+
+### 8.2 Safety requirements
+
+| ID | Requirement | Source |
+|---|---|---|
+| S-1 Dignity | System copy SHALL use preferred names, avoid infantilizing language, and show the person's preferences wherever guidance or tasks appear. | RD §2, 16 |
+| S-2 No diagnosis | The system SHALL never state or imply Alzheimer's staging, a diagnosis, or a cause of behavior. | RD §8.2, 16 |
+| S-3 Escalation | The system SHALL provide an escalation notice for red flags: "Sudden change, possible injury, medication concern or immediate danger: contact the clinician or emergency services now." It SHALL be a prompt, not an automatic emergency call. | RD §9.2, 16 |
+| S-4 Medication | Medication features are documentation and reminders only. The system SHALL NOT recommend doses, timing changes or actions for missed or doubled doses. | RD §7.2, 16 |
+| S-5 Fact vs inference | UI SHALL label Recorded, Pattern noticed, Suggestion (section 2). | Brief; RD §5.1 |
+| S-6 No silent change | The system SHALL NOT change care plans, profile or clinician instructions without a visible human confirmation recorded in the audit log. | RD §5, 5.1, 16 |
+| S-7 Uncertainty | Every guidance response SHALL state limits of evidence when sources are limited or conflict. | RD §3, 9.2 |
+| S-8 No deception | Guidance SHALL NOT recommend lying, coercion or punishment. | RD §14, 16 |
+| S-9 No effectiveness claim | The UI and demo script SHALL NOT claim improved clinical outcomes. | RD §3, 16 |
+| S-10 Source ownership | Clinician instructions SHALL stay separate from AI-generated ideas. | RD §16 |
+| S-11 Cause and effect | Trends and device or activity comparisons SHALL use "observed together". | RD §11.1, 13 |
+| S-12 Evidence review | Before any pilot, primary sources SHALL be verified and practitioner feedback obtained. This is a pre-pilot gate, not an MVP feature. | RD §3 |
+
+### 8.3 Accessibility requirements
+- A-1: Meet WCAG 2.2 Level AA for all P0 screens (assumption; RD asks for "large tap targets, plain language").
+- A-2: Full keyboard and screen-reader operation (labels, roles, focus order) on P0 flows.
+- A-3: Text contrast at least 4.5:1. Information SHALL NOT rely on color alone (status, support level and labels use text or icons too).
+- A-4: Text resizable to 200% without loss of function.
+- A-5: Respect reduced-motion settings. No time-limited actions in guidance or handoff.
+- A-6: Forms show visible labels, inline error text, and preserve entered data on error.
+- A-7: Guidance flow usable under stress: one primary action per screen, short sentences, no jargon.
+
+### 8.4 Privacy requirements
+- P-1: Synthetic data only in development and demo (R12).
+- P-2: Private care records SHALL never be shared with forum or external knowledge services. Only the minimum needed text SHALL go to an AI service, and only with consent (R2.6).
+- P-3: Visit records, profile and handoffs SHALL be visible only to authorized circle members.
+- P-4: Logs and error reports SHALL NOT contain patient free text.
+- P-5: Forum reminders to remove identifying details (R10.2).
+- P-6: Wearable collection (future) SHALL be opt-in, purpose-limited and revocable.
+
+### 8.5 Error-handling requirements
+- E-1: Errors SHALL use plain language, say what happened and what to do next, and not blame the user.
+- E-2: Validation errors SHALL keep all entered data.
+- E-3: Authorization failures SHALL reveal nothing about whether the record exists.
+- E-4: WHEN the connection drops during a save, THE SYSTEM SHALL keep the draft locally, show "Not saved yet", and retry without creating duplicates.
+- E-5: WHEN two users edit the same record, THE SYSTEM SHALL not silently overwrite. It SHALL show both versions or reject the later save with a clear message.
+- E-6: WHEN the AI service or retrieval fails, THE SYSTEM SHALL use the fallback in R7.13.
+- E-7: Safety content (escalation notice, disclaimer) SHALL render even when other parts fail.
+- E-8: Unexpected errors SHALL show a reference ID and SHALL NOT expose stack traces.
+- E-9: Expired sessions SHALL return the user to sign-in and restore the drafted entry afterwards.
+
+---
+
+## Hackathon Constraints (Kiroween 2026)
+
+Source: official rules at https://kiroween.devpost.com/rules (fetched 2026-11-18). These are external constraints on how the project is built and submitted. They are not product features. Owners use the placeholders Team, Yash, Suchith, Nishita.
+
+### Key dates (all Pacific Time)
+
+| Event | Date and time | Note |
+|---|---|---|
+| Submission period | Oct 30, 2026 9:00 am to Dec 4, 2026 2:00 pm | No extensions, no late submissions |
+| Kiro credit request form deadline | Dec 1, 2026 12:00 pm | 4,000 credits per eligible member. Unredeemed credits expire Dec 4 |
+| Judging | Dec 16, 2026 to Jan 29, 2027 | |
+| Winners announced | Around Feb 3, 2027 | |
+| Working app must stay available free of charge | Until Jan 29, 2027 (judging ends) | See HC-4 |
+
+### Hackathon requirements
+
+| ID | Requirement | Testable criterion | Owner |
+|---|---|---|---|
+| HC-1 | New work only. THE project SHALL be built after Oct 30, 2026, and the submission SHALL disclose pre-existing work (the R&D case study document, standard frameworks and templates). | The submission text has a "Pre-existing work" list naming the R&D case study and each framework or template used. The first commit date in the repo is after Oct 30, 2026. | Team |
+| HC-2 | Public GitHub repo (not GitLab or Bitbucket) containing all source, assets and run instructions, with an OSI open-source license file detectable in the repo About section. | A signed-out visitor can open the repo, see the license in the About section, and follow the README to run the app. | Yash |
+| HC-3 | THE `/.kiro` directory SHALL be committed at the repo root and SHALL NOT be listed in `.gitignore`. | `.kiro/` is visible in the public repo at root. `git check-ignore .kiro` returns no match. | Yash |
+| HC-4 | Public URL to a working app. If the app is private, demo credentials and test instructions go in the submission form. The app SHALL be free and available until Jan 29, 2027, and run consistently as shown in the video. | A signed-out visitor (or a tester using the form credentials) completes journey J1 on the URL. The URL still responds on Jan 29, 2027. | Yash |
+| HC-5 | Demo video under 3 minutes, public on YouTube, showing the project working end to end on the intended device (mobile web), with no third-party trademarks (including CentralReach) and no copyrighted music. | Video length is under 3:00. A signed-out viewer can play it. A frame-by-frame check finds no third-party logo or music. It shows mobile-width screens. | Suchith |
+| HC-6 | Written description of features and functionality. | The submission form contains a description that covers each P0 feature in section 6. | Nishita |
+| HC-7 | Kiro usage write-up covering: Kiro IDE, CLI, Web and Crew; custom agents; agent hooks; spec-driven development vs vibe coding; steering docs; MCP; property-based testing; Kiro powers. THE team SHALL keep a running "Kiro usage log" in the repo (docs or `.kiro`) from day one. | The log file exists with dated entries from the first working day. The write-up has one paragraph per listed topic, stating use or non-use. | Team |
+| HC-8 | Category chosen and stated in the submission: Resurrection, Frankenstein, Skeleton Crew (needs two separate app folders), or Costume Contest (haunting, polished UI). Stage One is pass/fail on reasonable theme fit and reasonable use of required tools. Insufficient Kiro use can disqualify. | The submission names one category and explains the theme fit in at most one paragraph. See OD-17. | Team |
+| HC-9 | Third-party content and APIs: THE team SHALL be authorized under their terms. Knowledge-library entries store links and paraphrased summaries, not copied publisher text. AI/model and data services used SHALL permit this use. | Each library entry holds a link and a paraphrase. A terms-of-use check is recorded for each source and each service. | Nishita |
+| HC-10 | Eligibility: one appointed Representative submits for the team. The team has at most 3 members. Each member is of age of majority and not in a restricted jurisdiction. The public repo contains no real patient data and no secrets (reinforces R12 and RD §16). | The Representative is named in the submission. A secret scan and a data review of the repo pass before it goes public. | Team |
+| HC-11 | Submission materials SHALL be in English. | Video narration or captions, description and write-up are in English. | Team |
+| HC-12 | No modifications after the period ends, except permitted removal of infringing or personally identifiable content. THE team SHALL verify the fictional-data and no-PII rules before submission. | A pre-submission checklist run is recorded before Dec 4, 2026 2:00 pm PT, confirming R12 and P-1. | Team |
+
+### Judging criteria (20% each)
+
+| Criterion | Weight | How this spec supports it |
+|---|---|---|
+| Potential Impact | 20% | R1 to R8 and journeys J1 to J3 show reduced caregiver burden and preserved dignity. |
+| Technological Implementation (depth and variety of Kiro use) | 20% | HC-7 write-up, steering files and specs in `.kiro/` (NFR-11), and test-linked acceptance criteria (NFR-12). |
+| Design (complete, coherent, polished product) | 20% | NFR-1 and NFR-2 (mobile and tap targets), section 8.3 accessibility, and the safety rules in section 8.2. |
+| Innovation/Idea | 20% | Support level separate from task status (R4.5), source-grounded guidance with uncertainty (R7), patient-centered progress (R8). |
+| Presentation | 20% | Journey J1 is the basis of the video script (HC-5). Journey J2 is the pitch highlight. |
+
+### Bonus prizes (optional, not requirements)
+
+- Bonus Blog: a public third-party post about Kiro and the build, mentioning Kiroween 2026, published within the submission period.
+- Social Blitz: a public post starting with #KiroweenHackathon26, with its link in the submission form.
+- Best Demo.
+- Best Student Project: only if every team member is a student.
+- Best Startup: needs a founder profile and website.
+- Best Ghost of Kiroween Past: only if registered in 2025.
+- Best Kiro Crew App: needs a separate GitHub repo.
+
+### Impact on scope
+
+From Nov 18, 2026 to the Dec 4 deadline, 16 days remain. The commitment is P0 plus a polished demo. P1 and P2 items are stretch goals. The demo video is built around journey J1.
+
+---
+
+## 9. Traceability: R&D document to MVP
+
+Note: HC-1 to HC-12 (section "Hackathon Constraints (Kiroween 2026)") are external constraints from the hackathon rules. They do not come from the R&D document and have no RD row below.
+
+| RD section | Content | Spec requirements | MVP status |
+|---|---|---|---|
+| Exec. Summary | Mission, dual-benefit outcomes, CentralReach as reference | 1.1, 1.2, S-1 | Framing |
+| §1 Core problem | Fragmented info, infantilizing/overcorrecting | R3, R5, S-1 | In |
+| §2 Principles | Collaborative, person first, understand before reacting, simple | S-1, NFR-2, A-7, R6 | In |
+| §3, 3.1 Research rationale | Broad evidence base, evidence boundary | S-9, S-12, R7.3, R7.14 | In (as constraints) |
+| §4 Onboarding | Short orientation | R1 | In (P0) |
+| §4.1 SEAT | Optional reflection aid | R1.4, R6.9 | In |
+| §4.2 Five-minute intro | Four parts | R1.2, R1.5 | In |
+| §5 Patient profile | Living, dignity-first profile | R3 | In (P0); proposals P1 |
+| §5.1 Continuous updates | Timeline, proposals for review | R3.3, R3.7, R8.8 | P1 |
+| §5.2 Doctor-visit reports | Manual entry, confirm before accept | R9 | P1 (manual only) |
+| §6, 6.1 Day plan | Editable routine, six statuses | R4.1–R4.3 | In |
+| §6.2 Support levels | Five levels separate from status | R4.4–R4.9 | In |
+| §7, 7.1 Shifts and handoffs | Schedule, start/during/end flow | R5.1–R5.3 | In |
+| §7.2 Minimum handoff | Required fields, medication distinctions, acknowledgment | R5.5–R5.10, R4.12–R4.13 | In |
+| §8.1 ABC | Plain-language ABC fields | R6.1–R6.4 | In |
+| §8.2 Real-time guidance | Boundaries, decision support | R7, S-2, S-4, S-8 | In (P0 cards, P1 AI) |
+| §8.3 Behavioral areas | Tags including positive/neutral | R6.4–R6.7 | In |
+| §9, 9.1, 9.2 Knowledge and AI | Two streams, assistance loop, red flags, provenance | R7.2–R7.15, R2.6–R2.7 | In (small library) |
+| §10 Visit reports and module table | Manual summary with demo attachment | R9 | P1 |
+| §11, 11.1, 11.2 Wearables | Optional, "observed together", feasibility | R11, S-11, P-6 | P2 sample only |
+| §12, 12.1, 12.2 Forum | Moderated, separate from AI | R10, P-5, R7.5 | P2 sample only |
+| §13 Progress | Patient-centered indicators, no moral judgment | R8, S-5, S-11 | In (basic); patterns P1 |
+| §14 Stroll & Purpose | Demo scenario, ethical refinement | J2, R7.7, 4.4, R12.3 | In |
+| §15 Modules table | MVP vs future per module | Section 6 | Mapped |
+| §15 Golden path | End-to-end demo | J1, J3 | In |
+| §15.1 Tiers | P0/P1/P2 | Section 6 | Adopted |
+| §16 Safety and privacy | Fictional data, consent, audit, medication, escalation, provenance | R2, R12, S-1 to S-12, P-1 to P-6, NFR-6 to NFR-9 | In (subset; see 10) |
+| §17.1 Open decisions | Five product questions plus more | Section 10 | Open |
+| §17.2 Roles, entities, acceptance | Roles, entities, five acceptance statements | 1.5, 4.2, R2, R4.5, R5.2, R7.2, R11.1 | In |
+| Appendix A Provenance | Sources to verify | R7.14, S-12 | Gate |
+| Appendix B Original notes | Not requirements | None. Ideas retained: BIP-like plans and revised routines (see OD-8), alcohol/medication concerns (R6 topics) | Reference only |
+
+### 9.1 Traceability to the team's approved vision (brief)
+
+| Vision item | Spec | MVP |
+|---|---|---|
+| 1 Onboarding and education | R1 | Yes |
+| 2 Individual profile | R3 | Yes |
+| 3 Tasks, sessions, support levels | R4 | Yes |
+| 4 Shifts, handoffs, summaries, incident notes | R5, R6 | Yes |
+| 5 ABC tracking | R6 | Yes |
+| 6 Source-grounded AI guidance | R7 | Yes (cited cards P0; AI P1) |
+| 7 Progress and reviewable suggestions | R8, R3.7 | Basic yes; suggestions P1 |
+| 8 Doctor-visit documentation | R9 | P1 |
+| 9 Forum | R10 | P2 preview |
+| 10 Wearables | R11 | P2 preview |
+
+### 9.2 Acceptance statements from RD §17.2, mapped
+
+| RD acceptance statement | Criterion |
+|---|---|
+| Each person can view their authorized records | R2.2, R2.3 |
+| A second caregiver can see the last shift's unfinished tasks | R5.2 |
+| Support level and task status are independent | R4.5 |
+| AI guidance identifies source and uncertainty | R7.2 |
+| Simulated trends are labeled | R11.1, R12.4, R8.3 |
+
+---
+
+## 10. Decisions log and remaining gaps
+
+All 16 decisions below were made by the team on 2026-11-18. The criteria in section 3 already reflect them. Status values: **Decided**, **Decided, action pending**.
+
+| ID | Question | Decision | Status |
+|---|---|---|---|
+| OD-1 | First user | Family caregiver is primary. Professional helper joins with the limited permissions in 1.6. | Decided |
+| OD-2 | Scenarios in depth | (a) Outing conflict "Stroll & Purpose". (b) A declined or missed routine task (for example bathing). | Decided |
+| OD-3 | Person's own view | Caregiver-facing only. Agency is captured through preferences, assent and "what matters to me" (R3.4, R2.6). | Decided |
+| OD-4 | Guidance approach | Cited scenario cards are P0. Live AI over the same approved library is P1, with cards as fallback (R7.13). This differs from the R&D document's P1 placement of guidance, by team choice. | Decided |
+| OD-5 | Progress indicators | The set in R8.1. Nishita approves final wording. Caregiver self-report stays optional P1 (R8.10). | Decided |
+| OD-6 | Support levels | Five levels from RD §6.2. No support level for declined, not attempted or postponed tasks (R4.4, R4.6). | Decided |
+| OD-7 | Fictional demo data | Nishita drafts the person, caregivers and routine, fully fictionalized. Yash converts it to seed data. | Decided, action pending (Nishita) |
+| OD-8 | ABC-based intervention plans | Not in MVP. ABC data feeds pattern cards and cited guidance only. Revisit with clinician input. | Decided |
+| OD-9 | Knowledge library sources and approver | Start from the NIA and Alzheimer's Association pages, and add more reputable sources (candidates in 10.1). Nishita verifies and approves each entry before it is marked approved. | Decided, action pending (Nishita review) |
+| OD-10 | Doctor-visit documents | Manual summary only (P1). An owner or family caregiver confirms. No extraction. | Decided |
+| OD-11 | Forum | Labeled read-only preview with seeded posts (P2). | Decided |
+| OD-12 | Wearables | Labeled read-only sample charts, "observed together" wording (P2). | Decided |
+| OD-13 | Onboarding | Offered first, skippable with a reminder (R1.1). | Decided |
+| OD-14 | Numeric targets | Accepted as proposed: pattern card at 3 of the last 5 recorded days; library of 8 to 15 entries; about 8th-grade reading level; 44 px tap targets; WCAG 2.2 AA; usable in 3 s on a mid-range phone on 4G. | Decided |
+| OD-15 | Regulatory scope | None for a synthetic-data demo. A legal and security review is required before any real-data use. | Decided |
+| OD-16 | Tech stack | Evaluate Next.js, TypeScript, Tailwind, Supabase/PostgreSQL and Vercel in the design phase against R2, R7 and NFR-4. Not locked yet. | Decided, evaluate in design |
+| OD-17 | Hackathon category (HC-8) | Frankenstein is the closest fit: it combines a person-centered care framework, a source-grounded retrieval library, and shift/handoff workflows. Costume Contest would conflict with the calm, dignity-first UI. Skeleton Crew needs two apps. Resurrection has no obvious fit. Also decide the honest theme angle for Stage One. Proposed default: Frankenstein. Owner: team. | Open |
+| OD-18 | Public repo and license (HC-2, HC-3, HC-10) | Choose an OSI license (proposed default MIT or Apache-2.0) and the date the repo becomes public. Pre-publication checklist: no real data, no secrets, README with run instructions. Owner: team. | Open |
+| OD-19 | Publishing the R&D document (HC-1, HC-10) | The `docs` branch document contains Nishita's family anecdote. Nishita must consent to publishing it, or an anonymized or redacted version is used in the public repo. Owner: Nishita. | Open |
+| OD-20 | Submission Representative and credits (HC-10) | Appoint one Representative. Each member files the Kiro credit request by Dec 1 12:00 pm PT and confirms eligibility. Owner: team. | Open |
+
+### 10.1 Candidate knowledge-library sources (unverified; for Nishita's review)
+
+These are starting points found by web search on 2026-11-18. None is approved. For each one, Nishita (or a practitioner she names) confirms accuracy, currency, applicability to a US/family-caregiver setting, and the publisher's terms of use. The library stores a link, a short paraphrased summary, and limitations. It does not copy publisher text.
+
+| # | Publisher and resource | Likely use in the MVP | Notes to check |
+|---|---|---|---|
+| 1 | National Institute on Aging, "Alzheimer's Caregiving: Managing Personality and Behavior Changes" (listed in RD Appendix A) | Behavior changes, calm responses | Already named in the R&D document |
+| 2 | Alzheimer's Association, "Communication" (RD Appendix A) | Communicating respectfully | Already named in the R&D document |
+| 3 | Alzheimer's Association, "Early-Stage Alzheimer's & Dementia Caregiving" (RD Appendix A) | Preserving independence, choices | Already named in the R&D document |
+| 4 | Alzheimer's Association, Wandering: https://www.alz.org/help-support/caregiving/stages-behaviors/wandering | Outing and exit-seeking scenario, safety planning | New candidate. Check for medical-alert and safety content |
+| 5 | Alzheimer's Association, Activities: https://www.alz.org/help-support/caregiving/daily-care/activities | Meaningful activity, purpose, errands | New candidate |
+| 6 | Alzheimer's Association, Bathing: https://www.alz.org/help-support/caregiving/daily-care/bathing | Declined or missed bathing scenario | New candidate. Contains physical-safety advice, so keep to general points |
+| 7 | Alzheimer's Association, Sundowning and sleep: https://www.alz.org/help-support/caregiving/stages-behaviors/sleep-issues-sundowning | Time-of-day planning, late-day changes | New candidate |
+| 8 | Alzheimer's Society (UK), "Dementia, sensory impairment and communicating": https://www.alzheimers.org.uk/about-dementia/stages-and-symptoms/dementia-symptoms/communicating-dementia-sensory-impairment | Hearing-loss communication tips for the demo person | New candidate. UK publisher, so confirm that advice fits a US setting |
+| 9 | Alzheimer's Society (UK), "Communicating" factsheet 500: https://www.alzheimers.org.uk/sites/default/files/2019-09/500lp-communicating-190521.pdf | Person-centered communication | New candidate. Dated 2019, so check currency |
+| 10 | WHO iSupport programme for carers: https://www.who.int/teams/mental-health-and-substance-use/treatment-care/isupport | Onboarding content design, caregiver wellbeing | New candidate. International caregiver training, with five modules including "dealing with changing behaviour" |
+| 11 | NICE guideline NG97, "Dementia: assessment, management and support": https://www.nice.org.uk/guidance/ng97 | Evidence boundary, person-centered principles, non-drug first approaches | New candidate. Clinician-facing and UK-specific, so use only for high-level principles and for citing limits |
+
+Not for care guidance: the two Apple HealthKit pages in RD Appendix A are technical references for the future wearable work only.
+
+Library entry count: at least 8 entries are needed. Candidates 4 to 9 cover both OD-2 scenarios, 1 to 3 and 10 to 11 give general framing. This list may shrink after review.
+
+### Known gaps in the source document (not invented here)
+- Retention periods, export and deletion for real users are only named as principles.
+- No quantitative targets for usability, accessibility or performance. Section 7 targets are our assumptions.
+- No list of approved knowledge sources beyond five public links "to review during PRD".
+- The Consensus.app literature scan is unverified (RD Appendix A). No claim of clinical effectiveness may be made.
+- No definition of "red flag" thresholds beyond examples in RD §9.2. The MVP uses keyword and record-based prompts only (R7.9), to be approved by Nishita.
+
+---
+
+## 11. Review checklist and next steps
+
+- [ ] Nishita: psychological framing, caregiver language, SEAT wording, disclaimer text, escalation wording, progress indicators, scenarios, library entries.
+- [ ] Yash: R2 authorization, R7 retrieval and audit, NFR-6, NFR-9 feasibility.
+- [ ] Suchith: mobile flows, NFR-1 to NFR-4, accessibility section.
+- [ ] Team: answer OD-1 to OD-16 (at least OD-1, 2, 3, 4, 6).
+- [ ] Team: confirm P0 scope fits the remaining hackathon window.
+- [ ] Team: decide OD-17 (hackathon category and Stage One theme angle).
+- [ ] Team: decide OD-18 (OSI license, public date, pre-publication checklist).
+- [ ] Nishita: decide OD-19 (consent to publish the R&D document, or approve a redacted version).
+- [ ] Team: decide OD-20 (appoint the Representative; each member files the Kiro credit request by Dec 1 12:00 pm PT).
+- [ ] Team: start the Kiro usage log in the repo (HC-7).
+
+After approval, proposed next steps (not started):
+1. Add steering files in `.kiro/steering/`: product safety rules, terminology, tech stack and conventions.
+2. Write `design.md` (architecture, data model, authorization model, retrieval and audit design).
+3. Write `tasks.md` as small, test-linked tasks, executed one at a time.
