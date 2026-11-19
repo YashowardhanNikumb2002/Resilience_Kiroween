@@ -54,3 +54,9 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 - Added `terminology-and-copy.md` (one term per concept, wording to avoid, standard disclaimer text) and `tech-stack-and-workflow.md`.
 - Deliberately recorded the tech stack as "proposed, not decided" and told Kiro not to scaffold code before `design.md` is approved. This keeps steering from locking in a decision the team has not made.
 - Not yet tested: whether these rules change Kiro's output in later sessions. We will note concrete effects here once we have code and guidance content.
+
+### 2026-11-19 · Yash · Design document drafted
+- Kiro read `requirements.md`, the four steering files and this log, then drafted `.kiro/specs/mvp-requirements/design.md`: architecture, RLS authorization model, data model, guidance design, 16 correctness properties for property-based and database tests, deployment, risks and traceability.
+- It listed 19 gaps and conflicts in `requirements.md` (section "Gaps and Conflicts Found") without editing the requirements.
+- The spec format validator accepted the structure. It still warns on 11 of 16 property entries for a "Validates" reference, even though every property has one. The cause is not found yet.
+- Not yet reviewed by the team. Steering `tech-stack-and-workflow.md` still says the stack is undecided and needs an update after approval.

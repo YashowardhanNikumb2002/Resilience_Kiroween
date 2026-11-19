@@ -4,13 +4,18 @@ inclusion: always
 
 # Tech stack and working agreements
 
-## Stack status: proposed, not decided
+## Stack: decided 2026-11-19
 
-The team proposed Next.js, TypeScript, Tailwind CSS, Supabase/PostgreSQL and Vercel. The repo has no code yet. The decision is open (OD-16) and will be made in `design.md` against requirements R2 (authorization at the data layer), R7 (retrieval and audit) and NFR-4 (performance).
+Next.js (App Router), TypeScript, Tailwind CSS, Supabase (Postgres, Auth, Row Level Security) and Vercel. Installable web app (web manifest), mobile-first at 360 px. Details and reasons are in `.kiro/specs/mvp-requirements/design.md`.
 
-Until `design.md` is approved:
-- Do not scaffold an app, add dependencies or create database schemas.
-- When the stack is decided, replace this section with the decision and the reasons.
+Rules that follow from the decision:
+- Authorization is enforced with Row Level Security in the database. Never rely on UI checks alone.
+- The Supabase service-role key is server-side only and is never sent to the browser. Use environment variables, with a `.env.example` that has no real values.
+- Audit entries are written by database triggers or server-called SECURITY DEFINER functions, never by client-supplied rows.
+- The free Supabase project pauses after about a week of low activity. Keep the scheduled keep-alive and health check running until Jan 29, 2027.
+- Check that the Vercel Hobby plan (personal, non-commercial) fits our entry. Owner: Yash.
+- The AI model provider for P1 is not decided. Do not add one before the team chooses it.
+- Do not scaffold code until `design.md` is approved and `tasks.md` exists.
 
 ## Workflow
 

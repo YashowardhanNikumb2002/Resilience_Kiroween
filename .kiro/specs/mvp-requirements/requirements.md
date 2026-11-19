@@ -178,7 +178,7 @@ Formerly section 3, user stories and acceptance criteria.
 1. THE SYSTEM SHALL provide an ABC form with fields: Before (antecedent), What happened (behavior), After (consequence), Helpful context (checklist: pain, fatigue, hunger, sensory overload, routine change, other), Outcome (more comfortable / still distressed / declined help / needs follow-up).
 2. THE form SHALL require only "What happened". Other fields SHALL be optional, so a caregiver in a hurry can save in under one minute (target).
 3. THE form SHALL show plain-language prompts and examples, such as "Said 'not now', pushed the towel away", beside each field.
-4. THE SYSTEM SHALL provide behavior tags (agitation, repeated questions, wandering/exit-seeking, distress during hygiene, sleep or late-day changes, communication frustration, medication refusal, changes around meals or preferred activities) and SHALL also provide positive and neutral tags (successful reassurance, enjoyable activity).
+4. THE SYSTEM SHALL provide behavior tags (agitation, repeated questions, wandering/exit-seeking, distress during hygiene, sleep or late-day changes, communication frustration, medication declined, changes around meals or preferred activities) and SHALL also provide positive and neutral tags (successful reassurance, enjoyable activity).
 5. THE SYSTEM SHALL present tags as descriptors with the text "Tags organize notes. They are not diagnoses."
 6. WHEN the entered text contains judgmental labels from a maintained list (for example "noncompliant", "stubborn", "manipulative"), THE SYSTEM SHALL show a gentle prompt to describe what was seen or heard. The user SHALL be able to save anyway.
 7. THE SYSTEM SHALL NOT assign a behavioral "function" or a medical cause to an observation automatically.
@@ -542,7 +542,7 @@ Note: HC-1 to HC-12 (section "Hackathon Constraints (Kiroween 2026)") are extern
 
 ## 10. Decisions log and remaining gaps
 
-All 16 decisions below were made by the team on 2026-11-18. The criteria in section 3 already reflect them. Status values: **Decided**, **Decided, action pending**.
+OD-1 to OD-17 are decided (OD-1 to OD-15 on 2026-11-18, OD-16 and OD-17 on 2026-11-19). OD-18 to OD-20 are open. The criteria in section 3 already reflect the decisions. Status values: **Decided**, **Decided, action pending**, **Open**.
 
 | ID | Question | Decision | Status |
 |---|---|---|---|
@@ -561,7 +561,7 @@ All 16 decisions below were made by the team on 2026-11-18. The criteria in sect
 | OD-13 | Onboarding | Offered first, skippable with a reminder (R1.1). | Decided |
 | OD-14 | Numeric targets | Accepted as proposed: pattern card at 3 of the last 5 recorded days; library of 8 to 15 entries; about 8th-grade reading level; 44 px tap targets; WCAG 2.2 AA; usable in 3 s on a mid-range phone on 4G. | Decided |
 | OD-15 | Regulatory scope | None for a synthetic-data demo. A legal and security review is required before any real-data use. | Decided |
-| OD-16 | Tech stack | Evaluate Next.js, TypeScript, Tailwind, Supabase/PostgreSQL and Vercel in the design phase against R2, R7 and NFR-4. Not locked yet. | Decided, evaluate in design |
+| OD-16 | Tech stack | Next.js (App Router), TypeScript, Tailwind CSS, Supabase (Postgres, Auth, Row Level Security) and Vercel, with a scheduled keep-alive so the free Supabase project does not pause before Jan 29, 2027, and a check that the Vercel Hobby plan fits our entry. Decided by the team on 2026-11-19. See design.md. | Decided |
 | OD-17 | Hackathon category (HC-8) | Frankenstein, decided by the team on 2026-11-19. It combines a person-centered care framework, a source-grounded retrieval library, and shift/handoff workflows. Still to write: one honest paragraph on theme fit for Stage One (owner: Nishita with Yash). | Decided (theme-fit paragraph pending) |
 | OD-18 | Public repo and license (HC-2, HC-3, HC-10) | Choose an OSI license (proposed default MIT or Apache-2.0) and the date the repo becomes public. Pre-publication checklist: no real data, no secrets, README with run instructions. Owner: team. | Open |
 | OD-19 | Publishing the R&D document (HC-1, HC-10) | The `docs` branch document contains Nishita's family anecdote. Nishita must consent to publishing it, or an anonymized or redacted version is used in the public repo. Owner: Nishita. | Open |
@@ -603,7 +603,7 @@ Library entry count: at least 8 entries are needed. Candidates 4 to 9 cover both
 - [ ] Nishita: psychological framing, caregiver language, SEAT wording, disclaimer text, escalation wording, progress indicators, scenarios, library entries.
 - [ ] Yash: R2 authorization, R7 retrieval and audit, NFR-6, NFR-9 feasibility.
 - [ ] Suchith: mobile flows, NFR-1 to NFR-4, accessibility section.
-- [ ] Team: answer OD-1 to OD-16 (at least OD-1, 2, 3, 4, 6).
+- [x] Team: answer OD-1 to OD-16 (done 2026-11-18 and 2026-11-19).
 - [ ] Team: confirm P0 scope fits the remaining hackathon window.
 - [x] Team: decide OD-17 (Frankenstein, 2026-11-19). [ ] Write the Stage One theme-fit paragraph.
 - [ ] Team: decide OD-18 (OSI license, public date, pre-publication checklist).
