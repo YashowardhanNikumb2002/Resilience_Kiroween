@@ -23,7 +23,7 @@ Rules that follow from the decision:
 - Work one task at a time. Do not implement features outside the current task.
 - Do not add tests unless the task or the user asks for them. Property-based test candidates are listed in `docs/kiro-usage-log.md` and become tasks in `tasks.md`.
 - Keep priority tiers: P0 core demo, P1 differentiator, P2 prototype. Do not start P1 or P2 work before P0 works end to end.
-- Do not edit or rewrite `docs/research/Project_Resilience_Expanded_RD_Case_Study_v2.md`. It is the approved source document.
+- `docs/research/Project_Resilience_Expanded_RD_Case_Study_v2.md` is Nishita's document. Edit it only when Nishita asks, put each addition in one place only (no repeated information), and list each revision in `docs/kiro-usage-log.md`.
 - Record Kiro usage in `docs/kiro-usage-log.md` (see `kiro-usage-log.md` steering).
 
 ## Repository rules (hackathon)

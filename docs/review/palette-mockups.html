@@ -1,0 +1,137 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Palette mockups</title>
+<style>
+body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#e9edec;color:#22313a}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0 0 4px} .lead{margin:0 0 16px;color:#4a5a60}
+section{background:#fff;border-radius:14px;padding:16px;margin-bottom:20px;border:1px solid #d3dcda}
+h2{font-size:18px;margin:0} .mood{margin:2px 0 12px;color:#4a5a60}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.phone{width:250px;background:var(--bg);color:var(--ink);border-radius:20px;padding:12px;border:1px solid #9aa5a3;display:flex;flex-direction:column;gap:8px}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:16px} .mode{font-size:12px;color:var(--muted)}
+.hero{background:var(--surface);border-radius:14px;padding:12px;border:1px solid color-mix(in srgb,var(--muted) 25%,transparent)}
+.hero small,.mini small{color:var(--muted);font-size:12px;display:block} .hero strong{font-size:18px;display:block;margin:2px 0 10px;color:var(--ink)}
+.btn{background:var(--primary);color:var(--onprimary);text-align:center;border-radius:10px;padding:12px;font-weight:600}
+.two{display:flex;gap:8px} .mini{flex:1;background:var(--surface);border-radius:12px;padding:8px 10px;font-size:15px;border:1px solid color-mix(in srgb,var(--muted) 25%,transparent)}
+.mini.warm{background:var(--accentbg);color:var(--accent);border-color:transparent} .mini.warm small{color:var(--accent)}
+.chips{display:flex;gap:6px} .chips span{font-size:13px;padding:4px 10px;border-radius:12px;border:1px solid var(--muted);color:var(--ink)}
+.urgent{background:var(--urgentbg);color:var(--urgent);border:1px solid var(--urgent);border-radius:10px;padding:8px 10px;font-size:14px;font-weight:600}
+.bar{display:flex;gap:6px;background:var(--surface);padding:6px;border-radius:12px}
+.bar span{flex:1;text-align:center;font-size:12px;padding:12px 0;border:1px solid var(--primary);color:var(--primary);border-radius:10px}
+.bar .pos{background:var(--accentbg);color:var(--accent);border-color:var(--accent)}
+.sw{display:flex;align-items:center;gap:6px;justify-content:center;margin-top:10px} .sw .lab{width:44px;font-size:12px;color:#4a5a60}
+.sw i{display:block;width:44px;height:28px;border-radius:6px;border:1px solid #9aa5a3}
+.ok{text-align:center;font-size:13px;color:#2f6f4a;margin:10px 0 0}
+details{text-align:center;font-size:13px} table{margin:6px auto;border-collapse:collapse} td{border:1px solid #d3dcda;padding:2px 8px}
+.pA-day{--bg:#F3F7F6;--surface:#FFFFFF;--ink:#1F2D33;--muted:#4A5C64;--primary:#276669;--onprimary:#FFFFFF;--accent:#8A5A12;--accentbg:#FBF0DC;--urgent:#A3231B;--urgentbg:#FDECEA;}
+.pA-night{--bg:#1A2327;--surface:#232F34;--ink:#E3E9EA;--muted:#A9B7BB;--primary:#86C7C3;--onprimary:#10272A;--accent:#E6BA74;--accentbg:#3A3020;--urgent:#F4ABA4;--urgentbg:#3C2523;}
+.pB-day{--bg:#FAF6EF;--surface:#FFFDF9;--ink:#2E2A25;--muted:#5E564C;--primary:#47683F;--onprimary:#FFFFFF;--accent:#94472A;--accentbg:#F8E7DD;--urgent:#A3231B;--urgentbg:#FDECEA;}
+.pB-night{--bg:#211D19;--surface:#2B2621;--ink:#EDE6DA;--muted:#BDB2A2;--primary:#A9CBA3;--onprimary:#14210F;--accent:#E8A683;--accentbg:#3B2A20;--urgent:#F4ABA4;--urgentbg:#3C2523;}
+.pC-day{--bg:#F5F6F7;--surface:#FFFFFF;--ink:#20262B;--muted:#505A62;--primary:#2F5496;--onprimary:#FFFFFF;--accent:#2F5496;--accentbg:#E6ECF7;--urgent:#A3231B;--urgentbg:#FDECEA;}
+.pC-night{--bg:#171B1F;--surface:#1F252A;--ink:#E3E7EB;--muted:#A7B1B9;--primary:#9DBBF2;--onprimary:#0F1D38;--accent:#9DBBF2;--accentbg:#232C3C;--urgent:#F4ABA4;--urgentbg:#3C2523;}
+.pD-day{--bg:#F6F4F9;--surface:#FFFFFF;--ink:#28232F;--muted:#5A5266;--primary:#5B4B8A;--onprimary:#FFFFFF;--accent:#7A4A1F;--accentbg:#F7ECDD;--urgent:#A3231B;--urgentbg:#FDECEA;}
+.pD-night{--bg:#1D1A23;--surface:#27232E;--ink:#E8E4EE;--muted:#B3ABC0;--primary:#BFB1EA;--onprimary:#1E1738;--accent:#E6BE8A;--accentbg:#3A2F22;--urgent:#F4ABA4;--urgentbg:#3C2523;}
+.pE-day{--bg:#F2F7F1;--surface:#FFFFFF;--ink:#1F2D22;--muted:#4B5E4F;--primary:#2E6B3F;--onprimary:#FFFFFF;--accent:#8A5A12;--accentbg:#FBF0DC;--urgent:#A3231B;--urgentbg:#FDECEA;}
+.pE-night{--bg:#192219;--surface:#222D23;--ink:#E2EBE3;--muted:#A8B8AB;--primary:#8FD19E;--onprimary:#0E2414;--accent:#E6BA74;--accentbg:#3A3020;--urgent:#F4ABA4;--urgentbg:#3C2523;}
+.pF-day{--bg:#FFF7EE;--surface:#FFFFFF;--ink:#2B2420;--muted:#5E5148;--primary:#1F6F78;--onprimary:#FFFFFF;--accent:#A24A14;--accentbg:#FDE6D3;--urgent:#A3231B;--urgentbg:#FDECEA;}
+.pF-night{--bg:#231C18;--surface:#2E2520;--ink:#F0E6DC;--muted:#C2B2A4;--primary:#7FCBD3;--onprimary:#0C2A2E;--accent:#F0A878;--accentbg:#42281A;--urgent:#F4ABA4;--urgentbg:#3C2523;}
+</style></head><body><main>
+<h1>Palette options (OD-24)</h1>
+<p class="lead">Six options, each in day and night view. Same simple screen, so only the colors differ.</p>
+<section><h2>Option A: Calm tide</h2><p class="mood">Calm, clean, gentle</p>
+<div class="row"><div class="phone pA-day">
+ <div class="top"><b>Today</b><span class="mode">Day</span></div>
+ <div class="hero"><small>Next</small><strong>Afternoon walk</strong><div class="btn">Done</div></div>
+ <div class="two"><div class="mini"><small>Next caregiver</small><b>Denise</b></div><div class="mini warm"><small>Dr. Patel</small><b>Walk</b></div></div>
+ <div class="chips"><span>Done</span><span>Declined</span></div>
+ <div class="urgent">Urgent: call for help</div>
+ <div class="bar"><span>Upset</span><span>Repeating</span><span>Leaving</span><span class="pos">Calm</span></div>
+</div><div class="phone pA-night">
+ <div class="top"><b>Today</b><span class="mode">Night</span></div>
+ <div class="hero"><small>Next</small><strong>Afternoon walk</strong><div class="btn">Done</div></div>
+ <div class="two"><div class="mini"><small>Next caregiver</small><b>Denise</b></div><div class="mini warm"><small>Dr. Patel</small><b>Walk</b></div></div>
+ <div class="chips"><span>Done</span><span>Declined</span></div>
+ <div class="urgent">Urgent: call for help</div>
+ <div class="bar"><span>Upset</span><span>Repeating</span><span>Leaving</span><span class="pos">Calm</span></div>
+</div></div><div class="sw"><span class="lab">Day</span><i title="Page" style="background:#F3F7F6"></i><i title="Card" style="background:#FFFFFF"></i><i title="Main" style="background:#276669"></i><i title="Warm" style="background:#FBF0DC"></i><i title="Alert" style="background:#FDECEA"></i></div><div class="sw"><span class="lab">Night</span><i title="Page" style="background:#1A2327"></i><i title="Card" style="background:#232F34"></i><i title="Main" style="background:#86C7C3"></i><i title="Warm" style="background:#3A3020"></i><i title="Alert" style="background:#3C2523"></i></div>
+<p class="ok">Text contrast passes AA (lowest 5.24:1)</p><details><summary>Contrast numbers</summary><table><tbody><tr><td>day</td><td>Text on page</td><td>13.13:1</td></tr><tr><td>day</td><td>Text on cards</td><td>14.18:1</td></tr><tr><td>day</td><td>Secondary text</td><td>6.99:1</td></tr><tr><td>day</td><td>Headings and links</td><td>6.58:1</td></tr><tr><td>day</td><td>Button text</td><td>6.58:1</td></tr><tr><td>day</td><td>Warm label</td><td>5.24:1</td></tr><tr><td>day</td><td>Urgent notice</td><td>6.53:1</td></tr><tr><td>night</td><td>Text on page</td><td>13.02:1</td></tr><tr><td>night</td><td>Text on cards</td><td>11.2:1</td></tr><tr><td>night</td><td>Secondary text</td><td>6.66:1</td></tr><tr><td>night</td><td>Headings and links</td><td>7.18:1</td></tr><tr><td>night</td><td>Button text</td><td>8.15:1</td></tr><tr><td>night</td><td>Warm label</td><td>7.17:1</td></tr><tr><td>night</td><td>Urgent notice</td><td>7.57:1</td></tr></tbody></table></details></section><section><h2>Option B: Warm hearth</h2><p class="mood">Warm and homey</p>
+<div class="row"><div class="phone pB-day">
+ <div class="top"><b>Today</b><span class="mode">Day</span></div>
+ <div class="hero"><small>Next</small><strong>Afternoon walk</strong><div class="btn">Done</div></div>
+ <div class="two"><div class="mini"><small>Next caregiver</small><b>Denise</b></div><div class="mini warm"><small>Dr. Patel</small><b>Walk</b></div></div>
+ <div class="chips"><span>Done</span><span>Declined</span></div>
+ <div class="urgent">Urgent: call for help</div>
+ <div class="bar"><span>Upset</span><span>Repeating</span><span>Leaving</span><span class="pos">Calm</span></div>
+</div><div class="phone pB-night">
+ <div class="top"><b>Today</b><span class="mode">Night</span></div>
+ <div class="hero"><small>Next</small><strong>Afternoon walk</strong><div class="btn">Done</div></div>
+ <div class="two"><div class="mini"><small>Next caregiver</small><b>Denise</b></div><div class="mini warm"><small>Dr. Patel</small><b>Walk</b></div></div>
+ <div class="chips"><span>Done</span><span>Declined</span></div>
+ <div class="urgent">Urgent: call for help</div>
+ <div class="bar"><span>Upset</span><span>Repeating</span><span>Leaving</span><span class="pos">Calm</span></div>
+</div></div><div class="sw"><span class="lab">Day</span><i title="Page" style="background:#FAF6EF"></i><i title="Card" style="background:#FFFDF9"></i><i title="Main" style="background:#47683F"></i><i title="Warm" style="background:#F8E7DD"></i><i title="Alert" style="background:#FDECEA"></i></div><div class="sw"><span class="lab">Night</span><i title="Page" style="background:#211D19"></i><i title="Card" style="background:#2B2621"></i><i title="Main" style="background:#A9CBA3"></i><i title="Warm" style="background:#3B2A20"></i><i title="Alert" style="background:#3C2523"></i></div>
+<p class="ok">Text contrast passes AA (lowest 5.47:1)</p><details><summary>Contrast numbers</summary><table><tbody><tr><td>day</td><td>Text on page</td><td>13.22:1</td></tr><tr><td>day</td><td>Text on cards</td><td>14.02:1</td></tr><tr><td>day</td><td>Secondary text</td><td>7.1:1</td></tr><tr><td>day</td><td>Headings and links</td><td>6.23:1</td></tr><tr><td>day</td><td>Button text</td><td>6.33:1</td></tr><tr><td>day</td><td>Warm label</td><td>5.47:1</td></tr><tr><td>day</td><td>Urgent notice</td><td>6.53:1</td></tr><tr><td>night</td><td>Text on page</td><td>13.5:1</td></tr><tr><td>night</td><td>Text on cards</td><td>12.08:1</td></tr><tr><td>night</td><td>Secondary text</td><td>7.17:1</td></tr><tr><td>night</td><td>Headings and links</td><td>8.39:1</td></tr><tr><td>night</td><td>Button text</td><td>9.38:1</td></tr><tr><td>night</td><td>Warm label</td><td>6.64:1</td></tr><tr><td>night</td><td>Urgent notice</td><td>7.57:1</td></tr></tbody></table></details></section><section><h2>Option C: Quiet slate</h2><p class="mood">Plain, quiet, neutral</p>
+<div class="row"><div class="phone pC-day">
+ <div class="top"><b>Today</b><span class="mode">Day</span></div>
+ <div class="hero"><small>Next</small><strong>Afternoon walk</strong><div class="btn">Done</div></div>
+ <div class="two"><div class="mini"><small>Next caregiver</small><b>Denise</b></div><div class="mini warm"><small>Dr. Patel</small><b>Walk</b></div></div>
+ <div class="chips"><span>Done</span><span>Declined</span></div>
+ <div class="urgent">Urgent: call for help</div>
+ <div class="bar"><span>Upset</span><span>Repeating</span><span>Leaving</span><span class="pos">Calm</span></div>
+</div><div class="phone pC-night">
+ <div class="top"><b>Today</b><span class="mode">Night</span></div>
+ <div class="hero"><small>Next</small><strong>Afternoon walk</strong><div class="btn">Done</div></div>
+ <div class="two"><div class="mini"><small>Next caregiver</small><b>Denise</b></div><div class="mini warm"><small>Dr. Patel</small><b>Walk</b></div></div>
+ <div class="chips"><span>Done</span><span>Declined</span></div>
+ <div class="urgent">Urgent: call for help</div>
+ <div class="bar"><span>Upset</span><span>Repeating</span><span>Leaving</span><span class="pos">Calm</span></div>
+</div></div><div class="sw"><span class="lab">Day</span><i title="Page" style="background:#F5F6F7"></i><i title="Card" style="background:#FFFFFF"></i><i title="Main" style="background:#2F5496"></i><i title="Warm" style="background:#E6ECF7"></i><i title="Alert" style="background:#FDECEA"></i></div><div class="sw"><span class="lab">Night</span><i title="Page" style="background:#171B1F"></i><i title="Card" style="background:#1F252A"></i><i title="Main" style="background:#9DBBF2"></i><i title="Warm" style="background:#232C3C"></i><i title="Alert" style="background:#3C2523"></i></div>
+<p class="ok">Text contrast passes AA (lowest 6.26:1)</p><details><summary>Contrast numbers</summary><table><tbody><tr><td>day</td><td>Text on page</td><td>14.13:1</td></tr><tr><td>day</td><td>Text on cards</td><td>15.29:1</td></tr><tr><td>day</td><td>Secondary text</td><td>7.05:1</td></tr><tr><td>day</td><td>Headings and links</td><td>7.42:1</td></tr><tr><td>day</td><td>Button text</td><td>7.42:1</td></tr><tr><td>day</td><td>Warm label</td><td>6.26:1</td></tr><tr><td>day</td><td>Urgent notice</td><td>6.53:1</td></tr><tr><td>night</td><td>Text on page</td><td>13.93:1</td></tr><tr><td>night</td><td>Text on cards</td><td>12.46:1</td></tr><tr><td>night</td><td>Secondary text</td><td>7.1:1</td></tr><tr><td>night</td><td>Headings and links</td><td>7.98:1</td></tr><tr><td>night</td><td>Button text</td><td>8.64:1</td></tr><tr><td>night</td><td>Warm label</td><td>7.23:1</td></tr><tr><td>night</td><td>Urgent notice</td><td>7.57:1</td></tr></tbody></table></details></section><section><h2>Option D: Soft lavender</h2><p class="mood">Soft, restful, different</p>
+<div class="row"><div class="phone pD-day">
+ <div class="top"><b>Today</b><span class="mode">Day</span></div>
+ <div class="hero"><small>Next</small><strong>Afternoon walk</strong><div class="btn">Done</div></div>
+ <div class="two"><div class="mini"><small>Next caregiver</small><b>Denise</b></div><div class="mini warm"><small>Dr. Patel</small><b>Walk</b></div></div>
+ <div class="chips"><span>Done</span><span>Declined</span></div>
+ <div class="urgent">Urgent: call for help</div>
+ <div class="bar"><span>Upset</span><span>Repeating</span><span>Leaving</span><span class="pos">Calm</span></div>
+</div><div class="phone pD-night">
+ <div class="top"><b>Today</b><span class="mode">Night</span></div>
+ <div class="hero"><small>Next</small><strong>Afternoon walk</strong><div class="btn">Done</div></div>
+ <div class="two"><div class="mini"><small>Next caregiver</small><b>Denise</b></div><div class="mini warm"><small>Dr. Patel</small><b>Walk</b></div></div>
+ <div class="chips"><span>Done</span><span>Declined</span></div>
+ <div class="urgent">Urgent: call for help</div>
+ <div class="bar"><span>Upset</span><span>Repeating</span><span>Leaving</span><span class="pos">Calm</span></div>
+</div></div><div class="sw"><span class="lab">Day</span><i title="Page" style="background:#F6F4F9"></i><i title="Card" style="background:#FFFFFF"></i><i title="Main" style="background:#5B4B8A"></i><i title="Warm" style="background:#F7ECDD"></i><i title="Alert" style="background:#FDECEA"></i></div><div class="sw"><span class="lab">Night</span><i title="Page" style="background:#1D1A23"></i><i title="Card" style="background:#27232E"></i><i title="Main" style="background:#BFB1EA"></i><i title="Warm" style="background:#3A2F22"></i><i title="Alert" style="background:#3C2523"></i></div>
+<p class="ok">Text contrast passes AA (lowest 6.37:1)</p><details><summary>Contrast numbers</summary><table><tbody><tr><td>day</td><td>Text on page</td><td>14.02:1</td></tr><tr><td>day</td><td>Text on cards</td><td>15.31:1</td></tr><tr><td>day</td><td>Secondary text</td><td>7.41:1</td></tr><tr><td>day</td><td>Headings and links</td><td>7.45:1</td></tr><tr><td>day</td><td>Button text</td><td>7.45:1</td></tr><tr><td>day</td><td>Warm label</td><td>6.37:1</td></tr><tr><td>day</td><td>Urgent notice</td><td>6.53:1</td></tr><tr><td>night</td><td>Text on page</td><td>13.69:1</td></tr><tr><td>night</td><td>Text on cards</td><td>12.27:1</td></tr><tr><td>night</td><td>Secondary text</td><td>6.96:1</td></tr><tr><td>night</td><td>Headings and links</td><td>7.83:1</td></tr><tr><td>night</td><td>Button text</td><td>8.66:1</td></tr><tr><td>night</td><td>Warm label</td><td>7.52:1</td></tr><tr><td>night</td><td>Urgent notice</td><td>7.57:1</td></tr></tbody></table></details></section><section><h2>Option E: Meadow</h2><p class="mood">Fresh, natural, hopeful</p>
+<div class="row"><div class="phone pE-day">
+ <div class="top"><b>Today</b><span class="mode">Day</span></div>
+ <div class="hero"><small>Next</small><strong>Afternoon walk</strong><div class="btn">Done</div></div>
+ <div class="two"><div class="mini"><small>Next caregiver</small><b>Denise</b></div><div class="mini warm"><small>Dr. Patel</small><b>Walk</b></div></div>
+ <div class="chips"><span>Done</span><span>Declined</span></div>
+ <div class="urgent">Urgent: call for help</div>
+ <div class="bar"><span>Upset</span><span>Repeating</span><span>Leaving</span><span class="pos">Calm</span></div>
+</div><div class="phone pE-night">
+ <div class="top"><b>Today</b><span class="mode">Night</span></div>
+ <div class="hero"><small>Next</small><strong>Afternoon walk</strong><div class="btn">Done</div></div>
+ <div class="two"><div class="mini"><small>Next caregiver</small><b>Denise</b></div><div class="mini warm"><small>Dr. Patel</small><b>Walk</b></div></div>
+ <div class="chips"><span>Done</span><span>Declined</span></div>
+ <div class="urgent">Urgent: call for help</div>
+ <div class="bar"><span>Upset</span><span>Repeating</span><span>Leaving</span><span class="pos">Calm</span></div>
+</div></div><div class="sw"><span class="lab">Day</span><i title="Page" style="background:#F2F7F1"></i><i title="Card" style="background:#FFFFFF"></i><i title="Main" style="background:#2E6B3F"></i><i title="Warm" style="background:#FBF0DC"></i><i title="Alert" style="background:#FDECEA"></i></div><div class="sw"><span class="lab">Night</span><i title="Page" style="background:#192219"></i><i title="Card" style="background:#222D23"></i><i title="Main" style="background:#8FD19E"></i><i title="Warm" style="background:#3A3020"></i><i title="Alert" style="background:#3C2523"></i></div>
+<p class="ok">Text contrast passes AA (lowest 5.24:1)</p><details><summary>Contrast numbers</summary><table><tbody><tr><td>day</td><td>Text on page</td><td>13.28:1</td></tr><tr><td>day</td><td>Text on cards</td><td>14.42:1</td></tr><tr><td>day</td><td>Secondary text</td><td>6.97:1</td></tr><tr><td>day</td><td>Headings and links</td><td>6.38:1</td></tr><tr><td>day</td><td>Button text</td><td>6.38:1</td></tr><tr><td>day</td><td>Warm label</td><td>5.24:1</td></tr><tr><td>day</td><td>Urgent notice</td><td>6.53:1</td></tr><tr><td>night</td><td>Text on page</td><td>13.41:1</td></tr><tr><td>night</td><td>Text on cards</td><td>11.74:1</td></tr><tr><td>night</td><td>Secondary text</td><td>6.89:1</td></tr><tr><td>night</td><td>Headings and links</td><td>8.03:1</td></tr><tr><td>night</td><td>Button text</td><td>9.2:1</td></tr><tr><td>night</td><td>Warm label</td><td>7.17:1</td></tr><tr><td>night</td><td>Urgent notice</td><td>7.57:1</td></tr></tbody></table></details></section><section><h2>Option F: Sunrise</h2><p class="mood">Bright, warm, friendly</p>
+<div class="row"><div class="phone pF-day">
+ <div class="top"><b>Today</b><span class="mode">Day</span></div>
+ <div class="hero"><small>Next</small><strong>Afternoon walk</strong><div class="btn">Done</div></div>
+ <div class="two"><div class="mini"><small>Next caregiver</small><b>Denise</b></div><div class="mini warm"><small>Dr. Patel</small><b>Walk</b></div></div>
+ <div class="chips"><span>Done</span><span>Declined</span></div>
+ <div class="urgent">Urgent: call for help</div>
+ <div class="bar"><span>Upset</span><span>Repeating</span><span>Leaving</span><span class="pos">Calm</span></div>
+</div><div class="phone pF-night">
+ <div class="top"><b>Today</b><span class="mode">Night</span></div>
+ <div class="hero"><small>Next</small><strong>Afternoon walk</strong><div class="btn">Done</div></div>
+ <div class="two"><div class="mini"><small>Next caregiver</small><b>Denise</b></div><div class="mini warm"><small>Dr. Patel</small><b>Walk</b></div></div>
+ <div class="chips"><span>Done</span><span>Declined</span></div>
+ <div class="urgent">Urgent: call for help</div>
+ <div class="bar"><span>Upset</span><span>Repeating</span><span>Leaving</span><span class="pos">Calm</span></div>
+</div></div><div class="sw"><span class="lab">Day</span><i title="Page" style="background:#FFF7EE"></i><i title="Card" style="background:#FFFFFF"></i><i title="Main" style="background:#1F6F78"></i><i title="Warm" style="background:#FDE6D3"></i><i title="Alert" style="background:#FDECEA"></i></div><div class="sw"><span class="lab">Night</span><i title="Page" style="background:#231C18"></i><i title="Card" style="background:#2E2520"></i><i title="Main" style="background:#7FCBD3"></i><i title="Warm" style="background:#42281A"></i><i title="Alert" style="background:#3C2523"></i></div>
+<p class="ok">Text contrast passes AA (lowest 4.95:1)</p><details><summary>Contrast numbers</summary><table><tbody><tr><td>day</td><td>Text on page</td><td>14.38:1</td></tr><tr><td>day</td><td>Text on cards</td><td>15.26:1</td></tr><tr><td>day</td><td>Secondary text</td><td>7.65:1</td></tr><tr><td>day</td><td>Headings and links</td><td>5.83:1</td></tr><tr><td>day</td><td>Button text</td><td>5.83:1</td></tr><tr><td>day</td><td>Warm label</td><td>4.95:1</td></tr><tr><td>day</td><td>Urgent notice</td><td>6.53:1</td></tr><tr><td>night</td><td>Text on page</td><td>13.64:1</td></tr><tr><td>night</td><td>Text on cards</td><td>12.17:1</td></tr><tr><td>night</td><td>Secondary text</td><td>7.28:1</td></tr><tr><td>night</td><td>Headings and links</td><td>8.12:1</td></tr><tr><td>night</td><td>Button text</td><td>8.21:1</td></tr><tr><td>night</td><td>Warm label</td><td>6.82:1</td></tr><tr><td>night</td><td>Urgent notice</td><td>7.57:1</td></tr></tbody></table></details></section>
+</main></body></html>

@@ -11,7 +11,7 @@ If a task would break one of these rules, stop and tell the user. Do not work ar
 ## Never
 
 - Diagnose Alzheimer's or any condition. Never state or imply a disease stage, a cause of a behavior, or a risk score.
-- Make, suggest or change medication decisions: doses, timing, missed or doubled doses, side effects. Medication features are documentation and reminders only. For an uncertain dose, show "Follow your care plan or contact the prescriber or pharmacist."
+- Make, suggest or change medication decisions: doses, timing, missed or doubled doses, side effects. Medication features are documentation and reminders only. The app never changes medication on its own. It may show a clinician-entered medication reference only after the owner confirms it, labeled with who recommended it and when. For an uncertain dose, show "Follow your care plan or contact the prescriber or pharmacist."
 - Present AI output as professional medical advice. Every guidance response carries the standard disclaimer (requirements section 8.1).
 - Change a care plan, profile, clinician instruction or safety threshold without a visible human confirmation that is written to the audit log. Suggestions are proposals only.
 - Write to the "Care instructions" (clinician-entered) fields from AI or suggestion code.
@@ -30,6 +30,7 @@ If a task would break one of these rules, stop and tell the user. Do not work ar
 - Enforce authorization at the data layer. Deny by default. A user sees only records of their own care circle, within their role.
 - Keep edit history and record author, time and source type on every record.
 - Treat the person's preferences, preferred name and "what matters to me" as first-class data.
+- Treat suggested plans (day or week) as proposals. The caregiver edits and approves them. They contain no doses or medication timing and are not behavior-intervention plans.
 
 ## Content wording check
 

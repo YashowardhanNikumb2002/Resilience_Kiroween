@@ -148,7 +148,7 @@ If no approved card matches, the module returns the general safety and escalatio
 
 ### Authorization model (R2, section 1.5 and 1.6 of requirements)
 
-**Roles.** `owner`, `family_caregiver`, `professional_helper` (enum `circle_role`). The person receiving care has no login (OD-3).
+**Roles.** `owner`, `family_caregiver`, `professional_helper`, and `clinician` (enum `circle_role`; the `clinician` login is P1, see R13.9). The person receiving care has no login (OD-3).
 
 **Membership table.** `memberships(circle_id, user_id, role, can_verify_medication, status, invited_by, created_at, removed_at, removed_by)`. A member is active when `removed_at is null`. One active membership per user and circle. `can_verify_medication` is the owner's grant for helpers (matrix row "Verify medication administration"; gap G7). It is always true for owner and family caregiver.
 
@@ -178,6 +178,7 @@ Policies call these as `(select auth.uid())` style subqueries so Postgres can ca
 | Invite, remove, roles, consent (`memberships`, `invitations`, `consents`) | R, C, E | R (own membership, member list names) | R (own membership) | Writes only through functions that check `has_role(owner)` and write the audit event. |
 | Person profile (`person_profiles`, `profile_fields`) | R, E, A | R, E (versioned) | R where `helper_visible` | Helper policy adds `helper_visible = true`. Every edit writes a version row (R3.3). |
 | Clinician instructions (`clinician_instructions`) | R, E, A | R | R | Insert and update only through `save_clinician_instruction()`, which requires owner. |
+| Clinician-recommended items (`clinician_recommendations`, R13) | R, C, A | R, C, A (not medication references) | R where `status = confirmed` | Writes only through `add_clinician_recommendation()` and `decide_clinician_recommendation()`. A P1 `clinician` member reads only rows where `clinician_user_id = auth.uid()`. |
 | Verify medication administration (`task_entries` with `med_entry_type = administration_verified`) | C | C | C if `can_verify_medication` | Insert policy and trigger check `can_verify_med`. |
 | Routine template (`routine_templates`, `task_definitions`) | R, E, A | R, E | R | Explicit save through `save_routine_template()` (R4.14). |
 | Task entries (`task_entries`) | R, C, E | R, C, E | R, C, E own | Helper update policy adds `created_by = auth.uid()`. |
@@ -238,7 +239,7 @@ Database functions (SECURITY DEFINER, each checks `auth.uid()` and role inside, 
 
 ### Conventions
 - Primary keys are UUIDs. Times are `timestamptz`.
-- **Provenance on every record (requirements 4.3):** `created_by`, `created_at`, `source_type` (enum `person`, `caregiver`, `shift_record`, `clinician_summary`, `accepted_proposal`, `seed`), `updated_by`, `updated_at`, `version` (integer, starts at 1).
+- **Provenance on every record (requirements 4.3):** `created_by`, `created_at`, `source_type` (enum `person`, `caregiver`, `shift_record`, `clinician_summary`, `clinician_recommendation`, `accepted_proposal`, `seed`), `updated_by`, `updated_at`, `version` (integer, starts at 1).
 - **Circle scoping:** every circle table has `circle_id` (indexed first in composite indexes) so policies are one simple check.
 - **Idempotency:** writable entry tables have `client_id uuid` with `unique(circle_id, client_id)`.
 - **Optimistic locking (E-5):** an update must send `expected_version`. A trigger rejects the update if it differs from the stored `version`, then increments it.
@@ -330,6 +331,12 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 - NOT NULL on `confirmed_by` and `confirmed_at`. No direct write policy. Index: `(circle_id, kind)`.
 - Stores references and contacts only. It holds no dose logic.
 
+**clinician_recommendations** (P0; DRAFT for Yash's review, added for OD-1). `id`, `circle_id`, `kind` (`activity`, `exercise`, `routine_change`, `respite_session`, `medication_schedule_reference`), `title`, `details`, `clinician_name` (fictional), `clinician_user_id` (null in P0; set in P1 when a `clinician` member authored it), `recommended_on`, `status` (`proposed`, `confirmed`, `declined`), `entered_by`, `decided_by`, `decided_at`, `resulting_task_definition_id`, `resulting_instruction_id`, provenance.
+- CHECK: `status in ('confirmed','declined')` requires `decided_by` and `decided_at`. CHECK: a `medication_schedule_reference` can only link to `resulting_instruction_id`, and other kinds only to `resulting_task_definition_id`.
+- No direct INSERT or UPDATE policy. `add_clinician_recommendation()` inserts a `proposed` row. `decide_clinician_recommendation()` requires owner for the medication kind and owner or family caregiver for the others. On confirmation it creates the plan task, or for the medication kind calls `save_clinician_instruction()` with `source_note` "Recommended by <clinician>, <date>". Both functions write an audit entry (`clinician_recommendation_added`, `clinician_recommendation_decided`).
+- The guidance and suggestion modules get no write access to this table (R13.7), enforced the same way as `clinician_instructions`.
+- Proposed new property: for any circle, no `proposed` or `declined` recommendation appears in the active daily plan (R13.3).
+
 #### Plan and tasks
 
 **routine_templates** (P0). `id`, `circle_id`, `name`, `is_active`, provenance. One active template per circle (partial unique index).
@@ -384,14 +391,20 @@ stateDiagram-v2
 
 **abc_observations** (P0). `id`, `circle_id`, `shift_id`, `client_id`, `observed_at`.
 - `antecedent` (optional), `behavior` (**required**, NOT NULL and non-blank, R6.2), `consequence` (optional).
-- `context_flags` (array of enum `abc_context`: `pain`, `fatigue`, `hunger`, `sensory_overload`, `routine_change`, `other`).
+- Possible causes checked: stored in `abc_cause_checks` (below), not as a column. This replaces `context_flags`.
+- `needs_finishing` (boolean, default false). True for a quick log until the caregiver saves the full record (R14.4, R14.10).
 - `outcome` enum (`more_comfortable`, `still_distressed`, `declined_help`, `needs_follow_up`), optional.
 - Links (R6.8): `task_entry_id`, `handoff_id`, `guidance_request_id`, `guidance_option_id`. Reverse direction is a query (task and handoff screens list linked observations).
-- SEAT reflection (R6.9): `reflection_sensory`, `reflection_escape`, `reflection_attention`, `reflection_tangible` (optional text). The UI always labels them "Caregiver reflection (not a finding)". No column holds a computed "function" or cause (R6.7).
+- The four checks (R6.9) are rows in `abc_cause_checks`. The UI always labels them "Possible causes I checked (not a finding)". No column holds a computed "function" or cause (R6.7).
 - `escalation_shown` (boolean, true when the S-3 notice was displayed at save).
 - Provenance, `version`. Index: `(circle_id, observed_at desc)`, `(task_entry_id)`, `(handoff_id)`.
 
 **behavior_tags** (P0 seed table). `key`, `label`, `polarity` (`concern`, `positive`, `neutral`), `sort_order`. Seeded from R6.4: concern tags (agitation, repeated questions, wandering or exit-seeking, distress during hygiene, sleep or late-day changes, communication frustration, medication-related, changes around meals or preferred activities), plus positive and neutral tags (successful reassurance, enjoyable activity). Read-only to apps. The label for the medication tag is a copy question (gap G10).
+
+**abc_cause_checks** (P0; DRAFT for Yash's review, added for R6.9 and R14). `id`, `observation_id`, `circle_id`, `area` (`body`, `needs`, `surroundings`, `approach`), `item_key` (from a fixed list in shared constants, or `other`), `note` (optional), provenance.
+- Unique `(observation_id, area, item_key)`. Same RLS pattern as `abc_observations`. No computed cause or function column exists, by design (R6.7, R14.12).
+
+**circle_bar_buttons** (P0; DRAFT). `circle_id`, `tag_key` (foreign key to `behavior_tags`), `sort_order`. At most eight rows per circle and at least two with positive polarity, enforced in `save_bar_buttons(circle_id, tag_keys[])`. The function requires owner and writes an audit entry (R14.2). A default set is seeded.
 
 **abc_observation_tags** (P0). `abc_id`, `tag_key`. Unique pair. The UI shows "Tags organize notes. They are not diagnoses." (R6.5).
 
@@ -635,7 +648,7 @@ One file (planned path `src/content/standard-texts.ts`) holds the exact approved
 | Shell | AppShell, BottomNav, GuidanceButton, DemoBanner, PreviewBadge |
 | Safety | EscalationNotice, Disclaimer, InfoLabel, SourceCitation, ContextUsedList |
 | Tasks | TaskCard, TaskEntrySheet, StatusPicker, SupportLevelPicker (hidden unless completed), MedicationEntryTypePicker, MedicationUncertaintyNotice |
-| ABC | AbcForm, TagPicker, JudgmentalWordPrompt, SeatReflection |
+| ABC and behavior bar | BehaviorBar, RightNowSheet, SafetyCheck, JustLogItButton, FourChecks, FinishLaterList, AbcForm, TagPicker, JudgmentalWordPrompt |
 | Guidance | ScenarioCardPicker, SituationInput, GuidanceResponse, OptionCard, RecordWhatHappenedButton |
 | Shifts and handoffs | ShiftStartPanel, HandoffForm, HandoffSection, PendingItemsPanel, AcknowledgeButton, AddendumForm |
 | Progress | ProgressTile, EvidenceDrawer, PatternCard, NotEnoughEntries |
@@ -991,12 +1004,14 @@ Work split in short:
 
 | Requirement | Design element |
 |---|---|
-| R1 Onboarding | `onboarding_progress` table. `/onboarding/[part]`, OnboardingStepper. Skip with confirmation and reminder at `/api/auth/after-sign-in`. Text in shared constants. SEAT note in `SeatReflection`. |
+| R1 Onboarding | `onboarding_progress` table. `/onboarding/[part]`, OnboardingStepper. Skip with confirmation and reminder at `/api/auth/after-sign-in`. Text in shared constants. Four-checks teaching text in `FourChecks`. |
 | R2 Access, consent, audit | Authorization model, `memberships`, `invitations`, `consents`, RLS matrix, `audit_log`, functions list. Owner screens. Properties B, I, M. |
 | R3 Profile | `person_profiles`, `profile_fields`, `clinician_instructions`, `record_versions`, `suggestions` (P1). Properties F, N. Fictional banner from DemoBanner. |
 | R4 Tasks | `routine_templates`, `task_definitions`, `task_entries`, `medication_administrations` view, constants for labels. Properties A, G, N. |
 | R5 Shifts and handoffs | `shifts`, `shift_assignments`, `handoffs`, `handoff_items`, `handoff_addenda`, `handoff_pending_views`, `handoff_acknowledgments`, helper view. Properties D, O. |
-| R6 ABC | `abc_observations`, `behavior_tags`, `abc_observation_tags`, judgmental-word prompt, escalation display. |
+| R6 ABC | `abc_observations`, `behavior_tags`, `abc_observation_tags`, `abc_cause_checks`, judgmental-word prompt, escalation display. |
+| R13 Clinician-recommended items | `clinician_recommendations`, `add_clinician_recommendation()`, `decide_clinician_recommendation()`. Draft for Yash's review. |
+| R14 Behavior bar | `circle_bar_buttons`, `abc_cause_checks`, `abc_observations.needs_finishing`, BehaviorBar, RightNowSheet. Draft for Yash's review. |
 | R7 Guidance | Guidance Design section, `knowledge_sources`, `scenario_cards`, `scenario_card_options`, `red_flag_rules`, `guidance_requests`. Properties E, H, K. |
 | R8 Progress | Progress and Pattern Design, views, `review_flags`, `detectSupportPattern`. Property J. |
 | R9 Doctor visits (P1) | `doctor_visits`, `follow_ups`, `care_instruction_followups` view, `/visits`. |
@@ -1068,3 +1083,35 @@ Not fixed here (the brief says not to edit `requirements.md`). Each needs a deci
 | G17 | R7.9 | Red-flag thresholds are undefined (also listed as a known gap). | Proposed rule list, OI-1. |
 | G18 | HC-4, R2.1 | HC-4 says a "signed-out visitor" completes J1, while R2.1 requires sign-in. HC-4 also allows demo credentials in the form. | Credentials in the form (Seed Data and Demo section). |
 | G19 | Section "Impact on scope" | "16 days remain" depends on the date it was written (2026-11-18). | Design avoids day counts and gives order only. |
+
+## Changes from the 2026-11-20 review (draft for Yash)
+
+These changes follow Nishita's decisions (requirements section 10, OD-3 to OD-26 and new requirements R13 to R17). They are listed here as design work to do. The sections above are not yet rewritten to match. Yash reviews and folds each item into the sections above before `tasks.md` is written.
+
+| Requirement | Design change |
+|---|---|
+| R1.1 Required onboarding (OD-13) | A route guard redirects any `owner`, `family_caregiver` or `professional_helper` without `onboarding_progress.completed_at` to `/onboarding`. Remove the "skip with confirmation and reminder" path. Users can reopen the parts from the menu. A `clinician` sees a short orientation. Seeded judge accounts start completed (R12, HC-4). |
+| R4.15 What got in the way | Add `not_done_reason` (enum `tired`, `in_pain`, `not_interested`, `confused_by_steps`, `too_noisy`, `other`) and `not_done_note` to `task_entries`. CHECK: allowed only when `status` is `declined`, `postponed` or `not_attempted`. P1: a repeated reason can create a row in `suggestions` (R3.7). |
+| R8.11 Trend wording | A view `progress_trends_v` compares the selected period with the one before and labels each area `better`, `steady` or `harder`. Fewer than a minimum number of entries in either period returns "Not enough entries" (R8.9). The view has no column for cause or disease stage. |
+| R11 Wearables (OD-12) | Roadmap. Do not build the wearable sample tables, routes or preview UI. Anything above that mentions them is out of the build plan. |
+| R15 Intake and suggested routine | `intake_forms` (circle_id, section, answers, status, provenance) and `caregiver_availability` (member_id, days and hours, limits). The intake pre-fills `person_profiles`, `profile_fields` and a draft `routine_templates` row. P1: `plan_suggestions` (circle_id, period `day` or `week`, content, sources, uncertainty, status `proposed`, `approved`, `declined`, decided_by, decided_at). `approve_plan_suggestion()` writes the plan and an audit entry. CHECK and policy: no path writes `clinician_instructions` (same layers as R3.5). No dose or timing fields exist. |
+| R16 Handoff preparation | `shift_prep_tasks` (shift_id, lead_minutes default 10, status `pending`, `done`, `not_needed`). Add `relationship_to_person` and `preferred_name` to `memberships`. A view `next_caregiver_card_v` reads the next `shift_assignments` row for the circle. The reminder is a client-side check of `ends_at - lead_minutes` while the app is open. No push notifications. |
+| R17 Night view, color, info points | Theme tokens as CSS variables in the Tailwind config (values below), one set for day and one for night, so the layout is identical. Default from `prefers-color-scheme`. A manual override on the shift screen stored in `localStorage` (and optionally a `user_preferences` row). An automated test checks every text and background token pair for at least 4.5 to 1 (3 to 1 for large text and controls). `InfoPoint` is a button with `aria-expanded` that opens on click, focus and hover, closes with Escape, and is not hover-only. |
+
+New property and test candidates: a `proposed` or `declined` recommendation never appears in the active plan (R13.3); a plan suggestion never enters the active plan before approval (R15.4); `not_done_reason` exists only on non-completed tasks (R4.15); the reminder appears only inside the lead-time window (R16.2); every token pair in both themes meets the contrast minimum (R17.2).
+
+**Color tokens (OD-24, Soft lavender).** Verified contrast for each text and background pair is 4.5 to 1 or higher in both views.
+
+| Token | Day | Night |
+|---|---|---|
+| `bg` (page) | `#F6F4F9` | `#1D1A23` |
+| `surface` (cards) | `#FFFFFF` | `#27232E` |
+| `ink` (text) | `#28232F` | `#E8E4EE` |
+| `muted` (secondary text) | `#5A5266` | `#B3ABC0` |
+| `primary` | `#5B4B8A` | `#BFB1EA` |
+| `onprimary` (text on primary) | `#FFFFFF` | `#1E1738` |
+| `accent` (warm label text) | `#7A4A1F` | `#E6BE8A` |
+| `accentbg` (warm label tint) | `#F7ECDD` | `#3A2F22` |
+| `urgent` (urgent text) | `#A3231B` | `#F4ABA4` |
+| `urgentbg` (urgent tint) | `#FDECEA` | `#3C2523` |
+
