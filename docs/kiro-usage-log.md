@@ -18,7 +18,7 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 | Kiro CLI | Not used yet | |
 | Kiro Web | Not used yet | |
 | Kiro Crew | Not used yet | |
-| Spec-driven development (requirements, design, tasks) | In progress | Requirements drafted. Design and tasks to come. |
+| Spec-driven development (requirements, design, tasks) | In progress | Requirements and design drafted (design not yet reviewed by the team). Tasks to come. |
 | Vibe coding (for comparison) | Not used yet | Note where we choose vibe over spec, and why. |
 | Steering docs | Used | Four always-on files: usage log, product safety, terminology and copy, tech stack and workflow. All in `.kiro/steering/`. |
 | Agent hooks | Not used yet | |
@@ -59,4 +59,11 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 - Kiro read `requirements.md`, the four steering files and this log, then drafted `.kiro/specs/mvp-requirements/design.md`: architecture, RLS authorization model, data model, guidance design, 16 correctness properties for property-based and database tests, deployment, risks and traceability.
 - It listed 19 gaps and conflicts in `requirements.md` (section "Gaps and Conflicts Found") without editing the requirements.
 - The spec format validator accepted the structure. It still warns on 11 of 16 property entries for a "Validates" reference, even though every property has one. The cause is not found yet.
-- Not yet reviewed by the team. Steering `tech-stack-and-workflow.md` still says the stack is undecided and needs an update after approval.
+- Not yet reviewed by the team. The steering file `tech-stack-and-workflow.md` was out of date at this point and is fixed in the next entry.
+
+### 2026-11-19 · Yash · Stack decision backed by research, and spec cleanup
+- Before writing the design, Kiro's web search checked facts that affect hackathon requirements: free Supabase projects pause after about a week of low activity (a risk for HC-4, which needs the app up until Jan 29, 2027), Row Level Security also covers pgvector searches, and Vercel's Hobby plan is for non-commercial use. The team then chose the proposed stack with a keep-alive job (OD-16). The Vercel terms check is still open.
+- Kiro listed alternatives (Firebase, plain Postgres with Auth.js, Fly.io or Railway, SvelteKit or Remix) and why they fit less well. It also suggested Kiro features for the write-up (hooks, a custom safety-reviewer agent, a Supabase MCP server, property-based tests). These are planned, not done.
+- A built-in sub-agent that worked earlier for spec edits was not found when we tried to use it for the design. We switched to the general-purpose sub-agent for `design.md`. Lesson: do not depend on one sub-agent name being available.
+- Used the design's gap list to fix clerical errors in `requirements.md` (decision counts, OD-16, the "medication declined" tag) and updated the stack steering file. The remaining gaps need team decisions.
+- A usage-log steering rule exists, but it reminds only when Kiro is active. This entry was added after Yash asked whether the log was current.
