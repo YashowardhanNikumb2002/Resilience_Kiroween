@@ -90,3 +90,8 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 - Kiro produced three palette mockups with computed contrast ratios (all pass WCAG AA for text) and a document comparing tools and Kiro features against the judging criteria.
 - Issues Kiro flagged: OD-17 and OD-25 point in different directions (Frankenstein versus a second app for Skeleton Crew), the reminder in OD-22 only works while the app is open, required onboarding could block judges (HC-4), and Best Startup and Best Kiro Crew App have conditions the team must meet.
 - Nishita chose palette D (Soft lavender) from six mockups after asking for a simpler layout and more options. Color values are recorded in the design appendix (OD-24 decided).
+
+### 2026-11-20 · Yash · Kiro Crew research and branch review
+- Asked Kiro's documentation sub-agent how Kiro Crew differs from the IDE, because Nishita was choosing which to install. It read the kiro.dev Crew pages. Findings: Crew is an open-source personal agent that runs on your own machine, its file-event hooks do not fire, and the docs say nothing about pushing to GitHub or reading a repo's `.kiro/specs/`. Based on that, Nishita uses the IDE. This is documentation research only. We have not run Crew, so the checklist row stays "Not used yet".
+- Used Kiro to read Suchith's literature review (`docs/research/Project_Resilience_Literature_Review_Answers.md`, branch `dev-sp`) against the brief. Not yet merged into `main`.
+- A git credential failure stopped a fetch mid-session. We used a per-command token instead. This is a workflow problem, not a Kiro feature.
