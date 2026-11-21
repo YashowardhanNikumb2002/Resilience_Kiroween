@@ -95,3 +95,21 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 - Asked Kiro's documentation sub-agent how Kiro Crew differs from the IDE, because Nishita was choosing which to install. It read the kiro.dev Crew pages. Findings: Crew is an open-source personal agent that runs on your own machine, its file-event hooks do not fire, and the docs say nothing about pushing to GitHub or reading a repo's `.kiro/specs/`. Based on that, Nishita uses the IDE. This is documentation research only. We have not run Crew, so the checklist row stays "Not used yet".
 - Used Kiro to read Suchith's literature review (`docs/research/Project_Resilience_Literature_Review_Answers.md`, branch `dev-sp`) against the brief. Not yet merged into `main`.
 - A git credential failure stopped a fetch mid-session. We used a per-command token instead. This is a workflow problem, not a Kiro feature.
+
+### 2026-11-21 · Yash · Folding Nishita's design changes into design.md, one item at a time
+- Nishita's Kiro session left a change list (an appendix) and some draft tables in `design.md`, marked "draft for Yash's review". Yash worked through them with Kiro one item at a time: Kiro read the current design, wrote a review (problems, a proposed change), and applied the edit only after Yash said yes. Items: required onboarding, "What got in the way", trend labels, wearables removed, intake and suggested plans, handoff preparation, night view, then the R13 and R14 draft tables.
+- Kiro found real problems in the drafts: a duplicate note column, a one-tap save that would break a NOT NULL rule, no draft state for pre-filled intake data, no non-text contrast token, and undefined trend areas. Each fix is in the design. Kiro also computed the palette contrast ratios and found Suchith's night-view figures correct.
+- Kiro found that making the repo public would still expose the full case study through git history, even after the file is moved. This is recorded as OI-21 for the team.
+- A sub-agent was asked to do the whole update first. Its report said the design and this log were updated, and neither was. Kiro caught it by checking the files (`git status` showed no change). Lesson: verify a sub-agent's claims against the files before relying on them.
+- Questions that are product or privacy decisions were assigned to Nishita on GitHub issue 1 with safe defaults, so the design stays safe until she answers.
+
+### 2026-11-21 · Yash · Reviewing Suchith's second literature review
+- Kiro fetched the new commit on `dev-sp`, read the 424-line V2 against the brief and against Kiro's own review of V1, and posted a GitHub commit comment with the findings.
+- Kiro recomputed the palette contrast ratios and found one wrong claim in V2: it said body text meets WCAG AAA, but secondary and label text is 6.4 to 6.8 to 1, so only primary text meets AAA and every pair meets AA.
+- A first attempt to post the comment failed because Kiro used a guessed commit hash. The error was visible and nothing was posted. The second try used the real hash.
+- The V2 finding that the four checks are untested expert consensus changed the design: the checks now always show a fixed "contact the clinician for a new or sudden change" step.
+
+### 2026-11-21 · Yash · License and ownership options for Nishita
+- Nishita wants to protect her idea and our code, while the hackathon requires a public repo with an open-source license. Kiro compared AGPL-3.0, Apache-2.0 and MIT against the official rules text and wrote a plain-language decision page for her, with an answer sheet. The page is kept privately.
+- Kiro searched for Kiro's terms on who owns generated code and found only secondary articles, so the page lists it as a question to verify and does not claim an answer.
+- Two search calls first went out with no query because the search tool had to be loaded before use. They failed visibly and were repeated correctly.
