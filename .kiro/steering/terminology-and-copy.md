@@ -18,7 +18,9 @@ Use one term per concept, in code, specs and UI. The glossary is in `.kiro/specs
 | Recorded / Pattern noticed / Suggestion | The three information labels | insight, AI says, finding |
 | clinician instruction | Entered from a clinician or care team | doctor's orders (as AI output), prescription |
 | approved source | A reviewed knowledge-library entry | reference, article |
-| handoff | End-of-shift summary the next caregiver acknowledges | report, shift note |
+| handoff | End-of-shift summary that carries unfinished work and new information to whoever works next | report, shift note |
+| trend label | "More independence this week", "About the same as last week", "More support used this week" (a change under 10 percentage points reads "about the same") | better, worse, declining, improving, harder |
+| carried over | An unfinished item from the last shift that stays open until someone completes or closes it | overdue, missed, failed |
 
 `patient` is acceptable in code identifiers and database names. It is not used in user-facing text. Use the person's preferred name.
 

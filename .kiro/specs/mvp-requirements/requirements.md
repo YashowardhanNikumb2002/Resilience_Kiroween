@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT. Most decisions are made. Two are open: the license (OD-18) and the evidence for the four checks (OD-21) (section 10). Awaiting final team sign-off and Nishita's content reviews. No design or implementation has started. |
+| **Status** | DRAFT. Most decisions are made. Open: the license and ownership (OD-18, answered by Nishita on her own) and the evidence for the four checks (OD-21) (section 10). Awaiting final team sign-off and Nishita's content reviews. No design or implementation has started. |
 | **Authoritative source** | `Project_Resilience_Expanded_RD_Case_Study_v2.docx` (branch `docs`, SHA-1 `b8b5ace6f510385a94d0d772dfb087f214bfd904`). Section references below use that document's numbering ("RD §n"). |
 | **Source document** | The R&D case study is Nishita's own document. She revised it after the open-decision review. Each revision is listed in `docs/kiro-usage-log.md`. This spec derives from it. Where the document is silent, the item is listed as an Open Decision (section 10), not invented. |
 | **Owners** | Product: Nishita Amle. Backend/AI: Yash. Frontend: Suchith. |
@@ -28,7 +28,7 @@ A mobile-friendly, psychology-informed web platform that reduces caregiver burde
 - CentralReach is a workflow inspiration only (RD Appendix A). The clinical foundation is person-centered dementia care, not ABA alone.
 
 ### 1.3 In scope for the hackathon MVP
-Caregiver onboarding · fictional patient profile · daily tasks with status and support level · behavior bar and ABC observations · cited contextual guidance · shifts and handoffs with acknowledgment · basic patient-centered progress overview · synthetic data only.
+Caregiver onboarding · fictional patient profile · daily tasks with status and support level · behavior bar and ABC observations · cited contextual guidance · shifts and handoffs that carry unfinished work and new information forward · basic patient-centered progress overview · synthetic data only.
 
 ### 1.4 Out of scope for the MVP (see section 6)
 Live forum, live wearable or HealthKit data, document text extraction, provider portals, notifications, real patient data, any clinical validation claim.
@@ -58,7 +58,7 @@ R = view, C = create, E = edit, A = approve/confirm, — = none.
 | Task entries | R, C, E | R, C, E | R, C, E (own entries) |
 | ABC observations | R, C, E | R, C, E | R, C, E (own entries) |
 | Shifts | R, C, E | R, C (own) | R |
-| Handoffs | R, C, acknowledge | R, C, acknowledge | R, C, acknowledge |
+| Handoffs | R, C, mark read, close carried-over items | R, C, mark read, close carried-over items | R, C, mark read, close items from own shifts |
 | Guidance flow | Use | Use | Use |
 | Progress overview | R | R | R (summary only) |
 | Accept profile/routine suggestions | A | — | — |
@@ -114,11 +114,11 @@ Formerly section 3, user stories and acceptance criteria.
 1. THE SYSTEM SHALL require sign-in before any patient data is displayed.
 2. THE SYSTEM SHALL deny access to every patient record by default, and grant it only to members of that person's care circle in a role that permits the action (matrix 1.6).
 3. WHEN a user requests a record outside their circle or role, THE SYSTEM SHALL return no record content and show a plain-language "you don't have access" message.
-4. WHEN the owner invites a member, THE SYSTEM SHALL require a role selection and SHALL record who invited whom and when.
+4. WHEN the owner invites a member, THE SYSTEM SHALL require a role selection, SHALL create a one-time invite link that expires, and SHALL record who invited whom and when. THE SYSTEM SHALL NOT send email in this build, and the demo circle SHALL be created in seed data. Open sign-up that lets a new user create a circle is out of this build (OD-28).
 5. WHEN the owner removes a member, THE SYSTEM SHALL end that member's access immediately, and SHALL keep the member's earlier entries attributed to them.
-6. THE SYSTEM SHALL store a consent record per care circle containing: who gave consent, whether it is the person or a legal decision-maker, the person's assent status when feasible, the date, and the permitted uses (including whether patient context may be used by AI guidance).
-7. WHERE consent for AI use of patient context is not recorded, THE SYSTEM SHALL provide guidance from the knowledge library only and SHALL NOT include patient records in any AI request.
-8. THE SYSTEM SHALL write an audit entry for: sign-in, invite/remove, role change, consent change, profile edit, clinician-instruction edit, verified medication administration, handoff submit/acknowledge, guidance request, and acceptance or rejection of any suggestion.
+6. THE SYSTEM SHALL store a consent record per care circle containing: who gave consent, whether it is the person or a legal decision-maker, the person's assent status when feasible, the date, and the permitted uses: care coordination, personalized guidance inside the app, and, as a separate opt-in, AI assistance and de-identified trends.
+7. WHERE the separate AI opt-in is not recorded, THE SYSTEM SHALL provide guidance from the knowledge library and approved cards only, and SHALL NOT send any patient record or the caregiver's typed question to any outside service (OD-29).
+8. THE SYSTEM SHALL write an audit entry for: sign-in, invite/remove, role change, consent change, profile edit, clinician-instruction edit, verified medication administration, handoff submit and read, guidance request, and acceptance or rejection of any suggestion.
 9. THE owner SHALL be able to view the audit log. Entries SHALL show actor, action, record, and time, and SHALL NOT be editable through the application.
 
 ### Requirement 3: Individualized patient profile (P0) · RD §5, 5.1
@@ -145,8 +145,8 @@ Formerly section 3, user stories and acceptance criteria.
 3. THE SYSTEM SHALL record **task status** from exactly: completed, offered, declined, postponed, not attempted, needs follow-up.
 4. THE SYSTEM SHALL record **support level** from exactly: independent, verbal cue or reassurance, visual cue or setup, partial physical assistance, full assistance (see OD-6 on the four-level variant).
 5. Status and support level SHALL be stored in separate fields. A change to one SHALL NOT change the other.
-6. WHEN the status is declined, not attempted or postponed, THE SYSTEM SHALL NOT offer a support level, because the person did not take part. (Proposed rule; confirm in OD-6.)
-7. WHEN the status is completed, THE SYSTEM SHALL ask for a support level, and SHALL allow "not recorded" so the caregiver is not blocked.
+6. WHEN the status is declined, not attempted, postponed or offered, THE SYSTEM SHALL NOT offer a support level, because the person did not take part. A support level MAY be recorded only when the status is completed or needs follow-up (OD-30).
+7. WHEN the status is completed or needs follow-up, THE SYSTEM SHALL ask for a support level, and SHALL allow "not recorded" so the caregiver is not blocked. Pattern cards and support-level history SHALL use only completed tasks, so a partly done task never skews a trend.
 8. THE SYSTEM SHALL let the caregiver add optional duration, comfort or preference note, a factual reason for non-completion, context, a link to an ABC observation, and a follow-up flag. Caregiver and timestamp SHALL be captured automatically.
 9. THE SYSTEM SHALL NOT compute or display a disease stage or an overall independence score.
 10. THE SYSTEM SHALL use neutral wording. Labels such as "noncompliant", "refused" (as a character judgement) or "failed" SHALL NOT appear in system-provided labels.
@@ -154,11 +154,11 @@ Formerly section 3, user stories and acceptance criteria.
 12. WHEN a medication-related task is recorded, THE SYSTEM SHALL provide three distinct entry types: **scheduled reminder**, **observation about willingness**, and **administration verified by an authorized caregiver**. Only the third SHALL count as administered. Dismissing a reminder SHALL NOT mark a dose as taken.
 13. IF a caregiver indicates a possible missed, uncertain or double dose, THEN THE SYSTEM SHALL show "Follow your care plan or contact the prescriber or pharmacist" with the care contacts from the profile, and SHALL NOT advise what to do about the dose.
 14. WHEN a task is changed in the routine template, THE SYSTEM SHALL require an explicit save by an authorized user, and SHALL log the change.
-15. WHEN a task is saved as declined, postponed or not attempted, THE SYSTEM SHALL ask the optional question "What got in the way?" with short choices (for example tired, in pain, not interested, confused by the steps, too noisy, other) and a note. THE answer SHALL be stored with the task entry. (P1) A repeated answer MAY create a proposal under R3.7, which waits for confirmation.
+15. WHEN a task is saved as declined, postponed, not attempted or needs follow-up, THE SYSTEM SHALL ask the optional question "What got in the way?" with short choices (for example tired, in pain, not interested, confused by the steps, too noisy, other) and a note. THE answer SHALL be stored with the task entry. (P1) A repeated answer MAY create a proposal under R3.7, which waits for confirmation.
 
-### Requirement 5: Shifts, handoffs and acknowledgment (P0) · RD §7, 7.1, 7.2
+### Requirement 5: Shifts, handoffs and carrying work forward (P0) · RD §7, 7.1, 7.2
 
-**User Story:** As a caregiver ending a shift, I want a structured handoff that the next caregiver must acknowledge, so that nothing important depends on memory or a text message.
+**User Story:** As a caregiver ending a shift, I want a structured handoff that carries unfinished work and new information to whoever works next, so that missed tasks get finished and nothing important depends on memory or a text message.
 
 #### Acceptance Criteria
 1. THE SYSTEM SHALL let an authorized user create a shift with date, start, end and one or more assigned members, and view upcoming coverage.
@@ -168,12 +168,13 @@ Formerly section 3, user stories and acceptance criteria.
 5. THE handoff SHALL contain: Coverage (caregiver, date, start/end, next person); Completed care; Exceptions (missed/declined/delayed tasks with factual reason and follow-up status); Observation highlights; Incidents and response (linked ABC records); Next-shift priorities.
 6. WHEN the caregiver submits, THE SYSTEM SHALL block submission if Coverage is empty and SHALL ask for explicit confirmation if Exceptions or Next-shift priorities are empty ("Nothing to report?").
 7. THE submitted handoff SHALL display, for each task, its status and support level.
-8. WHEN a handoff is submitted, THE SYSTEM SHALL mark it "Awaiting acknowledgment" until the next assigned caregiver confirms. Notification delivery is out of scope (section 6), so the status SHALL be visible at next sign-in and on the shift-start screen.
-9. WHEN the next caregiver acknowledges, THE SYSTEM SHALL record who and when. THE acknowledgment action SHALL require viewing the essential pending items (unfinished tasks and follow-ups).
-10. WHEN a handoff stays unacknowledged, THE SYSTEM SHALL show it as unacknowledged on the shift screen and the owner's overview.
+8. WHEN a handoff is submitted, THE SYSTEM SHALL carry forward its unfinished items to the next shift's start screen under "Carried over", until someone completes or closes each one, with who and when. Tasks with status postponed, not attempted or needs follow-up SHALL carry forward as to-dos. A declined task SHALL carry forward as information only ("declined, tired"), so the next caregiver may offer it again and it is never treated as a failure. A medication-related item SHALL NOT carry forward as "give later". It SHALL show "Follow your care plan or contact the prescriber or pharmacist" (R4.13, S-4). Notification delivery is out of scope (section 6), so carried-over items SHALL be visible at next sign-in and on the shift-start screen. (OD-27)
+9. THE SYSTEM SHALL offer an "I've read this" tap to any caregiver who starts the next shift. It SHALL record who and when, SHALL NOT block any other action, and SHALL NOT require a specific person or viewing a list first. (OD-27)
+10. WHILE carried-over items stay open, THE SYSTEM SHALL show them on the shift screen and on the owner's overview. WHEN a caregiver completes or closes an item, THE SYSTEM SHALL record who and when. Any caregiver who completes an item MAY close it. The owner MAY close any item with a short reason. A professional helper MAY close only items from shifts they were assigned to.
 11. A submitted handoff SHALL NOT be silently editable. A correction SHALL create a visible addendum with author and time.
 12. A professional helper SHALL see only the handoff fields the permission matrix allows.
 13. THE SYSTEM SHALL keep drafts and not lose them if the user navigates away or the connection drops (see E-4).
+14. WHEN a caregiver ticks "add to profile" on a handoff note, THE SYSTEM SHALL save it as a profile note and show it to the next caregiver at shift start. IF the caregiver is an owner or family caregiver, THEN THE SYSTEM SHALL save it directly as a versioned, audited profile note with source "handoff". IF the caregiver is a professional helper, THEN THE SYSTEM SHALL create a proposal that an owner or family caregiver confirms with one tap. THE SYSTEM SHALL NOT change clinician instructions, medication schedule references or safety thresholds this way (R3.8, S-6). (P1) Profile suggestions from repeated patterns follow R3.7. (OD-27)
 
 ### Requirement 6: ABC observation tracking (P0) · RD §8.1, 8.3
 
@@ -204,7 +205,7 @@ Formerly section 3, user stories and acceptance criteria.
 5. THE SYSTEM SHALL exclude forum posts and any user-generated content from the retrieval set.
 6. THE SYSTEM SHALL NOT diagnose a cause, prescribe a behavioral treatment plan, change or comment on medication doses, interpret a side effect from data, or promise that a response will work.
 7. THE SYSTEM SHALL NOT suggest deception or coercion (for example inventing a false reason). Suggestions SHALL favor truthful validation, real choice and explanation (RD §14 Ethical Refinement).
-8. WHERE AI-use consent exists (R2.6), THE SYSTEM SHALL show which patient records were used, in a "Context used" list the caregiver can open. WHERE it does not, THE SYSTEM SHALL say "General guidance only".
+8. THE SYSTEM SHALL let guidance cards use only profile fields that are confirmed and marked usable for guidance, and SHALL show which ones in a "Context used" list the caregiver can open. Draft intake fields SHALL NOT be used. WHERE no field is marked usable, THE SYSTEM SHALL say "General guidance only". AI use needs the separate opt-in in R2.6 (OD-29).
 9. WHEN the caregiver's text or recent records indicate red flags (sudden change from baseline, repeatedly unresolved tasks, escalating support needs, concerning symptoms, safety risk), THE SYSTEM SHALL show the escalation notice first, above any suggestion.
 10. THE SYSTEM SHALL display the disclaimer in section 8.1 on every guidance response.
 11. WHEN the caregiver tries an option, THE SYSTEM SHALL offer to record what happened as an ABC entry or note. THE SYSTEM SHALL NOT state or imply that the option caused the outcome.
@@ -218,7 +219,7 @@ Formerly section 3, user stories and acceptance criteria.
 **User Story:** As a caregiver or owner, I want to see how care is going in terms that matter to the person, so that "progress" means comfort, participation and continuity, not only completed checkboxes.
 
 #### Acceptance Criteria
-1. THE overview SHALL show, for a selectable period (default 7 days): support-level history per task; status counts; positive and comfort observations (calm moments, enjoyable activities, successful reassurance); handoff continuity (submitted, acknowledged, follow-ups closed); count of choices offered.
+1. THE overview SHALL show, for a selectable period (default 7 days): support-level history per task; status counts; positive and comfort observations (calm moments, enjoyable activities, successful reassurance); handoff continuity (submitted, read, carried-over items closed, follow-ups closed); count of choices offered.
 2. EVERY figure SHALL link to the underlying entries, showing who recorded each.
 3. THE overview SHALL label each element **Recorded** or **Pattern noticed**.
 4. THE overview SHALL NOT show incident count or checklist completion as the sole headline measure.
@@ -228,7 +229,8 @@ Formerly section 3, user stories and acceptance criteria.
 8. (P1) WHEN the same task needs a higher support level on at least 3 of the last 5 recorded days (default; configurable), THE SYSTEM SHALL show a "Pattern noticed" card listing those entries, a suggestion to discuss with the care team if appropriate, and a dismiss action.
 9. THE SYSTEM SHALL handle a period with little data by showing "Not enough entries to show a trend" and SHALL NOT interpolate.
 10. (P1, optional) THE SYSTEM SHALL allow a caregiver to record a self-reported confidence/strain rating, shown only to that caregiver unless they choose to share it.
-11. THE overview SHALL describe each area (comfort, relationships, meals, responses, participation, continuity) as better, steady or harder than the previous period, using recorded entries that are linked. It SHALL NOT call a change an improvement or decline of the disease, and criteria 5 and 6 still apply.
+11. (P1) THE overview SHALL describe each area (comfort, relationships, meals, how tasks were done, participation, continuity) against the previous period of the same length, using linked recorded entries, with the neutral labels "More independence this week", "About the same as last week" and "More support used this week". A change of less than 10 percentage points SHALL read "About the same". "Comfort" SHALL use comfort taps and outcomes. "How tasks were done" SHALL use the support level of each task, shown per task, and SHALL NOT be added into one overall number (R4.9). THE overview SHALL NOT call a change an improvement or decline of the disease, and criteria 5 and 6 still apply.
+12. WHEN an area shows more support used, THE SYSTEM SHALL state it neutrally and factually, MAY add one gentle Suggestion with its approved source or the caregiver's own recorded pattern (for example "mornings have gone more independently"), and SHALL offer "Consider mentioning this to the care team if it continues". WHEN no approved source matches, THE SYSTEM SHALL show only the neutral observation and the care-team prompt. Positive wording SHALL NOT hide or soften a real change. WHERE a red-flag rule (R7.9) applies, THE SYSTEM SHALL show the escalation notice above everything (OD-32).
 
 ### Requirement 9: Doctor-visit documentation (P1, manual only) · RD §5.2, 10
 
@@ -240,7 +242,7 @@ Formerly section 3, user stories and acceptance criteria.
 3. WHEN a visit record is confirmed, THE SYSTEM SHALL list its follow-ups in the profile Care instructions section with source "Visit on <date>".
 4. THE SYSTEM SHALL NOT edit medication entries from an uploaded or typed visit summary. A mention of a medication change SHALL create a prompt: "Please update the medication reference with the care team's verified instruction."
 5. THE MVP SHALL NOT include automatic text extraction (future, RD §10).
-6. THE SYSTEM SHALL restrict visit records to circle members and exclude them from the forum and from external services.
+6. THE SYSTEM SHALL show the full visit record (summary and follow-ups) only to the owner and family caregivers. A professional helper SHALL see only the open follow-up items (what and when). THE SYSTEM SHALL exclude visit records from the forum and from external services (OD-31).
 7. Visit follow-ups that are open SHALL appear in the shift-start screen and in handoffs.
 
 ### Requirement 10: Community forum preview (P2) · RD §12, 12.1, 12.2
@@ -288,7 +290,7 @@ Formerly section 3, user stories and acceptance criteria.
 6. THE SYSTEM SHALL mark clinician-recommended items with a text label that differs from caregiver-made and AI-suggested items. Color alone SHALL NOT carry the difference.
 7. THE SYSTEM SHALL NOT let any AI or suggestion feature create, edit or confirm a clinician-recommended item.
 8. A declined item SHALL stay viewable in history with who declined it and when.
-9. (P1) WHEN a clinician with an invited account proposes an item, THE SYSTEM SHALL create it as proposed with that clinician as author. THE clinician SHALL see only the items they authored and the fields the owner shares. The demo SHALL use a fictional clinician account.
+9. (P1) WHEN a clinician with an invited account proposes an item, THE SYSTEM SHALL create it as proposed with that clinician as author. THE clinician SHALL see only the items and visit notes they authored, plus anything the owner chooses to share. A clinician SHALL NOT confirm their own proposal, edit the profile, or change a medication reference. Everything they add waits for an owner or family caregiver to confirm (a medication reference needs the owner). The demo SHALL use a fictional clinician account. Real clinic use needs legal review first (OD-31).
 
 ### Requirement 14: Behavior bar and in-the-moment support (P0) · RD §4.1, 8.4
 **User Story:** As a caregiver in a hard moment, I want one tap to log what is happening and see calm, sourced options, so that I can respond well now and finish the record later.
@@ -313,7 +315,7 @@ Formerly section 3, user stories and acceptance criteria.
 1. THE SYSTEM SHALL provide an intake form at circle setup covering: identity and connection, daily support, hearing and vision, known stressful situations, strengths and goals, care instructions as entered from the care team, and each caregiver's availability and limits. THE form SHALL autosave and allow finishing later.
 2. WHEN the intake is saved, THE SYSTEM SHALL pre-fill the profile (R3) and an editable routine template (R4.1). THE owner SHALL review it before it becomes active.
 3. (P1) THE SYSTEM SHALL offer a suggested day or week plan built from the live profile, recorded tasks and behaviors, clinician-recommended items (R13) and approved guidance, fitted to the person's needs and the caregivers' availability.
-4. (P1) THE caregiver SHALL be able to edit a suggested plan and approve it for a day or a week. Nothing SHALL enter the active plan before approval, and the approval SHALL be audited.
+4. (P1) THE owner and family caregivers SHALL be able to edit a suggested plan and approve it for a day or a week. THE owner SHALL be asked first. A family caregiver MAY approve WHEN the owner has marked herself away, or WHEN 24 hours have passed without the owner acting. A professional helper MAY read the plan and suggest edits and SHALL NOT approve. Nothing SHALL enter the active plan before approval. THE approval SHALL be audited and SHALL show who approved and when, and the owner MAY edit the plan afterward (OD-33).
 5. THE suggested plan SHALL be labelled "Suggestion" with its sources and an uncertainty statement. It SHALL NOT include medication doses or timing advice (S-4) and SHALL NOT be presented as a behavior-intervention plan or a clinical order.
 6. THE SYSTEM SHALL NOT change the plan on its own (R3.8).
 
@@ -346,7 +348,7 @@ Formerly section 3, user stories and acceptance criteria.
 | FR-2 | Sign-in, care circle, roles, consent, audit (R2) | P0 |
 | FR-3 | Living patient profile (R3) | P0 |
 | FR-4 | Daily plan, task status and support level (R4) | P0 |
-| FR-5 | Shifts, handoffs, acknowledgment (R5) | P0 |
+| FR-5 | Shifts, handoffs, carrying work forward (R5) | P0 |
 | FR-6 | ABC observations (R6) | P0 |
 | FR-7 | Cited guidance with escalation (R7) | P0 core, P1 AI/pattern |
 | FR-8 | Patient-centered progress overview (R8) | P0 basic, P1 patterns |
@@ -361,7 +363,7 @@ Formerly section 3, user stories and acceptance criteria.
 | FR-17 | Night view, color and info points (R17) | P0 |
 
 ### 4.2 Core data entities (RD §17.2; schemas belong to the design phase)
-Person profile · care circle and membership · consent record · care plan/routine template · task · task performance (status, support level) · shift · handoff and acknowledgment · ABC observation · doctor-visit record · knowledge source · guidance request/suggestion · review flag/proposal · audit entry · forum thread/post (preview) · wearable sample (preview).
+Person profile · care circle and membership · consent record · care plan/routine template · task · task performance (status, support level) · shift · handoff, carried-over item and read receipt · ABC observation · doctor-visit record · knowledge source · guidance request/suggestion · review flag/proposal · audit entry · forum thread/post (preview) · wearable sample (preview).
 
 ### 4.3 Provenance rule (all entities)
 Every record SHALL store author, timestamp and source type, and SHALL preserve edit history.
@@ -390,14 +392,14 @@ Final names, routine and history are for Nishita to approve.
 6. Opens "What's happening?" and reads cited options with uncertainty (R7).
 7. Tries an option and records the outcome (R7.11).
 8. Ends the shift with a handoff (R5.4–R5.6).
-9. Caregiver B signs in, sees profile context, the ABC record, support levels and the source, then acknowledges (R5.9).
+9. Caregiver B signs in, sees profile context, the ABC record, support levels and the source, then sees the carried-over items (R5.8) and taps "I've read this" (R5.9).
 10. Either caregiver opens the progress overview (R8).
 
 ### J2. "Stroll & Purpose" (RD §14)
 Caregiver enters "Wants to walk to the bank at noon." The system shows heat and hearing context from the profile, a validating phrase, a real choice (look at the checkbook now, or plan a cooler time), environment tips, and escalation information for safety. The caregiver records the result without blame and the postponed outing reaches the handoff. No invented excuse is suggested.
 
 ### J3. Handoff continuity
-Caregiver A leaves a pending appointment note. Caregiver B sees it at shift start, cannot acknowledge without viewing pending items, and the owner sees acknowledgment status.
+Caregiver A leaves a pending appointment note. Caregiver B sees it under "Carried over" at shift start, finishes or closes it with a note, and the owner sees which items are still open. A postponed walk carries forward as a to-do. A declined bath carries forward as information only. A tea-at-3 note ticked "add to profile" appears in the profile and on B's start screen.
 
 ### J4. Red flag and escalation
 A caregiver describes a sudden change (for example new confusion or a fall). The system shows the escalation notice first, gives no explanation of cause, and offers a note for the handoff.
@@ -578,7 +580,7 @@ Note: HC-1 to HC-12 (section "Hackathon Constraints (Kiroween 2026)") are extern
 | §6, 6.1 Day plan | Editable routine, six statuses | R4.1–R4.3 | In |
 | §6.2 Support levels | Five levels separate from status | R4.4–R4.9 | In |
 | §7, 7.1 Shifts and handoffs | Schedule, start/during/end flow | R5.1–R5.3 | In |
-| §7.2 Minimum handoff | Required fields, medication distinctions, acknowledgment | R5.5–R5.10, R4.12–R4.13 | In |
+| §7.2 Minimum handoff | Required fields, medication distinctions, carry-forward and read tap (changed by OD-27; RD §7.1 had required acknowledgment) | R5.5–R5.14, R4.12–R4.13 | In |
 | §8.1 ABC | Plain-language ABC fields | R6.1–R6.4 | In |
 | §8.2 Real-time guidance | Boundaries, decision support | R7, S-2, S-4, S-8 | In (P0 cards, P1 AI) |
 | §8.3 Behavioral areas | Tags including positive/neutral | R6.4–R6.7 | In |
@@ -661,6 +663,13 @@ Decided: OD-1 to OD-17, OD-19, OD-20 and OD-22 to OD-26 (OD-1 to OD-15 first on 
 | OD-24 | Color direction | Decided: option D, Soft lavender, chosen by Nishita on 2026-11-20 from six mockups (`docs/review/palette-mockups.html`). Color values are in the design appendix. All text pairs pass WCAG AA. | Decided (2026-11-20) |
 | OD-25 | Newborns and new mothers | A future direction in the case study (section 15.3). Code kept reusable. A second app only if time allows, decided at the OD-17 checkpoint. | Decided (2026-11-20) |
 | OD-26 | Bonus prizes | Going for: Bonus Blog, Social Blitz, Best Demo, Best Kiro Crew App, Best Startup. Best Ghost of Kiroween Past: confirm with teammates. Not eligible: Best Student Project. Conditions: Best Startup needs a founder profile and website, and Best Kiro Crew App needs a public repo for an app built with Kiro Crew. Both must be true, not assumed. | Decided, action pending |
+| OD-27 | Purpose of the handoff and acknowledgment | Decided by Nishita on 2026-11-21. The purpose of a handoff is that missed work is completed and new information reaches the next caregiver, not that a different person confirms it. (1a) Postponed, not attempted and needs-follow-up items carry forward as to-dos. Declined carries forward as information only. Medication items never carry forward as "give later". (1b) "Add to profile" on a handoff note: owner or family caregiver saves it directly, a helper's tick becomes a one-tap proposal, and pattern suggestions stay P1 (R3.7). (1c) A light "I've read this" tap by whoever starts the next shift, blocking nothing. Any caregiver who completes an item may close it, the owner may close any with a reason, a helper closes only items from their own shifts. Replaces the acknowledgment rule in RD §7.1 and old R5.8 to R5.10. | Decided (2026-11-21) |
+| OD-28 | Care circles and invites (design OI-7) | Decided by Nishita on 2026-11-21. The demo circle is created in seed data. The owner invites others with a one-time link that expires. No email is sent and there is no open sign-up in this build. Reason: all data is fictional, and open sign-up would let strangers type real health details into a public demo. | Decided (2026-11-21) |
+| OD-29 | Consent and personalized guidance (design OI-5) | Decided by Nishita on 2026-11-21 (option B+). Everyone in a care circle is approved by the owner, so guidance cards may use profile fields that are confirmed and marked usable for guidance. The setup consent lists the purposes: care coordination, personalized guidance in the app, and, as separate opt-ins, AI assistance and de-identified trends. Nothing leaves the app without the AI opt-in. HIPAA applies only to covered entities and their business associates, and the FTC Health Breach Notification Rule covers health apps that HIPAA does not. We never claim to be "HIPAA compliant". State laws and GDPR need an attorney before real use. | Decided (2026-11-21) |
+| OD-30 | Support level on more statuses (design OI-17) | Decided by Nishita on 2026-11-21. A support level may be recorded on completed and needs-follow-up tasks (optional, "not recorded" allowed). Offered, declined, postponed and not attempted never carry one. "What got in the way?" also shows for needs-follow-up. Trends and pattern cards use only completed tasks. | Decided (2026-11-21) |
+| OD-31 | Doctor visits and clinician accounts (design OI-18) | Decided by Nishita on 2026-11-21. Owners and family caregivers see the full visit record. A professional helper sees open follow-ups only. A clinician account (P1) sees only what the clinician wrote plus anything the owner shares, and can propose only. Everything waits for an owner or family caregiver to confirm. | Decided (2026-11-21) |
+| OD-32 | Progress trends (design OI-19) | Decided by Nishita on 2026-11-21. Six areas: comfort (taps and outcomes), relationships, meals, how tasks were done (support level per task, never one overall number), participation, continuity. Neutral labels. Under 10 points reads "about the same". Tier P1. Wording stays kind but never hides a real change, and the escalation notice still comes first. | Decided (2026-11-21) |
+| OD-33 | Who approves a suggested plan (design OI-20) | Decided by Nishita on 2026-11-21. Owner first. A family caregiver can approve after the owner marks herself away or after 24 hours without action. Helpers read and suggest edits only. | Decided (2026-11-21) |
 
 ### 10.1 Candidate knowledge-library sources (unverified; for Nishita's review)
 

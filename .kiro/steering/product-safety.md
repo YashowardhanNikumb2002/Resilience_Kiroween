@@ -30,6 +30,8 @@ If a task would break one of these rules, stop and tell the user. Do not work ar
 - Enforce authorization at the data layer. Deny by default. A user sees only records of their own care circle, within their role.
 - Keep edit history and record author, time and source type on every record.
 - Treat the person's preferences, preferred name and "what matters to me" as first-class data.
+- Keep wording kind and neutral when something is getting harder, but never let the tone hide or soften a real change. State what the entries show, offer at most one gentle Suggestion with an approved source or the caregiver's own recorded pattern, and show the escalation notice first when a red-flag rule matches.
+- Use support level only per task. Never add it into one overall independence number, stage or ranking.
 - Treat suggested plans (day or week) as proposals. The caregiver edits and approves them. They contain no doses or medication timing and are not behavior-intervention plans.
 
 ## Content wording check
