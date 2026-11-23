@@ -38,6 +38,22 @@ Forum, wearable data and doctor-visit notes are later-phase or preview features.
 | Yash | Backend and AI |
 | Suchith | Frontend |
 
+## Repository layout and who owns what
+
+One Next.js app, organized by owner (decision OD-36). There is no separate backend server: the browser talks to Next.js, and Next.js talks to Supabase with the signed-in user's token.
+
+| Folder | What is in it | Owner |
+|---|---|---|
+| `src/app`, `src/components` | Screens, routes and interface parts | Suchith |
+| `src/server` | Server-only logic: guidance, red-flag rules, audit helpers, safe logger | Yash |
+| `src/content` | Standard texts and labels (wording approved by Nishita) | Nishita and Yash |
+| `supabase/` | Database migrations, security rules and database tests | Yash |
+| `scripts/`, `.github/` | Seed, import and check scripts, and CI | Yash |
+| `content/`, `seed/` | Guidance library and fictional demo data (JSON) | Nishita |
+| `docs/`, `.kiro/` | Research, decisions, specs, steering and the Kiro usage log | Nishita and the team |
+
+`.github/CODEOWNERS` asks the owner to review changes in their folder. Everyone may change any folder through a pull request.
+
 ## How we work with Kiro
 
 The project follows a requirements-first workflow in Kiro: spec, then design, then tasks, then implementation. Specs live in `.kiro/specs/`. Steering files, hooks and other Kiro configuration will also live under `.kiro/`. The `.kiro` directory is intentionally committed.

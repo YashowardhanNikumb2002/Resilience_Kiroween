@@ -17,6 +17,15 @@ Rules that follow from the decision:
 - The AI model provider for P1 is not decided. Do not add one before the team chooses it.
 - Do not scaffold code until `design.md` is approved and `tasks.md` exists.
 
+## Repository layout (decided 2026-11-23, OD-36)
+
+One Next.js app organized by owner. Do not create a separate `frontend/` or `backend/` project. Our design has no backend server.
+
+- `src/app`, `src/components`: screens and interface parts. Do not import from `src/server` in a Client Component.
+- `src/server`: server-only logic. Start every module with `import "server-only";`. Never use the service-role key here.
+- `src/content`: standard texts and labels. `supabase/`: migrations and database tests. `scripts/`, `seed/`, `content/`: tooling and fictional data.
+- Put new code in the folder that matches its job. Ownership is listed in `.github/CODEOWNERS` and the README.
+
 ## Workflow
 
 - Requirements-first: requirements, then design, then tasks, then implementation. Specs live in `.kiro/specs/`.

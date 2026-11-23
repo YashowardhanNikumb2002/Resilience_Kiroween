@@ -146,6 +146,21 @@ If no approved card matches, the module returns the general safety and escalatio
 
 ## Components and Interfaces
 
+### Repository layout (OD-36)
+
+One Next.js app organized by owner. There is no standalone backend server, because the browser talks to Next.js and Next.js talks to Supabase with the signed-in user's token. The "backend" is the database in `supabase/`, the server code in `src/server` and the scripts. Splitting them into two deployable projects would add a second host to keep alive until Jan 29 (HC-4), an API between the two, and a second login path.
+
+| Folder | Contents | Owner |
+|---|---|---|
+| `src/app`, `src/components` | Screens, routes, interface parts | Suchith |
+| `src/server` | Guidance module, red-flag rules, audit helpers, safe logger, data access. Every module starts with `import "server-only";` | Yash |
+| `src/content` | Standard texts and labels | Nishita approves, Yash and Suchith edit |
+| `supabase/` | Migrations, security rules, database tests | Yash |
+| `scripts/`, `.github/` | Seed, import, scan scripts, CI | Yash |
+| `content/`, `seed/` | Guidance library, fictional demo data | Nishita |
+
+The boundary is enforced by the build: a Client Component that imports a `server-only` module fails `next build` (tested 2026-11-23). Unit tests import server modules through a no-op stand-in for `server-only` (`scripts/lib/server-only-stub.mjs`). The service-role key is read only by scripts, never by `src/server`.
+
 ### Authorization model (R2, section 1.5 and 1.6 of requirements)
 
 **Roles.** `owner`, `family_caregiver`, `professional_helper`, and `clinician` (enum `circle_role`; the `clinician` login is P1, see R13.9). The person receiving care has no login (OD-3).
