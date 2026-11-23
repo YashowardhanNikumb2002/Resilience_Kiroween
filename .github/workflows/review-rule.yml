@@ -8,12 +8,13 @@ name: Review rule
 
 on:
   pull_request:
-    types: [opened, reopened, ready_for_review, synchronize]
+    types: [opened, reopened, ready_for_review, synchronize, labeled, unlabeled]
   pull_request_review:
     types: [submitted, dismissed]
 
 permissions:
   contents: read
+  issues: read # the coding-only label is read from the pull request's events
   pull-requests: write
 
 concurrency:

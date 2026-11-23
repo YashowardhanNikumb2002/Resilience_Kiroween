@@ -8,7 +8,7 @@
 // private free plan, so red means "do not merge yet", and it is on the people to respect it.
 
 import { appendFileSync } from "node:fs";
-import { evaluate } from "./lib/review-rule.mjs";
+import { CODING_ONLY_LABEL, evaluate } from "./lib/review-rule.mjs";
 
 const {
   GITHUB_TOKEN,
@@ -76,7 +76,17 @@ const files = changed.flatMap((f) =>
   f.previous_filename ? [f.filename, f.previous_filename] : [f.filename],
 );
 const reviews = await all(`/repos/${REPO}/pulls/${PR_NUMBER}/reviews`);
-const result = evaluate({ author, files, reviews });
+
+// Who put the `coding-only` label on, if it is on now. The latest labeled or unlabeled event wins.
+const events = await all(`/repos/${REPO}/issues/${PR_NUMBER}/events`);
+let codingOnlyBy = null;
+for (const event of events) {
+  if (event.label?.name !== CODING_ONLY_LABEL) continue;
+  if (event.event === "labeled") codingOnlyBy = event.actor?.login ?? null;
+  if (event.event === "unlabeled") codingOnlyBy = null;
+}
+
+const result = evaluate({ author, files, reviews, codingOnlyBy });
 
 const alreadyAsked = (pr.requested_reviewers ?? []).map((u) => u.login);
 const route = ["opened", "reopened", "ready_for_review"].includes(EVENT_ACTION);
@@ -103,6 +113,11 @@ if (route) {
 
 const lines = ["### Review rule", `Pull request by **${author}**.`];
 if (asked.length > 0) lines.push(`Asked for review: ${asked.join(", ")}.`);
+if (result.waived) {
+  lines.push(
+    `Nishita is not asked: ${codingOnlyBy} marked this pull request \`${CODING_ONLY_LABEL}\` (its product-owner file changes are technical).`,
+  );
+}
 if (result.ok) {
   lines.push("All required approvals are in. Merge when CI is green.");
 } else {

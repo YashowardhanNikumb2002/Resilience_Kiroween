@@ -59,7 +59,7 @@ export function latestStates(reviews, author) {
  *   `oneOf`: groups where any one person approving is enough.
  *   `everyone`: people who must each approve.
  */
-export function requirements({ author, files }) {
+export function requirements({ author, files, codingOnlyBy = null }) {
   const oneOf = [];
   const everyone = [];
   if (DEVELOPERS.includes(author)) {
@@ -68,21 +68,41 @@ export function requirements({ author, files }) {
     // Nishita, or anyone else: one of the developers reviews.
     oneOf.push([...DEVELOPERS]);
   }
-  if (author !== NISHITA && productOwnerFiles(files).length > 0) {
+  if (
+    author !== NISHITA &&
+    !isCodingOnlyWaiver(author, codingOnlyBy) &&
+    productOwnerFiles(files).length > 0
+  ) {
     everyone.push(NISHITA);
   }
   return { oneOf, everyone };
 }
 
 /**
- * @param {{ author: string, files: string[], reviews: object[] }} pr
- * @returns {{ ok: boolean, problems: string[], toRequest: string[] }}
- *   `toRequest`: people who still need to be asked, in order, with no repeats.
+ * The `coding-only` label waives Nishita for a pull request whose only product-owner file
+ * changes are technical (for example the fix to a command quoted in a requirement).
+ * It counts only when the OTHER developer put it on, so authors cannot waive themselves.
  */
-export function evaluate({ author, files, reviews }) {
+export const CODING_ONLY_LABEL = "coding-only";
+export const isCodingOnlyWaiver = (author, labeledBy) =>
+  DEVELOPERS.includes(author) &&
+  DEVELOPERS.includes(labeledBy) &&
+  labeledBy !== author;
+
+/**
+ * @param {{ author: string, files: string[], reviews: object[], codingOnlyBy?: string | null }} pr
+ *   `codingOnlyBy`: who put the `coding-only` label on, if it is on.
+ * @returns {{ ok: boolean, problems: string[], toRequest: string[], waived: boolean }}
+ *   `toRequest`: people who still need to be asked, in order, with no repeats.
+ *   `waived`: Nishita is not needed because of the `coding-only` label.
+ */
+export function evaluate({ author, files, reviews, codingOnlyBy = null }) {
   const states = latestStates(reviews, author);
   const approved = (login) => states.get(login) === "APPROVED";
-  const { oneOf, everyone } = requirements({ author, files });
+  const { oneOf, everyone } = requirements({ author, files, codingOnlyBy });
+  const waived =
+    isCodingOnlyWaiver(author, codingOnlyBy) &&
+    productOwnerFiles(files).length > 0;
   const problems = [];
   const toRequest = [];
   const ask = (login) => {
@@ -115,5 +135,5 @@ export function evaluate({ author, files, reviews }) {
     if (state === "CHANGES_REQUESTED")
       problems.push(`${login} asked for changes`);
   }
-  return { ok: problems.length === 0, problems, toRequest };
+  return { ok: problems.length === 0, problems, toRequest, waived };
 }

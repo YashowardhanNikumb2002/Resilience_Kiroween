@@ -225,3 +225,76 @@ describe("the rule", () => {
     ).toBe(true);
   });
 });
+
+describe("the coding-only label", () => {
+  const files = [...CODE, ...SPEC];
+  const approvedBySuchith = [review(SUCHITH, "APPROVED")];
+
+  it("skips Nishita when the other developer put the label on", () => {
+    const r = evaluate({
+      author: YASH,
+      files,
+      reviews: approvedBySuchith,
+      codingOnlyBy: SUCHITH,
+    });
+    expect(r.ok).toBe(true);
+    expect(r.waived).toBe(true);
+    expect(r.toRequest).toEqual([]);
+  });
+
+  it("does not let the author waive their own review", () => {
+    const r = evaluate({
+      author: YASH,
+      files,
+      reviews: approvedBySuchith,
+      codingOnlyBy: YASH,
+    });
+    expect(r.ok).toBe(false);
+    expect(r.waived).toBe(false);
+    expect(r.problems.join(" ")).toMatch(/09nishita/);
+  });
+
+  it("does not let Nishita or a stranger's label waive anything", () => {
+    for (const by of [NISHITA, "someone-else", null]) {
+      const r = evaluate({
+        author: YASH,
+        files,
+        reviews: approvedBySuchith,
+        codingOnlyBy: by,
+      });
+      expect(r.ok, String(by)).toBe(false);
+    }
+  });
+
+  it("still needs the other developer's approval", () => {
+    const r = evaluate({
+      author: YASH,
+      files,
+      reviews: [],
+      codingOnlyBy: SUCHITH,
+    });
+    expect(r.ok).toBe(false);
+    expect(r.toRequest).toEqual([SUCHITH]);
+  });
+
+  it("works the same way for Suchith's pull requests", () => {
+    const r = evaluate({
+      author: SUCHITH,
+      files,
+      reviews: [review(YASH, "APPROVED")],
+      codingOnlyBy: YASH,
+    });
+    expect(r.ok).toBe(true);
+  });
+
+  it("is not reported as a waiver when no product-owner file changed", () => {
+    const r = evaluate({
+      author: YASH,
+      files: CODE,
+      reviews: approvedBySuchith,
+      codingOnlyBy: SUCHITH,
+    });
+    expect(r.ok).toBe(true);
+    expect(r.waived).toBe(false);
+  });
+});

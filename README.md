@@ -60,7 +60,8 @@ Decision OD-37.
 
 - **Every change goes through a pull request, even a small one.** No direct pushes to `main`: a typo, a one-line fix, a docs edit and a usage-log entry all get a pull request. Small is fine and quick to review. Put the usage-log entry in the same pull request as the work it describes, so the log never needs a pull request of its own.
 - **The other developer approves.** Yash's pull requests are approved by Suchith, and Suchith's by Yash. Nishita's are approved by either of them.
-- **Nishita approves the product-owner files**, whoever wrote the change: `src/content/`, `content/`, `seed/`, `docs/research/`, `docs/decisions/`, the requirements file and the two safety and wording steering files. She does not review code.
+- **Nishita approves the product-owner files**, whoever wrote the change: `src/content/`, `content/`, `seed/`, `docs/research/`, `docs/decisions/`, the requirements file and the two safety and wording steering files. She does not review code, so a pull request with none of those files never asks her.
+- **A technical-only change to those files can skip her.** If the only product-owner file in a pull request changes in a technical way (a command quoted in a requirement, a status line, a decision row about hosting or tooling), the other developer adds the `coding-only` label when approving. The author cannot add it for their own pull request. Wording, requirement criteria, the library and the demo persona are never coding-only.
 - **A comment is not an approval, and you cannot approve your own pull request.** Use GitHub's Approve button.
 - **The author merges, after the approvals and green CI, never before.** Squash merge, then delete the branch.
 - **The Review rule check shows where you stand.** It asks for the reviewers when a pull request opens and stays red until the approvals exist. GitHub cannot force it on a private free plan, so red is a stop sign for people.
