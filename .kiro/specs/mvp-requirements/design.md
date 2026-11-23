@@ -356,6 +356,7 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 - **Medication kind (R13.5).** `details` is shown verbatim in Care instructions with the source note. The system never parses it and offers no dose, timing or missed-dose logic (R4.13, S-4).
 - **P1 clinician login (R13.9).** The `clinician` role exists only in P1. A policy limits it to rows where `clinician_user_id = auth.uid()` plus the fields the owner shares through a view. Demo clinician accounts are fictional.
 - **AI exclusion.** Safe default: guidance and AI prompts never read this table (data minimization). The owner and caregivers see it in the plan and in Care instructions only.
+- **Medication entry is P1 (OD-35).** `add_clinician_recommendation()` rejects `medication_schedule_reference` while the setting `allow_medication_entry` is false, which is the P0 value. The demo shows one confirmed medication reference in Care instructions, created by the seed script (fictional data), labeled "Entered from clinician or care team". P1 turns the setting on, with owner-only confirmation as in R13.3. Tests: with the setting off, an insert of that kind is rejected for every role.
 - Proposed new property: for any circle, no `proposed` or `declined` recommendation appears in the active daily plan (R13.3).
 
 #### Plan and tasks
@@ -364,6 +365,7 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 
 **intake_forms** (P0, R15.1). One row per `(circle_id, section)`. Sections: `identity_connection`, `daily_support`, `hearing_vision`, `stressful_situations`, `strengths_goals`, `care_instructions`. Columns: `answers` (JSON), `status` (`in_progress`, `submitted`, `reviewed`), `version` for optimistic locking, provenance. Autosave updates the row in place. Visible to the owner and family caregivers only. Answers are patient free text and stay out of server logs (P-4).
 - **Submit (R15.2).** `submit_intake()` pre-fills `profile_fields` with `review_status = draft_from_intake` and a draft `routine_templates` row with `is_active = false`. The owner reviews both, activates the routine and confirms the fields. Nothing is active or used for guidance before that.
+- **Bar step (R14.14, R14.15, OD-35).** After the situations checklist, the intake shows the bar choice with the default eight pre-selected. `suggest_bar_tags(circle_id)` reads the checked `stressful_situations` keys, looks them up in `bar_tag_hints`, and pre-selects the matching tags, always keeping at least two positive ones. Each pre-selected tag shows its reason as a **Suggestion**. The owner changes anything and saves through `save_bar_buttons()`. Nothing is predicted from the profile or the condition. The only inputs are what the caregiver reported and Nishita's lookup rows.
 - **Care instructions section.** Medication schedule references from this section become `clinician_recommendations` rows with status `proposed`. They need the owner's confirmation (R13.3, R13.5). The intake never writes `clinician_instructions` directly.
 
 **caregiver_availability** (P0, R15.1). `member_id`, `days_and_hours` (JSON), `limits` (free text with the hint "Please do not enter health details"), provenance. A member sees and edits only their own row. The owner sees all rows because plan fitting needs them. Nobody else sees any row.
@@ -459,6 +461,9 @@ stateDiagram-v2
 - The four area keys are this product's own. The four checks are a prompt informed by expert consensus (DICE and the Need-Driven Dementia-Compromised Behavior model are cited as sources, never reused) and are labeled untested. The UI, constants and code identifiers never use the DICE name, and nothing calls the checks validated or effective (literature review, OD-21). The item wording belongs to Nishita.
 
 **circle_bar_buttons** (P0; reviewed by Yash 2026-11-21). `circle_id`, `tag_key` (foreign key to `behavior_tags`), `sort_order`. At most eight rows per circle and at least two with positive polarity, enforced in `save_bar_buttons(circle_id, tag_keys[])`. The function requires owner and writes an audit entry (R14.2). A default set is seeded. The table has no direct write policy, so the function is the only writer. A constraint trigger repeats the limit of eight rows and the two-positive rule as a backstop, and `(circle_id, tag_key)` is unique. The default set and its labels are Nishita's (OI-13).
+**bar_tag_hints** (P0 seed table, R14.15). `situation_key`, `tag_key` (foreign key to `behavior_tags`), `reason_text` (shown to the owner, for example "Suggested because you told us bath time is hard"), `sort_order`. About ten rows, written by Nishita and read-only to apps. The `situation_key` values are the options of the intake checklist, kept in the shared constants file. Wording is Nishita's (OI-13).
+- **Live updates (R14.16, OD-35).** `evaluate_bar_flags(circle_id)` runs when the owner opens Today, so there is no background job. It creates a `bar_add` card when a tag not on the bar has at least 4 `abc_observations` in the last 7 days, and a `bar_hide` card when a tag on the bar has none in the last 30 days. The thresholds live in `app_settings` (proposals). A dismissed card for the same tag does not reappear for 14 days (proposal). Accepting a card calls `save_bar_buttons()`, so the limits (at most eight, at least two positive) and the audit entry apply, and nothing changes without the owner.
+- Cards are labeled **Pattern noticed**, list the underlying entries, and use neutral text ("hasn't been logged in 30 days"). They never say the person improved. Hiding a button deletes nothing: past observations stay, trends still count them, and the ABC form lists every tag.
 
 **abc_observation_tags** (P0). `abc_id`, `tag_key`. Unique pair. The UI shows "Tags organize notes. They are not diagnoses." (R6.5).
 
@@ -486,7 +491,7 @@ stateDiagram-v2
 **suggestions** (P1). `id`, `circle_id`, `kind` (`profile_note`, `routine_note`), `target_table` (CHECK in `profile_fields`, `task_definitions`), `target_ref`, `proposed_change` (JSON), `evidence` (JSON list of entry references, CHECK non-empty so a proposal always shows its underlying entries), `status` (`pending`, `accepted`, `rejected`), `decided_by`, `decided_at`, provenance (`source_type = 'accepted_proposal'` on the resulting change).
 - `decide_suggestion(id, decision)` requires owner. On accept it writes the target change, links the suggestion id and confirming user, and audits both. Nothing else may apply a suggestion (R3.7, S-6).
 
-**review_flags** (P1). Pattern cards from R8.8. `id`, `circle_id`, `task_definition_id`, `window_days`, `threshold`, `evidence` (entry ids), `created_at`, `dismissed_by`, `dismissed_at`. Not a diagnosis, and the card text is fixed.
+**review_flags** (P0 for the `bar_add` and `bar_hide` kinds, P1 for `support_pattern`). Pattern cards. `id`, `circle_id`, `kind` (`support_pattern`, `bar_add`, `bar_hide`), `task_definition_id` (nullable, used by `support_pattern`), `tag_key` (nullable, used by the bar kinds, foreign key to `behavior_tags`), `window_days`, `threshold`, `evidence` (entry ids), `created_at`, `dismissed_by`, `dismissed_at`, `accepted_by`, `accepted_at`. Unique open card per `(circle_id, kind, tag_key)`. Not a diagnosis, and the card text is fixed.
 
 #### P1 and P2 content
 
@@ -722,6 +727,8 @@ Each tile has a minimum entry count (proposed 3 entries in the period, OI-8). Be
 - The conflict dialog shows "Your version" and "Latest version" side by side, with "Keep mine as a new edit" and "Use latest". The earlier version stays in `record_versions`. Nothing is overwritten silently.
 
 ### Theme, night view and info points (R17, OD-23, OD-24)
+**Tier (OD-35).** P0 builds every screen on these tokens from the first day, with the day palette and the info points. The night values, the three-way switch and the head boot script are added at a Dec 1 checkpoint if the screens are stable, and otherwise move to P1. The night view is not claimed as accessible or calming until it is tested with older caregivers (R-15).
+
 **Tokens.** Colors are CSS variables on `:root` (day) and `[data-theme="night"]` (night), mapped in the Tailwind configuration, so the layout is identical in both views. Palette: Soft lavender (OD-24). Contrast ratios below were recomputed on 2026-11-21: every text pair is at least 6.4 to 1 (AA needs 4.5 to 1).
 
 | Token | Day | Night | Use |
@@ -778,7 +785,7 @@ One file (planned path `src/content/standard-texts.ts`) holds the exact approved
 ## Seed Data and Demo
 
 - **Content files.** `seed/` holds the fictional person, caregivers, routine, history and sample previews as JSON. Kiro drafts a fictional composite person that is not Nishita's family (OD-7). Nishita edits and approves it, and Yash converts it where needed. The structure below is fixed so content can be written now.
-- **Persona structure.** One person (placeholder name): profile fields for all four groups, with "what matters to me"; hearing and heat notes; a routine of about 8 tasks across Morning, Afternoon, Evening (one medication-related, using reminder entries only); Caregiver A, Caregiver B, an owner, and a helper; two past shifts with one submitted handoff for J3 with a postponed walk (carried over as a to-do), a declined bath (shown as information), and a note ticked "add to profile"; a few task entries with mixed statuses and support levels (enough to show history and one "Not enough entries" state); a few ABC entries including positive tags; consent already recorded for care coordination and personalized guidance, with the AI opt-in off, plus a second circle where no profile field is marked usable for a "General guidance only" check; the knowledge library; sample forum posts flagged as sample.
+- **Persona structure.** One person (placeholder name): profile fields for all four groups, with "what matters to me"; hearing and heat notes; a routine of about 8 tasks across Morning, Afternoon, Evening (one medication-related, using reminder entries only); Caregiver A, Caregiver B, an owner, and a helper; two past shifts with one submitted handoff for J3 with a postponed walk (carried over as a to-do), a declined bath (shown as information), and a note ticked "add to profile"; a few task entries with mixed statuses and support levels (enough to show history and one "Not enough entries" state); a few ABC entries including positive tags; consent already recorded for care coordination and personalized guidance, with the AI opt-in off, plus a second circle where no profile field is marked usable for a "General guidance only" check; the knowledge library; sample forum posts flagged as sample; one confirmed, read-only medication schedule reference in Care instructions, labeled as entered from the care team; a bar chosen at intake with suggestions and reasons; and one live `bar_add` card (for example "Restless") for the demo.
 - **Reset (R12.3).** Planned command `npm run demo:reset` (name is a design placeholder). It runs the service-role script: call `reset_demo()` (truncates circle data and audit in one transaction with the transaction-local exception), re-import the library, re-seed the persona, re-create demo users, and write a single `seed` audit marker. It refuses to run if the target URL is not on an allow-list of demo project hosts (guards against a wrong target). It is run by Yash only and is idempotent.
 - **Demo banner (R12.4).** `DemoBanner` is rendered by `AppShell` on every authenticated screen and on sign-in. It shows "Fictional demo data. Not medical advice." (shared constant). The profile screen also shows the "Fictional demo data" banner required by R3.6, using the same component. A test checks that no screen that shows person data renders without it.
 - **Judge credentials plan (HC-4).** Seed creates named judge accounts in the demo circle: one for each role needed by J1 (Caregiver A, Caregiver B), plus an owner account for the settings screens. Passwords are generated at seed time from environment variable names listed in section 13, and the values go only into the submission form, never into the repo, README, or video. A short "How to test" text in the submission lists the steps of J1. The URL and accounts are tested from a signed-out browser before submission. The accounts are rotated after judging ends. Seeded judge accounts start with onboarding marked complete (OD-13, proposed; the team confirms) and the menu has a "Replay orientation" link so judges can still see it. A fictional clinician account (P1) starts with its short orientation complete.
@@ -808,7 +815,7 @@ Mapping of E-1 to E-9 to mechanisms. Plain wording is shared constants (E-1).
 
 ## Correctness Properties
 
-Properties are numbered 1 to 26. Other sections refer to them by the short letter names A to Z (Property 1 is Property A, and so on).
+Properties are numbered 1 to 27. Other sections refer to them by the short letter names A to Z and then AA (Property 1 is Property A, Property 26 is Z, Property 27 is AA).
 
 Format: "For any ..., the system shall ...". Each property lists requirement IDs and the test layer. **DB** means a database-level test against a local Supabase with RLS (sign in as each persona). **PBT** means a property-based test (fast-check suggested) on pure code. **E2E** means an end-to-end test.
 
@@ -1006,6 +1013,12 @@ Short name: Property Z.
 For any time `now`, shift end `ends_at`, lead `lead_minutes` and task status, the reminder shall be visible exactly when the status is `pending` and `ends_at - lead_minutes <= now < ends_at`. A `pending` task shall never block handoff submission, and the next-caregiver card shall show no email address. Test layer: PBT.
 **Validates: Requirements 16.2, 16.3, 16.4, 16.5**
 
+
+### Property 27: The bar changes only when the owner says so
+Short name: Property AA.
+For any bar suggestion, whether it comes from the intake or from live entries, the saved bar shall stay unchanged until the owner confirms, and every confirmation shall write an audit entry. A `bar_add` card shall exist exactly when a tag not on the bar has at least the add threshold of observations in the window, and a `bar_hide` card exactly when a tag on the bar has none in the hide window. Hiding a button shall delete no observation, and the ABC form shall still list every tag. The suggestions shall use only the intake answers and recorded observations, never the profile or condition. Card text shall never state that the person improved. Test layer: DB and PBT.
+**Validates: Requirements 14.1, 14.2, 14.14, 14.15, 14.16, S-6**
+
 ---
 
 ## Testing Strategy
@@ -1123,6 +1136,7 @@ The submission form has the demo URL, the four demo accounts (values only in the
 | R-14 | DICE name and materials cannot be reused (its terms bar copying and derivatives), and the four checks must not be called DICE, validated or effective | Nishita | Use "informed by" wording only. No DICE name in the UI, constants or identifiers. Ask the DICE team if the name is wanted. |
 | R-15 | The night view is untested with older caregivers, and light text on a dark screen is the least legible setup in the research | Suchith | Contrast unit test, then a manual legibility check with older caregivers in a dim room before the view is called accessible. |
 | R-16 | Bonus-prize deliverables (blog post, social post, a separate Crew app repo, a startup profile) compete with P0 build time (OD-26) | Team | Treat them as optional extras scheduled after the J1 end-to-end run passes. The Crew app repo and startup profile need their own plan before anyone commits to them. |
+| R-17 | P0 is large for the time left, and one person builds all the screens (OD-35) | Team | Fallback order agreed. Checkpoint on Dec 1. Tokens from day one keep the night view cheap to add or drop. |
 
 ### Open items (design-level; decisions still needed)
 
@@ -1141,7 +1155,7 @@ The submission form has the demo URL, the four demo accounts (values only in the
 | OI-11 | Vercel plan decision | Yash |
 | OI-12 | Email confirmation and sign-up rate limits for the public demo | Yash |
 | OI-13 | Wording for the medication-related tag and for each enum label | Nishita |
-| OI-14 | Definition of "choices offered" for the progress tile (R8.1) | Nishita |
+| OI-14 | Definition of "choices offered" for the progress tile (R8.1). All five tiles are P0 (OD-35), so it is needed before the tile is built. Assigned to Nishita 2026-11-23. Safe default until answered: the count of tasks with status `offered` plus the optional `choices_offered` number on a task | Nishita |
 | OI-15 | OD-18, OD-19, OD-20 (license, publishing the R&D document, Representative and credits) | Team, Nishita |
 | OI-16 | Time zone and shift boundary behavior for people on night shifts crossing midnight | Team |
 | OI-17 | Closed 2026-11-21 by OD-30: support level allowed on completed and needs-follow-up. | Closed |
@@ -1158,24 +1172,26 @@ Guidance only. Detailed steps and estimates belong to `tasks.md`, which is not c
 
 | Phase | Content | Main owner | Support |
 |---|---|---|---|
-| 0. Foundations | Repo, Vercel and Supabase projects, migrations folder, auth, `.env.example`, shared constants file (with draft wording), theme tokens and the head boot script (R17), AppShell, DemoBanner, safe logger, CI scans, RLS test harness with five personas | Yash | Suchith (shell, tokens) |
+| 0. Foundations | Repo, Vercel and Supabase projects, migrations folder, auth, `.env.example`, shared constants file (with draft wording), theme tokens (R17; the night values, switch and boot script come at the Dec 1 checkpoint), AppShell, DemoBanner, safe logger, CI scans, RLS test harness with five personas | Yash | Suchith (shell, tokens) |
 | 1. Access and person | Circles, memberships, invitations, consent, audit triggers, person profile, clinician instructions, version capture, seed v1 and `demo:reset` | Yash | Suchith (profile, members, consent screens), Nishita (persona content) |
 | 2. Plan and tasks | Routine template, task definitions (with `origin` and dated rows), task entries with the CHECK and "What got in the way", medication entry types, Today and Tasks screens, required onboarding with the route guard, intake form and review (R15), clinician recommendations (R13) | Yash (data), Suchith (UI) | Nishita (onboarding text, task wording) |
-| 3. Observations and shifts | Behavior bar, quick log, "right now" screen with the four checks, "to finish" list, ABC form and tags, judgmental-word prompt, shifts, shift start, handoff draft, submit with carry-forward, read tap, add to profile, addenda | Yash (functions, triggers), Suchith (forms, flows) | Nishita (prompts, handoff wording) |
+| 3. Observations and shifts | Behavior bar (owner choice, intake suggestions, live add and hide cards), quick log, "right now" screen with the four checks, "to finish" list, ABC form and tags, judgmental-word prompt, shifts, shift start, handoff draft, submit with carry-forward, read tap, add to profile, addenda | Yash (functions, triggers), Suchith (forms, flows) | Nishita (prompts, handoff wording) |
 | 4. Guidance cards | Library tables and import, scenario cards for OD-2, matcher, red-flag rules, guidance screen, provenance, outcome link to ABC | Yash (module), Suchith (screens) | Nishita (library entries, red-flag approval, source checks) |
 | 5. Progress | Views, tiles, evidence drawers, "not enough entries", helper summary view | Yash (views), Suchith (UI) | Nishita (indicator wording) |
 | 6. Release readiness | Accessibility pass, J1 to J7 end-to-end tests, demo reset, judge accounts, keep-alive and health jobs, scans, public-repo checklist, demo video, write-ups | Team | Yash (ops), Suchith (video), Nishita (descriptions, theme-fit) |
 | After P0 | P1: plan suggestions (R15.3), handoff preparation (R16), trend labels (R8.11), live AI guidance, doctor-visit notes. Then the forum preview, built last (OD-11). Wearables are on the roadmap and not built (OD-12). | Team | |
 
-Scope options if time runs short. The team decides; this design does not.
+Scope decisions (OD-35, 2026-11-23). The team walked through five cut options. Cuts 3 and 4 await Nishita's review.
 
-| Option | What moves to P1 | Saves | Loses |
-|---|---|---|---|
-| A | Full intake form (R15.1, R15.2). Use a prebuilt persona and the existing routine template. | Several screens, autosave, the availability form, the review step | The "personal from the start" story |
-| B | Behavior bar customization (R14.2). Keep a fixed default set. | The owner configuration screen and its audit | Owners cannot choose tags |
-| C | Caregiver entry of clinician recommendations (R13). Seed two read-only items. | The add and confirm flow, two functions | The audit and labeling story for R13 |
-| D | Night view (R17.1). Ship day only, keep tokens in place. | The theme switch, boot script and night legibility check | A strong visual, and the older-caregiver risk (R-15) goes away |
-| E | Helper summary view polish and progress tiles beyond status counts and support-level history | Some view work | Fewer progress tiles |
+| Area | Decision | Status |
+|---|---|---|
+| Intake (R15) | Full intake in P0, with the bar choice as one step | Nishita confirmed |
+| Behavior bar (R14) | Owner customizes it. Suggestions from the intake through a lookup table. Live add and hide cards that the owner confirms. | Nishita confirmed |
+| Clinician items (R13) | Entry and confirm for four non-medication kinds. Medication reference seeded read-only. Its entry is P1. | Pending Nishita |
+| Night view (R17) | Tokens on every screen from day one. Night values, switch and boot script at a Dec 1 checkpoint if stable, otherwise P1. | Pending Nishita |
+| Progress (R8) | All five tiles and the polished helper view in P0. "Choices offered" needs Nishita's definition (OI-14). | Confirmed |
+
+Fallback order if behind at a checkpoint. Cut from the top and stop once back on track: (1) the night view, (2) the live add and hide bar cards, (3) the "choices offered" tile and the helper view polish, (4) R13 entry, down to seed only.
 
 Do not cut: RLS tests, the escalation notice, the two OD-2 scenarios, seed and reset, and the scenario-card guidance.
 
@@ -1196,8 +1212,8 @@ Work split in short:
 | R4 Tasks (incl. R4.15) | `routine_templates`, `task_definitions`, `task_entries` (with `not_done_choices`), `medication_administrations` view, constants for labels. Properties A, G, N. |
 | R5 Shifts and handoffs | `shifts`, `shift_assignments`, `handoffs`, `handoff_items`, `handoff_addenda`, `carried_over_items`, `handoff_reads`, `handoff_profile_notes`, helper view. Properties D, O. |
 | R6 ABC | `abc_observations`, `behavior_tags`, `abc_observation_tags`, `abc_cause_checks`, judgmental-word prompt, escalation display. |
-| R13 Clinician-recommended items | `clinician_recommendations`, `add_clinician_recommendation()`, `decide_clinician_recommendation()`, `origin` on `task_definitions`. Reviewed by Yash 2026-11-21. |
-| R14 Behavior bar | `circle_bar_buttons`, `abc_cause_checks`, `abc_observations.needs_finishing`, BehaviorBar, RightNowSheet, `quick_log_observation()`, `abc_observations.source`. Reviewed by Yash 2026-11-21. |
+| R13 Clinician-recommended items | `clinician_recommendations`, `add_clinician_recommendation()`, `decide_clinician_recommendation()`, `origin` on `task_definitions`. Reviewed by Yash 2026-11-21. OD-35: medication entry is P1 behind `allow_medication_entry`, and one reference is seeded. |
+| R14 Behavior bar | `circle_bar_buttons`, `abc_cause_checks`, `abc_observations.needs_finishing`, BehaviorBar, RightNowSheet, `quick_log_observation()`, `abc_observations.source`. Reviewed by Yash 2026-11-21. OD-35 adds `bar_tag_hints`, `suggest_bar_tags()`, `evaluate_bar_flags()` and the `bar_add` and `bar_hide` kinds of `review_flags`. |
 | R7 Guidance | Guidance Design section, `knowledge_sources`, `scenario_cards`, `scenario_card_options`, `red_flag_rules`, `guidance_requests`. Properties E, H, K. |
 | R8 Progress (incl. R8.11) | Progress and Pattern Design, views, `progress_trends_v` (trend labels), `review_flags`, `detectSupportPattern`. Property J. |
 | R9 Doctor visits (P1) | `doctor_visits`, `follow_ups`, `care_instruction_followups` view, `/visits`. |
@@ -1206,7 +1222,7 @@ Work split in short:
 | R12 Demo data | Seed Data and Demo section, `demo:reset`, DemoBanner, `care_circles.is_demo`. |
 | R15 Intake and suggested routine | `intake_forms`, `caregiver_availability`, `plan_suggestions` (P1), `profile_fields.review_status`, `task_definitions.valid_from/valid_to/origin`, `submit_intake()`, `approve_plan_suggestion()`. The P0 intake form is a candidate to move to P1 if time runs short. |
 | R16 Handoff preparation (P1) | `shift_prep_tasks`, `memberships.preferred_name/relationship_to_person/photo_placeholder_key`, `next_caregiver_card_v`, WhoIsNextCard (component inventory in the final pass), hypothesis constant. Cut candidate if time runs short. |
-| R17 Night view, color, info points | Frontend Design: Theme, night view and info points. Tokens including `border`, `InfoPoint`, three-way theme switch, contrast unit test, older-caregiver legibility check. |
+| R17 Night view, color, info points | Frontend Design: Theme, night view and info points. Tokens including `border`, `InfoPoint`, three-way theme switch, contrast unit test, older-caregiver legibility check. OD-35: tokens in P0, the night switch conditional at the Dec 1 checkpoint. |
 | S-1 Dignity | Preferred name first in profile and guidance, constants wording check, `safety reviewer` agent. |
 | S-2 No diagnosis | No score or stage columns, validator patterns, card CI check, Property N. |
 | S-3 Escalation | Red-flag rules, `EscalationNotice`, Property K. |
@@ -1287,3 +1303,4 @@ Not fixed here (the brief says not to edit `requirements.md`). Each needs a deci
 - 2026-11-20: Nishita's decisions (OD-3 to OD-26, requirements R13 to R17) were listed in an appendix at the bottom of this file. The original appendix is in git history at commit `3d22207`.
 - 2026-11-21 (later): Nishita answered the open questions with Yash present (OD-27 to OD-33): handoff carry-forward, seeded circle with invite links, consent and guidance (B+), support level on needs-follow-up, doctor-visit visibility and clinician accounts, trend labels, and plan approval. The design sections above were updated to match, and OI-4, OI-5, OI-7 and OI-17 to OI-20 are closed.
 - 2026-11-21: Yash folded each appendix item into the sections above, one at a time, and reviewed the R13 and R14 draft tables. The appendix was removed. New questions for Nishita are in "Risks and Open Items" (OI-4, OI-5, OI-7, OI-17 to OI-20) and on GitHub issue 1.
+- 2026-11-23: the scope walk-through (OD-35) was applied: full intake and bar customization in P0 with intake suggestions and live add and hide cards, medication entry in P1, night view conditional on a Dec 1 checkpoint, all five progress tiles in P0. The cut-options table was replaced by the decisions table and the agreed fallback order. "Choices offered" was assigned to Nishita (OI-14).

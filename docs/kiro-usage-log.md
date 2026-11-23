@@ -132,3 +132,11 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 - Kiro changed its own advice twice. It first recommended Vercel Pro and Supabase Pro. After Yash picked Netlify Free, it checked Netlify's current pages and reported the credit and deploy-block risks instead of recording the choice. The decision is logged as OD-34 and is still open.
 - Kiro says what it did not verify: checkout prices, Netlify's current commercial-use terms, and whether the reported false deploy blocks are fixed.
 - Housekeeping: Yash is moving to a new MacBook, so everything was pushed to `main` first.
+
+### 2026-11-23 · Yash and Nishita · Scope walk-through (OD-35)
+- Kiro walked the team through five scope-cut options one at a time, with the context and a video example for each. Nishita answered the first two cuts and the last, and Yash answered the other two.
+- Nishita turned a plain "customization" option into a better design. She pointed out that the behavior bar belongs to the person, not each caregiver, and asked whether the app could suggest bar tags from the intake. Kiro separated what is safe (suggestions that only reflect what the caregiver reported, through a lookup table she writes) from what is not (predicting behaviors from the profile or condition). She chose the safe version and asked for it to update as the person uses the app, which became live add and hide cards that the owner confirms.
+- Kiro flagged two things it would not do silently. Cutting the progress tiles to status counts would have made a checklist count the headline, which R8.4 forbids. Choosing "all five tiles" means "choices offered" needs a definition, so it was assigned to Nishita.
+- Because the team kept almost everything in P0, Kiro asked for a fallback order and a Dec 1 checkpoint instead of overriding the choices.
+- The scope is recorded as OD-35 in the requirements, with the decisions table in the design. New: a lookup table of bar-tag hints, evaluation of bar flags on read (no background job), and Property 27.
+- Not verified: Kiro could not re-run the spec format validator in this session. Counts and numbering were checked by search.
