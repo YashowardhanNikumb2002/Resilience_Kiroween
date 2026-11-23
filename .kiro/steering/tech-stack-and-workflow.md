@@ -37,7 +37,7 @@ One Next.js app organized by owner. Do not create a separate `frontend/` or `bac
 
 ## Pull requests (decided 2026-11-23, OD-37)
 
-- Make every change on a branch and open a pull request. Never push to `main`, not even docs or the usage log.
+- Make every change on a branch and open a pull request, however small: a typo, a one-line fix, a docs edit or a usage-log entry. Never push to `main`. Put the usage-log entry in the same pull request as the work it describes.
 - Run `npm run check` before you open it, and say what you did not verify.
 - Review is by the other developer: Yash's pull requests are approved by Suchith (`pinreddysu`), Suchith's by Yash (`YashowardhanNikumb2002`), and Nishita's (`09nishita`) by either. Nishita also approves the product-owner files listed in `scripts/lib/review-rule.mjs`. She does not review code.
 - Never approve a pull request, and never merge one, unless the user says so in this conversation. You may prepare review comments. Do not merge your own pull request before the Review rule check and CI are both green.

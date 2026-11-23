@@ -1,5 +1,7 @@
 ## What and why
 
+<!-- Every change gets a pull request, even a typo. Small is fine and quick to review. -->
+
 <!-- One or two sentences. Name the task from .kiro/specs/mvp-requirements/tasks.md, for example "Task 0.5". -->
 
 ## Before you ask for review
