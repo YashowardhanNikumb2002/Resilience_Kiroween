@@ -21,7 +21,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Done when: `node -v` matches `.nvmrc`, `supabase --version` prints a version, and `docker ps` works.
     - _Requirements: NFR-11_
 
-  - [ ] 0.2 Scaffold the app (Yash)
+  - [x] 0.2 Scaffold the app (Yash)
     - Create the Next.js project (App Router, TypeScript, Tailwind) at the repo root. Add ESLint and Prettier. Add `.env.example` with variable names only. Make sure `.gitignore` excludes `.env*` and does **not** list `.kiro`. Add a README with run instructions.
     - Done when: `npm run dev` serves a page at 360 px, `npm run build` passes, and `git check-ignore .kiro` returns nothing.
     - _Requirements: HC-2, HC-3, NFR-1, NFR-6_

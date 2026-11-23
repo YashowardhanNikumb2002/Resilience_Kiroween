@@ -54,7 +54,18 @@ Submission deadline: **December 4, 2026, 2:00 PM PT**.
 
 ## Running the project
 
-Not available yet. Setup and run instructions will be added when the first code lands.
+You need Node 26 (see `.nvmrc`), npm, and, once the database tasks land, Docker and the Supabase CLI.
+
+```bash
+nvm use            # or install Node 26 another way
+npm ci             # install the exact versions in package-lock.json
+cp .env.example .env.local   # then fill in values (names only are committed)
+npm run dev        # http://localhost:3000
+```
+
+Other commands: `npm run build`, `npm run lint`, `npm run typecheck`, `npm run format:check`.
+
+On a Mac, Docker runs through Colima: `brew install supabase colima docker`, then `colima start --cpu 4 --memory 6 --disk 40` after each restart. The local database commands arrive with task 0.3 of `.kiro/specs/mvp-requirements/tasks.md`.
 
 ## Safety and privacy
 
