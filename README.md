@@ -65,7 +65,19 @@ npm run dev        # http://localhost:3000
 
 Other commands: `npm run build`, `npm run lint`, `npm run typecheck`, `npm run format:check`.
 
-On a Mac, Docker runs through Colima: `brew install supabase colima docker`, then `colima start --cpu 4 --memory 6 --disk 40` after each restart. The local database commands arrive with task 0.3 of `.kiro/specs/mvp-requirements/tasks.md`.
+### Local database (Supabase)
+
+On a Mac, Docker runs through Colima: `brew install supabase colima docker`. Use a dedicated Colima profile so this project does not share a Docker disk with other projects:
+
+```bash
+colima start --profile resilience --cpu 4 --memory 6 --disk 60   # after each restart
+npm run db:start    # starts the local Supabase stack (first run pulls images)
+npm run db:reset    # recreates the empty local database from supabase/migrations
+npm run db:test     # runs the database tests in supabase/tests
+npm run db:stop
+```
+
+**Security note.** The Supabase CLI publishes its local services (API 54321, database 54322, Studio 54323, mail 54324) on all network interfaces, and Colima forwards them the same way. The local database uses the default password and Studio has no login. Everything here is fictional demo data, but on an untrusted network run `npm run db:stop` or turn on the macOS firewall.
 
 ## Safety and privacy
 

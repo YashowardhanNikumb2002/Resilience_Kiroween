@@ -26,7 +26,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Done when: `npm run dev` serves a page at 360 px, `npm run build` passes, and `git check-ignore .kiro` returns nothing.
     - _Requirements: HC-2, HC-3, NFR-1, NFR-6_
 
-  - [ ] 0.3 Set up the local database (Yash)
+  - [x] 0.3 Set up the local database (Yash)
     - `supabase init` and `supabase start`. Create the `supabase/migrations` folder and a `seed/` folder with the structure from the design. Add scripts `db:reset` and `db:test`.
     - Done when: `npm run db:reset` recreates an empty local database with no errors.
     - _Requirements: NFR-6, NFR-11_
