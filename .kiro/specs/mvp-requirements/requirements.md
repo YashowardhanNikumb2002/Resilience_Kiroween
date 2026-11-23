@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT. Most decisions are made (OD-1 to OD-17, OD-19, OD-20, OD-22 to OD-33, OD-35). Open: OD-18 (license and ownership), OD-21 (evidence basis for the four checks) and OD-34 (hosting plan). `design.md` and `tasks.md` exist and are refreshed; `design.md` defines 27 correctness properties (A to Z and AA) and `tasks.md` has a 32-wave dependency graph with property-test annotations. Implementation has started (foundations tasks 0.1 and 0.2 are complete). Awaiting final team sign-off and Nishita's content reviews. |
+| **Status** | DRAFT. Most decisions are made (OD-1 to OD-17, OD-19, OD-20, OD-22 to OD-33, OD-35). Open: OD-18 (license and ownership), OD-21 (evidence basis for the four checks) and OD-34 (hosting plan). `design.md` and `tasks.md` exist and are refreshed; `design.md` defines 27 correctness properties (A to Z and AA) and `tasks.md` has a 32-wave dependency graph with property-test annotations. Implementation has started (foundations tasks 0.1, 0.2, 0.3 and 0.9 are complete, and task 0.4 is built and waits for Nishita's wording). Awaiting final team sign-off and Nishita's content reviews. |
 | **Authoritative source** | `Project_Resilience_Expanded_RD_Case_Study_v2.docx` (branch `docs`, SHA-1 `b8b5ace6f510385a94d0d772dfb087f214bfd904`). Section references below use that document's numbering ("RD §n"). |
 | **Source document** | The R&D case study is Nishita's own document. She revised it after the open-decision review. Each revision is listed in `docs/kiro-usage-log.md`. This spec derives from it. Where the document is silent, the item is listed as an Open Decision (section 10), not invented. |
 | **Owners** | Product: Nishita Amle. Backend/AI: Yash. Frontend: Suchith. |
@@ -725,6 +725,6 @@ Library entry count: at least 8 entries are needed. Candidates 4 to 9 cover both
 
 Status of follow-on work (the spec is now driving implementation):
 1. Steering files exist in `.kiro/steering/`: product safety rules, terminology and copy, tech stack and workflow, and the Kiro usage log.
-2. `design.md` exists and is refreshed (2026-11-24): architecture, data model, authorization model, guidance and audit design, 27 correctness properties (A to Z and AA), and a testing strategy.
-3. `tasks.md` exists with a 32-wave dependency graph, property-test annotations and phases 0 to 8. Implementation has started; foundations tasks 0.1 and 0.2 are complete.
+2. `design.md` exists and is refreshed (2026-11-23): architecture, data model, authorization model, guidance and audit design, 27 correctness properties (A to Z and AA), and a testing strategy.
+3. `tasks.md` exists with a 32-wave dependency graph, property-test annotations and phases 0 to 8. Implementation has started; foundations tasks 0.1, 0.2, 0.3 and 0.9 are complete, and task 0.4 is built and waits for Nishita's wording.
 4. Still open: Nishita's content reviews (OD-7 persona, OD-9 library entries, OD-35 cuts 3 and 4, OI-1 red-flag rules, OI-14 "choices offered"), the hosting decision (OD-34) and the license decision (OD-18).

@@ -1,0 +1,36 @@
+# Secret scan settings for Project Resilience (task 0.9, requirements HC-10 and HC-12).
+# Runs in CI on every push and pull request, and later as a pre-commit hook (task 0.10).
+# All data in this repo is fictional. No real secret may ever be committed.
+
+title = "Project Resilience secret scan"
+
+[extend]
+# Start from gitleaks' built-in rules (cloud keys, tokens, private keys, JWTs and more).
+useDefault = true
+
+[[rules]]
+id = "supabase-secret-key"
+description = "Supabase secret key (sb_secret_...). Server-side scripts only, never committed."
+regex = '''sb_secret_[A-Za-z0-9_\-]{20,}'''
+keywords = ["sb_secret_"]
+
+[[rules]]
+id = "demo-password-with-value"
+description = "A DEMO_PASSWORD_* variable written with a value. Values go only into the submission form."
+regex = '''(?i)DEMO_PASSWORD_[A-Z_]+[ \t]*[:=][ \t]*['"]?[^\s'"#,)]{4,}'''
+keywords = ["demo_password_"]
+
+[[rules]]
+id = "supabase-service-role-assignment"
+description = "SUPABASE_SERVICE_ROLE_KEY written with a value."
+regex = '''(?i)SUPABASE_SERVICE_ROLE_KEY[ \t]*[:=][ \t]*['"]?[A-Za-z0-9_\-\.]{20,}'''
+keywords = ["supabase_service_role_key"]
+
+[allowlist]
+description = "This file defines the patterns. Build output and installed packages are never committed (they are git-ignored)."
+paths = [
+  '''^\.gitleaks\.toml$''',
+  '''(^|/)\.next/''',
+  '''(^|/)node_modules/''',
+  '''(^|/)coverage/''',
+]

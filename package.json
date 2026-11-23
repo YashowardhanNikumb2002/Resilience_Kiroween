@@ -15,7 +15,12 @@
     "db:status": "supabase status",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
-    "texts:report": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/standard-texts-report.mjs"
+    "texts:report": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/standard-texts-report.mjs",
+    "test": "vitest run",
+    "scan:wording": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/wording-scan.mjs",
+    "scan:licenses": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/license-scan.mjs",
+    "scan:secrets": "gitleaks git --config .gitleaks.toml --redact --no-banner --log-opts=\"--all\" .",
+    "check": "npm run lint && npm run typecheck && npm run format:check && npm run test && npm run texts:report && npm run scan:wording && npm run scan:licenses && npm run build"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -24,7 +29,7 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^26.6.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
@@ -32,7 +37,8 @@
     "eslint-config-prettier": "^10.1.8",
     "prettier": "^3.10.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.1"
   },
   "engines": {
     "node": ">=20.9.0"
