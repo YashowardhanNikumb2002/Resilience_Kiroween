@@ -30,7 +30,7 @@ The implementation follows the P0 build order from `design.md`: foundations, acc
     - Done when: `npm run dev` serves a page at 360 px, `npm run build` passes, and `git check-ignore .kiro` returns nothing.
     - _Requirements: HC-2, HC-3, NFR-1, NFR-6_
 
-  - [ ] 0.3 Set up the local database (Yash)
+  - [x] 0.3 Set up the local database (Yash)
     - `supabase init` and `supabase start`. Create the `supabase/migrations` folder and a `seed/` folder with the structure from the design. Add scripts `db:reset` and `db:test`.
     - Done when: `npm run db:reset` recreates an empty local database with no errors.
     - _Requirements: NFR-6, NFR-11_
@@ -39,6 +39,7 @@ The implementation follows the P0 build order from `design.md`: foundations, acc
     - One file, `src/content/standard-texts.ts`, holds the guidance disclaimer, escalation notice, demo banner, tags note, trend note, the fixed "A new or sudden change means contacting the person's clinician" step, and the enum labels. Use the draft wording from `terminology-and-copy.md`. Mark it "draft, Nishita approves".
     - Done when: no screen contains these texts as literals, a script lists every constant for Nishita to review, and a reading-level check reports each text at about 8th grade or lower.
     - _Requirements: 7.10, 6.5, 8.6, 4.10, S-3, R12.4, NFR-3, S-1_
+    - Status 2026-11-23: the file `src/content/standard-texts.ts`, the review script (`npm run texts:report`) and the review page `docs/review/standard-texts-review.md` are done, and the script finds no copies of these texts in other code. **Left open:** Nishita approves the wording (all texts are still drafts), and 2 safety texts (the disclaimer, grade 9, and the escalation notice, grade 16.5) and 2 support-level descriptions read above grade 8. Leave this task unticked until she decides.
 
   - [ ] 0.5 Add the day theme tokens (Suchith)
     - Define the day colour tokens as CSS variables in the Tailwind config, including the `border` token. Build every component on tokens only, never on raw hex values. Add the token file with the list of allowed color pairs.
