@@ -1,0 +1,14 @@
+## What and why
+
+<!-- One or two sentences. Name the task from .kiro/specs/mvp-requirements/tasks.md, for example "Task 0.5". -->
+
+## Before you ask for review
+
+- [ ] `npm run check` passes on my computer, and CI is green
+- [ ] No secrets, no real personal data, no banned wording
+- [ ] If I used Kiro in a meaningful way, I added an entry to `docs/kiro-usage-log.md`
+- [ ] The reviewer is **the other developer** (Yash's pull requests: Suchith. Suchith's pull requests: Yash). The Review rule check asks for them and for Nishita when product-owner files change.
+
+## Not verified or still open
+
+<!-- Say plainly what you did not test or what is left. "Nothing" is fine if true. -->

@@ -54,6 +54,19 @@ One Next.js app, organized by owner (decision OD-36). There is no separate backe
 
 `.github/CODEOWNERS` asks the owner to review changes in their folder. Everyone may change any folder through a pull request.
 
+## Working agreement: pull requests and reviews
+
+Decision OD-37.
+
+- **Every change goes through a pull request.** No direct pushes to `main`, including docs and the usage log.
+- **The other developer approves.** Yash's pull requests are approved by Suchith, and Suchith's by Yash. Nishita's are approved by either of them.
+- **Nishita approves the product-owner files**, whoever wrote the change: `src/content/`, `content/`, `seed/`, `docs/research/`, `docs/decisions/`, the requirements file and the two safety and wording steering files. She does not review code.
+- **A comment is not an approval, and you cannot approve your own pull request.** Use GitHub's Approve button.
+- **The author merges, after the approvals and green CI, never before.** Squash merge, then delete the branch.
+- **The Review rule check shows where you stand.** It asks for the reviewers when a pull request opens and stays red until the approvals exist. GitHub cannot force it on a private free plan, so red is a stop sign for people.
+- **Kiro never approves or merges on its own.** It can prepare a review. You give the go-ahead.
+- If a review is blocking you, say so in the team chat. Do not merge unreviewed.
+
 ## How we work with Kiro
 
 The project follows a requirements-first workflow in Kiro: spec, then design, then tasks, then implementation. Specs live in `.kiro/specs/`. Steering files, hooks and other Kiro configuration will also live under `.kiro/`. The `.kiro` directory is intentionally committed.

@@ -35,6 +35,14 @@ One Next.js app organized by owner. Do not create a separate `frontend/` or `bac
 - `docs/research/Project_Resilience_Expanded_RD_Case_Study_v2.md` is Nishita's document. Edit it only when Nishita asks, put each addition in one place only (no repeated information), and list each revision in `docs/kiro-usage-log.md`.
 - Record Kiro usage in `docs/kiro-usage-log.md` (see `kiro-usage-log.md` steering).
 
+## Pull requests (decided 2026-11-23, OD-37)
+
+- Make every change on a branch and open a pull request. Never push to `main`, not even docs or the usage log.
+- Run `npm run check` before you open it, and say what you did not verify.
+- Review is by the other developer: Yash's pull requests are approved by Suchith (`pinreddysu`), Suchith's by Yash (`YashowardhanNikumb2002`), and Nishita's (`09nishita`) by either. Nishita also approves the product-owner files listed in `scripts/lib/review-rule.mjs`. She does not review code.
+- Never approve a pull request, and never merge one, unless the user says so in this conversation. You may prepare review comments. Do not merge your own pull request before the Review rule check and CI are both green.
+- If the Review rule check is red, say who is still needed. Do not merge around it.
+
 ## Repository rules (hackathon)
 
 - The `/.kiro` directory stays committed. Never add it to `.gitignore`.
