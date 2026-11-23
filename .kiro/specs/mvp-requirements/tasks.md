@@ -16,7 +16,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
 
 - [ ] 0. Foundations (Nov 23 to Nov 25)
 
-  - [ ] 0.1 Check the toolchain and pin versions (Yash)
+  - [x] 0.1 Check the toolchain and pin versions (Yash)
     - Check that the installed Node (26.4) works with the Next.js version we choose. If it does not, pin the current Node LTS in `.nvmrc`. Install the Supabase CLI with Homebrew. Confirm Docker runs.
     - Done when: `node -v` matches `.nvmrc`, `supabase --version` prints a version, and `docker ps` works.
     - _Requirements: NFR-11_
@@ -76,6 +76,21 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Done when: the skeleton URL responds from a signed-out browser, and the scheduled job runs once on its own.
     - _Requirements: HC-4, NFR-4, NFR-5_
 
+  - [ ] 0.13 Create the safety-reviewer custom agent (Yash)
+    - Use Kiro's custom agent feature. The agent reads `product-safety.md` and `terminology-and-copy.md`, reviews UI copy, library text and guidance text, and returns each violation with the file and line. It is a check and not an approver, and Nishita still approves wording. Run it on the shared constants file and log what it found.
+    - Done when: the agent flags a planted banned phrase ("noncompliant") and finds nothing in clean text.
+    - _Requirements: HC-7, S-2, S-9, 4.10_
+
+  - [ ] 0.14 Try the Supabase MCP server (Yash)
+    - Configure MCP only when asked, and ask before editing the MCP settings. Use a local project only, read-only if possible, and never give it the service-role key of a hosted project. Test whether it can show the schema and the row-level security policies, and log whether it helped or why it did not. This is unverified until tested.
+    - Done when: the usage log records what it could read, what it could not, and whether we kept it.
+    - _Requirements: HC-7, NFR-6_
+
+  - [ ] 0.15 Check Kiro powers (Yash)
+    - List the powers available in the IDE. Use any that fit (for Supabase, testing or accessibility) and log whether each helped. Which powers exist is not yet verified.
+    - Done when: the log has a paragraph that names each power tried, or says none fit.
+    - _Requirements: HC-7_
+
 - [ ] 1. Access and the person (Nov 24 to Nov 26)
 
   - [ ] 1.1 Create the access tables and rules (Yash)
@@ -118,8 +133,9 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Done when: the whole suite passes in CI.
     - _Requirements: 2.2, 2.3, 2.5, 2.9, E-3, P-3_
 
-  - [ ]* 1.9 Write property tests for access (Yash)
-    - Properties 2, 9, 12 and 13 from the design, using fast-check where the logic is pure.
+  - [ ] 1.9 Write property tests for access (Yash) **(required, because property-based testing is a judged Kiro topic and access rules are where it helps most)**
+    - Properties 2, 9, 12 and 13 from the design, using fast-check where the logic is pure. Log any bug a property test finds in `docs/kiro-usage-log.md`, and log it too if none was found.
+    - Done when: the properties run in CI.
     - _Requirements: 2.2, 2.5, 2.8, P-4_
 
   - [ ] 1.10 Seed version 1 and the reset command (Yash)
@@ -299,6 +315,11 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Done when: every field in the submission form is filled, and the submission is entered by the evening of Dec 3.
     - _Requirements: HC-1, HC-6, HC-7, HC-8, HC-9, HC-10, HC-11, S-9, S-12_
 
+  - [ ] 6.9 Try the other Kiro apps for the write-up (Team)
+    - The write-up has to say how the Kiro IDE, CLI, Web and Crew differ if we tried more than one. Run one small real task in the CLI (for example running the tests or drafting a migration) and one in Kiro Web (for example a documentation change delivered as a pull request). Read the Crew docs first. Log each as used or not used, and why. Do not force any of them into the main build.
+    - Done when: each of the four apps has a paragraph in the usage log.
+    - _Requirements: HC-7_
+
 - [ ] 7. Content and decisions that unblock the build [human]
 
   - [ ] 7.1 Nishita: persona content (OD-7). Review and edit the fictional composite person, routine, caregivers, a week of history, one handoff, and the intake answers. Due Nov 26 for seed version 2.
@@ -309,6 +330,17 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
   - [ ] 7.6 Team: decide hosting (OD-34). Due Nov 25, before task 0.12.
   - [ ] 7.7 Team: write the ownership agreement before the repo goes public. Due Dec 1.
   - [ ] 7.8 Suchith: finish the literature review fixes, then open a pull request (per-source table, AA claim, library candidates). Due Nov 27.
+
+- [ ] 8. Bonus prizes (start only after journey J1 passes) [human]
+  - Rules (checked 2026-11-23 on kiroween.devpost.com/rules): a project can win one overall or category prize and any number of bonus prizes. Everything here is extra work, so none of it starts before the main flow works, and it is the first thing we drop if we fall behind.
+
+  - [ ] 8.1 Bonus Blog post. A public post about Kiro and how we built the project, on a third-party blog platform, published during the submission period (by Dec 4), that says it was written for the Kiroween 2026 hackathon. Put the link in the submission form. Write it by hand from `docs/kiro-usage-log.md`. Owner to be agreed.
+  - [ ] 8.2 Social Blitz post. A public post on any social platform that **starts with `#KiroweenHackathon26`**, shares the favorite thing about Kiro and how it changed the way we built, and links in the form. It is judged on original thoughts versus AI writing, so a teammate writes it by hand. Owner to be agreed.
+  - [ ] 8.3 Best Demo. No extra entry. It goes to the top Presentation score among the top 10% of submissions, so the video gets a review by someone other than Suchith before it is final.
+  - [ ] 8.4 Best Kiro Crew App. Needs a separate public GitHub repo for an app built with Kiro Crew, created during the submission period, under the **same GitHub account as the main submission**, with a feature description. We do not yet know what counts as a Crew app. Read the Crew docs, then decide go or no-go at the Dec 1 checkpoint. Do not start it before.
+  - [ ] 8.5 Best Startup Project. Needs a founder profile and a startup website, and a real startup. Nishita decides. We do not claim it unless a company and a website exist.
+  - [ ] 8.6 Best Ghost of Kiroween Past. Only if a teammate registered for Kiroween 2025, and the project is new for 2026. Ask each member.
+  - Best Student Project does not apply, because the team members are no longer students.
 
 ## Not started until P0 works end to end
 
