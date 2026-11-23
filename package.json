@@ -20,7 +20,9 @@
     "scan:wording": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/wording-scan.mjs",
     "scan:licenses": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/license-scan.mjs",
     "scan:secrets": "gitleaks git --config .gitleaks.toml --redact --no-banner --log-opts=\"--all\" .",
-    "check": "npm run lint && npm run typecheck && npm run format:check && npm run test && npm run texts:report && npm run scan:wording && npm run scan:licenses && npm run build"
+    "check": "npm run lint && npm run typecheck && npm run format:check && npm run test && npm run texts:report && npm run scan:wording && npm run scan:licenses && npm run build",
+    "prepare": "node scripts/install-git-hooks.mjs",
+    "hooks:install": "node scripts/install-git-hooks.mjs"
   },
   "dependencies": {
     "next": "16.4.6",

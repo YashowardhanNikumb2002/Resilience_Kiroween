@@ -1050,7 +1050,7 @@ No tests are written in this task. This section is the plan for `tasks.md`.
 
 **5. Content checks.** CI script scans library text, cards, shared constants and seed for banned wording (diagnosis, medication advice, deception, outcome claims, judgmental labels) and for the three required labels. Nishita reviews the corpus of test phrases for the red-flag and AI validator lists.
 
-**6. Secret and fictional-data scan (HC-10, HC-12).** Before each commit (pre-commit hook) and before the repo goes public: secret scanner over the working tree and git history, `.env*` ignore check, check that `.kiro/` is not ignored (`git check-ignore .kiro` returns nothing, HC-3), a list of allowed fictional names, and a search for realistic identifiers (emails outside `example.*`, phone, address, ID patterns). Result recorded in a pre-submission checklist run before Dec 4, 2026 2:00 pm PT.
+**6. Secret and fictional-data scan (HC-10, HC-12).** Before each commit (pre-commit hook) and before the repo goes public: secret scanner over the working tree and git history, `.env*` ignore check, check that `.kiro/` is not ignored (`git check-ignore -q --no-index .kiro` exits with 1, HC-3), a list of allowed fictional names, and a search for realistic identifiers (emails outside `example.*`, phone, address, ID patterns). Result recorded in a pre-submission checklist run before Dec 4, 2026 2:00 pm PT.
 
 **7. Non-functional checks.** Mid-range phone profile and 4G throttling on the five main screens (NFR-4), a 360 px layout check (NFR-1), Safari iOS and Chrome Android smoke run (NFR-13).
 
@@ -1102,7 +1102,7 @@ Checklist, in order. The repo stays private until all are done (steering rule).
 2a. **Git history (OI-21).** Removing the file does not remove it from history. A public repo exposes every earlier commit, including the full case study and Nishita's family anecdote. Options: (i) publish a new repository from the cleaned tree, which drops history but keeps `.kiro/` and the usage log as the evidence of Kiro use; (ii) rewrite history to delete the case-study path, which keeps commits but force-pushes, so it needs a backup mirror and the whole team's agreement. Do neither without that agreement.
 3. Run the secret and fictional-data scan on the working tree and full history. If history contains a secret, rotate it and rewrite history only with the team's agreement.
 4. README has run instructions (local setup, seed, reset, tests) and the "Pre-existing work" list (HC-1).
-5. `.kiro/` is committed and `git check-ignore .kiro` returns nothing.
+5. `.kiro/` is committed and `git check-ignore -q --no-index .kiro` exits with 1.
 6. Open the repo signed out and follow the README.
 
 ### Judge access (HC-4)
