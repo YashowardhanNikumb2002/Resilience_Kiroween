@@ -140,3 +140,8 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 - Because the team kept almost everything in P0, Kiro asked for a fallback order and a Dec 1 checkpoint instead of overriding the choices.
 - The scope is recorded as OD-35 in the requirements, with the decisions table in the design. New: a lookup table of bar-tag hints, evaluation of bar flags on read (no background job), and Property 27.
 - Not verified: Kiro could not re-run the spec format validator in this session. Counts and numbering were checked by search.
+
+### 2026-11-23 · Yash · tasks.md written and checked against the requirements
+- Kiro wrote `.kiro/specs/mvp-requirements/tasks.md` directly (not through a sub-agent, after an earlier sub-agent reported edits that were not in the files): 8 groups, 63 sub-tasks, each with an owner, a "Done when" check and requirement references, plus fallback tags for the order agreed in OD-35 and a Dec 1 checkpoint.
+- Kiro checked coverage with a script. The first run of the script was wrong (it skipped the requirement lines and mishandled IDs ending in an underscore), which made it report everything as missing. After fixing the script, it found real gaps: the reading-level check, the privacy and "no silent change" rules, the browser smoke test, and a few criteria. They were added to the tasks. P-5 and P-6 are left out on purpose because the forum and wearables are not built.
+- Not verified: Kiro could not run the spec format validator in this session. The plan follows Kiro's task format (numbered checkboxes, nested sub-tasks, requirement references, `*` for optional tests), but that was not machine-checked.
