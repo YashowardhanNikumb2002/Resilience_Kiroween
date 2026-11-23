@@ -126,3 +126,9 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 - Kiro also asked what "responses" meant in her requirement instead of guessing. It meant support level, which is now its own area, "How tasks were done".
 - Rule from her earlier session kept: Kiro listed the files it would change and waited for approval before editing. Files: requirements (R2, R4, R7, R8, R9, R13, R15, OD-28 to OD-33), design, two steering files, this log, and GitHub issue 1.
 - Not verified: Kiro could not re-run the spec format validator in this session. References were checked by search.
+
+### 2026-11-21 · Yash · Hosting research (Vercel, Supabase, Netlify)
+- Kiro read the official Vercel Terms of Service, the Hobby plan page, Supabase's pricing page and Netlify's pricing and credit pages before the team chose hosting. It found that Vercel Hobby is non-commercial only and can be disabled without notice, that Supabase Free pauses after a week of inactivity, and that Netlify Free pauses every project when its 300 credits run out.
+- Kiro changed its own advice twice. It first recommended Vercel Pro and Supabase Pro. After Yash picked Netlify Free, it checked Netlify's current pages and reported the credit and deploy-block risks instead of recording the choice. The decision is logged as OD-34 and is still open.
+- Kiro says what it did not verify: checkout prices, Netlify's current commercial-use terms, and whether the reported false deploy blocks are fixed.
+- Housekeeping: Yash is moving to a new MacBook, so everything was pushed to `main` first.
