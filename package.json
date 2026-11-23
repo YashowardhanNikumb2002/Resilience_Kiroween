@@ -14,7 +14,8 @@
     "db:stop": "supabase stop",
     "db:status": "supabase status",
     "db:reset": "supabase db reset",
-    "db:test": "supabase test db"
+    "db:test": "supabase test db",
+    "texts:report": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/standard-texts-report.mjs"
   },
   "dependencies": {
     "next": "16.4.6",
