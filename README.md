@@ -79,6 +79,28 @@ npm run db:stop
 
 **Security note.** The Supabase CLI publishes its local services (API 54321, database 54322, Studio 54323, mail 54324) on all network interfaces, and Colima forwards them the same way. The local database uses the default password and Studio has no login. Everything here is fictional demo data, but on an untrusted network run `npm run db:stop` or turn on the macOS firewall.
 
+## Checks that run on every pull request
+
+GitHub Actions (`.github/workflows/ci.yml`) runs two jobs on every pull request and every push to `main`:
+
+- **Checks:** lint, type check, format check, unit tests, the standard-text check, the banned-wording scan, the dependency-license scan, and the build.
+- **Secret scan:** gitleaks over the whole git history, with our own rules for Supabase keys and demo passwords (`.gitleaks.toml`).
+
+Run the same checks on your computer before you push:
+
+```bash
+npm run check            # everything except the secret scan
+brew install gitleaks    # once
+npm run scan:secrets     # the secret scan
+```
+
+Good to know:
+
+- **A red check is a stop sign.** This repository is private on a free GitHub plan, so GitHub cannot force checks to pass before a merge. Please wait for green.
+- **Banned wording.** `npm run scan:wording` reads text people can read (strings and JSX text in `src/`, and files in `content/` and `seed/`) and fails on wording our safety rules forbid. If a use is deliberate, add a comment `wording-ok: <reason>` on that line or the line above, and explain it in the pull request.
+- **Licenses.** `npm run scan:licenses` reads `package-lock.json`. The policy in `scripts/license-policy.json` is a draft until the project license is decided (OD-18). It lists, but does not fail, weak-copyleft packages that need a person to look.
+- **Unit tests.** `npm test` runs Vitest. Database security tests run separately with `npm run db:test`.
+
 ## Safety and privacy
 
 - Only fictional patient data is used. Never commit real patient information, credentials or API keys.

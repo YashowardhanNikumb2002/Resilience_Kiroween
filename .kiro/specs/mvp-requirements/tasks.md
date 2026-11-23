@@ -57,14 +57,15 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Done when: a test that logs a sample note finds none of its text in the log output.
     - _Requirements: P-4, E-8_
 
-  - [ ] 0.9 Set up CI checks (Yash)
+  - [x] 0.9 Set up CI checks (Yash)
     - GitHub Actions: lint, type check, unit tests, secret scan, a banned-wording scan (diagnosis, medication advice, deception, outcome claims, judgmental labels), and a dependency-license scan. The license rule is finished once OD-18 is decided.
     - Done when: a pull request with a fake secret fails CI, and a clean pull request passes.
+    - Status 2026-11-23: done and tested on GitHub. Pull request #4 (clean) passed both jobs. Pull request #5 (a fake `sb_secret_` string and a banned phrase) failed the Secret scan job and the Banned-wording step, and was closed without merging. Actions are pinned to commits and gitleaks 8.30.1 is checksum-verified. **Still open:** (1) the dependency-license policy is a draft until OD-18 is decided, (2) the repository is private on a free plan, so GitHub cannot require these checks before a merge, (3) gitleaks skips obviously sequential placeholder text, so a real secret is caught but a fake like `abcdef0123…` is not, (4) no deployment workflow is planned: the host deploys from GitHub, and production should be published only from a `release` branch or by hand (see 0.12).
     - _Requirements: HC-10, HC-12, S-2, S-9_
 
   - [ ] 0.10 Add Kiro hooks and a git pre-commit backup (Yash)
-    - Hook 1: scan for secrets and real-looking personal data before a commit. Hook 2: remind us to add a usage-log entry when files in `.kiro/` change. Add a plain git pre-commit hook as a backup for hook 1. Record what worked and what did not in `docs/kiro-usage-log.md`.
-    - Done when: committing a fake key is blocked, and saving a `.kiro` file shows the reminder.
+    - Hook 1: scan for secrets and real-looking personal data before a commit (`gitleaks` is installed locally and `.gitleaks.toml` exists from 0.9). Hook 2, the usage-log reminder, was written by Suchith in pull request #3 as a `Stop` hook and checked against Kiro's hook documentation on 2026-11-23, so it is not part of this task once that pull request is merged. Add a plain git pre-commit hook as a backup for hook 1. Record what worked and what did not in `docs/kiro-usage-log.md`.
+    - Done when: committing a fake key is blocked, and the usage-log reminder appears when a turn ends without a log entry.
     - _Requirements: HC-7, HC-10_
 
   - [ ] 0.11 Build the security-rule test harness (Yash)
@@ -73,7 +74,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - _Requirements: 2.2, 2.3, E-3, NFR-12_
 
   - [ ] 0.12 Deploy a skeleton and add health checks (Yash) **Blocked by OD-34**
-    - After the team decides the host, deploy the skeleton with a `GET /api/health` route. Add a scheduled GitHub Action that calls it and touches the database every few days, and a daily health check on the demo URL. Run both from GitHub Actions, not from the host.
+    - After the team decides the host, deploy the skeleton with a `GET /api/health` route. Add a scheduled GitHub Action that calls it and touches the database every few days, and a daily health check on the demo URL. Run both from GitHub Actions, not from the host. **No deployment workflow of our own (decided 2026-11-23):** once connected to GitHub the host deploys by itself, so we only choose what it deploys. Publish production from a separate `release` branch or by hand (at the Dec 1 checkpoint and before submission), keep previews off, and apply database migrations and `demo:reset` by hand. Reasons: judges see whatever is live until Jan 29 (HC-4), Netlify Free spends 15 of 300 credits per production deploy, and the host never touches the hosted database. The exact host setting names are not yet checked.
     - Done when: the skeleton URL responds from a signed-out browser, and the scheduled job runs once on its own.
     - _Requirements: HC-4, NFR-4, NFR-5_
 

@@ -1,0 +1,23 @@
+{
+  "_note": "Dependency license policy (task 0.9). DRAFT: the project's own license is still undecided (OD-18). This policy only checks that our dependencies can sit under a copyleft or a permissive project license. Review it again when OD-18 is decided. This is not legal advice.",
+  "allowed": [
+    "MIT",
+    "MIT-0",
+    "ISC",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "0BSD",
+    "Apache-2.0",
+    "BlueOak-1.0.0",
+    "CC0-1.0",
+    "Python-2.0",
+    "Unlicense",
+    "Zlib"
+  ],
+  "review": {
+    "LGPL-3.0-or-later": "Weak copyleft. In this project it comes from sharp's libvips binaries, installed by npm for Next's image optimization. They are separate files we do not copy into the repo. Confirm before we ship an image-optimizing build.",
+    "LGPL-3.0-only": "Weak copyleft. Same note as LGPL-3.0-or-later.",
+    "MPL-2.0": "Weak, file-level copyleft. In this project it comes from build and lint tools (lightningcss for Tailwind, axe-core inside ESLint). Not copied into the repo.",
+    "CC-BY-4.0": "Attribution license for data (the caniuse-lite browser data). Needs attribution if we redistribute it."
+  }
+}
