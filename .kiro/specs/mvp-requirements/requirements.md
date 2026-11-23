@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT. Most decisions are made. Open: the license and ownership (OD-18, answered by Nishita on her own) and the evidence for the four checks (OD-21) (section 10). Awaiting final team sign-off and Nishita's content reviews. No design or implementation has started. |
+| **Status** | DRAFT. Most decisions are made (OD-1 to OD-17, OD-19, OD-20, OD-22 to OD-33, OD-35). Open: OD-18 (license and ownership), OD-21 (evidence basis for the four checks) and OD-34 (hosting plan). `design.md` and `tasks.md` exist and are refreshed; `design.md` defines 27 correctness properties (A to Z and AA) and `tasks.md` has a 32-wave dependency graph with property-test annotations. Implementation has started (foundations tasks 0.1 and 0.2 are complete). Awaiting final team sign-off and Nishita's content reviews. |
 | **Authoritative source** | `Project_Resilience_Expanded_RD_Case_Study_v2.docx` (branch `docs`, SHA-1 `b8b5ace6f510385a94d0d772dfb087f214bfd904`). Section references below use that document's numbering ("RD §n"). |
 | **Source document** | The R&D case study is Nishita's own document. She revised it after the open-decision review. Each revision is listed in `docs/kiro-usage-log.md`. This spec derives from it. Where the document is silent, the item is listed as an Open Decision (section 10), not invented. |
 | **Owners** | Product: Nishita Amle. Backend/AI: Yash. Frontend: Suchith. |
@@ -100,7 +100,7 @@ Formerly section 3, user stories and acceptance criteria.
 1. WHEN a user with a caregiver role (owner, family caregiver or professional helper) first enters a care circle, THE SYSTEM SHALL require the orientation to be completed before the first task, ABC or handoff entry. THE user SHALL be able to reopen it at any time. A clinician account (R13.9) sees a short orientation to the app instead.
 2. THE orientation SHALL contain four parts in this order: Understand change, Support a choice, Notice context, Coordinate care (RD §4.2).
 3. THE orientation SHALL include one short scenario with a sample ABC observation, one respectful response, an example handoff, and guidance on when to seek professional help.
-4. THE orientation SHALL teach the four checks (their body, what they may need, their surroundings, how the moment was going) as an aid for looking for possible causes. THE SYSTEM SHALL state beside them that they are guesses to test and not findings, and that a sudden change needs medical attention (RD §4.1).
+4. THE orientation SHALL teach the four checks (their body, what they may need, their surroundings, how the moment was going) as an aid for looking for possible causes. THE SYSTEM SHALL state beside them that they are guesses to test and not findings, that they are informed by expert consensus and are not validated or effective, and that a new or sudden change means contacting the person's clinician. THE clinician-contact step SHALL be a fixed part of the four checks that cannot be switched off (RD §4.1).
 5. THE orientation SHALL be completable in about five minutes (target: reading time of 5 minutes or less at 200 words per minute, including the scenario).
 6. THE SYSTEM SHALL save progress per user and let the user reopen any part from the main navigation at any time.
 7. THE orientation text SHALL NOT diagnose, prescribe, or promise outcomes, and SHALL display the standard guidance disclaimer (section 8.1).
@@ -182,14 +182,14 @@ Formerly section 3, user stories and acceptance criteria.
 
 #### Acceptance Criteria
 1. THE SYSTEM SHALL provide an ABC form with fields: Before (antecedent), What happened (behavior), After (consequence), Possible causes I checked (the four checks in criterion 9), Outcome (more comfortable / still distressed / declined help / needs follow-up).
-2. THE form SHALL require only "What happened". Other fields SHALL be optional, so a caregiver in a hurry can save in under one minute (target).
+2. WHEN a caregiver records an ABC observation through the form, THE SYSTEM SHALL require only "What happened" (behavior). Other fields SHALL be optional, so a caregiver in a hurry can save in under one minute (target). An observation saved from the behavior bar (R14.3) MAY have an empty "What happened" until the caregiver finishes the record (R14.4).
 3. THE form SHALL show plain-language prompts and examples, such as "Said 'not now', pushed the towel away", beside each field.
 4. THE SYSTEM SHALL provide behavior tags (agitation, repeated questions, wandering/exit-seeking, distress during hygiene, sleep or late-day changes, communication frustration, medication declined, changes around meals or preferred activities) and SHALL also provide positive and neutral tags (successful reassurance, enjoyable activity).
 5. THE SYSTEM SHALL present tags as descriptors with the text "Tags organize notes. They are not diagnoses."
 6. WHEN the entered text contains judgmental labels from a maintained list (for example "noncompliant", "stubborn", "manipulative"), THE SYSTEM SHALL show a gentle prompt to describe what was seen or heard. The user SHALL be able to save anyway.
 7. THE SYSTEM SHALL NOT assign a behavioral "function" or a medical cause to an observation automatically.
 8. THE SYSTEM SHALL let the caregiver link an ABC record to a task, a shift and a handoff, and SHALL show the link in both directions.
-9. THE SYSTEM SHALL offer the four checks (their body, what they may need, their surroundings, how the moment was going), each as a short list of tappable items plus an "other" note, all optional. Saved checks SHALL be labelled "Possible causes I checked (not a finding)".
+9. THE SYSTEM SHALL offer the four checks (their body, what they may need, their surroundings, how the moment was going), each as a short list of tappable items plus an "other" note, all optional. Saved checks SHALL be labelled "Possible causes I checked (not a finding)". THE SYSTEM SHALL show the fixed clinician-contact step from R1.4 beside the four checks on every screen where they appear, and SHALL NOT call the checks validated or effective.
 10. WHEN a caregiver tags or describes a sudden change, a fall, new confusion, possible medication issue, or unsafe exit, THE SYSTEM SHALL show the escalation notice (S-3) before or beside the save confirmation.
 11. THE SYSTEM SHALL record author, time and shift automatically. Edits SHALL keep history.
 
@@ -636,7 +636,7 @@ Note: HC-1 to HC-12 (section "Hackathon Constraints (Kiroween 2026)") are extern
 
 ## 10. Decisions log and remaining gaps
 
-Decided: OD-1 to OD-17, OD-19, OD-20 and OD-22 to OD-26 (OD-1 to OD-15 first on 2026-11-18, OD-16 and OD-17 on 2026-11-19, all reviewed by Nishita on 2026-11-20). Open: OD-18 and OD-21. The criteria in section 3 already reflect the decisions. Status values: **Decided**, **Decided, action pending**, **Open**.
+Decided: OD-1 to OD-17, OD-19, OD-20, OD-22 to OD-33 and OD-35 (OD-1 to OD-15 first on 2026-11-18, OD-16 and OD-17 on 2026-11-19, all reviewed by Nishita on 2026-11-20, OD-27 to OD-33 and OD-35 on 2026-11-21 to 2026-11-23). Open: OD-18, OD-21 and OD-34. The criteria in section 3 already reflect the decisions. Status values: **Decided**, **Decided, action pending**, **Open**.
 
 | ID | Question | Decision | Status |
 |---|---|---|---|
@@ -712,16 +712,19 @@ Library entry count: at least 8 entries are needed. Candidates 4 to 9 cover both
 - [ ] Nishita: psychological framing, caregiver language, four-checks wording, disclaimer text, escalation wording, progress indicators, scenarios, library entries.
 - [ ] Yash: R2 authorization, R7 retrieval and audit, NFR-6, NFR-9 feasibility.
 - [ ] Suchith: mobile flows, NFR-1 to NFR-4, accessibility section.
-- [x] Team: answer OD-1 to OD-16 (done 2026-11-18 and 2026-11-19).
-- [ ] Team: confirm P0 scope fits the remaining hackathon window.
+- [x] Team: answer OD-1 to OD-17 (done 2026-11-18 and 2026-11-19), OD-27 to OD-33 and OD-35 (done 2026-11-21 to 2026-11-23).
+- [x] Team: confirm P0 scope at the OD-35 scope walk-through (2026-11-23). Fallback order agreed.
 - [x] Team: decide OD-17 (Frankenstein, 2026-11-19). [ ] Write the Stage One theme-fit paragraph.
 - [ ] Team: decide OD-18 (OSI license, public date, pre-publication checklist).
+- [ ] Team: decide OD-34 (hosting plan: Netlify or Vercel, free or paid) before the public URL is shared.
 - [x] Nishita: decide OD-19 (keep the full document private, publish a summary). [ ] Write the summary.
 - [x] Team: OD-20. Yash accepted as Representative (2026-11-21). All three members have their Kiro credits (confirmed by Yash 2026-11-21). [ ] Each member confirms eligibility.
 - [x] Team: start the Kiro usage log in the repo (HC-7). Log: `docs/kiro-usage-log.md`; steering rule: `.kiro/steering/kiro-usage-log.md`.
+- [ ] Suchith: confirm OD-21 evidence basis for the four checks, then Nishita approves.
 - [ ] Nishita: review scope Cut 3 (R13 medication reference seeded) and Cut 4 (night view conditional) in OD-35, and define "choices offered" for the progress tile (design OI-14).
 
-After approval, proposed next steps (not started):
-1. Add steering files in `.kiro/steering/`: product safety rules, terminology, tech stack and conventions.
-2. Write `design.md` (architecture, data model, authorization model, retrieval and audit design).
-3. Write `tasks.md` as small, test-linked tasks, executed one at a time.
+Status of follow-on work (the spec is now driving implementation):
+1. Steering files exist in `.kiro/steering/`: product safety rules, terminology and copy, tech stack and workflow, and the Kiro usage log.
+2. `design.md` exists and is refreshed (2026-11-24): architecture, data model, authorization model, guidance and audit design, 27 correctness properties (A to Z and AA), and a testing strategy.
+3. `tasks.md` exists with a 32-wave dependency graph, property-test annotations and phases 0 to 8. Implementation has started; foundations tasks 0.1 and 0.2 are complete.
+4. Still open: Nishita's content reviews (OD-7 persona, OD-9 library entries, OD-35 cuts 3 and 4, OI-1 red-flag rules, OI-14 "choices offered"), the hosting decision (OD-34) and the license decision (OD-18).
