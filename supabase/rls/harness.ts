@@ -254,6 +254,8 @@ export async function seedCircle(h: Harness): Promise<SeededCircle> {
       await admin.from("consents").insert({
         circle_id: circleId,
         given_by: p.owner.userId,
+        created_by: p.owner.userId,
+        source_type: "seed",
         decision_maker_type: "legal_decision_maker",
         assent_status: "given",
         consent_date: new Date().toISOString().slice(0, 10),
