@@ -5,7 +5,7 @@ Running record of how we use Kiro to build Project Resilience. It is the source 
 Rules for this file:
 - Add an entry when you use a Kiro feature in a meaningful way, or when Kiro changes a decision. Short is fine.
 - Be accurate. Record non-use and failures too. Do not claim a feature we did not use.
-- Newest entries go at the bottom of the Log section. Use the date (YYYY-MM-DD) and your name.
+- **From 2026-11-24, each new entry is its own file in [`docs/kiro-usage-log/`](kiro-usage-log/README.md)**, so pull requests stop conflicting. Use the date (YYYY-MM-DD) and your name. The Log section below keeps the entries written before then. `npm run log:build` prints everything in order.
 - Do not paste patient data, credentials or API keys.
 
 ## Coverage checklist
@@ -189,6 +189,19 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 - The done-when test ran on GitHub. A clean pull request passed both jobs. A second pull request with a fake secret and a banned phrase failed the secret scan and the wording scan, and was closed and deleted.
 - Not solved: the repository is private on a free plan, so GitHub cannot require these checks before merging. Kiro said so in the plan, README and task notes.
 - Kiro reviewed Suchith's pull request #3 and checked his usage-log hook against Kiro's documentation through the documentation sub-agent. The hook format and the `Stop` trigger are documented. Kiro's first reading of the pull request's `design.md` diff was wrong (it looked like testing items were deleted); it checked the file and found they had only moved, so nothing was lost.
+
+### 2026-11-23 · Yash · Repository layout decision (OD-36)
+- Yash asked whether to split the repo into `frontend/` and `backend/` folders. Kiro checked the design first and found there is no standalone backend server (browser to Next.js to Supabase with the user's token), so a second project would mean a second host, an API and another login path. It recommended one app organized by owner, with a `CODEOWNERS` file and a `src/server` folder guarded by `server-only`. Yash accepted, and the decision was recorded in the requirements, design, steering, README and CODEOWNERS.
+- Kiro tested the guard instead of assuming it. Its first probe passed when it should have failed, because Next.js treats folders that start with an underscore as private and never built the probe route. Kiro caught that, renamed the folder and reran: a Client Component importing server code now fails the build, and a Server Component importing it builds.
+- A related catch: the real `server-only` package throws outside the Next.js build, so Vitest would fail on any server module. Kiro added a test stand-in and checked it with a temporary test.
+- A mistake of Kiro's own: it wrote the first version of the documentation edits in an unquoted shell heredoc, so the shell tried to run every backtick-quoted name as a command. All of those commands failed harmlessly, but the backticked words were dropped from the text. Kiro noticed the empty table cells in the output, discarded the five damaged files and redid the edits with a quoted heredoc.
+### 2026-11-23 · Nishita · Evidence wording, hackathon-rules research, legal drafts
+- Kiro read the status, gate decision and claims sections of Suchith's second literature review (not the whole 424 lines) and changed the case study to match: the four checks are our own untested list with a fixed "contact the clinician" reminder, no DICE name, "soft palette" instead of "calm palette", night-view readability marked untested, and a short summary of what the review found.
+- Kiro fetched the official Kiroween rules to answer licence and ownership questions in plain language. The rules say entries stay the entrants' property, with a licence to the sponsor for judging and a right to promote entries and use names and likenesses for three years.
+- Kiro drafted the files in `docs/legal/`: a protection checklist, the official AGPL-3.0 text (downloaded from gnu.org), notices wording, and a team agreement outline. These are drafts for the team and a lawyer, not legal advice. OD-18 stays open until all three agree.
+- Kiro made PDF and Word copies of the case study. The first Word conversion silently dropped every table. Kiro noticed by counting tables in the file, then rebuilt it. The PDF vanished from the Desktop once and was regenerated.
+- Kiro built the six-palette mockup page after Nishita said the first one was too wordy. It computed contrast ratios for each pair rather than estimating them.
+
 ### 2026-11-23 · Suchith · Design refreshed for consistency with tasks.md
 - Used the feature-requirements-first workflow sub-agent (design phase) to update `.kiro/specs/mvp-requirements/design.md` so it stays consistent with the latest `requirements.md` (OD-27 to OD-35) and the updated `tasks.md` (dependency graph, property annotations, phases 7 and 8).
 - What changed: updated the header status and OD range to OD-35; removed the resolved G1 steering note; aligned the Suggested P0 Build Order with `tasks.md` phases, dates and task numbers (added a Tasks column and phases 7 and 8); added a property-to-task mapping table to Testing Strategy (27 properties mapped to their implementing tasks); updated the Kiro Usage Plan with task references and current status (hooks used, sub-agents used, others not yet); made the Deployment section host-agnostic since OD-34 is open (chosen direction: Netlify Free with Supabase Pro, not Vercel); updated risk R-2 title and the architecture diagram label; replaced Vercel-specific references with host-neutral ones throughout.

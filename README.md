@@ -27,7 +27,8 @@ Forum, wearable data and doctor-visit notes are later-phase or preview features.
 | [`docs/research/Project_Resilience_Expanded_RD_Case_Study_v2.md`](docs/research/Project_Resilience_Expanded_RD_Case_Study_v2.md) | The approved R&D case study by Nishita Amle. Source of truth for product intent. Converted from the original `.docx` on the `docs` branch, then revised by Nishita after the November 2026 team decisions. |
 | [`docs/research/literature-review-brief.md`](docs/research/literature-review-brief.md) | Brief for Suchith's independent literature review: starting sources, questions to answer, what to deliver. |
 | [`docs/strategy/judging-alignment.md`](docs/strategy/judging-alignment.md) | How our tools and Kiro features map to the hackathon judging criteria, and the bonus prizes. |
-| [`docs/review/palette-mockups.html`](docs/review/palette-mockups.html) | Three color palettes in day and night views for decision OD-24. Open in a browser. |
+| [`docs/review/palette-mockups.html`](docs/review/palette-mockups.html) | Six color palettes in day and night views (decision OD-24). Option D, Soft lavender, was chosen. Open in a browser. |
+| [`docs/legal/README.md`](docs/legal/README.md) | Checklist for protecting the project (license, notices, team agreement, what stays private). Drafts only, not legal advice. |
 | [`.kiro/specs/mvp-requirements/requirements.md`](.kiro/specs/mvp-requirements/requirements.md) | MVP requirements: roles, user stories with acceptance criteria, safety and privacy rules, hackathon constraints, decisions log and traceability to the case study. |
 
 ## Team
@@ -37,6 +38,22 @@ Forum, wearable data and doctor-visit notes are later-phase or preview features.
 | Nishita Amle | Product Owner. Psychology background, former Registered Behavior Technician (RBT). Original idea and research. |
 | Yash | Backend and AI |
 | Suchith | Frontend |
+
+## Repository layout and who owns what
+
+One Next.js app, organized by owner (decision OD-36). There is no separate backend server: the browser talks to Next.js, and Next.js talks to Supabase with the signed-in user's token.
+
+| Folder | What is in it | Owner |
+|---|---|---|
+| `src/app`, `src/components` | Screens, routes and interface parts | Suchith |
+| `src/server` | Server-only logic: guidance, red-flag rules, audit helpers, safe logger | Yash |
+| `src/content` | Standard texts and labels (wording approved by Nishita) | Nishita and Yash |
+| `supabase/` | Database migrations, security rules and database tests | Yash |
+| `scripts/`, `.github/` | Seed, import and check scripts, and CI | Yash |
+| `content/`, `seed/` | Guidance library and fictional demo data (JSON) | Nishita |
+| `docs/`, `.kiro/` | Research, decisions, specs, steering and the Kiro usage log | Nishita and the team |
+
+`.github/CODEOWNERS` asks the owner to review changes in their folder. Everyone may change any folder through a pull request.
 
 ## How we work with Kiro
 

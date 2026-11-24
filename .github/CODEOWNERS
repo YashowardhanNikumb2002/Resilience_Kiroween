@@ -1,0 +1,24 @@
+# Who is asked to review changes in each area (decision OD-36).
+# The last matching line wins. Ownership means "please review", not "only this person edits".
+# GitHub cannot force these reviews on a private repository with a free plan, so they are requests.
+
+# Default: Yash (repo, deployment and the build)
+*                              @YashowardhanNikumb2002
+
+# Screens and interface parts
+/src/app/                      @pinreddysu
+/src/components/               @pinreddysu
+
+# Server code, database, scripts and checks
+/src/server/                   @YashowardhanNikumb2002
+/supabase/                     @YashowardhanNikumb2002
+/scripts/                      @YashowardhanNikumb2002
+/.github/                      @YashowardhanNikumb2002
+
+# Wording and content that Nishita approves (she owns the product and the psychology content)
+/src/content/                  @09nishita @YashowardhanNikumb2002
+/content/                      @09nishita
+/seed/                         @09nishita @YashowardhanNikumb2002
+/docs/research/                @09nishita
+/.kiro/steering/               @09nishita @YashowardhanNikumb2002
+/.kiro/specs/                  @09nishita
