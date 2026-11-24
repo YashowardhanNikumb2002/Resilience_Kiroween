@@ -37,10 +37,11 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - _Requirements: 7.10, 6.5, 8.6, 4.10, S-3, R12.4, NFR-3, S-1_
     - Status 2026-11-23: the file `src/content/standard-texts.ts`, the review script (`npm run texts:report`) and the review page `docs/review/standard-texts-review.md` are done, and the script finds no copies of these texts in other code. **Left open:** Nishita approves the wording (all texts are still drafts), and 2 safety texts (the disclaimer, grade 9, and the escalation notice, grade 16.5) and 2 support-level descriptions read above grade 8. Leave this task unticked until she decides.
 
-  - [ ] 0.5 Add the day theme tokens (Suchith)
+  - [x] 0.5 Add the day theme tokens (Suchith)
     - Define the day colour tokens as CSS variables in the Tailwind config, including the `border` token. Build every component on tokens only, never on raw hex values. Add the token file with the list of allowed color pairs.
     - Done when: a unit test passes for every allowed day pair (text 4.5 to 1, borders and focus 3 to 1).
     - _Requirements: 17.2, 17.3, 17.4, A-3_
+    - Status: done in PR #18. The `border` token is still "proposed" in `design.md` and waits for Nishita. The night values come at the Dec 1 checkpoint (OD-35).
 
   - [ ] 0.6 Build the app shell and safety components (Suchith)
     - AppShell, BottomNav, DemoBanner, EscalationNotice, Disclaimer, InfoLabel (Recorded, Pattern noticed, Suggestion), AccessDenied, ErrorState (shows a reference ID), DraftSaveIndicator. 44 by 44 px targets. The demo banner shows on every screen that shows person data.
