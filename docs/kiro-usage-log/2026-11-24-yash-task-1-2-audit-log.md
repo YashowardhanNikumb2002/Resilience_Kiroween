@@ -1,0 +1,5 @@
+### 2026-11-24 · Yash · Task 1.2: append-only audit log
+- Kiro read R2.8 against `tasks.md` and found that most audited actions belong to tables that do not exist yet. It built the log, the writer and the triggers for the six actions that exist now, put every action in the enum, and listed in `tasks.md` which later task adds each remaining one.
+- For sign-in it checked the local database before choosing: `postgres` may add a trigger on `auth.sessions`, so a sign-in is recorded by the database itself and the app cannot fake or skip it. It copies no IP address or browser details. Whether the hosted project allows the same trigger is not verified.
+- While mapping actions to tasks, Kiro found a gap in the plan: no task creates the `suggestions` table, so the accept and reject audit entries in R2.8 have no owner. It raised this instead of adding a task.
+- Four planted faults (no append-only trigger, an open read policy, a missing membership trigger, the writer callable by users) each failed at least one of the 9 new tests.
