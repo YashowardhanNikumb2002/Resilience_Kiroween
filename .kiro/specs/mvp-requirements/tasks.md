@@ -96,9 +96,10 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
 
 - [ ] 1. Access and the person (Nov 24 to Nov 26)
 
-  - [ ] 1.1 Create the access tables and rules (Yash)
+  - [x] 1.1 Create the access tables and rules (Yash)
     - One migration: care circles, user profiles, memberships (role, `can_verify_medication`, `is_away`), invitations (no email column), consents (purposes, with AI assistance as a separate opt-in), `is_member()` and `has_role()`. Deny by default. Last-owner trigger.
     - Done when: the five-person harness shows every table returns nothing to the non-member and the removed member.
+    - Status 2026-11-24: built, in review. Migration `20261124024939_access_tables.sql`: `user_profiles`, `care_circles`, `memberships`, `invitations`, `consents`, `is_member()`, `has_role()`, `shares_circle_with()` and the last-owner trigger. Supabase grants `anon` and `authenticated` full rights on new tables by default, so the migration revokes that default and grants SELECT only. Row-level security is forced on every table. No app role can write yet; writes come as functions in 1.5. The invite code hash is not readable by anyone. The temporary fixture from 0.11 is deleted, and `supabase/rls/access.test.ts` now reads the real tables (28 tests), and the database check also fails on unforced row-level security or any write right for the app roles. Planted faults (an open policy, a removed member seeing their own row, no last-owner trigger, a write grant, unforced row-level security) each failed a test. **Choices to confirm:** (1) no `memberships.status` column, because `removed_at` already marks an active member; (2) family caregivers read the whole member list, helpers only their own row; (3) consents are owner-only, so guidance will need a narrow function for the consent flags; (4) the non-member and removed member still read their own `user_profiles` row, which is not circle data; (5) `user_profiles` rows are created at sign-in (1.4).
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, E-3_
 
   - [ ] 1.2 Create the audit log (Yash)

@@ -1,7 +1,8 @@
--- Fails if any table in the app schema has row-level security turned off (task 0.11, R-3).
--- Checks `public`. Add any new app schema to the list.
+-- Deny-by-default checks for the app schema (tasks 0.11 and 1.1, risk R-3). Checks `public`.
+-- Add any new app schema to the lists.
 begin;
-select plan(1);
+select plan(4);
+
 select is(
   (select coalesce(string_agg(c.relname, ', ' order by c.relname), '')
      from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -9,5 +10,35 @@ select is(
   '',
   'every table in public has row-level security on'
 );
+
+select is(
+  (select coalesce(string_agg(c.relname, ', ' order by c.relname), '')
+     from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname in ('public') and c.relkind in ('r', 'p') and not c.relforcerowsecurity),
+  '',
+  'every table in public forces row-level security (the table owner is checked too)'
+);
+
+-- Writes come only through functions (task 1.5), so the app roles hold no write rights on tables.
+-- If a later task adds a direct write policy on purpose, list that table and right here.
+select is(
+  (select coalesce(string_agg(format('%s:%s:%s', g.grantee, g.table_name, g.privilege_type), ', '
+                              order by g.grantee, g.table_name, g.privilege_type), '')
+     from information_schema.role_table_grants g
+    where g.table_schema = 'public'
+      and g.grantee in ('anon', 'authenticated')
+      and g.privilege_type in ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE')),
+  '',
+  'anon and authenticated have no insert, update, delete or truncate rights in public'
+);
+
+select is(
+  (select coalesce(string_agg(g.table_name, ', ' order by g.table_name), '')
+     from information_schema.role_table_grants g
+    where g.table_schema = 'public' and g.grantee = 'anon'),
+  '',
+  'anon has no rights on any table in public'
+);
+
 select * from finish();
 rollback;
