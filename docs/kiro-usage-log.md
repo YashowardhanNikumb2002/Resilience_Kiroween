@@ -22,7 +22,7 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 | Vibe coding (for comparison) | Not used yet | Note where we choose vibe over spec, and why. |
 | Steering docs | Used | Four always-on files: usage log, product safety, terminology and copy, tech stack and workflow. All in `.kiro/steering/`. |
 | Agent hooks | Not used yet | |
-| Custom agents | Not used yet | Sub-agents built into Kiro were used. See log. |
+| Custom agents | Used | `safety-reviewer` (task 0.13), a read-only wording and safety check. Built-in sub-agents were also used. See log. |
 | MCP | Not used yet | |
 | Property-based testing | Not used yet | Candidate properties are listed in the log entry of 2026-11-19. |
 | Kiro powers | Not used yet | |
@@ -189,6 +189,12 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 - Kiro drafted the files in `docs/legal/`: a protection checklist, the official AGPL-3.0 text (downloaded from gnu.org), notices wording, and a team agreement outline. These are drafts for the team and a lawyer, not legal advice. OD-18 stays open until all three agree.
 - Kiro made PDF and Word copies of the case study. The first Word conversion silently dropped every table. Kiro noticed by counting tables in the file, then rebuilt it. The PDF vanished from the Desktop once and was regenerated.
 - Kiro built the six-palette mockup page after Nishita said the first one was too wordy. It computed contrast ratios for each pair rather than estimating them.
+
+### 2026-11-23 · Yash · Task 0.8: safe logger and error references
+- Kiro read P-4, E-8 and the design's logging rule, then built a logger where each field has its own pattern (ids must be UUIDs, `route` must look like a path, `code` must be upper-case letters). A value that does not match is replaced with `[redacted]`, and a field not on the list is dropped, so there is no field that can carry a note.
+- The error helper returns a reference and never reads the error's message or stack, because database errors can contain row values. Kiro left the on-screen sentence out of server code so the wording stays in the shared texts file that Nishita owns.
+- Kiro added an ESLint rule against `console` in `src/` and tested it with a probe file that failed lint, then removed the probe. Seven tests include a sentence about a person's bath and ring, put into every field and the event name, and none of it reaches the output.
+- Suchith's review found a gap Kiro's tests missed: the `route` pattern let a space-free path such as `/people/margaret-bath-ring` through, because the sample note had spaces. Kiro replaced the patterns for routes, codes and events with fixed lists, added space-free sentinels with a distinctive token, and checked that the old pattern fails the new tests.
 
 ### 2026-11-23 · Yash · Why Kiro blocked a pull request approval
 - Yash said "approve" for Suchith's PR #3, but Kiro's own permission check blocked `gh pr review --approve`, and a later attempt to read a Kiro settings file. Kiro did not try to get around it. It asked the documentation sub-agent, which traced the block to the "Approve for me" permission mode: a model judges actions not covered by a rule, and an approval that posts to GitHub in Yash's name was judged unsafe. The docs do not say whether a chat message counts as permission.
