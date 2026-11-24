@@ -52,9 +52,10 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Done when: a keyboard-only test and a touch test both pass.
     - _Requirements: 17.5, A-2_
 
-  - [ ] 0.8 Add the safe logger and error handling (Yash)
+  - [x] 0.8 Add the safe logger and error handling (Yash)
     - A logger that never writes patient free text. Unexpected errors show a reference ID and no stack trace.
     - Done when: a test that logs a sample note finds none of its text in the log output.
+    - Status 2026-11-23: built. `src/server/safe-log.ts` accepts only allow-listed fields (ids, route, code, status, latency, error reference). Events, routes and codes must be on fixed lists (after Suchith's review: a pattern let a space-free path such as `/people/margaret-bath-ring` through). Any other value is redacted. `src/server/report-error.ts` returns a reference such as `RES-7K2M9QXD` and never reads the error's message or stack. ESLint now forbids `console` in `src/`. Eight tests pass. **Still open:** the global error screen that shows "Something went wrong. Reference: …" (Suchith, with the wording in the shared texts file), and the one-time check of the hosting platform's logs (host not decided, OD-34) and Supabase's logs (task 0.12).
     - _Requirements: P-4, E-8_
 
   - [x] 0.9 Set up CI checks (Yash)
