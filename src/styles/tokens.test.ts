@@ -50,4 +50,22 @@ describe("day theme tokens", () => {
       expect(m![1].toLowerCase()).toBe(value.toLowerCase());
     }
   });
+
+  it("maps every token to its own Tailwind color in @theme inline", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    const theme = css.match(/@theme inline\s*{([^}]*)}/)?.[1] ?? "";
+    const mapped = [
+      ...theme.matchAll(/--color-([a-z]+):\s*var\(--([a-z]+)\)\s*;/g),
+    ];
+    // Each --color-x must point at --x, not at another token.
+    for (const [, colorName, varName] of mapped) {
+      expect(varName, `--color-${colorName} points at --${varName}`).toBe(
+        colorName,
+      );
+    }
+    // Every token has a mapping and there are no extra ones.
+    expect(mapped.map((m) => m[1]).sort()).toEqual(
+      Object.keys(dayTokens).sort(),
+    );
+  });
 });
