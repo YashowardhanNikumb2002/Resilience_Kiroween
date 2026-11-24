@@ -1,9 +1,10 @@
 # Who reviews what (decisions OD-36 and OD-37).
 #
 # GitHub does not ask these people for review on our private free plan (checked 2026-11-23: pull
-# requests that touched these files got no reviewer). The workflow .github/workflows/review-rule.yml
-# does the asking and the checking. This file documents the rule, and it starts working by itself if
-# the repository ever moves to a plan, or becomes public, where code owners are supported.
+# requests that touched these files got no reviewer). The author asks for the reviewers by hand
+# (decision OD-37, option B: no Review rule check). This file documents the rule, and it starts
+# working by itself if the repository ever moves to a plan, or becomes public, where code owners
+# are supported.
 #
 # The last matching line wins, so each line names everyone it needs. GitHub never asks the author
 # of a pull request, so "both developers" means "the other developer".
@@ -12,7 +13,7 @@
 # Every pull request: the developer who did not write it.
 *                                                   @YashowardhanNikumb2002 @pinreddysu
 
-# Product-owner files: Nishita also approves. Keep this list in step with scripts/lib/review-rule.mjs.
+# Product-owner files: Nishita also approves. This is the list. Keep the README in step with it.
 /src/content/                                       @09nishita @YashowardhanNikumb2002 @pinreddysu
 /content/                                           @09nishita @YashowardhanNikumb2002 @pinreddysu
 /seed/                                              @09nishita @YashowardhanNikumb2002 @pinreddysu

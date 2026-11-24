@@ -65,7 +65,7 @@ Decision OD-37.
 - **A technical-only change to those files can skip her.** If the only product-owner file in a pull request changes in a technical way (a command quoted in a requirement, a status line, a decision row about hosting or tooling), the other developer adds the `coding-only` label when approving. The author cannot add it for their own pull request. Wording, requirement criteria, the library and the demo persona are never coding-only.
 - **A comment is not an approval, and you cannot approve your own pull request.** Use GitHub's Approve button.
 - **The author merges, after the approvals and green CI, never before.** Squash merge, then delete the branch.
-- **The Review rule check shows where you stand.** It asks for the reviewers when a pull request opens and stays red until the approvals exist. GitHub cannot force it on a private free plan, so red is a stop sign for people.
+- **Ask for the reviewers yourself.** When you open a pull request, add the other developer as reviewer, and Nishita too if it changes product-owner files (the list is in `.github/CODEOWNERS`). There is no automatic check (OD-37, option B), and GitHub cannot force approvals on a private free plan, so the rule depends on us.
 - **Kiro never approves or merges on its own.** It can prepare a review. You give the go-ahead.
 - If a review is blocking you, say so in the team chat. Do not merge unreviewed.
 
