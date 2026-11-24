@@ -22,7 +22,7 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 | Vibe coding (for comparison) | Not used yet | Note where we choose vibe over spec, and why. |
 | Steering docs | Used | Four always-on files: usage log, product safety, terminology and copy, tech stack and workflow. All in `.kiro/steering/`. |
 | Agent hooks | Not used yet | |
-| Custom agents | Not used yet | Sub-agents built into Kiro were used. See log. |
+| Custom agents | Used | `safety-reviewer` (task 0.13), a read-only wording and safety check. Built-in sub-agents were also used. See log. |
 | MCP | Not used yet | |
 | Property-based testing | Not used yet | Candidate properties are listed in the log entry of 2026-11-19. |
 | Kiro powers | Not used yet | |

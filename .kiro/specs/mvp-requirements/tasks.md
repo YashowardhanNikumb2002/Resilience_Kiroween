@@ -80,9 +80,10 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Done when: the skeleton URL responds from a signed-out browser, and the scheduled job runs once on its own.
     - _Requirements: HC-4, NFR-4, NFR-5_
 
-  - [ ] 0.13 Create the safety-reviewer custom agent (Yash)
+  - [x] 0.13 Create the safety-reviewer custom agent (Yash)
     - Use Kiro's custom agent feature. The agent reads `product-safety.md` and `terminology-and-copy.md`, reviews UI copy, library text and guidance text, and returns each violation with the file and line. It is a check and not an approver, and Nishita still approves wording. Run it on the shared constants file and log what it found.
     - Done when: the agent flags a planted banned phrase ("noncompliant") and finds nothing in clean text.
+    - Status 2026-11-23: done. `.kiro/agents/safety-reviewer.md` (Markdown format from kiro.dev/docs/custom-agents, read-only tools, no MCP or powers). Planted text: "noncompliant" flagged. Clean text: `SAFETY_REVIEW: CLEAN`. On `src/content/standard-texts.ts` it found two issues in one draft heading, "Possible causes I checked (not a finding)": it uses the banned term "finding" and frames the checks as causes. It also raised, without counting them, "Entered from clinician or care team" (glossary has "a clinician"), the tags "Agitation" and "Wandering or exit-seeking", and the "not done" choices. All go to Nishita, who owns the wording. Nothing was changed.
     - _Requirements: HC-7, S-2, S-9, 4.10_
 
   - [ ] 0.14 Try the Supabase MCP server (Yash)
