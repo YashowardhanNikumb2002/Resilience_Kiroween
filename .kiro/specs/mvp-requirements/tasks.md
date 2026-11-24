@@ -53,9 +53,10 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Done when: a keyboard-only test and a touch test both pass.
     - _Requirements: 17.5, A-2_
 
-  - [ ] 0.8 Add the safe logger and error handling (Yash)
+  - [x] 0.8 Add the safe logger and error handling (Yash)
     - A logger that never writes patient free text. Unexpected errors show a reference ID and no stack trace.
     - Done when: a test that logs a sample note finds none of its text in the log output.
+    - Status 2026-11-23: built. `src/server/safe-log.ts` accepts only allow-listed fields (ids, route, code, status, latency, error reference). Events, routes and codes must be on fixed lists (after Suchith's review: a pattern let a space-free path such as `/people/margaret-bath-ring` through). Any other value is redacted. `src/server/report-error.ts` returns a reference such as `RES-7K2M9QXD` and never reads the error's message or stack. ESLint now forbids `console` in `src/`. Eight tests pass. **Still open:** the global error screen that shows "Something went wrong. Reference: …" (Suchith, with the wording in the shared texts file), and the one-time check of the hosting platform's logs (host not decided, OD-34) and Supabase's logs (task 0.12).
     - _Requirements: P-4, E-8_
 
   - [x] 0.9 Set up CI checks (Yash)
@@ -69,9 +70,10 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Done when: committing a fake key is blocked, and the usage-log reminder appears when a turn ends without a log entry.
     - _Requirements: HC-7, HC-10_
 
-  - [ ] 0.11 Build the security-rule test harness (Yash)
+  - [x] 0.11 Build the security-rule test harness (Yash)
     - A harness that creates one circle with five people: owner, family caregiver, professional helper, non-member, removed member. Each test signs in through the real auth API so the rules run with a real token. Add a CI check that fails if any table has row-level security off.
     - Done when: the harness runs one sample read for each person, and the non-member and removed member receive no rows.
+    - Status 2026-11-23: built. `supabase/rls/harness.ts` creates the five people with random one-time passwords, signs each in through the Auth API and gives each a client with their own token. It reads keys only from `supabase status` and refuses any non-local URL. There are no app tables yet (they come in 1.1), so `sample-read.test.ts` uses a **temporary fixture** (two tables and a live membership check) that exists only during the run (decided with Yash). The removed member is removed after signing in. `supabase/tests/01_rls_enabled.test.sql` fails if any table in `public` has row-level security off. A new CI job "Database" runs both. Checked by planting faults: a table without row-level security failed the pgTAP check, and an open policy failed the non-member and removed-member reads. **Task 1.1:** point the sample read at the real tables and delete the fixture.
     - _Requirements: 2.2, 2.3, E-3, NFR-12_
 
   - [ ] 0.12 Deploy a skeleton and add health checks (Yash) **Blocked by OD-34**
@@ -79,9 +81,10 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Done when: the skeleton URL responds from a signed-out browser, and the scheduled job runs once on its own.
     - _Requirements: HC-4, NFR-4, NFR-5_
 
-  - [ ] 0.13 Create the safety-reviewer custom agent (Yash)
+  - [x] 0.13 Create the safety-reviewer custom agent (Yash)
     - Use Kiro's custom agent feature. The agent reads `product-safety.md` and `terminology-and-copy.md`, reviews UI copy, library text and guidance text, and returns each violation with the file and line. It is a check and not an approver, and Nishita still approves wording. Run it on the shared constants file and log what it found.
     - Done when: the agent flags a planted banned phrase ("noncompliant") and finds nothing in clean text.
+    - Status 2026-11-23: done. `.kiro/agents/safety-reviewer.md` (Markdown format from kiro.dev/docs/custom-agents, read-only tools, no MCP or powers). Planted text: "noncompliant" flagged. Clean text: `SAFETY_REVIEW: CLEAN`. On `src/content/standard-texts.ts` it found two issues in one draft heading, "Possible causes I checked (not a finding)": it uses the banned term "finding" and frames the checks as causes. It also raised, without counting them, "Entered from clinician or care team" (glossary has "a clinician"), the tags "Agitation" and "Wandering or exit-seeking", and the "not done" choices. All go to Nishita, who owns the wording. Nothing was changed.
     - _Requirements: HC-7, S-2, S-9, 4.10_
 
   - [ ] 0.14 Try the Supabase MCP server (Yash)
