@@ -1,5 +1,5 @@
--- Placeholder test so `npm run db:test` has something to run. Task 0.11 replaces it with the
--- five-person security-rule tests (owner, family caregiver, helper, non-member, removed member).
+-- Smoke test: the local database answers. The five-person security-rule tests are Node tests in
+-- supabase/rls (`npm run db:test:rls`), because they sign in through the real Auth API.
 begin;
 select plan(1);
 select ok(true, 'the local database answers');
