@@ -110,6 +110,9 @@ jobs:
           version: 3.3.0
       - name: Install exactly what package-lock.json says
         run: npm ci
+      # Services the tests use: postgres (pgTAP checks), gotrue (real sign-ins for the five people),
+      # postgrest and kong (the API the people's clients call). Everything else is skipped to save
+      # time. If a later test needs storage, realtime or another service, remove it from -x below.
       - name: Start the local database (only the services the tests use)
         run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - name: Row-level security is on for every table (pgTAP)
