@@ -79,6 +79,9 @@ jobs:
       - name: Standard texts (no copies of the approved wording in other code)
         run: npm run texts:report
 
+      - name: Usage log entries (one file per entry, format)
+        run: npm run log:check
+
       - name: Banned-wording scan
         run: npm run scan:wording
 

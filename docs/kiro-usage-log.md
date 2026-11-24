@@ -5,7 +5,7 @@ Running record of how we use Kiro to build Project Resilience. It is the source 
 Rules for this file:
 - Add an entry when you use a Kiro feature in a meaningful way, or when Kiro changes a decision. Short is fine.
 - Be accurate. Record non-use and failures too. Do not claim a feature we did not use.
-- Newest entries go at the bottom of the Log section. Use the date (YYYY-MM-DD) and your name.
+- **From 2026-11-24, each new entry is its own file in [`docs/kiro-usage-log/`](kiro-usage-log/README.md)**, so pull requests stop conflicting. Use the date (YYYY-MM-DD) and your name. The Log section below keeps the entries written before then. `npm run log:build` prints everything in order.
 - Do not paste patient data, credentials or API keys.
 
 ## Coverage checklist
