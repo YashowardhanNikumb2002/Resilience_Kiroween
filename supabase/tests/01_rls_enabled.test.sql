@@ -1,7 +1,7 @@
 -- Deny-by-default checks for the app schema (tasks 0.11 and 1.1, risk R-3). Checks `public`.
 -- Add any new app schema to the lists.
 begin;
-select plan(4);
+select plan(6);
 
 select is(
   (select coalesce(string_agg(c.relname, ', ' order by c.relname), '')
@@ -38,6 +38,27 @@ select is(
     where g.table_schema = 'public' and g.grantee = 'anon'),
   '',
   'anon has no rights on any table in public'
+);
+
+-- A view runs with its owner's rights unless it is security_invoker, which would skip the row-level
+-- security of the tables under it (review on PR #10). Materialized views cannot have row-level
+-- security at all.
+select is(
+  (select coalesce(string_agg(c.relname, ', ' order by c.relname), '')
+     from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname in ('public') and c.relkind = 'v'
+      and not coalesce('security_invoker=true' = any (c.reloptions), false)
+      and not coalesce('security_invoker=on' = any (c.reloptions), false)),
+  '',
+  'every view in public is security_invoker'
+);
+
+select is(
+  (select coalesce(string_agg(c.relname, ', ' order by c.relname), '')
+     from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname in ('public') and c.relkind = 'm'),
+  '',
+  'there are no materialized views in public'
 );
 
 select * from finish();

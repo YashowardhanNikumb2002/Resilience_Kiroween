@@ -189,10 +189,12 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 - Kiro drafted the files in `docs/legal/`: a protection checklist, the official AGPL-3.0 text (downloaded from gnu.org), notices wording, and a team agreement outline. These are drafts for the team and a lawyer, not legal advice. OD-18 stays open until all three agree.
 - Kiro made PDF and Word copies of the case study. The first Word conversion silently dropped every table. Kiro noticed by counting tables in the file, then rebuilt it. The PDF vanished from the Desktop once and was regenerated.
 - Kiro built the six-palette mockup page after Nishita said the first one was too wordy. It computed contrast ratios for each pair rather than estimating them.
+
 ### 2026-11-23 · Yash · Why Kiro blocked a pull request approval
 - Yash said "approve" for Suchith's PR #3, but Kiro's own permission check blocked `gh pr review --approve`, and a later attempt to read a Kiro settings file. Kiro did not try to get around it. It asked the documentation sub-agent, which traced the block to the "Approve for me" permission mode: a model judges actions not covered by a rule, and an approval that posts to GitHub in Yash's name was judged unsafe. The docs do not say whether a chat message counts as permission.
 - Yash switched the chat to Supervised mode, approved the command when prompted, and the approval was posted. This works as a second confirmation for every GitHub action.
 - Yash also asked to protect `main`. Kiro checked again: GitHub refuses branch protection and rulesets on a private repository on a free plan (HTTP 403), even though it shows the "isn't protected" banner. Yash chose to keep the current setup (the red "Review rule" check as a stop sign) rather than pay for GitHub Pro.
+
 ### 2026-11-23 · Yash · Task 0.11: five-person security-rule harness
 - There were no app tables yet, and task 1.1's done-when depends on this harness, so each task waited on the other. Kiro showed Yash two options. He chose a temporary fixture that exists only during the test run, so 1.1 stays its own task.
 - Kiro built a harness that creates the owner, family caregiver, professional helper, non-member and removed member, signs each in through the real Auth API, and reads keys only from `supabase status`, refusing any URL that is not local. A pgTAP check fails if any table has row-level security off. A new CI job runs both against a local database in the runner.
