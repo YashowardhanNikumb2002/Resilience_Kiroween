@@ -8,7 +8,10 @@
 # declines.
 #
 # State (per repo, kept in the OS temp dir so the repo stays clean):
-#   last_log_seen  mtime of docs/kiro-usage-log.md last time we checked
+#   last_log_seen  newest mtime of the usage log last time we checked. The usage log is
+#                  docs/kiro-usage-log.md plus, since PR #14, one file per entry in
+#                  docs/kiro-usage-log/. Both are watched, so the hook works before and after
+#                  that PR merges.
 #   nagged         1 if we already nagged since the last log write, else 0
 #
 # Logic:
@@ -26,6 +29,7 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 
 # Env overrides exist only to make this script testable.
 LOG="${KIRO_USAGE_LOG:-$REPO/docs/kiro-usage-log.md}"
+LOG_DIR="${KIRO_USAGE_LOG_DIR:-$REPO/docs/kiro-usage-log}"
 REPO_TAG=$(printf '%s' "$REPO" | tr -c 'A-Za-z0-9' '_')
 STATE="${KIRO_USAGE_STATE:-${TMPDIR:-/tmp}/kiro-usage-log-${REPO_TAG}.state}"
 
@@ -39,8 +43,16 @@ if [ -f "$STATE" ]; then
 fi
 
 # macOS uses `stat -f %m`, Linux uses `stat -c %Y`.
-log_mtime=$(stat -f %m "$LOG" 2>/dev/null || stat -c %Y "$LOG" 2>/dev/null || echo 0)
-
+mtime_of() { stat -f %m "$1" 2>/dev/null || stat -c %Y "$1" 2>/dev/null || echo 0; }
+# Newest mtime across the old single file and every entry file in the folder (if it exists).
+log_mtime=$(mtime_of "$LOG")
+if [ -d "$LOG_DIR" ]; then
+  for f in "$LOG_DIR"/*.md; do
+    [ -f "$f" ] || continue
+    m=$(mtime_of "$f")
+    [ "$m" -gt "$log_mtime" ] && log_mtime=$m
+  done
+fi
 if [ "$log_mtime" -gt "$last_log_seen" ]; then
   # A new log write happened since we last checked -> reset, stay quiet.
   printf '%s %s\n' "$log_mtime" 0 > "$STATE"
@@ -51,7 +63,7 @@ if [ "$nagged" -eq 0 ]; then
   # No new log and we have not nagged yet -> nag exactly once.
   printf '%s %s\n' "$log_mtime" 1 > "$STATE"
   cat <<'JSON'
-{"decision":"block","reason":"Before ending, check whether this turn qualifies for a usage-log entry per the kiro-usage-log steering. If it does and you have not logged it this turn, append a dated entry to docs/kiro-usage-log.md following the steering format and update the Coverage checklist if a topic changed; ask the user for the person name if unknown. If it does not qualify or you already logged it, do nothing and finish."}
+{"decision":"block","reason":"Before ending, check whether this turn qualifies for a usage-log entry per the kiro-usage-log steering. If it does and you have not logged it this turn, add a dated entry where the steering says (a new file in docs/kiro-usage-log/ if that folder exists, otherwise append to docs/kiro-usage-log.md), following the steering format, and update the Coverage checklist in docs/kiro-usage-log.md if a topic changed; ask the user for the person name if unknown. If it does not qualify or you already logged it, do nothing and finish."}
 JSON
   exit 0
 fi
