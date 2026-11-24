@@ -69,9 +69,10 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Done when: committing a fake key is blocked, and the usage-log reminder appears when a turn ends without a log entry.
     - _Requirements: HC-7, HC-10_
 
-  - [ ] 0.11 Build the security-rule test harness (Yash)
+  - [x] 0.11 Build the security-rule test harness (Yash)
     - A harness that creates one circle with five people: owner, family caregiver, professional helper, non-member, removed member. Each test signs in through the real auth API so the rules run with a real token. Add a CI check that fails if any table has row-level security off.
     - Done when: the harness runs one sample read for each person, and the non-member and removed member receive no rows.
+    - Status 2026-11-23: built. `supabase/rls/harness.ts` creates the five people with random one-time passwords, signs each in through the Auth API and gives each a client with their own token. It reads keys only from `supabase status` and refuses any non-local URL. There are no app tables yet (they come in 1.1), so `sample-read.test.ts` uses a **temporary fixture** (two tables and a live membership check) that exists only during the run (decided with Yash). The removed member is removed after signing in. `supabase/tests/01_rls_enabled.test.sql` fails if any table in `public` has row-level security off. A new CI job "Database" runs both. Checked by planting faults: a table without row-level security failed the pgTAP check, and an open policy failed the non-member and removed-member reads. **Task 1.1:** point the sample read at the real tables and delete the fixture.
     - _Requirements: 2.2, 2.3, E-3, NFR-12_
 
   - [ ] 0.12 Deploy a skeleton and add health checks (Yash) **Blocked by OD-34**
