@@ -31,7 +31,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Done when: `npm run db:reset` recreates an empty local database with no errors.
     - _Requirements: NFR-6, NFR-11_
 
-  - [ ] 0.4 Create the shared constants file (Suchith, with Nishita)
+  - [~] 0.4 Create the shared constants file (Suchith, with Nishita)
     - One file, `src/content/standard-texts.ts`, holds the guidance disclaimer, escalation notice, demo banner, tags note, trend note, the fixed "A new or sudden change means contacting the person's clinician" step, and the enum labels. Use the draft wording from `terminology-and-copy.md`. Mark it "draft, Nishita approves".
     - Done when: no screen contains these texts as literals, a script lists every constant for Nishita to review, and a reading-level check reports each text at about 8th grade or lower.
     - _Requirements: 7.10, 6.5, 8.6, 4.10, S-3, R12.4, NFR-3, S-1_
