@@ -38,4 +38,7 @@ export const UI_LABELS = {
   evidenceLink: "See the entries",
   sourceLabel: "Source",
   uncertaintyLabel: "How sure",
+  // Info point (task 0.7). Drafts for Nishita. The button name is "<prefix> <topic>".
+  infoPointButtonPrefix: "More about",
+  infoPointClose: "Close",
 } as const;
