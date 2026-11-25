@@ -22,10 +22,10 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 | Vibe coding (for comparison) | Not used yet | Note where we choose vibe over spec, and why. |
 | Steering docs | Used | Four always-on files: usage log, product safety, terminology and copy, tech stack and workflow. All in `.kiro/steering/`. |
 | Agent hooks | Used | First hook added 2026-11-23: a loop-safe `Stop` hook that reminds the agent to add a usage-log entry. |
-| Custom agents | Not used yet | Sub-agents built into Kiro were used. See log. |
-| MCP | Not used yet | |
+| Custom agents | Used | `safety-reviewer` (task 0.13), a read-only wording and safety check. Built-in sub-agents were also used. See log. |
+| MCP | Used | Local Supabase MCP server, read-only, kept for schema and policy checks (task 0.14). See log. |
 | Property-based testing | Not used yet | Candidate properties are listed in the log entry of 2026-11-19. |
-| Kiro powers | Not used yet | |
+| Kiro powers | Used | Supabase Local Development power tried (task 0.15), with its own database server off. Limited value. See log. |
 
 ## Log
 
@@ -202,6 +202,21 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 - Kiro made PDF and Word copies of the case study. The first Word conversion silently dropped every table. Kiro noticed by counting tables in the file, then rebuilt it. The PDF vanished from the Desktop once and was regenerated.
 - Kiro built the six-palette mockup page after Nishita said the first one was too wordy. It computed contrast ratios for each pair rather than estimating them.
 
+### 2026-11-23 · Yash · Task 0.8: safe logger and error references
+- Kiro read P-4, E-8 and the design's logging rule, then built a logger where each field has its own pattern (ids must be UUIDs, `route` must look like a path, `code` must be upper-case letters). A value that does not match is replaced with `[redacted]`, and a field not on the list is dropped, so there is no field that can carry a note.
+- The error helper returns a reference and never reads the error's message or stack, because database errors can contain row values. Kiro left the on-screen sentence out of server code so the wording stays in the shared texts file that Nishita owns.
+- Kiro added an ESLint rule against `console` in `src/` and tested it with a probe file that failed lint, then removed the probe. Seven tests include a sentence about a person's bath and ring, put into every field and the event name, and none of it reaches the output.
+- Suchith's review found a gap Kiro's tests missed: the `route` pattern let a space-free path such as `/people/margaret-bath-ring` through, because the sample note had spaces. Kiro replaced the patterns for routes, codes and events with fixed lists, added space-free sentinels with a distinctive token, and checked that the old pattern fails the new tests.
+
+### 2026-11-23 · Yash · Why Kiro blocked a pull request approval
+- Yash said "approve" for Suchith's PR #3, but Kiro's own permission check blocked `gh pr review --approve`, and a later attempt to read a Kiro settings file. Kiro did not try to get around it. It asked the documentation sub-agent, which traced the block to the "Approve for me" permission mode: a model judges actions not covered by a rule, and an approval that posts to GitHub in Yash's name was judged unsafe. The docs do not say whether a chat message counts as permission.
+- Yash switched the chat to Supervised mode, approved the command when prompted, and the approval was posted. This works as a second confirmation for every GitHub action.
+- Yash also asked to protect `main`. Kiro checked again: GitHub refuses branch protection and rulesets on a private repository on a free plan (HTTP 403), even though it shows the "isn't protected" banner. Yash chose to keep the current setup (the red "Review rule" check as a stop sign) rather than pay for GitHub Pro.
+
+### 2026-11-23 · Yash · Task 0.11: five-person security-rule harness
+- There were no app tables yet, and task 1.1's done-when depends on this harness, so each task waited on the other. Kiro showed Yash two options. He chose a temporary fixture that exists only during the test run, so 1.1 stays its own task.
+- Kiro built a harness that creates the owner, family caregiver, professional helper, non-member and removed member, signs each in through the real Auth API, and reads keys only from `supabase status`, refusing any URL that is not local. A pgTAP check fails if any table has row-level security off. A new CI job runs both against a local database in the runner.
+- Kiro tested that the tests can fail. A planted table without row-level security failed the pgTAP check, and an open policy made the non-member and removed-member reads fail. It also checked that no test users or tables were left behind.
 ### 2026-11-23 · Suchith · Design refreshed for consistency with tasks.md
 - Used the feature-requirements-first workflow sub-agent (design phase) to update `.kiro/specs/mvp-requirements/design.md` so it stays consistent with the latest `requirements.md` (OD-27 to OD-35) and the updated `tasks.md` (dependency graph, property annotations, phases 7 and 8).
 - What changed: updated the header status and OD range to OD-35; removed the resolved G1 steering note; aligned the Suggested P0 Build Order with `tasks.md` phases, dates and task numbers (added a Tasks column and phases 7 and 8); added a property-to-task mapping table to Testing Strategy (27 properties mapped to their implementing tasks); updated the Kiro Usage Plan with task references and current status (hooks used, sub-agents used, others not yet); made the Deployment section host-agnostic since OD-34 is open (chosen direction: Netlify Free with Supabase Pro, not Vercel); updated risk R-2 title and the architecture diagram label; replaced Vercel-specific references with host-neutral ones throughout.
