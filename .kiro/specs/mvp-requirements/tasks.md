@@ -10,7 +10,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
 - Tests marked **(required)** are part of the task. Optional property tests are tagged `*`. We never cut the security-rule tests.
 - Fallback tags, in the cut order agreed in OD-35: **[F1]** night view, **[F2]** live bar cards, **[F3]** "choices offered" tile and helper view polish, **[F4]** R13 caregiver entry down to seed only. **Never cut:** security-rule tests, the escalation notice, the two OD-2 scenarios, seed and reset, scenario-card guidance.
 - All data is fictional. No secrets in the repo. All text follows `terminology-and-copy.md` and `product-safety.md`.
-- Blocked by a decision: **OD-34** (hosting) blocks 0.12. **OD-18** (license) affects 0.9 and 6.6. **OI-1** (red-flag rules) and **OI-13** (wording) are needed before 4.3 and 4.4 are final. **OI-14** ("choices offered") blocks one tile in 5.1. Build with the safe defaults in `design.md` until Nishita answers.
+- Blocked by a decision: **OD-18** (license) affects 0.9 and 6.6. **OI-1** (red-flag rules) and **OI-13** (wording) are needed before 4.3 and 4.4 are final. **OI-14** ("choices offered") blocks one tile in 5.1. Build with the safe defaults in `design.md` until Nishita answers.
 
 ## Tasks
 
@@ -75,8 +75,8 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Status 2026-11-23: built. `supabase/rls/harness.ts` creates the five people with random one-time passwords, signs each in through the Auth API and gives each a client with their own token. It reads keys only from `supabase status` and refuses any non-local URL. There are no app tables yet (they come in 1.1), so `sample-read.test.ts` uses a **temporary fixture** (two tables and a live membership check) that exists only during the run (decided with Yash). The removed member is removed after signing in. `supabase/tests/01_rls_enabled.test.sql` fails if any table in `public` has row-level security off. A new CI job "Database" runs both. Checked by planting faults: a table without row-level security failed the pgTAP check, and an open policy failed the non-member and removed-member reads. **Task 1.1:** point the sample read at the real tables and delete the fixture.
     - _Requirements: 2.2, 2.3, E-3, NFR-12_
 
-  - [ ] 0.12 Deploy a skeleton and add health checks (Yash) **Blocked by OD-34**
-    - After the team decides the host, deploy the skeleton with a `GET /api/health` route. Add a scheduled GitHub Action that calls it and touches the database every few days, and a daily health check on the demo URL. Run both from GitHub Actions, not from the host. **No deployment workflow of our own (decided 2026-11-23):** once connected to GitHub the host deploys by itself, so we only choose what it deploys. Publish production from a separate `release` branch or by hand (at the Dec 1 checkpoint and before submission), keep previews off, and apply database migrations and `demo:reset` by hand. Reasons: judges see whatever is live until Jan 29 (HC-4), Netlify Free spends 15 of 300 credits per production deploy, and the host never touches the hosted database. The exact host setting names are not yet checked.
+  - [ ] 0.12 Deploy a skeleton and add health checks (Yash) (host decided: Netlify Personal and Supabase Pro, OD-34)
+    - After the team decides the host, deploy the skeleton with a `GET /api/health` route. Add a scheduled GitHub Action that calls it and touches the database every few days, and a daily health check on the demo URL. Run both from GitHub Actions, not from the host. **No deployment workflow of our own (decided 2026-11-23):** once connected to GitHub the host deploys by itself, so we only choose what it deploys. Publish production from a separate `release` branch or by hand (at the Dec 1 checkpoint and before submission), keep previews off, and apply database migrations and `demo:reset` by hand. Reasons: judges see whatever is live until Jan 29 (HC-4), each production deploy costs 15 Netlify credits, and the host never touches the hosted database. The exact host setting names are not yet checked.
     - Done when: the skeleton URL responds from a signed-out browser, and the scheduled job runs once on its own.
     - _Requirements: HC-4, NFR-4, NFR-5_
 
@@ -86,14 +86,16 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Status 2026-11-23: done. `.kiro/agents/safety-reviewer.md` (Markdown format from kiro.dev/docs/custom-agents, read-only tools, no MCP or powers). Planted text: "noncompliant" flagged. Clean text: `SAFETY_REVIEW: CLEAN`. On `src/content/standard-texts.ts` it found two issues in one draft heading, "Possible causes I checked (not a finding)": it uses the banned term "finding" and frames the checks as causes. It also raised, without counting them, "Entered from clinician or care team" (glossary has "a clinician"), the tags "Agitation" and "Wandering or exit-seeking", and the "not done" choices. All go to Nishita, who owns the wording. Nothing was changed.
     - _Requirements: HC-7, S-2, S-9, 4.10_
 
-  - [ ] 0.14 Try the Supabase MCP server (Yash)
+  - [x] 0.14 Try the Supabase MCP server (Yash)
     - Configure MCP only when asked, and ask before editing the MCP settings. Use a local project only, read-only if possible, and never give it the service-role key of a hosted project. Test whether it can show the schema and the row-level security policies, and log whether it helped or why it did not. This is unverified until tested.
     - Done when: the usage log records what it could read, what it could not, and whether we kept it.
+    - Status 2026-11-23: done, kept. `.kiro/settings/mcp.json` connects to the local stack's built-in MCP server (`http://127.0.0.1:54321/mcp`) with `read_only=true` and only the `database`, `debugging` and `development` tool groups (`docs` dropped after Suchith's review, because it returns third-party pages), no key or token, nothing auto-approved, and `get_publishable_keys` off. Yash pasted the file in, because Kiro blocks agent writes to `.kiro/settings/`. It could read: tables with columns and row-level security status, the policies (through `pg_policies`), and the security advisor, which flagged a planted table with row-level security off. It could not write: `delete` and `create table` failed, and a query could not switch read-only off. **Limit:** the read-only database role skips row-level security and can read every row, including `auth.users`, so this server stays local with fictional data and is never pointed at a hosted project. It does not replace the persona tests in 0.11.
     - _Requirements: HC-7, NFR-6_
 
-  - [ ] 0.15 Check Kiro powers (Yash)
+  - [x] 0.15 Check Kiro powers (Yash)
     - List the powers available in the IDE. Use any that fit (for Supabase, testing or accessibility) and log whether each helped. Which powers exist is not yet verified.
     - Done when: the log has a paragraph that names each power tried, or says none fit.
+    - Status 2026-11-23: done. Checked the registry at kiro.dev/powers. Tried the Supabase Local Development power (supabase-community/kiro-powers, MIT). It added a second MCP server to the local database **without read-only mode**; Yash disabled it so the read-only server from 0.14 stays the only connection. Only 2 of its 12 guides installed (the other 10, including the row-level security guide, are symbolic links that the installer skipped). Its database guide loads, but it advises changing the schema with SQL first and generating migrations afterwards, which is the opposite of our migration-first design, so our specs win. Skipped: BrowserStack and Kane CLI (paid outside accounts), Netlify (hosting not decided, OD-34). After Suchith's review: the power's schema-first guide should not be active during row-level security work, so Yash uninstalled it on 2026-11-24 (Kiro confirmed its MCP tools were gone and the read-only server still answered). Reinstall only for a deliberate test. **Teammates:** if you install it, turn off its own MCP server (`power-supabase-local-supabase`), because it has no read-only mode.
     - _Requirements: HC-7_
 
 - [ ] 1. Access and the person (Nov 24 to Nov 26)
@@ -340,7 +342,8 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
   - [ ] 7.3 Nishita: red-flag categories and keywords (OI-1), the wording for tags and enums (OI-13), and the minimum entries for a trend (OI-8). Due Nov 27.
   - [ ] 7.4 Nishita: approve library entries and write the two scenario card sets. Due Nov 28.
   - [ ] 7.5 Nishita: define "choices offered" (OI-14), review OD-35 Cuts 3 and 4, answer the license page (OD-18), and write the theme-fit paragraph. Due Nov 26.
-  - [ ] 7.6 Team: decide hosting (OD-34). Due Nov 25, before task 0.12.
+  - [x] 7.6 Team: decide hosting (OD-34). Due Nov 25, before task 0.12.
+    - Done 2026-11-25: Netlify Personal ($9 per month) and Supabase Pro ($25 per month), on Yash's account.
   - [ ] 7.7 Team: write the ownership agreement before the repo goes public. Due Dec 1.
   - [ ] 7.8 Suchith: finish the literature review fixes, then open a pull request (per-source table, AA claim, library candidates). Due Nov 27.
 

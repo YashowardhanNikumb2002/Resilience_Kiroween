@@ -16,14 +16,14 @@ Reading guide: sections 1 to 8 are the design. Section 9 (Correctness Properties
 5. Stay inside the hackathon rules: public repo, `.kiro/` committed, working free app until Jan 29, 2027, fictional data only (HC-1 to HC-12).
 
 ### Stack decision (resolves OD-16)
-Decided by the team on 2026-11-19: Next.js (App Router), TypeScript, Tailwind CSS, Supabase (Postgres, Auth, Row Level Security), Vercel. Installable web app through a web manifest. Mobile-first at 360 px.
+Decided by the team on 2026-11-19: Next.js (App Router), TypeScript, Tailwind CSS, Supabase (Postgres, Auth, Row Level Security), and Netlify for hosting (Vercel until OD-34 was decided on 2026-11-25). Installable web app through a web manifest. Mobile-first at 360 px.
 
 | Requirement driving the choice | How the stack meets it |
 |---|---|
 | R2, NFR-6: authorization at the data layer | Postgres Row Level Security (RLS) policies evaluated for the signed-in user's JWT. |
 | R2.8, NFR-8: audit not controlled by the client | Database triggers and SECURITY DEFINER functions write `audit_log`. |
 | R7, NFR-9: retrieval and provenance | Approved library lives in Postgres next to the data. Guidance runs in server code. |
-| NFR-4: 3 s usable, 2 s save | Server components, few queries per screen, Vercel and Supabase in the same region (to verify at setup). |
+| NFR-4: 3 s usable, 2 s save | Server components, few queries per screen, Netlify functions and Supabase in the same region (to verify at setup). |
 | NFR-1, NFR-13: mobile web | Tailwind, responsive layout, web manifest. |
 | Short window (about 13 days remain as of 2026-11-21) | One repo, one language, managed auth and database, no servers to run. |
 
@@ -62,7 +62,7 @@ flowchart LR
     Static["Static safety content bundle: disclaimer, escalation text, keyword red-flag rules"]
   end
 
-  subgraph Vercel["Vercel (Next.js App Router)"]
+  subgraph Netlify["Netlify (Next.js App Router via OpenNext)"]
     SC["Server components (reads)"]
     RH["Route handlers (writes, guidance, ack)"]
     GD["Guidance module (cards, red flags, P1 AI adapter)"]
@@ -92,12 +92,12 @@ flowchart LR
   PG --- FN
   FN --> AUD
   UI --> AUTH
-  Scripts -->|"service-role key, never in browser or Vercel runtime"| PG
+  Scripts -->|"service-role key, never in browser or Netlify runtime"| PG
 ```
 
 Key rules shown in the diagram:
 - Browser and server code talk to Supabase with the **signed-in user's JWT**, so RLS applies to every query. The browser holds only the public (anon/publishable) key.
-- The **service-role key is used only by scripts** (seed, reset, library import). It is not set as a Vercel runtime variable and not present in any `NEXT_PUBLIC_*` variable.
+- The **service-role key is used only by scripts** (seed, reset, library import). It is not set as a Netlify environment variable and not present in any `NEXT_PUBLIC_*` variable.
 - **Audit entries come from triggers and SECURITY DEFINER functions**, never from client-supplied rows. `authenticated` has no INSERT, UPDATE or DELETE right on `audit_log`.
 - Guidance runs in a server module. It reads only `approved` library rows (R7.3) and never reads forum tables (R7.5).
 
@@ -824,7 +824,7 @@ Mapping of E-1 to E-9 to mechanisms. Plain wording is shared constants (E-1).
 | E-8 | A global error boundary and route error handling generate a reference ID, log only the ID, route name, code and timestamp, and show "Something went wrong. Reference: <id>." No stack trace reaches the browser. |
 | E-9 | Middleware refreshes the session. When the session has expired, the client keeps the draft, goes to sign-in with `returnTo`, and restores the draft afterwards. |
 
-**Logging rule (P-4).** A single `safeLog(event, fields)` function accepts only allow-listed field names (ids, route, code, status, latency). The ESLint rule `no-console` and a ban on direct logger imports keep other logging out. Database errors are never logged with `detail` or `message` fields, since those can contain row values. Property L tests the logger with sentinel strings. Vercel and Supabase platform logs are checked once during the test pass for patient-text leaks.
+**Logging rule (P-4).** A single `safeLog(event, fields)` function accepts only allow-listed field names (ids, route, code, status, latency). The ESLint rule `no-console` and a ban on direct logger imports keep other logging out. Database errors are never logged with `detail` or `message` fields, since those can contain row values. Property L tests the logger with sentinel strings. Netlify and Supabase platform logs are checked once during the test pass for patient-text leaks.
 
 ---
 
@@ -1064,33 +1064,35 @@ No tests are written in this task. This section is the plan for `tasks.md`.
 | Environment | Purpose | Notes |
 |---|---|---|
 | Local | Development and all RLS tests | Supabase CLI local stack, Next.js dev server. Seed and reset run here first. |
-| Hosted demo | The public judged app (HC-4) | One Vercel project and one Supabase project. Fictional data only. |
+| Hosted demo | The public judged app (HC-4) | One Netlify site (Personal plan) and one Supabase project (Pro plan). Fictional data only. |
 | Preview deployments | Optional, per pull request | Must not point at the hosted demo database unless writes are harmless. Use a second Supabase project only if the free plan allows it (to check). Otherwise previews are disabled (OI-10). |
 
 ### Environment variable names (names only, no values)
 | Name | Where | Notes |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Vercel, local | Public. |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Vercel, local | Public publishable key. RLS protects data. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Local shell and CI secret for seed jobs only | **Never in Vercel project settings, never `NEXT_PUBLIC_`.** |
+| `NEXT_PUBLIC_SUPABASE_URL` | Netlify, local | Public. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Netlify, local | Public publishable key. RLS protects data. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Local shell and CI secret for seed jobs only | **Never in Netlify site settings, never `NEXT_PUBLIC_`.** |
 | `SUPABASE_DB_URL` | Local, CI for migrations | Secret. |
 | `DEMO_PASSWORD_OWNER`, `DEMO_PASSWORD_CAREGIVER_A`, `DEMO_PASSWORD_CAREGIVER_B`, `DEMO_PASSWORD_HELPER` | Seed script environment | Secrets. Values go to the submission form only. |
 | `DEMO_RESET_ALLOWED_HOSTS` | Seed script | Allow-list guard for `demo:reset`. |
-| `HEALTHCHECK_TOKEN` | Vercel, CI | Optional, for the health route. |
-| `APP_ENV` | Vercel, local | `local` or `demo`. |
-| `AI_GUIDANCE_ENABLED`, `AI_PROVIDER`, `AI_MODEL_ID`, `AI_TIMEOUT_MS` | Vercel (P1) | Provider-specific credential names are decided with OI-6. |
+| `HEALTHCHECK_TOKEN` | Netlify, CI | Optional, for the health route. |
+| `APP_ENV` | Netlify, local | `local` or `demo`. |
+| `AI_GUIDANCE_ENABLED`, `AI_PROVIDER`, `AI_MODEL_ID`, `AI_TIMEOUT_MS` | Netlify (P1) | Provider-specific credential names are decided with OI-6. |
 
 A `.env.example` lists the names with empty values. The repo contains no real values (HC-10, steering rule).
 
-### Vercel and Supabase setup
-- Vercel project linked to the GitHub repo. Region chosen to match the Supabase region (to check at setup).
+### Netlify and Supabase setup (OD-34, decided 2026-11-25)
+- **Netlify Personal** ($9 per month, 1,000 credits, credit packs can be bought) on Yash's account as Representative. Netlify deploys Next.js 16 through its OpenNext adapter with no extra configuration (checked 2026-11-25). The site is linked to the GitHub repo and publishes production only from the `release` branch, with deploy previews off (task 0.12; exact setting names to check at setup). A production deploy costs 15 credits.
+- **Supabase Pro** ($25 per month), so the project never pauses. Region chosen to match the Netlify functions region (to check at setup).
+- Cost: about $34 per month in total, about $11 each, until judging ends on Jan 29, 2027.
 - Supabase project with email and password auth, migrations applied from the repo, RLS enabled on every table (a CI check lists tables without RLS and fails if any exist), and the anon key as the only key used by the app.
-- **Vercel Hobby plan** is for personal, non-commercial use only. The team must confirm that a hackathon entry fits the current terms, or pick another plan. Owner: Yash (OI-11, risk R-2).
+- Vercel Hobby was not chosen: it is for personal, non-commercial use only and can be disabled at Vercel's discretion (risk R-2). Netlify Free was not chosen: it pauses every site when its 300 credits run out, with no way to buy more on Free.
 - Supabase email confirmation settings and sign-up rate limits are reviewed so the public URL is not abused (OI-12).
 
 ### Keep-alive and health check until Jan 29, 2027 (HC-4)
-- Free Supabase projects pause after about a week of low activity. Paid plans do not pause.
-- A scheduled job (GitHub Actions cron suggested, a Vercel cron as a second option, to verify plan limits) calls `GET /api/health` at least once a day. The route runs one trivial database call as the anon role (a function `health_ping()` that returns a constant) and returns only `ok` or an error code. This counts as database activity.
+- Free Supabase projects pause after about a week of low activity. We use Pro, which does not pause, so the scheduled call below is a health check first and a keep-alive only as a backstop.
+- A scheduled job (GitHub Actions cron, so it does not spend Netlify credits) calls `GET /api/health` at least once a day. The route runs one trivial database call as the anon role (a function `health_ping()` that returns a constant) and returns only `ok` or an error code. This counts as database activity.
 - A second scheduled check requests the public demo URL and the sign-in page, and fails the workflow on a non-200 response, so the owner gets a failure notice. It runs daily through Jan 29, 2027.
 - If the project does pause, the runbook is: open the Supabase dashboard, restore the project, run the health check, and confirm J1 works. Yash owns this. Scheduled workflows in public repos can be disabled after a period without repo activity (to verify), so the runbook includes a check that the schedule is still enabled.
 - A dated calendar reminder for Jan 29, 2027 and for Dec 4, 2026 is kept by Yash. The URL must still respond on Jan 29, 2027.
@@ -1136,7 +1138,7 @@ The submission form has the demo URL, the four demo accounts (values only in the
 | ID | Risk | Owner | Mitigation |
 |---|---|---|---|
 | R-1 | Free Supabase project pauses and the demo is down for judges (HC-4) | Yash | Daily keep-alive and health check (section Deployment). Runbook. Consider a paid plan if allowed. Test the restore path once. |
-| R-2 | Vercel Hobby terms do not cover this entry | Yash | Checked 2026-11-21 against Vercel's Terms of Service. Section 4: the Hobby plan is for personal or non-commercial use only, and Vercel may disable a Hobby deployment at its sole discretion, with or without notice. A prize entry that is also aiming for the Best Startup bonus (OD-26) may not count as non-commercial, and the terms do not say. Section 3: on a Hobby plan, Vercel may use deployed content for AI training. Section 10.3: no hosting of protected health information without Vercel's prior written approval (all our data is fictional). A takedown during judging would break HC-4. The hosting decision is OD-34 in the requirements (open): Netlify Free or Personal, or Vercel Pro, with Supabase Pro. Netlify Free can pause all sites when its 300 credits run out. Decide before the public URL is shared. |
+| R-2 | Vercel Hobby terms do not cover this entry | Yash | **Closed 2026-11-25 (OD-34):** we host on Netlify Personal with Supabase Pro instead. Vercel Hobby is for personal or non-commercial use only and may be disabled at Vercel's discretion (Terms of Service, section 4, checked 2026-11-21). Remaining risk: Netlify credits. Personal includes 1,000 per month and packs can be bought, and we deploy production only from `release` (15 credits each). |
 | R-3 | RLS bugs leak or block data | Yash | Persona-based DB tests for every table and view. CI check that every table has RLS. Review each policy against matrix 1.6. |
 | R-4 | About 13 days remain from Nov 21 to the Dec 4 deadline (2:00 pm PT), and P0 scope grew with R13, R14, R15 and R17 | Team | Phased build order. P1 and P2 only after the J1 end-to-end run passes. The team picks cuts from the scope options in the next section. |
 | R-5 | AI provider choice and terms (P1) | Yash | Adapter interface, provider check against HC-9 before use. P1 is skipped if not clear. Cards already cover the demo. |
@@ -1167,7 +1169,7 @@ The submission form has the demo URL, the four demo accounts (values only in the
 | OI-8 | Minimum entries for "enough to show a trend" (proposed 3) | Nishita |
 | OI-9 | ~~Accept that `reset_demo()` is the one allowed delete path for `audit_log`~~ **Closed 2026-11-25 (Yash): option B.** The reset never deletes audit or history entries; it recreates the circle under a new id. | Team |
 | OI-10 | Preview deployments and second Supabase project allowed? | Yash |
-| OI-11 | Vercel plan decision | Yash |
+| OI-11 | ~~Vercel plan decision~~ Closed 2026-11-25: Netlify Personal (OD-34). | Yash |
 | OI-12 | Email confirmation and sign-up rate limits for the public demo | Yash |
 | OI-13 | Wording for the medication-related tag and for each enum label | Nishita |
 | OI-14 | Definition of "choices offered" for the progress tile (R8.1). All five tiles are P0 (OD-35), so it is needed before the tile is built. Assigned to Nishita 2026-11-23. Safe default until answered: the count of tasks with status `offered` plus the optional `choices_offered` number on a task | Nishita |
@@ -1187,7 +1189,7 @@ Guidance only. Detailed steps and estimates belong to `tasks.md`, which is not c
 
 | Phase | Content | Main owner | Support |
 |---|---|---|---|
-| 0. Foundations | Repo, Vercel and Supabase projects, migrations folder, auth, `.env.example`, shared constants file (with draft wording), theme tokens (R17; the night values, switch and boot script come at the Dec 1 checkpoint), AppShell, DemoBanner, safe logger, CI scans, RLS test harness with five personas | Yash | Suchith (shell, tokens) |
+| 0. Foundations | Repo, Netlify and Supabase projects, migrations folder, auth, `.env.example`, shared constants file (with draft wording), theme tokens (R17; the night values, switch and boot script come at the Dec 1 checkpoint), AppShell, DemoBanner, safe logger, CI scans, RLS test harness with five personas | Yash | Suchith (shell, tokens) |
 | 1. Access and person | Circles, memberships, invitations, consent, audit triggers, person profile, clinician instructions, version capture, seed v1 and `demo:reset` | Yash | Suchith (profile, members, consent screens), Nishita (persona content) |
 | 2. Plan and tasks | Routine template, task definitions (with `origin` and dated rows), task entries with the CHECK and "What got in the way", medication entry types, Today and Tasks screens, required onboarding with the route guard, intake form and review (R15), clinician recommendations (R13) | Yash (data), Suchith (UI) | Nishita (onboarding text, task wording) |
 | 3. Observations and shifts | Behavior bar (owner choice, intake suggestions, live add and hide cards), quick log, "right now" screen with the four checks, "to finish" list, ABC form and tags, judgmental-word prompt, shifts, shift start, handoff draft, submit with carry-forward, read tap, add to profile, addenda | Yash (functions, triggers), Suchith (forms, flows) | Nishita (prompts, handoff wording) |
