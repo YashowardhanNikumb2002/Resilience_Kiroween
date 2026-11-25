@@ -42,7 +42,7 @@ Tables for P1 and P2 are described here so the schema leaves room, but they are 
 ### Assumptions
 - A1. One hosted environment serves the demo. Local development uses the Supabase CLI local stack.
 - A2. The demo has one seeded fictional care circle. Circle creation by new users is not in P0 (gap G13).
-- A3. Sign-up is email and password. Invitations are a code or link the owner shares by hand, because notifications are out of scope (section 1.4 of requirements).
+- A3. Sign-up is email and password, and only together with a valid invite code (OD-39). Invitations are a code or link the owner shares by hand, because notifications are out of scope (section 1.4 of requirements).
 - A4. Progress, patterns and guidance run as server code on request. There are no background jobs, except the keep-alive and health-check jobs in section 13.
 - A5. English only (HC-11). Reading level is checked by review, not by tooling.
 - A6. Times are stored in UTC and shown in the circle's time zone (`care_circles.time_zone`).
@@ -1088,7 +1088,7 @@ A `.env.example` lists the names with empty values. The repo contains no real va
 - Cost: about $34 per month in total, about $11 each, until judging ends on Jan 29, 2027.
 - Supabase project with email and password auth, migrations applied from the repo, RLS enabled on every table (a CI check lists tables without RLS and fails if any exist), and the anon key as the only key used by the app.
 - Vercel Hobby was not chosen: it is for personal, non-commercial use only and can be disabled at Vercel's discretion (risk R-2). Netlify Free was not chosen: it pauses every site when its 300 credits run out, with no way to buy more on Free.
-- Supabase email confirmation settings and sign-up rate limits are reviewed so the public URL is not abused (OI-12).
+- Sign-up is invite-only (OD-39): a Before User Created hook, a Postgres function, rejects any sign-up without a valid invite code in its user metadata. Email confirmation is off, so no email is sent. Sign-up rate limits stay at Supabase's defaults.
 
 ### Keep-alive and health check until Jan 29, 2027 (HC-4)
 - Free Supabase projects pause after about a week of low activity. We use Pro, which does not pause, so the scheduled call below is a health check first and a keep-alive only as a backstop.
@@ -1148,7 +1148,7 @@ The submission form has the demo URL, the four demo accounts (values only in the
 | R-9 | Demo video quality or length over 3:00 (HC-5) | Suchith | Use the J1 end-to-end script as storyboard. Record at mobile width. Check for third-party logos and music. |
 | R-10 | Small-screen accessibility defects | Suchith | axe in the end-to-end suite, size check for tap targets, manual keyboard and screen-reader pass. |
 | R-11 | Red-flag and validator word lists miss cases | Nishita, Yash | Documented limit. Fail closed on errors. Nishita reviews a test phrase corpus. Disclaimer on all responses. |
-| R-12 | Public sign-up abuse of the demo | Yash | Email confirmation, rate limits, banner, and RLS keep outsiders out of the seeded circle. Reset available. |
+| R-12 | Public sign-up abuse of the demo | Yash | Sign-up needs a valid invite code (OD-39, enforced by the Before User Created hook), so outsiders cannot create accounts. Rate limits, the banner and RLS still apply. Reset available. |
 | R-13 | Evidence limits: no study shows that the app, ABC logging, handoff preparation or calming color helps | Nishita, Suchith | Soften claims as in the literature review. Label hypotheses. Library entries are a link plus a paraphrase, approved only by Nishita (OD-9). |
 | R-14 | DICE name and materials cannot be reused (its terms bar copying and derivatives), and the four checks must not be called DICE, validated or effective | Nishita | Use "informed by" wording only. No DICE name in the UI, constants or identifiers. Ask the DICE team if the name is wanted. |
 | R-15 | The night view is untested with older caregivers, and light text on a dark screen is the least legible setup in the research | Suchith | Contrast unit test, then a manual legibility check with older caregivers in a dim room before the view is called accessible. |
@@ -1170,7 +1170,7 @@ The submission form has the demo URL, the four demo accounts (values only in the
 | OI-9 | ~~Accept that `reset_demo()` is the one allowed delete path for `audit_log`~~ **Closed 2026-11-25 (Yash): option B.** The reset never deletes audit or history entries; it recreates the circle under a new id. | Team |
 | OI-10 | Preview deployments and second Supabase project allowed? | Yash |
 | OI-11 | ~~Vercel plan decision~~ Closed 2026-11-25: Netlify Personal (OD-34). | Yash |
-| OI-12 | Email confirmation and sign-up rate limits for the public demo | Yash |
+| OI-12 | ~~Email confirmation and sign-up rate limits for the public demo~~ Closed 2026-11-25 by OD-39: invite-only sign-up, no email confirmation. | Yash |
 | OI-13 | Wording for the medication-related tag and for each enum label | Nishita |
 | OI-14 | Definition of "choices offered" for the progress tile (R8.1). All five tiles are P0 (OD-35), so it is needed before the tile is built. Assigned to Nishita 2026-11-23. Safe default until answered: the count of tasks with status `offered` plus the optional `choices_offered` number on a task | Nishita |
 | OI-15 | OD-18, OD-19, OD-20 (license, publishing the R&D document, Representative and credits) | Team, Nishita |
