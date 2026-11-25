@@ -347,8 +347,8 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
   - [ ] 8.3 Best Demo. No extra entry. It goes to the top Presentation score among the top 10% of submissions, so the video gets a review by someone other than Suchith before it is final.
   - [ ] 8.4 Best Kiro Crew App. Needs a separate public GitHub repo for an app built with Kiro Crew, created during the submission period, under the **same GitHub account as the main submission**, with a feature description. We do not yet know what counts as a Crew app. Read the Crew docs, then decide go or no-go at the Dec 1 checkpoint. Do not start it before.
   - [ ] 8.5 Best Startup Project. Needs a founder profile and a startup website, and a real startup. Nishita decides. We do not claim it unless a company and a website exist.
-  - [ ] 8.6 Best Ghost of Kiroween Past. Only if a teammate registered for Kiroween 2025, and the project is new for 2026. Ask each member.
   - Best Student Project does not apply, because the team members are no longer students.
+  - Best Ghost of Kiroween Past does not apply: no teammate registered for Kiroween 2025; all three are first-time entrants (Yash, 2026-11-25).
 
 ## Not started until P0 works end to end
 
