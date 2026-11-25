@@ -24,7 +24,7 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 | Agent hooks | Not used yet | |
 | Custom agents | Used | `safety-reviewer` (task 0.13), a read-only wording and safety check. Built-in sub-agents were also used. See log. |
 | MCP | Not used yet | |
-| Property-based testing | Not used yet | Candidate properties are listed in the log entry of 2026-11-19. |
+| Property-based testing | Used | fast-check: properties 2, 9, 12 and 13 (task 1.9), including a model-based test of membership changes. No bug in the current code; planted faults were found; one weak generator was found and fixed. See log. |
 | Kiro powers | Not used yet | |
 
 ## Log
