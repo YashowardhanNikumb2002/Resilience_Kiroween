@@ -30,6 +30,7 @@ export const ERROR_CODES = [
   "VERSION_CONFLICT",
   "SESSION_EXPIRED",
   "GUIDANCE_UNAVAILABLE",
+  "DB_UNAVAILABLE",
 ] as const;
 
 export type LogEvent = (typeof LOG_EVENTS)[number];

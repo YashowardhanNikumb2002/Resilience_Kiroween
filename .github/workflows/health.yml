@@ -1,0 +1,33 @@
+# Daily health check of the public demo (task 0.12, HC-4). Runs from GitHub, so it spends no
+# Netlify build credits. It fails, and GitHub emails the repository owner, if the demo URL or its
+# database stops answering.
+#
+# Set the repository variable DEMO_URL (Settings > Secrets and variables > Actions > Variables),
+# for example https://<site>.netlify.app, without a trailing slash. Until it is set, the job is
+# skipped. Scheduled workflows run from the default branch only.
+name: Demo health
+on:
+  schedule:
+    - cron: "17 13 * * *" # daily, 13:17 UTC
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  health:
+    name: Demo health
+    if: vars.DEMO_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DEMO_URL: ${{ vars.DEMO_URL }}
+    steps:
+      - name: The site, the API and the database answer
+        run: |
+          body=$(curl -fsS --max-time 20 --retry 2 --retry-delay 10 "$DEMO_URL/api/health")
+          echo "$body"
+          test "$body" = '{"status":"ok"}'
+      - name: The home page answers for a signed-out visitor
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 --retry 2 "$DEMO_URL/")
+          echo "HTTP $code"
+          test "$code" = "200"
