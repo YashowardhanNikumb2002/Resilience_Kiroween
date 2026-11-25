@@ -18,7 +18,7 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 | Kiro CLI | Not used yet | |
 | Kiro Web | Not used yet | |
 | Kiro Crew | Not used yet | |
-| Spec-driven development (requirements, design, tasks) | In progress | Requirements and design drafted (design not yet reviewed by the team). Tasks to come. |
+| Spec-driven development (requirements, design, tasks) | Used | Requirements, design and `tasks.md` written and checked; tasks built one at a time from the spec, each with a done-when and a status line. See log. |
 | Vibe coding (for comparison) | Not used yet | Note where we choose vibe over spec, and why. |
 | Steering docs | Used | Four always-on files: usage log, product safety, terminology and copy, tech stack and workflow. All in `.kiro/steering/`. |
 | Agent hooks | Not used yet | |
