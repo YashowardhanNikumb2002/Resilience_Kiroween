@@ -30,10 +30,10 @@ One Next.js app organized by owner. Do not create a separate `frontend/` or `bac
 
 - Requirements-first: requirements, then design, then tasks, then implementation. Specs live in `.kiro/specs/`.
 - Work one task at a time. Do not implement features outside the current task.
-- Do not add tests unless the task or the user asks for them. Property-based test candidates are listed in `docs/kiro-usage-log.md` and become tasks in `tasks.md`.
+- Do not add tests unless the task or the user asks for them. Property-based test candidates are listed in `docs/kiro-usage-log.md` (entry of 2026-11-19) and the design's correctness properties, and become tasks in `tasks.md`.
 - Keep priority tiers: P0 core demo, P1 differentiator, P2 prototype. Do not start P1 or P2 work before P0 works end to end.
-- `docs/research/Project_Resilience_Expanded_RD_Case_Study_v2.md` is Nishita's document. Edit it only when Nishita asks, put each addition in one place only (no repeated information), and list each revision in `docs/kiro-usage-log.md`.
-- Record Kiro usage in `docs/kiro-usage-log.md` (see `kiro-usage-log.md` steering).
+- `docs/research/Project_Resilience_Expanded_RD_Case_Study_v2.md` is Nishita's document. Edit it only when Nishita asks, put each addition in one place only (no repeated information), and list each revision in a usage-log entry in `docs/kiro-usage-log/`.
+- Record Kiro usage as one new file per entry in `docs/kiro-usage-log/` (see `kiro-usage-log.md` steering). Do not append entries to `docs/kiro-usage-log.md`; only its Coverage checklist is still updated there.
 
 ## Pull requests (decided 2026-11-23, OD-37)
 
