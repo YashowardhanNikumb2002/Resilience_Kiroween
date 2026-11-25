@@ -141,3 +141,130 @@ export async function createHarness(
 
   return { stack, people, cleanup };
 }
+
+export interface SeededCircle {
+  circleId: string;
+  /** Deletes the circle and everything in it (cascade). Call before `harness.cleanup()`. */
+  remove: () => Promise<void>;
+}
+
+/**
+ * Seeds one fictional care circle for the five people (task 1.1):
+ * owner, family caregiver and professional helper are active members; the removed member is
+ * added and then removed while already signed in; the non-member has no membership.
+ * Also adds one invitation and one consent record. Uses the service role, like the seed script.
+ */
+export async function seedCircle(h: Harness): Promise<SeededCircle> {
+  const admin = serviceClient(h.stack);
+  const p = h.people;
+  const must = <T>(
+    r: { data: T; error: { message: string } | null },
+    what: string,
+  ): T => {
+    if (r.error)
+      throw new Error(`Seeding failed at ${what}: ${r.error.message}`);
+    return r.data;
+  };
+
+  must(
+    await admin.from("user_profiles").insert(
+      PERSONAS.map((persona) => ({
+        id: p[persona].userId,
+        display_name: `Test ${persona}`,
+      })),
+    ),
+    "user_profiles",
+  );
+  const circle = must(
+    await admin
+      .from("care_circles")
+      .insert({
+        name: "Test circle",
+        time_zone: "America/Chicago",
+        created_by: p.owner.userId,
+      })
+      .select("id")
+      .single(),
+    "care_circles",
+  );
+  if (!circle)
+    throw new Error("Seeding failed at care_circles: no row returned.");
+  const circleId = circle.id as string;
+  const remove = async () => {
+    await admin.from("care_circles").delete().eq("id", circleId);
+  };
+
+  try {
+    must(
+      await admin.from("memberships").insert(
+        [
+          {
+            circle_id: circleId,
+            user_id: p.owner.userId,
+            role: "owner",
+            can_verify_medication: true,
+          },
+          {
+            circle_id: circleId,
+            user_id: p.familyCaregiver.userId,
+            role: "family_caregiver",
+            can_verify_medication: true,
+            invited_by: p.owner.userId,
+          },
+          {
+            circle_id: circleId,
+            user_id: p.professionalHelper.userId,
+            role: "professional_helper",
+            invited_by: p.owner.userId,
+          },
+          {
+            circle_id: circleId,
+            user_id: p.removedMember.userId,
+            role: "professional_helper",
+            invited_by: p.owner.userId,
+          },
+        ],
+        { defaultToNull: false },
+      ),
+      "memberships",
+    );
+    // Removed after signing in: the session stays valid, but it must grant nothing (R2.5).
+    must(
+      await admin
+        .from("memberships")
+        .update({
+          removed_at: new Date().toISOString(),
+          removed_by: p.owner.userId,
+        })
+        .eq("circle_id", circleId)
+        .eq("user_id", p.removedMember.userId),
+      "removal",
+    );
+    must(
+      await admin.from("invitations").insert({
+        circle_id: circleId,
+        role: "family_caregiver",
+        code_hash: randomBytes(32).toString("hex"),
+        invited_by: p.owner.userId,
+        expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+      }),
+      "invitations",
+    );
+    must(
+      await admin.from("consents").insert({
+        circle_id: circleId,
+        given_by: p.owner.userId,
+        decision_maker_type: "legal_decision_maker",
+        assent_status: "given",
+        consent_date: new Date().toISOString().slice(0, 10),
+        purpose_care_coordination: true,
+        purpose_personalized_guidance: true,
+      }),
+      "consents",
+    );
+  } catch (error) {
+    await remove();
+    throw error;
+  }
+  return { circleId, remove };
+}
