@@ -184,7 +184,7 @@ Formerly section 3, user stories and acceptance criteria.
 **User Story:** As a caregiver, I want to log what happened in a few short, non-judgmental fields, so that I record facts rather than labels and the care team can see patterns later.
 
 #### Acceptance Criteria
-1. THE SYSTEM SHALL provide an ABC form with fields: Before (antecedent), What happened (behavior), After (consequence), Possible causes I checked (the four checks in criterion 9), Outcome (more comfortable / still distressed / declined help / needs follow-up).
+1. THE SYSTEM SHALL provide an ABC form with fields: Before (antecedent), What happened (behavior), After (consequence), Things I checked (the four checks in criterion 9), Outcome (more comfortable / still distressed / declined help / needs follow-up).
 2. THE form SHALL require only "What happened". Other fields SHALL be optional, so a caregiver in a hurry can save in under one minute (target).
 3. THE form SHALL show plain-language prompts and examples, such as "Said 'not now', pushed the towel away", beside each field.
 4. THE SYSTEM SHALL provide behavior tags (agitation, repeated questions, wandering/exit-seeking, distress during hygiene, sleep or late-day changes, communication frustration, medication declined, changes around meals or preferred activities) and SHALL also provide positive and neutral tags (successful reassurance, enjoyable activity).
@@ -192,7 +192,7 @@ Formerly section 3, user stories and acceptance criteria.
 6. WHEN the entered text contains judgmental labels from a maintained list (for example "noncompliant", "stubborn", "manipulative"), THE SYSTEM SHALL show a gentle prompt to describe what was seen or heard. The user SHALL be able to save anyway.
 7. THE SYSTEM SHALL NOT assign a behavioral "function" or a medical cause to an observation automatically.
 8. THE SYSTEM SHALL let the caregiver link an ABC record to a task, a shift and a handoff, and SHALL show the link in both directions.
-9. THE SYSTEM SHALL offer the four checks (their body, what they may need, their surroundings, how the moment was going), each as a short list of tappable items plus an "other" note, all optional. Saved checks SHALL be labelled "Possible causes I checked (not a finding)".
+9. THE SYSTEM SHALL offer the four checks (their body, what they may need, their surroundings, how the moment was going), each as a short list of tappable items plus an "other" note, all optional. THE screen heading SHALL be "Things to check" and saved checks SHALL be labelled "Things I checked" (both approved by Nishita on 2026-11-25). A short helper line under the heading SHALL say the items are ideas to look at and not answers (wording pending Nishita's approval). R6.7 still applies: the system never names a cause.
 10. WHEN a caregiver tags or describes a sudden change, a fall, new confusion, possible medication issue, or unsafe exit, THE SYSTEM SHALL show the escalation notice (S-3) before or beside the save confirmation.
 11. THE SYSTEM SHALL record author, time and shift automatically. Edits SHALL keep history.
 
