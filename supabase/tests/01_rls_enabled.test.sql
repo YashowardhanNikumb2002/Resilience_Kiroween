@@ -1,7 +1,7 @@
 -- Deny-by-default checks for the app schema (tasks 0.11 and 1.1, risk R-3). Checks `public`.
 -- Add any new app schema to the lists.
 begin;
-select plan(6);
+select plan(8);
 
 select is(
   (select coalesce(string_agg(c.relname, ', ' order by c.relname), '')
@@ -59,6 +59,29 @@ select is(
     where n.nspname in ('public') and c.relkind = 'm'),
   '',
   'there are no materialized views in public'
+);
+
+-- Column-level grants (`grant update (name) on ...`) do not show up in role_table_grants
+-- (review on PR #22).
+select is(
+  (select coalesce(string_agg(distinct format('%s:%s:%s', g.grantee, g.table_name, g.privilege_type), ', '), '')
+     from information_schema.role_column_grants g
+    where g.table_schema = 'public'
+      and g.grantee in ('anon', 'authenticated')
+      and g.privilege_type in ('INSERT', 'UPDATE')),
+  '',
+  'anon and authenticated have no column-level insert or update rights in public'
+);
+
+-- A function signed-out visitors can run is an open door. Fails for any function in public that
+-- anon can execute, including through the PUBLIC default (review on PR #22).
+select is(
+  (select coalesce(string_agg(p.oid::regprocedure::text, ', ' order by 1), '')
+     from pg_proc p
+    where p.pronamespace = 'public'::regnamespace
+      and has_function_privilege('anon', p.oid, 'execute')),
+  '',
+  'anon cannot execute any function in public'
 );
 
 select * from finish();

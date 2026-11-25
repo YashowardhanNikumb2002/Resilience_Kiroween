@@ -19,6 +19,11 @@
 alter default privileges in schema public revoke all on tables from anon, authenticated;
 alter default privileges in schema public revoke all on sequences from anon, authenticated;
 alter default privileges in schema public revoke execute on functions from public, anon, authenticated;
+-- PostgreSQL also gives PUBLIC execute on every new function through a database-wide default that
+-- the per-schema line above cannot remove (found in review on PR #22, confirmed with a probe). This
+-- line removes it for functions created by `postgres`, which is who runs our migrations. Each
+-- function below still grants execute to `authenticated` on purpose.
+alter default privileges for role postgres revoke execute on functions from public;
 
 -- ---------------------------------------------------------------------------------------------
 -- Types
@@ -183,7 +188,8 @@ begin
   if old.role <> 'owner' or old.removed_at is not null then
     return coalesce(new, old);
   end if;
-  if tg_op = 'UPDATE' and new.role = 'owner' and new.removed_at is null then
+  if tg_op = 'UPDATE' and new.role = 'owner' and new.removed_at is null
+     and new.circle_id = old.circle_id then
     return new;
   end if;
   -- Lock the circle so two owners cannot remove each other at the same moment. If the circle is
@@ -208,7 +214,7 @@ $$;
 revoke all on function public.memberships_keep_an_owner() from public, anon, authenticated;
 
 create trigger memberships_keep_an_owner
-  before update of role, removed_at or delete on public.memberships
+  before update of role, removed_at, circle_id or delete on public.memberships
   for each row execute function public.memberships_keep_an_owner();
 
 -- ---------------------------------------------------------------------------------------------

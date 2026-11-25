@@ -2,7 +2,9 @@
 --
 -- * Entries come only from triggers and SECURITY DEFINER functions. No app role can insert,
 --   update or delete rows, and a trigger rejects UPDATE, DELETE and TRUNCATE for every role,
---   including the service role.
+--   including the service role and `postgres`. Limit (review on PR #16): a database superuser
+--   can still disable or drop the trigger or the table. On the hosted project only Supabase holds
+--   that role, so this protects against the app and our own scripts, not against the platform.
 -- * `metadata` holds ids, enum values and field names only, never free text (P-4).
 -- * No foreign keys: an entry outlives the circle, user or record it describes.
 -- * The demo-reset exception (OI-9, still open) is not built here. It comes with `reset_demo()`.
@@ -130,10 +132,13 @@ security definer
 set search_path = ''
 as $$
 begin
+  -- Two separate checks, so one update that removes a member and changes the role writes both
+  -- entries (review on PR #16).
   if old.removed_at is null and new.removed_at is not null then
     perform public.write_audit(new.circle_id, 'member_removed', 'memberships', new.id,
       jsonb_build_object('user_id', new.user_id, 'role', new.role), new.removed_by);
-  elsif old.role is distinct from new.role then
+  end if;
+  if old.role is distinct from new.role then
     perform public.write_audit(new.circle_id, 'role_changed', 'memberships', new.id,
       jsonb_build_object('user_id', new.user_id, 'from', old.role, 'to', new.role));
   end if;
@@ -166,6 +171,8 @@ end;
 $$;
 
 -- A new row in auth.sessions is a sign-in. No IP address or browser details are copied.
+-- This runs inside the sign-in itself, so a failure here must never block someone from signing
+-- in (review on PR #16). If the entry cannot be written, the sign-in goes ahead without it.
 create function public.audit_sign_in()
 returns trigger
 language plpgsql
@@ -173,7 +180,11 @@ security definer
 set search_path = ''
 as $$
 begin
-  perform public.write_audit(null, 'sign_in', 'auth.sessions', new.id, '{}'::jsonb, new.user_id);
+  begin
+    perform public.write_audit(null, 'sign_in', 'auth.sessions', new.id, '{}'::jsonb, new.user_id);
+  exception when others then
+    null;
+  end;
   return null;
 end;
 $$;
