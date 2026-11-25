@@ -23,9 +23,9 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 | Steering docs | Used | Four always-on files: usage log, product safety, terminology and copy, tech stack and workflow. All in `.kiro/steering/`. |
 | Agent hooks | Not used yet | |
 | Custom agents | Used | `safety-reviewer` (task 0.13), a read-only wording and safety check. Built-in sub-agents were also used. See log. |
-| MCP | Not used yet | |
+| MCP | Used | Local Supabase MCP server, read-only, kept for schema and policy checks (task 0.14). See log. |
 | Property-based testing | Not used yet | Candidate properties are listed in the log entry of 2026-11-19. |
-| Kiro powers | Not used yet | |
+| Kiro powers | Used | Supabase Local Development power tried (task 0.15), with its own database server off. Limited value. See log. |
 
 ## Log
 
