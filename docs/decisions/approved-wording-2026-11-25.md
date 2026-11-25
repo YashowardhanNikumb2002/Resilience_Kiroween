@@ -8,15 +8,16 @@
 | `escalationEmergency` (new key) | In danger or badly hurt? Call 911 now. |
 | `escalationUrgent` (new key) | Sudden change, a fall, new confusion, or a medication worry? Call the person's clinician right away. |
 | `guidanceDisclaimer` | This is general information only, not medical advice or diagnoses. You make the care decisions. In an emergency, call 911. |
+| `trendNote` | Trends are based on what caregivers recorded. They do not diagnose or explain why something changed. |
 
 These 11 are approved as written: `demoBanner`, `tagsNote`, `medicationUncertainty`, `generalGuidanceOnly`, `notEnoughEntries`, `notSavedYet`, `judgmentalWordPrompt`, `fourChecksClinicianStep`, `careInstructionsSource`, `carriedOverHeading`, `markReadButton`.
 
-**Not yet approved:** `trendNote` and `fourChecksHeading`. Nishita wants better wording. Options are with her.
+**Not yet approved:** `fourChecksHeading`. Nishita is choosing between title and helper-line options (what the heading is for: it sits above the four checks on the "right now" screen and in the saved record).
 
 ## 2. What Yash needs to do (`src/content/standard-texts.ts`)
 1. Split `escalationNotice` into `escalationEmergency` and `escalationUrgent`. Show both lines together until the red-flag rules (OI-1) say which line a rule shows. Nothing else in `src` uses the old key.
 2. Replace the `guidanceDisclaimer` text.
-3. Mark the 13 texts above as approved. Leave `trendNote` and `fourChecksHeading` as draft.
+3. Mark the 14 texts above as approved. Leave `fourChecksHeading` as draft.
 4. Run `npm run texts:report -- --write` to refresh `docs/review/standard-texts-review.md`. The disclaimer reads at about grade 8 or 9, a little over the target of 8. Nishita chose the words, so this is a note, not a change.
 5. Run the format check. Kiro could not run it, because Node is not installed on Nishita's computer. This is why the code was not edited.
 

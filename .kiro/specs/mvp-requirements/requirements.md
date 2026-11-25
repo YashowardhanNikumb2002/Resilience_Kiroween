@@ -227,7 +227,7 @@ Formerly section 3, user stories and acceptance criteria.
 3. THE overview SHALL label each element **Recorded** or **Pattern noticed**.
 4. THE overview SHALL NOT show incident count or checklist completion as the sole headline measure.
 5. THE overview SHALL NOT show a disease-progression score, stage, or "decline" ranking. A higher support level SHALL be presented as context with neutral wording.
-6. THE overview SHALL state "Trends are descriptive and do not show cause and effect."
+6. THE overview SHALL state "Trends are based on what caregivers recorded. They do not diagnose or explain why something changed." (approved by Nishita on 2026-11-25)
 7. WHERE entries come from different caregivers, THE overview SHALL make the recorder visible, so a single observer's view is not presented as consensus.
 8. (P1) WHEN the same task needs a higher support level on at least 3 of the last 5 recorded days (default; configurable), THE SYSTEM SHALL show a "Pattern noticed" card listing those entries, a suggestion to discuss with the care team if appropriate, and a dismiss action.
 9. THE SYSTEM SHALL handle a period with little data by showing "Not enough entries to show a trend" and SHALL NOT interpolate.

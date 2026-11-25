@@ -658,7 +658,7 @@ All progress views are `security_invoker` views over RLS-protected tables, so a 
 
 - No incident count or checklist completion is the headline (R8.4). The first tile is "Comfort and participation".
 - No score, stage or "decline" ranking exists in any view or column (R8.5). A higher support level is shown as plain text with the neutral label.
-- The page states "Trends are descriptive and do not show cause and effect." (R8.6, shared constant).
+- The page states "Trends are based on what caregivers recorded. They do not diagnose or explain why something changed." (R8.6, shared constant, approved 2026-11-25).
 - Helpers read `progress_summary_helper_v`: counts only.
 - Each tile has an evidence drawer: the list of entries with recorder name, time and link.
 
