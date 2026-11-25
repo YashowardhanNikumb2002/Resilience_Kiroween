@@ -28,7 +28,7 @@ export const UI_LABELS = {
   errorHeading: "Something went wrong",
   errorReferencePrefix: "Reference:",
   errorNextStep:
-    "Your entries are kept. Try again. If this keeps happening, share the reference with the care circle owner.",
+    "Try again. If this keeps happening, share the reference with the care circle owner.",
   tryAgain: "Try again",
   accessDeniedHeading: "You can't open this page",
   accessDeniedBody:
