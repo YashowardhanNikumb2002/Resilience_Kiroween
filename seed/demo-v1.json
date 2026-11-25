@@ -1,0 +1,149 @@
+{
+  "_note": "Fictional demo data, version 1 (task 1.10). PLACEHOLDER: drafted by Kiro from the spec's section 4.4, waiting for Nishita's content and approval (OD-7). All names, places and numbers are invented. Only tables that exist so far are seeded; routine, shifts, handoffs and observations come with their tasks.",
+  "seed_version": 1,
+  "status": "placeholder",
+  "circle": {
+    "name": "Hal's care circle (demo)",
+    "time_zone": "America/Chicago"
+  },
+  "members": [
+    {
+      "key": "owner",
+      "email": "maria.demo@example.com",
+      "display_name": "Maria",
+      "role": "owner",
+      "password_env": "DEMO_PASSWORD_OWNER",
+      "about": "Hal's daughter. Owner of the care circle and Caregiver A in the demo journeys."
+    },
+    {
+      "key": "caregiver_a",
+      "email": "sam.demo@example.com",
+      "display_name": "Sam",
+      "role": "family_caregiver",
+      "password_env": "DEMO_PASSWORD_CAREGIVER_A",
+      "about": "Hal's son. Family caregiver."
+    },
+    {
+      "key": "caregiver_b",
+      "email": "denise.demo@example.com",
+      "display_name": "Denise",
+      "role": "professional_helper",
+      "password_env": "DEMO_PASSWORD_CAREGIVER_B",
+      "about": "Part-time aide. Caregiver B in the demo journeys."
+    },
+    {
+      "key": "helper",
+      "email": "jordan.demo@example.com",
+      "display_name": "Jordan",
+      "role": "professional_helper",
+      "password_env": "DEMO_PASSWORD_HELPER",
+      "about": "Weekend aide."
+    }
+  ],
+  "consent": {
+    "given_by": "owner",
+    "decision_maker_type": "legal_decision_maker",
+    "assent_status": "given",
+    "purpose_care_coordination": true,
+    "purpose_personalized_guidance": true,
+    "allow_ai_assistance": false,
+    "allow_deidentified_trends": false
+  },
+  "person": {
+    "preferred_name": "Hal"
+  },
+  "profile_fields": [
+    {
+      "group": "identity_connection",
+      "field_key": "what_matters_to_me",
+      "value_text": "I like to be called Hal. Talk to me like the grown man I am. I like having a job to do.",
+      "helper_visible": true,
+      "usable_for_guidance": true
+    },
+    {
+      "group": "identity_connection",
+      "field_key": "past_work",
+      "value_text": "Drove a city bus for 31 years. Still knows every route by heart.",
+      "helper_visible": true,
+      "usable_for_guidance": false
+    },
+    {
+      "group": "identity_connection",
+      "field_key": "interests",
+      "value_text": "Sorting coins, watering the tomato plants, old songs on the radio.",
+      "helper_visible": true,
+      "usable_for_guidance": true
+    },
+    {
+      "group": "daily_support",
+      "field_key": "hearing",
+      "value_text": "Hearing aid in the left ear. He often takes it out. Speak on his left side and face him.",
+      "helper_visible": true,
+      "usable_for_guidance": true
+    },
+    {
+      "group": "daily_support",
+      "field_key": "heat",
+      "value_text": "Gets tired quickly in hot weather. Offer water in the afternoon.",
+      "helper_visible": true,
+      "usable_for_guidance": true
+    },
+    {
+      "group": "daily_support",
+      "field_key": "daily_rhythm",
+      "value_text": "Wakes at 7:00, lunch at 12:00, rests after lunch, dinner at 5:30, bed at 9:00.",
+      "helper_visible": true,
+      "usable_for_guidance": false
+    },
+    {
+      "group": "known_context",
+      "field_key": "harder_moments",
+      "value_text": "Early evening is often restless. Being rushed at bath time makes it harder.",
+      "helper_visible": false,
+      "usable_for_guidance": false
+    },
+    {
+      "group": "known_context",
+      "field_key": "what_helps",
+      "value_text": "A walk to the corner with a reason, like checking the mailbox. Offering two choices.",
+      "helper_visible": true,
+      "usable_for_guidance": true
+    },
+    {
+      "group": "strengths_goals",
+      "field_key": "choices_he_makes",
+      "value_text": "Picks his shirt, his snack and when to water the plants.",
+      "helper_visible": true,
+      "usable_for_guidance": true
+    },
+    {
+      "group": "strengths_goals",
+      "field_key": "good_day",
+      "value_text": "A good day has some time outside, a job finished and a song he knows.",
+      "helper_visible": true,
+      "usable_for_guidance": false
+    }
+  ],
+  "clinician_instructions": [
+    {
+      "kind": "appointment",
+      "title": "Memory clinic visit",
+      "details": "Every third Tuesday at 10:00 with Dr. Patel's office (fictional)."
+    },
+    {
+      "kind": "dietary",
+      "title": "Drinks",
+      "details": "Offer water through the day. Soft foods are easier at dinner."
+    },
+    {
+      "kind": "care_contact",
+      "title": "Dr. Patel's office (fictional)",
+      "details": "Primary care. Phone 312-555-0142 (fictional number)."
+    },
+    {
+      "kind": "medication_schedule_reference",
+      "title": "Morning medicines",
+      "details": "Follow the care plan from Dr. Patel's office. For a question about a dose, contact the prescriber or pharmacist."
+    }
+  ]
+}

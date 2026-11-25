@@ -92,8 +92,11 @@ npm run db:start    # starts the local Supabase stack (first run pulls images)
 npm run db:reset    # recreates the empty local database from supabase/migrations
 npm run db:test     # runs the database tests in supabase/tests (includes: row-level security on for every table)
 npm run db:test:rls # five-person security-rule tests in supabase/rls, signing in through the real Auth API
+npm run demo:reset  # puts the demo back to its starting state (seed/demo-v1.json); needs .env.local, see below
 npm run db:stop
 ```
+
+**Demo reset.** `npm run demo:reset` reads `.env.local` (copy `.env.example`). It needs `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DEMO_RESET_ALLOWED_HOSTS` (for local: `127.0.0.1:54321`) and the four `DEMO_PASSWORD_*` values, at least 12 characters each. It refuses any host not on the allow-list and never prints passwords. It replaces the demo circle and keeps the audit log as it is. Only Yash runs it against the hosted project.
 
 **Security note.** The Supabase CLI publishes its local services (API 54321, database 54322, Studio 54323, mail 54324) on all network interfaces, and Colima forwards them the same way. The local database uses the default password and Studio has no login. Everything here is fictional demo data, but on an untrusted network run `npm run db:stop` or turn on the macOS firewall.
 
