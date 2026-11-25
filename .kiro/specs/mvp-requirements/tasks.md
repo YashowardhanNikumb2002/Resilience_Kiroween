@@ -117,8 +117,9 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
 
   - [ ] 1.4 Build sign-in and the onboarding guard (Yash, Suchith)
     - Supabase Auth sign-in screens and `POST /api/auth/after-sign-in`. Server middleware sends any owner, family caregiver or helper without all four onboarding parts to `/onboarding`. Database access never depends on onboarding.
-    - Done when: a user with unfinished onboarding reaches only onboarding, sign-out and the safety information, while a direct query to the database still follows the normal rules.
-    - _Requirements: 2.1, 1.1, E-9_
+    - Invite-only sign-up (OD-39, decided by Yash 2026-11-25): the invite page offers "create account" and "sign in". "Create account" calls Supabase sign-up with the invite code in the user metadata, and a Before User Created hook (a Postgres function) rejects the request unless the code is valid (not used, cancelled or expired). After sign-in the page calls `accept_invitation()`. The app never uses the service-role key. Turn email confirmation off on the hosted project and register the hook there (Authentication → Hooks). To verify: whether the hook also runs for accounts the seed creates through the admin API (if it does, it must let those through without a spoofable marker), and that the function is callable only by Supabase Auth, not through the API.
+    - Done when: a user with unfinished onboarding reaches only onboarding, sign-out and the safety information, while a direct query to the database still follows the normal rules. A sign-up without a valid invite code creates no account, a sign-up with one does, and `npm run demo:reset` still creates the demo accounts.
+    - _Requirements: 2.1, 1.1, E-9, 2.4_
 
   - [ ] 1.5 Build member, invite and consent management (Yash, Suchith)
     - Functions: `invite_member` (one-time link that expires), `accept_invitation`, `remove_member`, `change_role`, `save_consent`. Owner screens: MemberList, InviteForm, ConsentForm, AuditTable. Removing a member ends access immediately and keeps earlier entries attributed.
