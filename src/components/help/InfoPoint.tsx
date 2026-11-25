@@ -1,24 +1,29 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { UI_LABELS } from "@/content/ui-labels";
+import {
+  INFO_POINT_TOPICS,
+  UI_LABELS,
+  type InfoPointTopic,
+} from "@/content/ui-labels";
 
 /**
  * Info point: an "i" button beside a feature that opens a short plain-language explanation (R17.5).
  *
  * Opens only on activation (tap, Enter or Space on a native button). It does not open on hover or on
- * bare focus. It stays open until the close button, a tap outside, or Escape. Escape only counts when
+ * bare focus. It stays open until the close button, a tap outside (on release, so a scroll does not close it), or Escape. Escape only counts when
  * focus is on the button, inside the panel or on the page itself, not in another control. Focus returns
  * to the button after the close button or Escape. After a tap outside, focus stays where the person tapped,
  * unless it was inside the explanation, so the tap never steals focus from another control.
  *
- * `topic` names the feature in the button name, for example "the behavior bar".
+ * `topic` is a key of `INFO_POINT_TOPICS` in `src/content/ui-labels.ts`. It names the feature in the
+ * button name, for example "More about the behavior bar".
  */
 export function InfoPoint({
   topic,
   children,
 }: {
-  topic: string;
+  topic: InfoPointTopic;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -39,30 +44,48 @@ export function InfoPoint({
       setOpen(false);
       buttonRef.current?.focus();
     }
-    function onPointerDown(event: PointerEvent) {
+    // A tap outside closes the panel on release, not on press. When a finger starts a scroll the
+    // browser cancels the pointer, so no release arrives and the panel stays open. A press that
+    // began inside the button or panel never closes it, even if it ends outside.
+    let pressedOutside = false;
+    function isOutside(target: EventTarget | null) {
       // Check the button and the panel, not their wrapper. The wrapper is as wide as the panel,
       // so a tap on the empty space beside the button must count as outside.
-      const target = event.target as Node;
-      if (buttonRef.current?.contains(target)) return;
-      if (panelRef.current?.contains(target)) return;
-      setOpen(false);
+      const node = target as Node;
+      return !(
+        buttonRef.current?.contains(node) || panelRef.current?.contains(node)
+      );
+    }
+    function onPointerDown(event: PointerEvent) {
+      pressedOutside = isOutside(event.target);
+    }
+    function onPointerUp(event: PointerEvent) {
+      if (pressedOutside && isOutside(event.target)) setOpen(false);
+      pressedOutside = false;
+    }
+    function onPointerCancel() {
+      pressedOutside = false;
     }
     document.addEventListener("keydown", onKeyDown);
     document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("pointerup", onPointerUp);
+    document.addEventListener("pointercancel", onPointerCancel);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("pointerup", onPointerUp);
+      document.removeEventListener("pointercancel", onPointerCancel);
     };
   }, [open]);
 
   return (
-    <div className="inline-flex flex-col items-start gap-2">
+    <div className="inline-flex max-w-full min-w-0 flex-col items-start gap-2">
       <button
         ref={buttonRef}
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={`${UI_LABELS.infoPointButtonPrefix} ${topic}`}
+        aria-label={`${UI_LABELS.infoPointButtonPrefix} ${INFO_POINT_TOPICS[topic]}`}
         onClick={() => setOpen((value) => !value)}
         className="inline-flex size-11 items-center justify-center rounded-full border border-border bg-surface text-base font-semibold text-primary"
       >
@@ -72,9 +95,9 @@ export function InfoPoint({
         ref={panelRef}
         id={panelId}
         hidden={!open}
-        className="w-full max-w-sm rounded-lg border border-border bg-surface p-3 text-sm text-ink"
+        className="w-full max-w-sm min-w-0 rounded-lg border border-border bg-surface p-3 text-sm text-ink"
       >
-        <div className="break-words">{children}</div>
+        <div className="[overflow-wrap:anywhere]">{children}</div>
         <button
           type="button"
           onClick={() => {

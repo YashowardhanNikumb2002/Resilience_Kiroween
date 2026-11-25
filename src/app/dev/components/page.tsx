@@ -41,7 +41,7 @@ export default async function ComponentsPreview({
       </div>
       <div className="flex items-center gap-2">
         <h2 className="text-lg font-semibold">Behavior bar</h2>
-        <InfoPoint topic="the behavior bar">
+        <InfoPoint topic="behaviorBar">
           Sample text for the preview. A short, plain explanation goes here.
         </InfoPoint>
       </div>

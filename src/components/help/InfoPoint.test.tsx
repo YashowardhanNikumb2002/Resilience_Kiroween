@@ -11,7 +11,7 @@ function setup() {
   render(
     <div>
       <button type="button">Elsewhere</button>
-      <InfoPoint topic="the behavior bar">Explains the behavior bar.</InfoPoint>
+      <InfoPoint topic="behaviorBar">Explains the behavior bar.</InfoPoint>
       <input aria-label="Other field" />
     </div>,
   );
@@ -119,6 +119,28 @@ describe("InfoPoint, touch", () => {
     expect(panel().hidden).toBe(true);
   });
 
+  it("stays open when a finger goes down outside and no release follows (a scroll)", async () => {
+    const { user, button, panel } = setup();
+    await user.click(button);
+    await user.pointer({
+      keys: "[TouchA>]",
+      target: screen.getByText("Elsewhere"),
+    });
+    expect(panel().hidden).toBe(false);
+  });
+  it("stays open when a press starts inside the explanation and ends outside", async () => {
+    const { user, button, panel } = setup();
+    await user.click(button);
+    await user.pointer([
+      {
+        keys: "[MouseLeft>]",
+        target: screen.getByText("Explains the behavior bar."),
+      },
+      { target: screen.getByText("Elsewhere") },
+      { keys: "[/MouseLeft]" },
+    ]);
+    expect(panel().hidden).toBe(false);
+  });
   it("closes on a tap in the empty space beside the button", async () => {
     const { user, button, panel } = setup();
     await user.click(button);
