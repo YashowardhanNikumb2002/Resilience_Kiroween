@@ -175,6 +175,22 @@ describe("last-owner rule", () => {
           ),
         ).rejects.toThrow(/at least one owner/);
       }
+      // Moving the only owner's row to another circle would also leave this one without an owner.
+      const other = await db.query(
+        "insert into public.care_circles (name, time_zone) values ('Other test circle', 'UTC') returning id",
+      );
+      try {
+        await expect(
+          db.query(
+            "update public.memberships set circle_id = $2 where circle_id = $1 and role = 'owner'",
+            [circle.circleId, other.rows[0].id],
+          ),
+        ).rejects.toThrow(/at least one owner/);
+      } finally {
+        await db.query("delete from public.care_circles where id = $1", [
+          other.rows[0].id,
+        ]);
+      }
       await expect(
         db.query(
           "delete from public.memberships where circle_id = $1 and role = 'owner'",
