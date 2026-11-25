@@ -124,6 +124,54 @@ describe("each existing action creates one entry", () => {
   });
 });
 
+describe("review on PR #16", () => {
+  it("the seeded consent entry records the purposes and opt-ins, and no free text", async () => {
+    const entry = (await circleEntries()).find(
+      (e) => e.action === "consent_changed",
+    )!;
+    expect(entry.metadata).toEqual({
+      change: "recorded",
+      purpose_care_coordination: true,
+      purpose_personalized_guidance: true,
+      allow_ai_assistance: false,
+      allow_deidentified_trends: false,
+    });
+  });
+
+  it("one update that removes a member and changes the role writes both entries", async () => {
+    const before = (await circleEntries()).length;
+    await db.query(
+      `update public.memberships set removed_at = now(), removed_by = $2, role = 'professional_helper',
+         can_verify_medication = false
+       where circle_id = $1 and user_id = $3`,
+      [circle.circleId, h.people.owner.userId, h.people.familyCaregiver.userId],
+    );
+    const added = (await circleEntries()).slice(before);
+    expect(added.map((e) => e.action).sort()).toEqual([
+      "member_removed",
+      "role_changed",
+    ]);
+  });
+
+  it("entries outlive the circle they describe", async () => {
+    const other = await db.query(
+      "insert into public.care_circles (name, time_zone) values ('Short-lived test circle', 'UTC') returning id",
+    );
+    const id = other.rows[0].id as string;
+    await db.query(
+      `insert into public.invitations (circle_id, role, code_hash, invited_by, expires_at)
+       values ($1, 'family_caregiver', md5(random()::text), $2, now() + interval '1 day')`,
+      [id, h.people.owner.userId],
+    );
+    await db.query("delete from public.care_circles where id = $1", [id]);
+    const { rows } = await db.query(
+      "select action from public.audit_log where circle_id = $1",
+      [id],
+    );
+    expect(rows.map((r) => r.action)).toEqual(["member_invited"]);
+  });
+});
+
 describe("who reads the log (R2.9)", () => {
   it("the owner reads the circle's entries; no one else in or outside the circle does", async () => {
     const counts: Record<string, number> = {};
