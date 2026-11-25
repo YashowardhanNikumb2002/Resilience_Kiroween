@@ -48,6 +48,22 @@ END {
   print (bad ? "bypass" : (found ? "commit" : "none"))
 }')
 
+# Safety net: never be weaker than the earlier guard. If its raw pattern sees a commit that the
+# statement parser did not (for example an input format we have not seen, such as a command
+# that arrives quoted one level deeper), fall back to its whole-input flag check.
+START='(:[[:space:]]*"|&&|\|\||;|\||\(|\{|\\n)'
+SHELL_C='(sh|bash|zsh)[[:space:]]+-c[[:space:]]+\\?["'"'"']'
+ENVVARS='([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*'
+GITCOMMIT='git([[:space:]]+(-[cC][[:space:]]+[^[:space:]]+|--[a-zA-Z-]+(=[^[:space:]]*)?))*[[:space:]]+commit([^[:alnum:]_-]|$)'
+if [ "$verdict" != "bypass" ] && [ "$verdict" != "commit" ] &&
+  printf '%s' "$input" | grep -Eq "(${START}|${SHELL_C})[[:space:]]*${ENVVARS}${GITCOMMIT}"; then
+  if printf '%s' "$input" | grep -Eq -e '--no-veri' -e '[[:space:]]-[a-zA-Z]*n[a-zA-Z]*([[:space:]\\"]|$)'; then
+    verdict=bypass
+  else
+    verdict=commit
+  fi
+fi
+
 case "$verdict" in
   none) exit 0 ;;
   bypass)

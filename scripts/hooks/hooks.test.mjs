@@ -258,6 +258,20 @@ describe("Kiro commit guard", () => {
     }
   });
 
+  it("still blocks when the command arrives quoted one level deeper (fallback to the earlier check)", () => {
+    const dir = makeRepo();
+    const inner = JSON.stringify({
+      command: 'echo x && git commit --no-verify -m "x"',
+    });
+    const result = run("sh", [".kiro/hooks/scripts/commit-guard.sh"], dir, {
+      input: JSON.stringify({
+        hook_event_name: "PreToolUse",
+        tool_input: inner,
+      }),
+    });
+    expect(result.status).toBe(2);
+  });
+
   it("blocks bypass flags with exit code 2", () => {
     const dir = makeRepo();
     for (const command of [
