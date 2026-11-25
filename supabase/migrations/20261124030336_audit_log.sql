@@ -172,7 +172,9 @@ $$;
 
 -- A new row in auth.sessions is a sign-in. No IP address or browser details are copied.
 -- This runs inside the sign-in itself, so a failure here must never block someone from signing
--- in (review on PR #16). If the entry cannot be written, the sign-in goes ahead without it.
+-- in (review on PR #16). If the entry cannot be written, the sign-in goes ahead without it, and
+-- a warning with only the error code goes to the database log, so the gap leaves a trace
+-- (decided by Yash 2026-11-24, option A).
 create function public.audit_sign_in()
 returns trigger
 language plpgsql
@@ -183,7 +185,7 @@ begin
   begin
     perform public.write_audit(null, 'sign_in', 'auth.sessions', new.id, '{}'::jsonb, new.user_id);
   exception when others then
-    null;
+    raise warning 'sign_in audit entry not written (sqlstate %)', sqlstate;
   end;
   return null;
 end;
