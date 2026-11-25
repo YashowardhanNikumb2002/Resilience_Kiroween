@@ -1,5 +1,0 @@
-### 2026-11-25 · Nishita · Comparative analysis of similar tools and notice wording
-- Nishita asked Kiro to check how other tools word their emergency notices and handle each feature, to spot setbacks before submission. Kiro ran about a dozen web searches and fetched four pages. Output: `docs/research/comparative-analysis.md`.
-- Biggest finding: the closest tool, WeCareAdvisor, has a 2026 randomized trial (read via a university press release only). This may change how OD-21 is worded, and Suchith's review says to treat that press release with caution. The paper needs a full read.
-- Kiro found real notice patterns (separate 911 line, limits first, two tiers for emergency and urgent) and tested new wording options for reading level. The estimates use Kiro's own formula, which differs from Yash's script, so the script gives the official numbers.
-- Several fetches failed (FDA FAQ returned no match, two papers were too long to read in full). The analysis marks what was only a snippet. No wording was changed in code yet.
