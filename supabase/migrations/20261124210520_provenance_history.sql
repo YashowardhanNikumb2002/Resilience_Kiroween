@@ -15,6 +15,14 @@
 -- Profile fields (1.6), task entries (2.x) and the rest attach the same triggers when they are
 -- created.
 --
+-- Source type (review on PR #21): a signed-in person may not label their own record as coming
+-- from a clinician, a clinician recommendation or seed data. Only the service role, or a
+-- SECURITY DEFINER writer function that sets `resilience.trusted_source = on` for the
+-- transaction, may use those. App users cannot call set_config through the API, because the
+-- API exposes only functions in `public`. On update, the source type never changes.
+--
+-- Every table these triggers attach to needs `id uuid` and `circle_id uuid` columns.
+--
 -- Optimistic locking: an update must carry the version it was based on, as `version = <seen>`.
 -- If the stored version differs, the update fails with hint 'version_conflict'. The trigger then
 -- sets version to the stored value + 1. An update that does not mention `version` keeps the
@@ -82,8 +90,15 @@ set search_path = ''
 as $$
 declare
   v_user uuid := (select auth.uid());
+  v_ignore text[] := array['version', 'updated_by', 'updated_at'];
 begin
   if tg_op = 'INSERT' then
+    if v_user is not null
+       and new.source_type in ('clinician_summary', 'clinician_recommendation', 'seed')
+       and coalesce(current_setting('resilience.trusted_source', true), '') <> 'on' then
+      raise exception 'This source type can only be set by the system.'
+        using errcode = '42501', hint = 'source_type_reserved';
+    end if;
     -- A signed-in person is always the author. Only the service role (no user) may name one,
     -- for seed data.
     new.created_by := coalesce(v_user, new.created_by);
@@ -103,7 +118,15 @@ begin
   end if;
   new.created_by := old.created_by;
   new.created_at := old.created_at;
-  new.source_type := coalesce(new.source_type, old.source_type);
+  new.source_type := old.source_type;
+  -- An update that changes nothing keeps the version, so version numbers have no gaps.
+  if (to_jsonb(new) - v_ignore) = (to_jsonb(old) - v_ignore) then
+    new.version := old.version;
+    new.updated_by := old.updated_by;
+    new.updated_at := old.updated_at;
+    return new;
+  end if;
+  -- A signed-in person is always the editor, whatever they send.
   new.updated_by := coalesce(v_user, new.updated_by);
   new.updated_at := now();
   new.version := old.version + 1;

@@ -205,6 +205,84 @@ describe("edit history (R3.3, done-when on consents)", () => {
   });
 });
 
+/**
+ * Runs SQL as a signed-in person with a temporary write grant and policy on consents, inside a
+ * transaction that is always rolled back. App roles cannot write consents directly (1.1), so this
+ * is how the triggers are tested against a real signed-in person.
+ */
+async function asPersonWithWrite<T>(
+  persona: Persona,
+  sql: string,
+  params: unknown[] = [],
+) {
+  await db.query("begin");
+  try {
+    await db.query("grant insert, update on public.consents to authenticated");
+    await db.query(
+      "create policy tmp_write_i on public.consents for insert to authenticated with check (true)",
+    );
+    await db.query(
+      "create policy tmp_write_u on public.consents for update to authenticated using (true)",
+    );
+    await db.query("select set_config('role', 'authenticated', true)");
+    await db.query("select set_config('request.jwt.claims', $1, true)", [
+      JSON.stringify({ sub: h.people[persona].userId, role: "authenticated" }),
+    ]);
+    return (await db.query(sql, params)).rows as T[];
+  } finally {
+    await db.query("rollback");
+  }
+}
+
+describe("source type and editor cannot be faked (review on PR #21)", () => {
+  for (const source of [
+    "clinician_summary",
+    "clinician_recommendation",
+    "seed",
+  ]) {
+    it(`a signed-in person cannot create a record with source ${source}`, async () => {
+      await expect(
+        asPersonWithWrite(
+          "owner",
+          `insert into public.consents (circle_id, given_by, source_type, decision_maker_type, assent_status,
+             consent_date, purpose_care_coordination, purpose_personalized_guidance)
+           values ($1, $2, $3, 'person', 'given', current_date, true, true)`,
+          [circle.circleId, h.people.owner.userId, source],
+        ),
+      ).rejects.toThrow(/can only be set by the system/);
+    });
+  }
+
+  it("an edit cannot change the source type", async () => {
+    const c = await consent();
+    const rows = await asPersonWithWrite<{ source_type: string }>(
+      "owner",
+      "update public.consents set source_type = 'clinician_summary', allow_deidentified_trends = true, version = $2 where id = $1 returning source_type",
+      [c.id, c.version],
+    );
+    expect(rows[0].source_type).toBe(c.source_type);
+  });
+
+  it("a signed-in editor is recorded, whatever updated_by they send", async () => {
+    const c = await consent();
+    const rows = await asPersonWithWrite<{ updated_by: string }>(
+      "owner",
+      "update public.consents set allow_deidentified_trends = not allow_deidentified_trends, updated_by = $2, version = $3 where id = $1 returning updated_by",
+      [c.id, h.people.nonMember.userId, c.version],
+    );
+    expect(rows[0].updated_by).toBe(h.people.owner.userId);
+  });
+
+  it("a no-op update keeps the version", async () => {
+    const c = await consent();
+    await db.query(
+      "update public.consents set allow_ai_assistance = allow_ai_assistance, version = $2 where id = $1",
+      [c.id, c.version],
+    );
+    expect((await consent()).version).toBe(c.version);
+  });
+});
+
 describe("who reads history", () => {
   it("consent history follows the consent rule: the owner only", async () => {
     for (const persona of Object.keys(h.people) as Persona[]) {
