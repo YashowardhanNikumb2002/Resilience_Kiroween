@@ -90,9 +90,12 @@ On a Mac, Docker runs through Colima: `brew install supabase colima docker`. Use
 colima start --profile resilience --cpu 4 --memory 6 --disk 60   # after each restart
 npm run db:start    # starts the local Supabase stack (first run pulls images)
 npm run db:reset    # recreates the empty local database from supabase/migrations
-npm run db:test     # runs the database tests in supabase/tests
+npm run db:test     # runs the database tests in supabase/tests (includes: row-level security on for every table)
+npm run db:test:rls # five-person security-rule tests in supabase/rls, signing in through the real Auth API
 npm run db:stop
 ```
+
+**Supabase MCP server (optional).** `.kiro/settings/mcp.json` connects Kiro to the local database's MCP server, read-only. It only works while the local stack runs (`npm run db:start`). Otherwise Kiro shows a failed connection for `supabase-local`, which you can ignore. **It must stay on `127.0.0.1` and must never point at the hosted project**: the read-only role skips row-level security and can read every row. If you install the Supabase Local Development power, turn off its own MCP server, because it has no read-only mode (task 0.15).
 
 **Security note.** The Supabase CLI publishes its local services (API 54321, database 54322, Studio 54323, mail 54324) on all network interfaces, and Colima forwards them the same way. The local database uses the default password and Studio has no login. Everything here is fictional demo data, but on an untrusted network run `npm run db:stop` or turn on the macOS firewall.
 
@@ -116,11 +119,11 @@ Good to know:
 - **A red check is a stop sign.** This repository is private on a free GitHub plan, so GitHub cannot force checks to pass before a merge. Please wait for green.
 - **Banned wording.** `npm run scan:wording` reads text people can read (strings and JSX text in `src/`, and files in `content/` and `seed/`) and fails on wording our safety rules forbid. If a use is deliberate, add a comment `wording-ok: <reason>` on that line or the line above, and explain it in the pull request.
 - **Licenses.** `npm run scan:licenses` reads `package-lock.json`. The policy in `scripts/license-policy.json` is a draft until the project license is decided (OD-18). It lists, but does not fail, weak-copyleft packages that need a person to look.
-- **Unit tests.** `npm test` runs Vitest. Database security tests run separately with `npm run db:test`.
+- **Unit tests.** `npm test` runs Vitest. Database security tests run separately with `npm run db:test` and `npm run db:test:rls`, and in the CI "Database" job.
 
 ### Safeguards on your computer
 
-- **Git pre-commit hook.** `npm install` points this clone at `.githooks/pre-commit` (`npm run hooks:install` does it by hand). Before every commit it blocks environment files (`.env.local` and the like), a `.gitignore` rule that hides `.kiro`, secrets (cloud keys, Supabase keys, demo passwords), and real-looking personal data in `src/`, `seed/` and `content/` (real email addresses, US phone numbers, social security numbers). Use fictional values: an `example.com` email, a `555-01xx` phone number.
+- **Git pre-commit hook.** `npm install` points this clone at `.githooks/pre-commit` (`npm run hooks:install` does it by hand). This sets `core.hooksPath` for this repository and replaces any hooks path you had set for it. Before every commit it blocks environment files (`.env.local` and the like), a `.gitignore` rule that hides `.kiro`, secrets (cloud keys, Supabase keys, demo passwords), and real-looking personal data in `src/`, `seed/` and `content/` (real email addresses, US phone numbers, social security numbers). Use fictional values: an `example.com` email, a `555-01xx` phone number.
 - **It needs gitleaks.** Install it once with `brew install gitleaks`. Without it the hook warns and lets the commit through, and CI still scans every pull request.
 - **Kiro commit guard.** `.kiro/hooks/commit-guard.json` stops the Kiro agent from running a commit with the no-verify flag (or `-n`), and scans the uncommitted changes before the commit runs. Hooks run shell scripts on your computer, so review any change to files in `.kiro/hooks/`.
 - **Not a wall.** The guard only recognises a commit command that starts a command, and a person can still bypass it on purpose. CI is the backstop.

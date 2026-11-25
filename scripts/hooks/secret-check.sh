@@ -35,9 +35,13 @@ if [ "$mode" = "staged" ]; then
   fi
 fi
 
-# --no-index: without it git skips files that are already tracked, so a .gitignore rule would go unnoticed
-if git check-ignore -q --no-index .kiro 2>/dev/null; then
-  echo "Blocked: .kiro is ignored by .gitignore. The hackathon requires it in the repository (HC-3)." >&2
+# --no-index: without it git skips files that are already tracked, so a .gitignore rule would go unnoticed.
+# Checks the folder, its main subfolders and every tracked file in it, because ignoring only
+# .kiro/settings/ or .kiro/hooks/ also breaks HC-3 (review on PR #7).
+kiro_ignored=$( { git ls-files .kiro; printf '%s\n' .kiro .kiro/specs .kiro/steering .kiro/hooks .kiro/agents .kiro/settings .kiro/settings/mcp.json; } | git check-ignore --no-index --stdin 2>/dev/null | sort -u)
+if [ -n "$kiro_ignored" ]; then
+  echo "Blocked: these .kiro paths are ignored by .gitignore. The hackathon requires them in the repository (HC-3):" >&2
+  printf '  %s\n' $kiro_ignored >&2
   fail=1
 fi
 

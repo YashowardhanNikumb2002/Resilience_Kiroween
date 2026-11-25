@@ -4,6 +4,8 @@
 #   checks   lint, type check, format, unit tests, standard-text check, banned-wording scan,
 #            dependency-license scan, build
 #   secrets  gitleaks over the full git history (requirements HC-10, HC-12)
+#   database local Supabase in the runner: row-level security on for every table, and the
+#            five-person security-rule tests with real sign-ins (task 0.11). Fictional data only.
 #
 # Note: the repository is private on a free plan, so GitHub cannot make these checks
 # required before a merge. A red check is a stop sign that people must respect.
@@ -64,12 +66,11 @@ jobs:
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP/bin" gitleaks
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
-      - name: The .kiro folder is not ignored (HC-3)
+      - name: Nothing in the .kiro folder is ignored (HC-3)
         run: |
-          rc=0
-          git check-ignore -q --no-index .kiro || rc=$?
-          if [ "$rc" -ne 1 ]; then
-            echo "::error::.kiro is matched by a .gitignore rule, or the check failed (exit $rc). HC-3 needs it in the repository."
+          ignored=$( { git ls-files .kiro; printf '%s\n' .kiro .kiro/specs .kiro/steering .kiro/hooks .kiro/agents .kiro/settings .kiro/settings/mcp.json; } | git check-ignore --no-index --stdin | sort -u || true)
+          if [ -n "$ignored" ]; then
+            echo "::error::These .kiro paths are matched by a .gitignore rule. HC-3 needs them in the repository: $ignored"
             exit 1
           fi
 
@@ -111,3 +112,30 @@ jobs:
 
       - name: Scan the full git history
         run: ./gitleaks git --config .gitleaks.toml --redact --no-banner --log-opts="--all" .
+
+  database:
+    name: Database
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.3.0
+      - name: Install exactly what package-lock.json says
+        run: npm ci
+      # Services the tests use: postgres (pgTAP checks), gotrue (real sign-ins for the five people),
+      # postgrest and kong (the API the people's clients call). Everything else is skipped to save
+      # time. If a later test needs storage, realtime or another service, remove it from -x below.
+      - name: Start the local database (only the services the tests use)
+        run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - name: Row-level security is on for every table (pgTAP)
+        run: npm run db:test
+      - name: Five-person security-rule tests
+        run: npm run db:test:rls

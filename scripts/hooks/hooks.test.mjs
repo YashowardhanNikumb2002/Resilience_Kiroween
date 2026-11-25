@@ -167,7 +167,15 @@ describe("git pre-commit hook", () => {
     stage(dir, ".gitignore", ".kiro\n");
     const result = commit(dir);
     expect(result.status).not.toBe(0);
-    expect(result.stderr).toMatch(/\.kiro is ignored/);
+    expect(result.stderr).toMatch(/\.kiro paths are ignored/);
+  });
+
+  it("blocks a .gitignore that hides only a .kiro subfolder (HC-3, review on PR #7)", () => {
+    const dir = makeRepo();
+    stage(dir, ".gitignore", ".kiro/settings/\n");
+    const result = commit(dir);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toMatch(/\.kiro\/settings/);
   });
 
   it("warns and allows the commit when gitleaks is missing", () => {

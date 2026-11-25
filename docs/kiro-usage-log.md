@@ -21,9 +21,9 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 | Spec-driven development (requirements, design, tasks) | In progress | Requirements and design drafted (design not yet reviewed by the team). Tasks to come. |
 | Vibe coding (for comparison) | Not used yet | Note where we choose vibe over spec, and why. |
 | Steering docs | Used | Four always-on files: usage log, product safety, terminology and copy, tech stack and workflow. All in `.kiro/steering/`. |
-| Agent hooks | Not used yet | |
-| Custom agents | Not used yet | Sub-agents built into Kiro were used. See log. |
-| MCP | Not used yet | |
+| Agent hooks | Used | Kiro commit guard (task 0.10, fired live and blocked agent commands) and Suchith's usage-log reminder (Stop hook, PR #3). See log. |
+| Custom agents | Used | `safety-reviewer` (task 0.13), a read-only wording and safety check. Built-in sub-agents were also used. See log. |
+| MCP | Used | Local Supabase MCP server, read-only, kept for schema and policy checks (task 0.14). See log. |
 | Property-based testing | Not used yet | Candidate properties are listed in the log entry of 2026-11-19. |
 | Kiro powers | Not used yet | |
 
@@ -189,6 +189,22 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 - Kiro drafted the files in `docs/legal/`: a protection checklist, the official AGPL-3.0 text (downloaded from gnu.org), notices wording, and a team agreement outline. These are drafts for the team and a lawyer, not legal advice. OD-18 stays open until all three agree.
 - Kiro made PDF and Word copies of the case study. The first Word conversion silently dropped every table. Kiro noticed by counting tables in the file, then rebuilt it. The PDF vanished from the Desktop once and was regenerated.
 - Kiro built the six-palette mockup page after Nishita said the first one was too wordy. It computed contrast ratios for each pair rather than estimating them.
+
+### 2026-11-23 · Yash · Task 0.8: safe logger and error references
+- Kiro read P-4, E-8 and the design's logging rule, then built a logger where each field has its own pattern (ids must be UUIDs, `route` must look like a path, `code` must be upper-case letters). A value that does not match is replaced with `[redacted]`, and a field not on the list is dropped, so there is no field that can carry a note.
+- The error helper returns a reference and never reads the error's message or stack, because database errors can contain row values. Kiro left the on-screen sentence out of server code so the wording stays in the shared texts file that Nishita owns.
+- Kiro added an ESLint rule against `console` in `src/` and tested it with a probe file that failed lint, then removed the probe. Seven tests include a sentence about a person's bath and ring, put into every field and the event name, and none of it reaches the output.
+- Suchith's review found a gap Kiro's tests missed: the `route` pattern let a space-free path such as `/people/margaret-bath-ring` through, because the sample note had spaces. Kiro replaced the patterns for routes, codes and events with fixed lists, added space-free sentinels with a distinctive token, and checked that the old pattern fails the new tests.
+
+### 2026-11-23 · Yash · Why Kiro blocked a pull request approval
+- Yash said "approve" for Suchith's PR #3, but Kiro's own permission check blocked `gh pr review --approve`, and a later attempt to read a Kiro settings file. Kiro did not try to get around it. It asked the documentation sub-agent, which traced the block to the "Approve for me" permission mode: a model judges actions not covered by a rule, and an approval that posts to GitHub in Yash's name was judged unsafe. The docs do not say whether a chat message counts as permission.
+- Yash switched the chat to Supervised mode, approved the command when prompted, and the approval was posted. This works as a second confirmation for every GitHub action.
+- Yash also asked to protect `main`. Kiro checked again: GitHub refuses branch protection and rulesets on a private repository on a free plan (HTTP 403), even though it shows the "isn't protected" banner. Yash chose to keep the current setup (the red "Review rule" check as a stop sign) rather than pay for GitHub Pro.
+
+### 2026-11-23 · Yash · Task 0.11: five-person security-rule harness
+- There were no app tables yet, and task 1.1's done-when depends on this harness, so each task waited on the other. Kiro showed Yash two options. He chose a temporary fixture that exists only during the test run, so 1.1 stays its own task.
+- Kiro built a harness that creates the owner, family caregiver, professional helper, non-member and removed member, signs each in through the real Auth API, and reads keys only from `supabase status`, refusing any URL that is not local. A pgTAP check fails if any table has row-level security off. A new CI job runs both against a local database in the runner.
+- Kiro tested that the tests can fail. A planted table without row-level security failed the pgTAP check, and an open policy made the non-member and removed-member reads fail. It also checked that no test users or tables were left behind.
 
 ### 2026-11-23 · Yash · Task 0.10: commit-time secret and personal-data checks, and the first live hook
 - Kiro built a shared check script, a git pre-commit hook, an installer that runs after `npm install`, and a Kiro `PreToolUse` hook (the commit guard). It asked the documentation sub-agent for the hook contract first: the matcher selects the shell tool but not the command text, exit code 2 blocks the call, and the command field name is not documented. It added personal-data rules (real-looking emails, phone numbers, social security numbers) to the secret scan and tested them with planted samples.
