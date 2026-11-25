@@ -7,8 +7,9 @@ import { UI_LABELS } from "@/content/ui-labels";
  * Info point: an "i" button beside a feature that opens a short plain-language explanation (R17.5).
  *
  * Opens only on activation (tap, Enter or Space on a native button). It does not open on hover or on
- * bare focus. It stays open until the close button, a tap outside, or Escape. Focus returns to the
- * button after the close button or Escape. After a tap outside, focus stays where the person tapped,
+ * bare focus. It stays open until the close button, a tap outside, or Escape. Escape only counts when
+ * focus is on the button, inside the panel or on the page itself, not in another control. Focus returns
+ * to the button after the close button or Escape. After a tap outside, focus stays where the person tapped,
  * unless it was inside the explanation, so the tap never steals focus from another control.
  *
  * `topic` names the feature in the button name, for example "the behavior bar".
@@ -29,6 +30,12 @@ export function InfoPoint({
     if (!open) return;
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
+      // Leave Escape alone when focus is in some other control, such as a text field.
+      const active = document.activeElement;
+      const inside =
+        buttonRef.current?.contains(active) ||
+        panelRef.current?.contains(active);
+      if (active && active !== document.body && !inside) return;
       setOpen(false);
       buttonRef.current?.focus();
     }

@@ -5,7 +5,7 @@ Running record of how we use Kiro to build Project Resilience. It is the source 
 Rules for this file:
 - Add an entry when you use a Kiro feature in a meaningful way, or when Kiro changes a decision. Short is fine.
 - Be accurate. Record non-use and failures too. Do not claim a feature we did not use.
-- Newest entries go at the bottom of the Log section. Use the date (YYYY-MM-DD) and your name.
+- **From 2026-11-24, each new entry is its own file in [`docs/kiro-usage-log/`](kiro-usage-log/README.md)**, so pull requests stop conflicting. Use the date (YYYY-MM-DD) and your name. The Log section below keeps the entries written before then. `npm run log:build` prints everything in order.
 - Do not paste patient data, credentials or API keys.
 
 ## Coverage checklist
@@ -22,7 +22,7 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 | Vibe coding (for comparison) | Not used yet | Note where we choose vibe over spec, and why. |
 | Steering docs | Used | Four always-on files: usage log, product safety, terminology and copy, tech stack and workflow. All in `.kiro/steering/`. |
 | Agent hooks | Not used yet | |
-| Custom agents | Not used yet | Sub-agents built into Kiro were used. See log. |
+| Custom agents | Used | `safety-reviewer` (task 0.13), a read-only wording and safety check. Built-in sub-agents were also used. See log. |
 | MCP | Not used yet | |
 | Property-based testing | Not used yet | Candidate properties are listed in the log entry of 2026-11-19. |
 | Kiro powers | Not used yet | |
@@ -190,21 +190,18 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 - Kiro made PDF and Word copies of the case study. The first Word conversion silently dropped every table. Kiro noticed by counting tables in the file, then rebuilt it. The PDF vanished from the Desktop once and was regenerated.
 - Kiro built the six-palette mockup page after Nishita said the first one was too wordy. It computed contrast ratios for each pair rather than estimating them.
 
-### 2026-11-24 · Suchith · Task 0.4: simpler wording proposals for Nishita
-- Kiro ran `npm run texts:report` to find the four texts above grade 8, then tried several plainer versions of each and graded them with the same function the script uses. Results are in `docs/review/standard-texts-proposals.md`, a separate file because the review page is generated.
-- Proposed grades: disclaimer 9 to 5.8, escalation notice 16.5 to 7.7, the two support-level descriptions 12.6 to 3.1 and 9.7 to 1.9. The standard-texts file was not changed, all texts stay drafts, and task 0.4 stays open until Nishita decides.
-- Kiro's first escalation rewrite scored 12.6 because of one long sentence; splitting it into two sentences fixed the grade without dropping a red flag. The grade is a rough guide, so Kiro suggested a check with real caregivers.
-### 2026-11-24 · Suchith · Task 0.5 day theme tokens
-- Followed the existing spec (R17.2 to R17.4, A-3, design "Theme" section) with Kiro, no new spec change. Kiro added `src/styles/tokens.ts` (day tokens and the allowed-pairs list), CSS variables and Tailwind color names in `globals.css`, and a unit test.
-- The test checks every allowed pair (text 4.5 to 1, border and focus ring 3 to 1), that `bg` and `ink` are not pure white or black, and that `globals.css` matches `tokens.ts`. It passes (21 tests). Lint, typecheck, wording scan and build also pass.
-- Kiro's first combined check command hung for a long time. The cause was that `node_modules` was not installed and `npx` was trying to download packages. Kiro found this after the interruption, ran `npm ci` and reran each check separately.
+### 2026-11-23 · Yash · Task 0.8: safe logger and error references
+- Kiro read P-4, E-8 and the design's logging rule, then built a logger where each field has its own pattern (ids must be UUIDs, `route` must look like a path, `code` must be upper-case letters). A value that does not match is replaced with `[redacted]`, and a field not on the list is dropped, so there is no field that can carry a note.
+- The error helper returns a reference and never reads the error's message or stack, because database errors can contain row values. Kiro left the on-screen sentence out of server code so the wording stays in the shared texts file that Nishita owns.
+- Kiro added an ESLint rule against `console` in `src/` and tested it with a probe file that failed lint, then removed the probe. Seven tests include a sentence about a person's bath and ring, put into every field and the event name, and none of it reaches the output.
+- Suchith's review found a gap Kiro's tests missed: the `route` pattern let a space-free path such as `/people/margaret-bath-ring` through, because the sample note had spaces. Kiro replaced the patterns for routes, codes and events with fixed lists, added space-free sentinels with a distinctive token, and checked that the old pattern fails the new tests.
 
-### 2026-11-24 · Suchith · Task 0.6 app shell and safety components
-- Followed the existing spec (design "Component inventory", E-7, E-8, A-2, NFR-1, NFR-2), so no spec change. Before writing code Kiro read the Next.js guide in `node_modules/next/dist/docs/` as AGENTS.md requires. It found that this Next version passes `retry` (not only `reset`) to error boundaries, and used `retry`.
-- Kiro built AppShell, BottomNav, DemoBanner, EscalationNotice, Disclaimer, InfoLabel, AccessDenied, ErrorState and DraftSaveIndicator, plus `src/app/error.tsx` and `global-error.tsx`, which show the escalation notice and disclaimer beside the error. New interface labels went in `src/content/ui-labels.ts` (drafts for Nishita), not in the 0.4 file, to avoid a conflict with the open pull request.
-- Kiro checked the result in headless Chrome. The first two screenshots showed Chrome's new-tab page, because the command attached to an already open Chrome window. The next two were cropped at the right edge, because headless Chrome has a minimum window width. Kiro then loaded the page in a 360 px iframe, which showed no overflow. Lint, type check, wording scan, texts report and build pass.
-- Kiro tabbed through the preview page at 360 px by driving headless Chrome over its remote-debugging port, with real Tab key presses. Every stop had a visible 2px outline. The test found two controls under 44 px (the preview link at 18 px and the skip link at 40 px), and Kiro fixed both. Not tested: a screen reader, and a production build of the error page (the preview route returns 404 in production).
-### 2026-11-24 · Suchith · Task 0.7 info point
-- Followed the existing spec (R17.5, A-2, design "Theme, night view and info points"), so no spec change. Kiro branched `feat/task-0.7-info-point` from `task-0.6` because 0.7 needs the 0.5 tokens that only that branch has, and pushed `task-0.6` first.
-- Kiro built `src/components/help/InfoPoint.tsx` and 9 tests (keyboard only: Tab, Enter, Space, Escape, close button; touch: tap, tap outside, no open on hover or bare focus). The repo had no DOM test setup, so Kiro added `jsdom`, `@testing-library/react`, `@testing-library/dom` and `@testing-library/user-event` as dev dependencies and an `@` alias in `vitest.config.mjs`. The license scan still reports no blocked packages.
-- One design choice to confirm: after a tap outside, focus stays where the person tapped instead of returning to the info button, so the tap does not steal focus from another control. Escape and the close button return focus to the button as the task says.
+### 2026-11-23 · Yash · Why Kiro blocked a pull request approval
+- Yash said "approve" for Suchith's PR #3, but Kiro's own permission check blocked `gh pr review --approve`, and a later attempt to read a Kiro settings file. Kiro did not try to get around it. It asked the documentation sub-agent, which traced the block to the "Approve for me" permission mode: a model judges actions not covered by a rule, and an approval that posts to GitHub in Yash's name was judged unsafe. The docs do not say whether a chat message counts as permission.
+- Yash switched the chat to Supervised mode, approved the command when prompted, and the approval was posted. This works as a second confirmation for every GitHub action.
+- Yash also asked to protect `main`. Kiro checked again: GitHub refuses branch protection and rulesets on a private repository on a free plan (HTTP 403), even though it shows the "isn't protected" banner. Yash chose to keep the current setup (the red "Review rule" check as a stop sign) rather than pay for GitHub Pro.
+
+### 2026-11-23 · Yash · Task 0.11: five-person security-rule harness
+- There were no app tables yet, and task 1.1's done-when depends on this harness, so each task waited on the other. Kiro showed Yash two options. He chose a temporary fixture that exists only during the test run, so 1.1 stays its own task.
+- Kiro built a harness that creates the owner, family caregiver, professional helper, non-member and removed member, signs each in through the real Auth API, and reads keys only from `supabase status`, refusing any URL that is not local. A pgTAP check fails if any table has row-level security off. A new CI job runs both against a local database in the runner.
+- Kiro tested that the tests can fail. A planted table without row-level security failed the pgTAP check, and an open policy made the non-member and removed-member reads fail. It also checked that no test users or tables were left behind.

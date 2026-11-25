@@ -12,6 +12,7 @@ function setup() {
     <div>
       <button type="button">Elsewhere</button>
       <InfoPoint topic="the behavior bar">Explains the behavior bar.</InfoPoint>
+      <input aria-label="Other field" />
     </div>,
   );
   const button = screen.getByRole("button", {
@@ -61,6 +62,23 @@ describe("InfoPoint, keyboard only", () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it("leaves Escape alone while focus is in another field", async () => {
+    const { user, button, panel } = setup();
+    await user.click(button);
+    const field = screen.getByLabelText("Other field");
+    field.focus();
+    await user.keyboard("{Escape}");
+    expect(panel().hidden).toBe(false);
+    expect(document.activeElement).toBe(field);
+  });
+  it("closes with Escape after the explanation text was tapped", async () => {
+    const { user, button, panel } = setup();
+    await user.click(button);
+    await user.click(screen.getByText("Explains the behavior bar."));
+    await user.keyboard("{Escape}");
+    expect(panel().hidden).toBe(true);
+    expect(document.activeElement).toBe(button);
+  });
   it("closes with the close button and returns focus to the info button", async () => {
     const { user, button, panel } = setup();
     button.focus();
