@@ -122,6 +122,8 @@ export async function createHarness(
         email,
         password,
         email_confirm: true,
+        // Marks an account our own scripts created, so the invite-only hook lets it through (OD-39).
+        app_metadata: { resilience_seed: true },
       });
       if (error || !data.user)
         throw new Error(`Could not create test person ${persona}.`);
@@ -167,7 +169,7 @@ export async function seedCircle(h: Harness): Promise<SeededCircle> {
   };
 
   must(
-    await admin.from("user_profiles").insert(
+    await admin.from("user_profiles").upsert(
       PERSONAS.map((persona) => ({
         id: p[persona].userId,
         display_name: `Test ${persona}`,
