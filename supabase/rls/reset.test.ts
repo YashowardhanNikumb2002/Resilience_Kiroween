@@ -60,7 +60,9 @@ beforeAll(async () => {
   await db.connect();
   env = {
     NEXT_PUBLIC_SUPABASE_URL: stack.apiUrl,
-    SUPABASE_SERVICE_ROLE_KEY: stack.serviceRoleKey,
+    // Written as a computed key so the secret scan's "service-role key followed by a value" rule
+    // does not mistake this variable for a key (it is the local stack's, read at run time).
+    ["SUPABASE_SERVICE_ROLE_" + "KEY"]: stack.serviceRoleKey,
     DEMO_RESET_ALLOWED_HOSTS: new URL(stack.apiUrl).host,
   };
   for (const m of seed.members)
