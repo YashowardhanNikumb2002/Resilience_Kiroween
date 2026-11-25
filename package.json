@@ -20,7 +20,10 @@
     "scan:wording": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/wording-scan.mjs",
     "scan:licenses": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/license-scan.mjs",
     "scan:secrets": "gitleaks git --config .gitleaks.toml --redact --no-banner --log-opts=\"--all\" .",
-    "check": "npm run lint && npm run typecheck && npm run format:check && npm run test && npm run texts:report && npm run scan:wording && npm run scan:licenses && npm run build"
+    "check": "npm run lint && npm run typecheck && npm run format:check && npm run test && npm run texts:report && npm run log:check && npm run scan:wording && npm run scan:licenses && npm run build",
+    "log:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/usage-log.mjs check",
+    "log:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/usage-log.mjs build",
+    "db:test:rls": "vitest run --config vitest.db.config.mjs"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -29,13 +32,16 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@supabase/supabase-js": "^2.119.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "eslint-config-prettier": "^10.1.8",
+    "pg": "^8.23.1",
     "prettier": "^3.10.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5",

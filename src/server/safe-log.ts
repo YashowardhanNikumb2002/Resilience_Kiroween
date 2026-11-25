@@ -1,0 +1,117 @@
+import "server-only";
+
+/**
+ * Safe logger (task 0.8, requirement P-4).
+ *
+ * Only the fields in FIELD_RULES can reach the log, and each value must pass its rule.
+ * Anything else is dropped or replaced with "[redacted]". Free text, database error messages
+ * and stack traces never pass, because no field accepts them.
+ *
+ * Events, routes and codes come from the fixed lists below, not from a pattern. A pattern would
+ * accept a real URL path such as `/people/margaret-bath-ring`, or a code such as `MARGARET`.
+ * Add a new value to its list when you add the event, route or code. Log the route template
+ * (`/api/tasks/[id]`), never `request.url` or a pathname.
+ */
+
+export const LOG_EVENTS = [
+  "request_done",
+  "health_check",
+  "unexpected_error",
+] as const;
+
+export const LOG_ROUTES = ["/", "/api/health"] as const;
+
+/** Error codes (design, Error Handling, E-1 to E-9). */
+export const ERROR_CODES = [
+  "OK",
+  "UNEXPECTED",
+  "NOT_FOUND",
+  "VALIDATION_FAILED",
+  "VERSION_CONFLICT",
+  "SESSION_EXPIRED",
+  "GUIDANCE_UNAVAILABLE",
+] as const;
+
+export type LogEvent = (typeof LOG_EVENTS)[number];
+export type LogRoute = (typeof LOG_ROUTES)[number];
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const REFERENCE = /^RES-[A-Z0-9]{8}$/;
+
+type FieldRule = (value: unknown) => boolean;
+
+const isString =
+  (pattern: RegExp): FieldRule =>
+  (value) =>
+    typeof value === "string" && pattern.test(value);
+const isOneOf =
+  (list: readonly string[]): FieldRule =>
+  (value) =>
+    typeof value === "string" && list.includes(value);
+const isIntInRange =
+  (min: number, max: number): FieldRule =>
+  (value) =>
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= min &&
+    value <= max;
+
+export const FIELD_RULES = {
+  requestId: isString(UUID),
+  userId: isString(UUID),
+  circleId: isString(UUID),
+  recordId: isString(UUID),
+  route: isOneOf(LOG_ROUTES),
+  code: isOneOf(ERROR_CODES),
+  errorRef: isString(REFERENCE),
+  status: isIntInRange(100, 599),
+  latencyMs: isIntInRange(0, 600_000),
+} as const satisfies Record<string, FieldRule>;
+
+export interface SafeLogFields {
+  requestId?: string;
+  userId?: string;
+  circleId?: string;
+  recordId?: string;
+  route?: LogRoute;
+  code?: ErrorCode;
+  errorRef?: string;
+  status?: number;
+  latencyMs?: number;
+}
+
+export const REDACTED = "[redacted]";
+
+/** Builds the log line. Exported so tests can inspect it without capturing output. */
+export function buildLogLine(
+  level: "info" | "error",
+  event: LogEvent,
+  fields: SafeLogFields = {},
+  now: Date = new Date(),
+): string {
+  const entry: Record<string, unknown> = {
+    time: now.toISOString(),
+    level,
+    event: isOneOf(LOG_EVENTS)(event) ? event : REDACTED,
+  };
+  // Read through an untyped view: callers outside the type system (or casts) may pass anything.
+  const input = fields as Record<string, unknown>;
+  for (const name of Object.keys(FIELD_RULES) as (keyof typeof FIELD_RULES)[]) {
+    if (!(name in input) || input[name] === undefined) continue;
+    entry[name] = FIELD_RULES[name](input[name]) ? input[name] : REDACTED;
+  }
+  return JSON.stringify(entry);
+}
+
+// Node.js runtime only: `process.stdout` does not exist in the Edge runtime (middleware).
+export function safeLog(event: LogEvent, fields: SafeLogFields = {}): void {
+  process.stdout.write(buildLogLine("info", event, fields) + "\n");
+}
+
+export function safeLogError(
+  event: LogEvent,
+  fields: SafeLogFields = {},
+): void {
+  process.stderr.write(buildLogLine("error", event, fields) + "\n");
+}
