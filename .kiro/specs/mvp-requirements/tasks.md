@@ -141,6 +141,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
   - [ ] 1.8 Add the security-rule tests for phase 1 (Yash) **(required)**
     - Persona tests for every table and view from 1.1 to 1.6, including removal in the middle of a session, the same response for a missing and a forbidden record, and the audit-log rules.
     - Done when: the whole suite passes in CI.
+    - Status 2026-11-25: built, in review. `supabase/rls/matrix.test.ts` (66 tests) puts the phase-1 permission matrix in one place: reads for every table and person, history per table, a signed-out visitor, a missing and a forbidden record answering the same (every table with a uuid id, and the write functions), direct insert, update and delete refused on every table for every person, each write function refused for the wrong roles and for a missing version (Suchith's note on #21), audit-log rules, and removal in the middle of a session ending access to every table. Its first two tests read the tables and callable functions from the database and fail if any is missing from the matrix, so a later table or function cannot skip it. Five planted faults (a new table, an open read rule, a direct write grant, removal ignored, a family caregiver changing sharing) each failed. The full database suite is 154 tests. Ticked when CI is green on this pull request.
     - _Requirements: 2.2, 2.3, 2.5, 2.9, E-3, P-3_
 
   - [ ] 1.9 Write property tests for access (Yash) **(required, because property-based testing is a judged Kiro topic and access rules are where it helps most)**

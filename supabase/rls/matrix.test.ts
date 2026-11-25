@@ -1,0 +1,559 @@
+/**
+ * Task 1.8: phase-1 security-rule tests, the permission matrix in one place (requirements 2.2,
+ * 2.3, 2.5, 2.9, E-3, P-3; design "Permission matrix mapped to RLS", properties 2, 3 and 13).
+ *
+ * Every table and every function signed-in users can call is listed below. The first tests read
+ * those lists from the database and fail if something new is missing here, so a later task cannot
+ * add a table or function without adding it to this matrix.
+ *
+ * Detailed behavior lives in access, audit, history, members and profile tests. This file checks,
+ * for every table and every person: what they read, that direct writes fail, that a missing and a
+ * forbidden record look the same, that write functions refuse the wrong roles and a missing
+ * version, and that removal in the middle of a session ends access to every table.
+ */
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import pg from "pg";
+import {
+  anonClient,
+  createHarness,
+  PERSONAS,
+  seedCircle,
+  type Harness,
+  type Persona,
+  type SeededCircle,
+} from "./harness";
+
+let h: Harness;
+let circle: SeededCircle;
+let db: pg.Client;
+const ids: Record<string, string> = {};
+const MISSING = "00000000-0000-4000-8000-000000000000";
+
+const rpc = (persona: Persona, fn: string, args: Record<string, unknown>) =>
+  h.people[persona].client.rpc(fn, args);
+async function must(
+  persona: Persona,
+  fn: string,
+  args: Record<string, unknown>,
+) {
+  const { data, error } = await rpc(persona, fn, args);
+  if (error)
+    throw new Error(`${fn} as ${persona}: ${error.message} (${error.hint})`);
+  return data;
+}
+
+// Rows each person reads in the seeded circle. "+" means at least one.
+type Count = number | "+";
+const READ: Record<string, Record<Persona, Count>> = {
+  care_circles: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  memberships: {
+    owner: 4,
+    familyCaregiver: 4,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  invitations: {
+    owner: 1,
+    familyCaregiver: 0,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  consents: {
+    owner: 1,
+    familyCaregiver: 0,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  audit_log: {
+    owner: "+",
+    familyCaregiver: 0,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  record_versions: {
+    owner: "+",
+    familyCaregiver: "+",
+    professionalHelper: "+",
+    nonMember: 0,
+    removedMember: 0,
+  },
+  person_profiles: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  profile_fields: {
+    owner: 2,
+    familyCaregiver: 2,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  clinician_instructions: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+};
+// The column that ties each table to the seeded circle (care_circles is the circle itself).
+const CIRCLE_COLUMN = (table: string) =>
+  table === "care_circles" ? "id" : "circle_id";
+
+// user_profiles is not circle data: members see each other's names, everyone sees their own row.
+const TABLES = [...Object.keys(READ), "user_profiles"].sort();
+
+// Which tables' history each person reads (record_versions.table_name).
+const HISTORY: Record<Persona, string[]> = {
+  owner: [
+    "clinician_instructions",
+    "consents",
+    "person_profiles",
+    "profile_fields",
+  ],
+  familyCaregiver: [
+    "clinician_instructions",
+    "person_profiles",
+    "profile_fields",
+  ],
+  professionalHelper: ["clinician_instructions", "person_profiles"],
+  nonMember: [],
+  removedMember: [],
+};
+
+// Who may call each write function in the seeded circle (matrix 1.6).
+const WRITERS: Record<
+  string,
+  { allowed: Persona[]; args: () => Record<string, unknown> }
+> = {
+  invite_member: {
+    allowed: ["owner"],
+    args: () => ({ p_circle_id: circle.circleId, p_role: "family_caregiver" }),
+  },
+  remove_member: {
+    allowed: ["owner"],
+    args: () => ({ p_membership_id: ids.helperMembership }),
+  },
+  change_role: {
+    allowed: ["owner"],
+    args: () => ({
+      p_membership_id: ids.helperMembership,
+      p_role: "professional_helper",
+    }),
+  },
+  save_consent: {
+    allowed: ["owner"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_expected_version: 1,
+      p_decision_maker_type: "person",
+      p_assent_status: "given",
+      p_purpose_care_coordination: true,
+      p_purpose_personalized_guidance: true,
+      p_allow_ai_assistance: false,
+      p_allow_deidentified_trends: false,
+    }),
+  },
+  save_person_profile: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_preferred_name: "Hal",
+      p_expected_version: 99,
+    }),
+  },
+  save_profile_field: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_group: "identity_connection",
+      p_field_key: "what_matters_to_me",
+      p_value_text: "changed",
+      p_expected_version: 99,
+    }),
+  },
+  set_profile_field_sharing: {
+    allowed: ["owner"],
+    args: () => ({
+      p_field_id: ids.hiddenField,
+      p_helper_visible: true,
+      p_usable_for_guidance: true,
+      p_expected_version: 99,
+    }),
+  },
+  save_clinician_instruction: {
+    allowed: ["owner"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_instruction_id: ids.instruction,
+      p_kind: "appointment",
+      p_title: "changed",
+      p_details: "changed",
+      p_expected_version: 99,
+    }),
+  },
+};
+// accept_invitation is open to every signed-in person by design: the code is the permission.
+const OPEN_FUNCTIONS = ["accept_invitation"];
+const HELPER_FUNCTIONS = [
+  "can_read_history",
+  "has_role",
+  "is_member",
+  "shares_circle_with",
+];
+
+beforeAll(async () => {
+  h = await createHarness();
+  circle = await seedCircle(h);
+  db = new pg.Client({ connectionString: h.stack.dbUrl });
+  await db.connect();
+  const c = circle.circleId;
+  await must("owner", "save_person_profile", {
+    p_circle_id: c,
+    p_preferred_name: "Hal",
+    p_expected_version: null,
+  });
+  ids.visibleField = await must("owner", "save_profile_field", {
+    p_circle_id: c,
+    p_group: "identity_connection",
+    p_field_key: "what_matters_to_me",
+    p_value_text: "Likes to be called Hal.",
+    p_expected_version: null,
+  });
+  ids.hiddenField = await must("owner", "save_profile_field", {
+    p_circle_id: c,
+    p_group: "known_context",
+    p_field_key: "past_distress",
+    p_value_text: "Loud rooms.",
+    p_expected_version: null,
+  });
+  ids.instruction = await must("owner", "save_clinician_instruction", {
+    p_circle_id: c,
+    p_instruction_id: null,
+    p_kind: "appointment",
+    p_title: "Memory clinic",
+    p_details: "Every third Tuesday.",
+    p_expected_version: null,
+  });
+  // One edit on each table with history, so record_versions has a row for each.
+  await must("familyCaregiver", "save_person_profile", {
+    p_circle_id: c,
+    p_preferred_name: "Harold",
+    p_expected_version: 1,
+  });
+  await must("familyCaregiver", "save_profile_field", {
+    p_circle_id: c,
+    p_group: "identity_connection",
+    p_field_key: "what_matters_to_me",
+    p_value_text: "Likes to be called Hal, not Harold.",
+    p_expected_version: 1,
+  });
+  await must("owner", "save_clinician_instruction", {
+    p_circle_id: c,
+    p_instruction_id: ids.instruction,
+    p_kind: "appointment",
+    p_title: "Memory clinic",
+    p_details: "Every third Tuesday at 10.",
+    p_expected_version: 1,
+  });
+  await db.query(
+    "update public.consents set allow_deidentified_trends = true, version = 1 where circle_id = $1",
+    [c],
+  );
+  ids.helperMembership = (
+    await db.query(
+      "select id from public.memberships where circle_id = $1 and user_id = $2",
+      [c, h.people.professionalHelper.userId],
+    )
+  ).rows[0].id;
+}, 60_000);
+
+afterAll(async () => {
+  await db?.end();
+  await circle?.remove();
+  await h?.cleanup();
+});
+
+describe("the matrix covers everything in the database", () => {
+  it("every table in public is in the matrix", async () => {
+    const { rows } = await db.query(
+      "select relname from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p', 'v', 'm') order by 1",
+    );
+    expect(rows.map((r) => r.relname)).toEqual(TABLES);
+  });
+
+  it("every function signed-in users can call is in the matrix", async () => {
+    const { rows } = await db.query(
+      "select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', oid, 'execute') order by 1",
+    );
+    expect(rows.map((r) => r.proname)).toEqual(
+      [...Object.keys(WRITERS), ...OPEN_FUNCTIONS, ...HELPER_FUNCTIONS].sort(),
+    );
+  });
+});
+
+describe("reads, for every table and person (property 2, P-3)", () => {
+  for (const [table, perPersona] of Object.entries(READ)) {
+    for (const persona of PERSONAS) {
+      const want = perPersona[persona];
+      it(`${table}: ${persona} reads ${want === "+" ? "some" : want} row(s)`, async () => {
+        const { data, error } = await h.people[persona].client
+          .from(table)
+          .select(table === "invitations" ? "id" : "*")
+          .eq(CIRCLE_COLUMN(table), circle.circleId);
+        expect(error).toBeNull();
+        if (want === "+") expect(data!.length).toBeGreaterThan(0);
+        else expect(data).toHaveLength(want);
+      });
+    }
+  }
+
+  it("care_circles also: nothing outside the person's circles, filtered by id", async () => {
+    for (const persona of PERSONAS) {
+      const { data } = await h.people[persona].client
+        .from("care_circles")
+        .select("id")
+        .neq("id", circle.circleId);
+      expect(data, persona).toHaveLength(0);
+    }
+  });
+
+  it("history: each person reads the history of exactly the tables they may read", async () => {
+    for (const persona of PERSONAS) {
+      const { data } = await h.people[persona].client
+        .from("record_versions")
+        .select("table_name")
+        .eq("circle_id", circle.circleId);
+      expect(
+        [...new Set((data ?? []).map((r) => r.table_name))].sort(),
+        persona,
+      ).toEqual(HISTORY[persona]);
+    }
+  });
+
+  it("a signed-out visitor reads nothing from any table", async () => {
+    const anon = anonClient(h.stack);
+    for (const table of TABLES) {
+      const { data, error } = await anon.from(table).select("*").limit(1);
+      expect(error !== null || data!.length === 0, table).toBe(true);
+    }
+  });
+});
+
+describe("a missing and a forbidden record look the same (E-3)", () => {
+  const BY_ID = [
+    "care_circles",
+    "memberships",
+    "invitations",
+    "consents",
+    "person_profiles",
+    "profile_fields",
+    "clinician_instructions",
+  ];
+  it("for every table with a uuid id, an outsider's answer is identical for a real and a missing id", async () => {
+    const real: Record<string, string> = {};
+    for (const table of BY_ID) {
+      const { rows } = await db.query(
+        `select id from public.${table} where ${CIRCLE_COLUMN(table)} = $1 limit 1`,
+        [circle.circleId],
+      );
+      real[table] = rows[0].id;
+    }
+    for (const persona of ["nonMember", "removedMember"] as Persona[]) {
+      for (const table of BY_ID) {
+        const client = h.people[persona].client;
+        const a = await client.from(table).select("id").eq("id", real[table]);
+        const b = await client.from(table).select("id").eq("id", MISSING);
+        expect(
+          { data: a.data, error: a.error, status: a.status },
+          `${persona} ${table}`,
+        ).toEqual({
+          data: b.data,
+          error: b.error,
+          status: b.status,
+        });
+      }
+    }
+  });
+
+  it("write functions give the same refusal for a forbidden and a missing record", async () => {
+    const forbidden = await rpc("nonMember", "remove_member", {
+      p_membership_id: ids.helperMembership,
+    });
+    const missing = await rpc("nonMember", "remove_member", {
+      p_membership_id: MISSING,
+    });
+    expect(forbidden.error?.message).toBe("You don't have access.");
+    expect(missing.error?.message).toBe(forbidden.error?.message);
+    expect(missing.error?.code).toBe(forbidden.error?.code);
+  });
+});
+
+describe("no direct writes, for every table and person", () => {
+  it("insert, update and delete are refused on every table, for every signed-in person", async () => {
+    for (const persona of PERSONAS) {
+      const client = h.people[persona].client;
+      for (const table of TABLES) {
+        // Filter on a column the table really has, so the refusal comes from the rules and
+        // not from an unknown column.
+        const [col, val] =
+          table === "user_profiles"
+            ? ["id", h.people[persona].userId]
+            : [CIRCLE_COLUMN(table), circle.circleId];
+        const ins = await client.from(table).insert({});
+        const upd = await client
+          .from(table)
+          .update({ [col]: val })
+          .eq(col, val);
+        const del = await client.from(table).delete().eq(col, val);
+        for (const [op, r] of Object.entries({ ins, upd, del })) {
+          expect(r.error?.code, `${persona} ${op} ${table}`).toBe("42501");
+        }
+      }
+    }
+  });
+});
+
+describe("write functions refuse the wrong roles and a missing version", () => {
+  for (const [fn, { allowed, args }] of Object.entries(WRITERS)) {
+    const refused = PERSONAS.filter((p) => !allowed.includes(p));
+    it(`${fn}: refused for ${refused.join(", ")}`, async () => {
+      for (const persona of refused) {
+        const { error } = await rpc(persona, fn, args());
+        expect(error?.message, persona).toBe("You don't have access.");
+      }
+    });
+  }
+
+  it("every function a signed-out visitor might call is refused", async () => {
+    const anon = anonClient(h.stack);
+    for (const fn of [...Object.keys(WRITERS), ...OPEN_FUNCTIONS]) {
+      const { error } = await anon.rpc(
+        fn,
+        fn === "accept_invitation" ? { p_code: "x" } : WRITERS[fn].args(),
+      );
+      expect(error, fn).not.toBeNull();
+    }
+  });
+
+  it("editing an existing record without its version is refused (E-5, review on PR #21)", async () => {
+    const c = circle.circleId;
+    const cases: [string, Record<string, unknown>][] = [
+      [
+        "save_person_profile",
+        { p_circle_id: c, p_preferred_name: "Hal", p_expected_version: null },
+      ],
+      [
+        "save_profile_field",
+        {
+          p_circle_id: c,
+          p_group: "identity_connection",
+          p_field_key: "what_matters_to_me",
+          p_value_text: "x",
+          p_expected_version: null,
+        },
+      ],
+      [
+        "set_profile_field_sharing",
+        {
+          p_field_id: ids.hiddenField,
+          p_helper_visible: true,
+          p_usable_for_guidance: false,
+          p_expected_version: null,
+        },
+      ],
+      [
+        "save_clinician_instruction",
+        {
+          p_circle_id: c,
+          p_instruction_id: ids.instruction,
+          p_kind: "appointment",
+          p_title: "x",
+          p_details: "x",
+          p_expected_version: null,
+        },
+      ],
+      [
+        "save_consent",
+        { ...WRITERS.save_consent.args(), p_expected_version: null },
+      ],
+    ];
+    for (const [fn, a] of cases) {
+      const { error } = await rpc("owner", fn, a);
+      expect(error?.hint, fn).toBe("version_conflict");
+    }
+  });
+});
+
+describe("audit-log rules (2.9, property 9)", () => {
+  it("entries exist for the phase-1 actions taken above, and only the owner reads them", async () => {
+    const { data } = await h.people.owner.client
+      .from("audit_log")
+      .select("action")
+      .eq("circle_id", circle.circleId);
+    const actions = new Set((data ?? []).map((r) => r.action));
+    for (const a of [
+      "member_invited",
+      "member_removed",
+      "consent_changed",
+      "profile_edited",
+      "clinician_instruction_edited",
+    ]) {
+      expect(actions.has(a), a).toBe(true);
+    }
+  });
+
+  it("nobody can change or delete an entry, not even the table owner", async () => {
+    await expect(
+      db.query("delete from public.audit_log where circle_id = $1", [
+        circle.circleId,
+      ]),
+    ).rejects.toThrow(/cannot be changed or deleted/);
+  });
+});
+
+// Last: it changes membership.
+describe("removal in the middle of a session (2.5, property 13)", () => {
+  it("a removed helper's next request returns nothing from any circle table, in the same session", async () => {
+    const client = h.people.professionalHelper.client;
+    const before = await client.from("profile_fields").select("id");
+    expect(before.data!.length).toBeGreaterThan(0);
+
+    await must("owner", "remove_member", {
+      p_membership_id: ids.helperMembership,
+    });
+
+    for (const table of Object.keys(READ)) {
+      const { data, error } = await client
+        .from(table)
+        .select(table === "invitations" ? "id" : "*")
+        .eq(CIRCLE_COLUMN(table), circle.circleId);
+      expect(error, table).toBeNull();
+      expect(data, table).toHaveLength(0);
+    }
+    const names = await client.from("user_profiles").select("id");
+    expect(names.data).toEqual([{ id: h.people.professionalHelper.userId }]);
+    // Earlier entries stay attributed: the membership row is kept with who removed it.
+    const { rows } = await db.query(
+      "select removed_by, user_id from public.memberships where id = $1",
+      [ids.helperMembership],
+    );
+    expect(rows[0]).toEqual({
+      removed_by: h.people.owner.userId,
+      user_id: h.people.professionalHelper.userId,
+    });
+  });
+});
