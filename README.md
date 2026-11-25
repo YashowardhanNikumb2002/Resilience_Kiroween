@@ -8,7 +8,7 @@ An evidence-informed, person-centered support platform for people living with Al
 
 ## What it aims to do
 
-A mobile-friendly web app that reduces caregiver burden while protecting the person's dignity, autonomy, preferences and continuity of care:
+A mobile-friendly web app built for family caregivers. It is designed to help them feel prepared and less alone while protecting the person's dignity, autonomy, preferences and continuity of care, with room for comfort and good moments. We have not tested whether it improves quality of life:
 
 - Short caregiver onboarding in plain language
 - Individual profile with preferences, strengths, routines and support needs
@@ -53,7 +53,7 @@ One Next.js app, organized by owner (decision OD-36). There is no separate backe
 | `content/`, `seed/` | Guidance library and fictional demo data (JSON) | Nishita |
 | `docs/`, `.kiro/` | Research, decisions, specs, steering and the Kiro usage log | Nishita and the team |
 
-`.github/CODEOWNERS` asks the owner to review changes in their folder. Everyone may change any folder through a pull request.
+`.github/CODEOWNERS` lists who reviews each folder. GitHub does not ask them automatically on our plan, so the author requests the reviewers by hand. Everyone may change any folder through a pull request.
 
 ## Working agreement: pull requests and reviews
 
@@ -64,7 +64,7 @@ Decision OD-37.
 - **Nishita approves the product-owner files**, whoever wrote the change: `src/content/`, `content/`, `seed/`, `docs/research/`, `docs/decisions/`, the requirements file and the two safety and wording steering files. She does not review code, so a pull request with none of those files never asks her.
 - **A technical-only change to those files can skip her.** If the only product-owner file in a pull request changes in a technical way (a command quoted in a requirement, a status line, a decision row about hosting or tooling), the other developer adds the `coding-only` label when approving. The author cannot add it for their own pull request. Wording, requirement criteria, the library and the demo persona are never coding-only.
 - **A comment is not an approval, and you cannot approve your own pull request.** Use GitHub's Approve button.
-- **The author merges, after the approvals and green CI, never before.** Squash merge, then delete the branch.
+- **The author merges, after the approvals and green CI, never before.** Use a merge commit, not a squash, so a pull request stacked on this one keeps the same commits and needs fewer conflict fixes. Before you delete the merged branch, change the base of any pull request stacked on it to `main`. GitHub closes a pull request whose base branch is deleted.
 - **Ask for the reviewers yourself.** When you open a pull request, add the other developer as reviewer, and Nishita too if it changes product-owner files (the list is in `.github/CODEOWNERS`). There is no automatic check (OD-37, option B), and GitHub cannot force approvals on a private free plan, so the rule depends on us.
 - **Kiro never approves or merges on its own.** It can prepare a review. You give the go-ahead.
 - If a review is blocking you, say so in the team chat. Do not merge unreviewed.
