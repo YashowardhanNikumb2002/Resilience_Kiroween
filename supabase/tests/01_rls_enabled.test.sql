@@ -1,7 +1,7 @@
 -- Deny-by-default checks for the app schema (tasks 0.11 and 1.1, risk R-3). Checks `public`.
 -- Add any new app schema to the lists.
 begin;
-select plan(8);
+select plan(9);
 
 select is(
   (select coalesce(string_agg(c.relname, ', ' order by c.relname), '')
@@ -82,6 +82,21 @@ select is(
       and has_function_privilege('anon', p.oid, 'execute')),
   '',
   'anon cannot execute any function in public'
+);
+
+-- Signed-in users may call only the functions on this list (review on PR #22). Add a function
+-- here in the same migration that grants it.
+select is(
+  (select coalesce(string_agg(p.proname, ', ' order by p.proname), '')
+     from pg_proc p
+    where p.pronamespace = 'public'::regnamespace
+      and has_function_privilege('authenticated', p.oid, 'execute')
+      and p.proname not in (
+        'is_member', 'has_role', 'shares_circle_with', 'can_read_history',
+        'invite_member', 'accept_invitation', 'remove_member', 'change_role', 'save_consent'
+      )),
+  '',
+  'signed-in users can execute only the listed functions in public'
 );
 
 select * from finish();
