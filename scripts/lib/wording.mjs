@@ -78,6 +78,26 @@ export const RULES = [
     allowIfNegated: true,
   },
   {
+    id: "time-left",
+    why: "Never predict how long someone has, say they are near the end, or name an end stage. Speak of time together and good moments (S-13, OD-38).",
+    patterns: [
+      /\b(?:days|weeks|months|years) (?:left )?to live\b/i,
+      /\blife expectancy\b/i,
+      /\b(?:little|not much|limited|how much) time (?:is )?left\b/i,
+      /\bnot (?:long|much longer) (?:left|now)\b/i,
+      /\bhow long (?:he|she|they|the person) (?:has|have|has left|have left)\b/i,
+      // "near the end" only about a life, not "near the end of the shift".
+      /\b(?:is|are|'s) near(?:ing)? the end\b(?! of (?:the|this|a|his|her|their) (?:shift|day|week|visit|walk|meal))/i,
+      /\bnearing the end\b(?! of (?:the|this|a) (?:shift|day|week|visit|walk|meal))/i,
+      /\bnear the end of (?:life|(?:his|her|their) life)\b/i,
+      /\b(?:end|final|last|terminal)[- ]stage\b/i,
+      /\bterminally ill\b/i,
+      /\bprognosis\b/i,
+    ],
+    areas: ["src", "content", "seed"],
+    allowIfNegated: true,
+  },
+  {
     id: "certainty-or-promise",
     why: "Do not promise that something will work or prove anything (S-7, R7.6).",
     patterns: [
