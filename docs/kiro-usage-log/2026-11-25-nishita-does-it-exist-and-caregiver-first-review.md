@@ -1,0 +1,5 @@
+### 2026-11-25 · Nishita · Does it already exist, and the caregiver-first review
+- Nishita pointed out that we had not checked whether the whole idea already exists. Kiro ran nine more searches and read three pages. Result: many neighbors and no identical product found. It is in sections 0 and 6 of the comparative analysis. The pages are mostly marketing, so "none found" is not proof. A Devpost page was blocked (403).
+- Nishita widened the aim to caregiver-first, with a quality-of-life goal for both people. Kiro audited the design against it, using Suchith's review for what the evidence supports, and wrote `docs/decisions/caregiver-first-and-quality-of-life.md`.
+- After her approval, Kiro applied the edits on a branch for review under OD-37: the case study, README, requirements (R4, R5, R14, R15, new R18, S-13, OD-38) and design drafts. Table columns were checked. The repository's own checks could not run locally because Node is not installed, so CI is the first run.
+- A mistake of Kiro's own: its first draft of R18 said the helpline sources were already approved. Nishita had not approved them. Kiro caught it on re-reading and fixed it before the commit.
