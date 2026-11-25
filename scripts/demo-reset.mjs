@@ -81,7 +81,13 @@ export async function resetDemo(env = process.env, log = console.log) {
   const userIds = {};
   for (const m of seed.members) {
     const existing = await findUserByEmail(admin, m.email);
-    const attrs = { password: env[m.password_env], email_confirm: true };
+    // app_metadata marks accounts our own scripts create, so the invite-only hook lets them through
+    // (OD-39). A normal sign-up cannot set app metadata.
+    const attrs = {
+      password: env[m.password_env],
+      email_confirm: true,
+      app_metadata: { resilience_seed: true },
+    };
     const { data, error } = existing
       ? await admin.auth.admin.updateUserById(existing.id, attrs)
       : await admin.auth.admin.createUser({ email: m.email, ...attrs });
