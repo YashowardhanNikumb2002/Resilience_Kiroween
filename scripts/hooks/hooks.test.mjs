@@ -228,6 +228,36 @@ describe("Kiro commit guard", () => {
     },
   );
 
+  it("lets a commit through when -n belongs to another command or the message (review on PR #7)", () => {
+    // This exact command was blocked live on 2026-11-25 by the earlier version of the guard.
+    const dir = makeRepo();
+    for (const command of [
+      'grep -n "x" README.md && git commit -m "update copy"',
+      'git log -n 3 && git commit -m "update copy"',
+      'git commit -m "fix the -n flag in the guard"',
+      "git commit -m 'skip -n check docs'",
+      'git commit -m "x" && ls -n',
+      "git commit --amend --no-edit",
+      'sed -n 1,5p a.txt; git commit -m "x"',
+    ]) {
+      expect(guard(dir, command).status, command).toBe(0);
+    }
+  });
+
+  it("still finds a bypass flag next to other commands", () => {
+    const dir = makeRepo();
+    for (const command of [
+      'grep -n "x" README.md && git commit -n -m "x"',
+      'git log -n 3; git commit --no-verify -m "x"',
+      'git commit --no-veri -m "x"',
+      'git commit -m "x" --no-verify',
+      `sh -c 'grep -n x a && git commit -nm y'`,
+    ]) {
+      const result = guard(dir, command);
+      expect(result.status, command).toBe(2);
+    }
+  });
+
   it("blocks bypass flags with exit code 2", () => {
     const dir = makeRepo();
     for (const command of [
