@@ -299,7 +299,13 @@ begin
     return v_f.id;
   end if;
   perform public.check_version(p_expected_version, v_f.version);
-  update public.profile_fields set "group" = p_group, value_text = p_value_text, version = v_f.version
+  -- A field moved into "Known context" is hidden from helpers again until the owner shares it,
+  -- the same as a new Known context field (review on #24).
+  update public.profile_fields
+    set "group" = p_group, value_text = p_value_text,
+        helper_visible = case when p_group = 'known_context' and v_f."group" <> 'known_context'
+                              then false else v_f.helper_visible end,
+        version = v_f.version
     where id = v_f.id;
   return v_f.id;
 end;
