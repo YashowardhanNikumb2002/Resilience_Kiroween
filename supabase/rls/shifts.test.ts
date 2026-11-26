@@ -62,15 +62,23 @@ async function entry(
   persona: Persona,
   taskId: string,
   status: string,
-  shiftId: string,
+  shiftId: string | null,
+  opts: { flag?: boolean; date?: string } = {},
 ) {
   await as(
     persona,
-    "insert into public.task_entries (circle_id, task_definition_id, entry_date, shift_id, client_id, status, source_type) values ($1, $2, '2026-11-25', $3, $4, $5, 'caregiver')",
-    [circle.circleId, taskId, shiftId, randomUUID(), status],
+    "insert into public.task_entries (circle_id, task_definition_id, entry_date, shift_id, client_id, status, follow_up_flag, source_type) values ($1, $2, $6, $3, $4, $5, $7, 'caregiver')",
+    [
+      circle.circleId,
+      taskId,
+      shiftId,
+      randomUUID(),
+      status,
+      opts.date ?? "2026-11-25",
+      opts.flag ?? false,
+    ],
   );
 }
-
 beforeAll(async () => {
   h = await createHarness();
   circle = await seedCircle(h);
@@ -198,6 +206,98 @@ describe("the start panel (R5.2)", () => {
         expect(error?.message, p).toBe("You don't have access.");
       }
     }
+  });
+});
+
+describe("follow-ups, after Suchith's review of #47 (R5.2, S-4)", () => {
+  it("a flagged medication task is information, and a flagged completed entry from the previous shift is not lost", async () => {
+    await entry("familyCaregiver", ids.meds, "completed", ids.yesterday, {
+      flag: true,
+    });
+    await entry("familyCaregiver", ids.lunch, "completed", ids.yesterday, {
+      flag: true,
+    });
+    const { data } = await rpc("familyCaregiver", "shift_start_panel", {
+      p_shift_id: ids.today,
+    });
+    const follow = data.sections[1].items as {
+      task_name: string;
+      kind: string;
+      task_entry_id: string;
+    }[];
+    expect(follow.find((i) => i.task_name === "Morning medicines")?.kind).toBe(
+      "information",
+    );
+    expect(follow.find((i) => i.task_name === "Lunch")?.kind).toBe("to_do");
+    // Items already in "carried over" are not repeated.
+    const carried = data.sections[0].items.map(
+      (i: { task_entry_id: string }) => i.task_entry_id,
+    );
+    for (const i of follow) expect(carried).not.toContain(i.task_entry_id);
+  });
+
+  it("only entries up to this shift, and none from this shift itself", async () => {
+    await entry("professionalHelper", ids.walk, "offered", ids.today, {
+      flag: true,
+      date: "2026-11-26",
+    });
+    await entry("familyCaregiver", ids.walk, "offered", null, {
+      flag: true,
+      date: "2026-11-30",
+    });
+    const { data } = await rpc("familyCaregiver", "shift_start_panel", {
+      p_shift_id: ids.today,
+    });
+    const items = data.sections[1].items as {
+      entry_date: string;
+      task_entry_id: string;
+    }[];
+    expect(items.map((i) => i.entry_date)).not.toContain("2026-11-30");
+    const fromToday = (
+      await db.query(
+        "select id from public.task_entries where shift_id = $1 and follow_up_flag",
+        [ids.today],
+      )
+    ).rows.map((r) => r.id);
+    expect(fromToday).toHaveLength(1);
+    for (const i of items) expect(fromToday).not.toContain(i.task_entry_id);
+  });
+});
+
+describe("shift audit entries and edits after a start (review on #47)", () => {
+  it("saving and starting a shift each write one audit entry", async () => {
+    const n = async (action: string, id: string) =>
+      Number(
+        (
+          await db.query(
+            "select count(*) from public.audit_log where action = $1 and record_id = $2",
+            [action, id],
+          )
+        ).rows[0].count,
+      );
+    expect(await n("shift_saved", ids.today)).toBe(1);
+    expect(await n("shift_started", ids.today)).toBe(1);
+  });
+
+  it("the caregiver who started a shift stays on it", async () => {
+    const current = (
+      await db.query("select version from public.shifts where id = $1", [
+        ids.today,
+      ])
+    ).rows[0].version;
+    const { error } = await rpc(
+      "owner",
+      "save_shift",
+      shiftArgs({
+        p_shift_id: ids.today,
+        p_expected_version: current,
+        p_shift_date: "2026-11-26",
+        p_starts_at: "2026-11-26T14:00:00Z",
+        p_ends_at: "2026-11-26T22:00:00Z",
+        p_caregiver_ids: [h.people.familyCaregiver.userId],
+      }),
+    );
+    expect(error?.hint).toBe("shift_starter_kept");
   });
 });
 

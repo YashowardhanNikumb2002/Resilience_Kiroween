@@ -626,11 +626,12 @@ describe("no direct writes, for every table and person", () => {
           .eq(col, val);
         const del = await client.from(table).delete().eq(col, val);
         for (const [op, r] of Object.entries({ ins, upd, del })) {
-          // 42501: no permission. 55000: a view that groups rows cannot be written at all, so
-          // PostgreSQL refuses before it checks permissions (upcoming_coverage_v, 3.6).
-          expect(["42501", "55000"], `${persona} ${op} ${table}`).toContain(
-            r.error?.code,
-          );
+          // 42501: no permission. 55000, for upcoming_coverage_v only: a view that groups rows
+          // cannot be written at all, so PostgreSQL refuses before it checks permissions (3.6).
+          expect(
+            table === "upcoming_coverage_v" ? ["42501", "55000"] : ["42501"],
+            `${persona} ${op} ${table}`,
+          ).toContain(r.error?.code);
         }
       }
     }

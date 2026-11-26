@@ -160,6 +160,11 @@ begin
       perform public.access_denied('not_owner_or_no_shift');
     end if;
     perform public.check_version(p_expected_version, v_s.version);
+    -- Once started, the person who started it stays on the shift (review on #47).
+    if v_s.started_by is not null and not (v_s.started_by = any (v_ids)) then
+      raise exception 'The caregiver who started this shift stays on it.'
+        using errcode = '22023', hint = 'shift_starter_kept';
+    end if;
     update public.shifts
       set shift_date = p_shift_date, starts_at = p_starts_at, ends_at = p_ends_at,
           label = nullif(btrim(p_label), ''), version = v_s.version
@@ -170,6 +175,9 @@ begin
   insert into public.shift_assignments (shift_id, circle_id, user_id)
     select v_s.id, p_circle_id, x from unnest(v_ids) x
     on conflict (shift_id, user_id) do nothing;
+  -- Ids and counts only (P-4). Who is on the shift is in shift_assignments (review on #47).
+  perform public.write_audit(p_circle_id, 'shift_saved', 'shifts', v_s.id,
+    jsonb_build_object('version', v_s.version, 'caregivers', cardinality(v_ids)));
   return jsonb_build_object('id', v_s.id, 'version', v_s.version);
 end;
 $$;
@@ -221,17 +229,23 @@ begin
         where v_prev.id is not null and e.shift_id = v_prev.id
           and e.status in ('postponed', 'not_attempted', 'needs_follow_up', 'declined')
       ), '[]'::jsonb)),
-      -- 2. Open follow-ups in the circle from the last 7 days.
+      -- 2. Flagged follow-ups in the circle from the 7 days up to this shift (review on #47):
+      --    nothing from this shift itself or later, and nothing already listed in section 1. A
+      --    medication task is information only here too (S-4). 3.7 adds "closed" follow-ups.
       jsonb_build_object('key', 'follow_ups', 'items', coalesce((
         select jsonb_agg(jsonb_build_object(
                  'task_entry_id', e.id, 'task_name', d.name, 'entry_date', e.entry_date,
+                 'status', e.status,
+                 'kind', case when d.is_medication_related then 'information' else 'to_do' end,
                  'recorded_by', e.created_by
-               ) order by e.entry_date desc)
+               ) order by d.is_medication_related, e.entry_date desc)
         from public.task_entries e
         join public.task_definitions d on d.id = e.task_definition_id
         where e.circle_id = v_s.circle_id and e.follow_up_flag
-          and e.entry_date >= v_s.shift_date - 7
-          and (v_prev.id is null or e.shift_id is distinct from v_prev.id)
+          and e.entry_date between v_s.shift_date - 7 and v_s.shift_date
+          and e.shift_id is distinct from v_s.id
+          and not (v_prev.id is not null and e.shift_id = v_prev.id
+                   and e.status in ('postponed', 'not_attempted', 'needs_follow_up', 'declined'))
       ), '[]'::jsonb)),
       -- 3. Profile fields changed since the previous shift started (or in the last 7 days).
       jsonb_build_object('key', 'profile_updates', 'items', coalesce((
@@ -276,6 +290,7 @@ begin
     update public.shifts set started_at = now(), started_by = v_user, version = v_s.version
       where id = v_s.id
       returning * into v_s;
+    perform public.write_audit(v_s.circle_id, 'shift_started', 'shifts', v_s.id, '{}'::jsonb);
   end if;
   return jsonb_build_object('shift_id', v_s.id, 'started_at', v_s.started_at, 'started_by', v_s.started_by);
 end;
