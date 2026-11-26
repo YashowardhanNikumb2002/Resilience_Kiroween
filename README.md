@@ -92,8 +92,11 @@ npm run db:start    # starts the local Supabase stack (first run pulls images)
 npm run db:reset    # recreates the empty local database from supabase/migrations
 npm run db:test     # runs the database tests in supabase/tests (includes: row-level security on for every table)
 npm run db:test:rls # five-person security-rule tests in supabase/rls, signing in through the real Auth API
+npm run demo:reset  # puts the demo back to its starting state (seed/demo-v1.json); needs .env.local, see below
 npm run db:stop
 ```
+
+**Demo reset.** `npm run demo:reset` reads `.env.local` (copy `.env.example`). It needs `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DEMO_RESET_ALLOWED_HOSTS` (for local: `127.0.0.1:54321`) and the four `DEMO_PASSWORD_*` values, at least 12 characters each. It refuses any host not on the allow-list and never prints passwords. It replaces the demo circle and keeps the audit log as it is. Only Yash runs it against the hosted project.
 
 **Supabase MCP server (optional).** `.kiro/settings/mcp.json` connects Kiro to the local database's MCP server, read-only. It only works while the local stack runs (`npm run db:start`). Otherwise Kiro shows a failed connection for `supabase-local`, which you can ignore. **It must stay on `127.0.0.1` and must never point at the hosted project**: the read-only role skips row-level security and can read every row. If you install the Supabase Local Development power, turn off its own MCP server, because it has no read-only mode (task 0.15).
 

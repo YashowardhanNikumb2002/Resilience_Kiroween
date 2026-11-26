@@ -23,7 +23,8 @@
     "check": "npm run lint && npm run typecheck && npm run format:check && npm run test && npm run texts:report && npm run log:check && npm run scan:wording && npm run scan:licenses && npm run build",
     "log:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/usage-log.mjs check",
     "log:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/usage-log.mjs build",
-    "db:test:rls": "vitest run --config vitest.db.config.mjs"
+    "db:test:rls": "vitest run --config vitest.db.config.mjs",
+    "demo:reset": "node --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/demo-reset.mjs"
   },
   "dependencies": {
     "next": "16.4.6",
