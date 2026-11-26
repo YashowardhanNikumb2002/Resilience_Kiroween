@@ -52,6 +52,10 @@ export const AUTH_LABELS = {
   invitedNote: "Joining with an invite link? Open the link the owner sent you.",
   emailRequired: "Enter your email.",
   passwordRequired: "Enter your password.",
+  emailInvalid: "Enter an email address like name@example.com.",
+  newPasswordRules:
+    "Use at least 8 characters, with a capital letter, a lowercase letter, a number and a symbol.",
+  passwordTooLong: "Passwords are at most 72 characters. Check what you typed.",
   signInFailed:
     "We could not sign you in. Check your email and password, then try again.",
   signInUnavailable:

@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { AUTH_LABELS } from "@/content/ui-labels";
 import { browserClient } from "./browserClient";
+import { EMAIL_MAX_LENGTH, validateEmail, validatePassword } from "./validate";
 
 type Props = {
   /** Already checked by the page: a same-site path, or "/". */
@@ -29,13 +30,13 @@ export function SignInForm({ returnTo, sessionExpired }: Props) {
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage(null);
-    // Both fields are required. Say which one is empty and keep what was typed.
-    const missingEmail = email.trim() === "";
-    const missingPassword = password === "";
-    setEmailError(missingEmail ? AUTH_LABELS.emailRequired : null);
-    setPasswordError(missingPassword ? AUTH_LABELS.passwordRequired : null);
-    if (missingEmail || missingPassword) {
-      (missingEmail ? emailRef : passwordRef).current?.focus();
+    // Both fields are required. Say what is wrong with each, and keep what was typed.
+    const emailProblem = validateEmail(email);
+    const passwordProblem = validatePassword(password);
+    setEmailError(emailProblem);
+    setPasswordError(passwordProblem);
+    if (emailProblem || passwordProblem) {
+      (emailProblem ? emailRef : passwordRef).current?.focus();
       return;
     }
     const supabase = browserClient();
@@ -97,6 +98,7 @@ export function SignInForm({ returnTo, sessionExpired }: Props) {
           aria-invalid={emailError ? true : undefined}
           aria-describedby={emailError ? "email-error" : undefined}
           value={email}
+          maxLength={EMAIL_MAX_LENGTH}
           onChange={(e) => setEmail(e.target.value)}
           className="min-h-11 rounded-lg border border-border bg-surface px-3 font-normal"
         />
