@@ -1,0 +1,5 @@
+### 2026-11-25 · Yash · Task 0.12: health route and deploy setup
+- Kiro read the route-handler page in the Next.js docs shipped with our version (as `AGENTS.md` asks) before writing `/api/health`, and confirmed such routes are not cached by default here. It ran the route against the local database both working and with a wrong key, and checked that the log line holds no key.
+- It checked two things in Netlify's docs before writing setup steps: functions run in US East (Ohio), and fall back to Node 24 when the build's Node version is not a supported Lambda runtime. Our build uses Node 26, so Yash sets the runtime to Node 24 explicitly.
+- It checked the Supabase CLI's own help before writing the runbook. This version targets the hosted project with `--remote`; the older `--linked` flag would have failed.
+- A mistake caught early: Kiro first started the branch from `main`, which has none of our migrations yet, so a health check there would call a function that does not exist. It moved the work onto the top of the open stack instead.

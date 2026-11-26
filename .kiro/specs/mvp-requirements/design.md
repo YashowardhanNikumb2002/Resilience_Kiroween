@@ -16,14 +16,14 @@ Reading guide: sections 1 to 8 are the design. Section 9 (Correctness Properties
 5. Stay inside the hackathon rules: public repo, `.kiro/` committed, working free app until Jan 29, 2027, fictional data only (HC-1 to HC-12).
 
 ### Stack decision (resolves OD-16)
-Decided by the team on 2026-11-19: Next.js (App Router), TypeScript, Tailwind CSS, Supabase (Postgres, Auth, Row Level Security), Vercel. Installable web app through a web manifest. Mobile-first at 360 px.
+Decided by the team on 2026-11-19: Next.js (App Router), TypeScript, Tailwind CSS, Supabase (Postgres, Auth, Row Level Security), and Netlify for hosting (Vercel until OD-34 was decided on 2026-11-25). Installable web app through a web manifest. Mobile-first at 360 px.
 
 | Requirement driving the choice | How the stack meets it |
 |---|---|
 | R2, NFR-6: authorization at the data layer | Postgres Row Level Security (RLS) policies evaluated for the signed-in user's JWT. |
 | R2.8, NFR-8: audit not controlled by the client | Database triggers and SECURITY DEFINER functions write `audit_log`. |
 | R7, NFR-9: retrieval and provenance | Approved library lives in Postgres next to the data. Guidance runs in server code. |
-| NFR-4: 3 s usable, 2 s save | Server components, few queries per screen, Vercel and Supabase in the same region (to verify at setup). |
+| NFR-4: 3 s usable, 2 s save | Server components, few queries per screen, Netlify functions and Supabase in the same region (to verify at setup). |
 | NFR-1, NFR-13: mobile web | Tailwind, responsive layout, web manifest. |
 | Short window (about 13 days remain as of 2026-11-21) | One repo, one language, managed auth and database, no servers to run. |
 
@@ -42,7 +42,7 @@ Tables for P1 and P2 are described here so the schema leaves room, but they are 
 ### Assumptions
 - A1. One hosted environment serves the demo. Local development uses the Supabase CLI local stack.
 - A2. The demo has one seeded fictional care circle. Circle creation by new users is not in P0 (gap G13).
-- A3. Sign-up is email and password. Invitations are a code or link the owner shares by hand, because notifications are out of scope (section 1.4 of requirements).
+- A3. Sign-up is email and password, and only together with a valid invite code (OD-39). Invitations are a code or link the owner shares by hand, because notifications are out of scope (section 1.4 of requirements).
 - A4. Progress, patterns and guidance run as server code on request. There are no background jobs, except the keep-alive and health-check jobs in section 13.
 - A5. English only (HC-11). Reading level is checked by review, not by tooling.
 - A6. Times are stored in UTC and shown in the circle's time zone (`care_circles.time_zone`).
@@ -62,7 +62,7 @@ flowchart LR
     Static["Static safety content bundle: disclaimer, escalation text, keyword red-flag rules"]
   end
 
-  subgraph Vercel["Vercel (Next.js App Router)"]
+  subgraph Netlify["Netlify (Next.js App Router via OpenNext)"]
     SC["Server components (reads)"]
     RH["Route handlers (writes, guidance, ack)"]
     GD["Guidance module (cards, red flags, P1 AI adapter)"]
@@ -92,12 +92,12 @@ flowchart LR
   PG --- FN
   FN --> AUD
   UI --> AUTH
-  Scripts -->|"service-role key, never in browser or Vercel runtime"| PG
+  Scripts -->|"service-role key, never in browser or Netlify runtime"| PG
 ```
 
 Key rules shown in the diagram:
 - Browser and server code talk to Supabase with the **signed-in user's JWT**, so RLS applies to every query. The browser holds only the public (anon/publishable) key.
-- The **service-role key is used only by scripts** (seed, reset, library import). It is not set as a Vercel runtime variable and not present in any `NEXT_PUBLIC_*` variable.
+- The **service-role key is used only by scripts** (seed, reset, library import). It is not set as a Netlify environment variable and not present in any `NEXT_PUBLIC_*` variable.
 - **Audit entries come from triggers and SECURITY DEFINER functions**, never from client-supplied rows. `authenticated` has no INSERT, UPDATE or DELETE right on `audit_log`.
 - Guidance runs in a server module. It reads only `approved` library rows (R7.3) and never reads forum tables (R7.5).
 
@@ -337,7 +337,7 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 - Unique: one active row per `(circle_id, user_id)`. Index: `(user_id) where removed_at is null`.
 - Last-owner rule: a trigger blocks removing or demoting the only active owner.
 
-**invitations** (P0). `id`, `circle_id`, `role`, `code_hash`, `invited_by`, `created_at`, `expires_at`, `accepted_by`, `accepted_at`. There is no email column and the app sends no email (OD-28). The demo circle is created in seed data. The owner creates a one-time link, and the link expires.
+**invitations** (P0). `id`, `circle_id`, `role`, `code_hash`, `invited_by`, `created_at`, `expires_at`, `accepted_by`, `accepted_at`, `cancelled_at` (1.5), `claimed_by`, `claimed_at` (1.4: the first account created with the code, so one code creates at most one account, OD-39), `email_hash` (1.4: SHA-256 of the invitee's lower-cased email; sign-up and acceptance need a matching account email). There is no email column and the app sends no email (OD-28). The demo circle is created in seed data. The owner creates a one-time link, and the link expires.
 - Code is random and stored only as a hash. `accept_invitation(code)` checks that the code is unused and not expired, creates the membership, and audits "invite accepted". Records who invited whom and when (R2.4). No open sign-up creates circles in this build.
 
 **consents** (P0). `id`, `circle_id`, `given_by` (user), `decision_maker_type` (`person`, `legal_decision_maker`), `assent_status` (`given`, `declined`, `not_feasible`, `not_asked`), `consent_date`, `purpose_care_coordination` and `purpose_personalized_guidance` (both set at setup), `allow_ai_assistance` and `allow_deidentified_trends` (separate opt-ins, default false), `revoked_at`, plus provenance (OD-29).
@@ -358,7 +358,7 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 - Unique `(person_id, field_key)`. History through `record_versions`.
 - "Care instructions" is **not** a group here. It is a different table.
 
-**clinician_instructions** (P0). `id`, `circle_id`, `kind` (`medication_schedule_reference`, `appointment`, `dietary`, `care_contact`), `title`, `details`, `source_note` (default "Entered from clinician or care team"), `confirmed_by`, `confirmed_at`, provenance.
+**clinician_instructions** (P0). `id`, `circle_id`, `kind` (`medication_schedule_reference`, `appointment`, `dietary`, `care_contact`), `title`, `details`, `source_note` (default "Entered from clinician or care team"), `recommended_by`, `recommended_on` (who recommended it and when, required and shown with the item, product-safety and R13.4; added after Suchith's review of #27), `confirmed_by`, `confirmed_at`, provenance.
 - NOT NULL on `confirmed_by` and `confirmed_at`. No direct write policy. Index: `(circle_id, kind)`.
 - Stores references and contacts only. It holds no dose logic.
 
@@ -392,7 +392,7 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 - It is never labeled a behavior-intervention plan or a clinical order. The shared constants file holds the label text.
 - Kept separate from `suggestions` because a plan cites library sources and an uncertainty statement, while `suggestions` cites recorded entries. Both follow the same rule: nothing applies until a person decides, and every decision is audited (R3.7, S-6).
 
-**task_definitions** (P0). `id`, `template_id`, `circle_id`, `name`, `time_group` (`morning`, `afternoon`, `evening`, `named_shift`), `shift_label`, `due_time`, `default_assignee`, `is_medication_related`, `sort_order`, `is_active`, `valid_from` and `valid_to` (nullable dates; both null means part of the routine), `origin` (`caregiver`, `clinician_recommendation`, `plan_suggestion`), provenance. The UI shows `origin` as a text label, never by color alone (R13.6). An approved plan or recommendation creates dated rows and never edits the routine template (R15.4).
+**task_definitions** (P0). `id`, `template_id`, `circle_id`, `name`, `time_group` (`morning`, `afternoon`, `evening`, `named_shift`), `shift_label`, `due_time`, `default_assignee`, `is_medication_related`, `sort_order`, `is_active`, `valid_from` and `valid_to` (nullable dates; both null means part of the routine), `origin` (`caregiver`, `clinician_recommendation`, `plan_suggestion`), `category` (`meal`, `personal_care`, `activity`, `rest`, `other`; added in 2.1 for the Meals tile, list to confirm), provenance. `template_id` is null for a dated task from an approved plan or a recommendation. The UI shows `origin` as a text label, never by color alone (R13.6). An approved plan or recommendation creates dated rows and never edits the routine template (R15.4).
 
 **task_entries** (P0). What happened on one day for one task.
 - Keys: `task_definition_id`, `circle_id`, `entry_date`, `shift_id` (nullable), `client_id`.
@@ -523,7 +523,7 @@ stateDiagram-v2
 
 **audit_log** (P0). `id` (identity, ascending), `circle_id` (nullable for sign-in), `actor_id`, `action`, `record_table`, `record_id`, `occurred_at`, `metadata` (JSON of ids and field names, **no free text**).
 - Actions (R2.8): `sign_in`, `member_invited`, `member_removed`, `role_changed`, `consent_changed`, `profile_edited`, `clinician_instruction_edited`, `medication_administration_verified`, `handoff_submitted`, `handoff_read`, `carried_over_closed`, `handoff_profile_note_saved`, `handoff_profile_note_decided`, `guidance_requested`, `suggestion_accepted`, `suggestion_rejected`. Also logged: `invite_accepted`, `routine_template_saved` (R4.14), `doctor_visit_confirmed` (P1).
-- Writers: row triggers on source tables, and the SECURITY DEFINER functions listed above. `authenticated` has no INSERT, UPDATE, DELETE or TRUNCATE right. A BEFORE UPDATE OR DELETE trigger and a TRUNCATE trigger raise an error for every role. Single exception: `reset_demo()` (section 8) sets a transaction-local setting that the trigger accepts, and only the service role can call it. This is stated openly because it weakens property I for the demo reset only (OI-9).
+- Writers: row triggers on source tables, and the SECURITY DEFINER functions listed above. `authenticated` has no INSERT, UPDATE, DELETE or TRUNCATE right. A BEFORE UPDATE OR DELETE trigger and a TRUNCATE trigger raise an error for every role. There is no exception: the demo reset never deletes audit entries (OI-9, option B, decided by Yash 2026-11-25). It recreates the demo circle under a new id, so old entries belong to a circle that no longer exists and nobody can read them.
 - Select: owner only (`has_role(circle_id, owner)`). Rows with `circle_id is null` (sign-in) are readable by the actor.
 - Index: `(circle_id, occurred_at desc)`, `(circle_id, action)`.
 
@@ -804,7 +804,7 @@ One file (planned path `src/content/standard-texts.ts`) holds the exact approved
 
 - **Content files.** `seed/` holds the fictional person, caregivers, routine, history and sample previews as JSON. Kiro drafts a fictional composite person that is not Nishita's family (OD-7). Nishita edits and approves it, and Yash converts it where needed. The structure below is fixed so content can be written now.
 - **Persona structure.** One person (placeholder name): profile fields for all four groups, with "what matters to me"; hearing and heat notes; a routine of about 8 tasks across Morning, Afternoon, Evening (one medication-related, using reminder entries only); Caregiver A, Caregiver B, an owner, and a helper; two past shifts with one submitted handoff for J3 with a postponed walk (carried over as a to-do), a declined bath (shown as information), and a note ticked "add to profile"; a few task entries with mixed statuses and support levels (enough to show history and one "Not enough entries" state); a few ABC entries including positive tags; consent already recorded for care coordination and personalized guidance, with the AI opt-in off, plus a second circle where no profile field is marked usable for a "General guidance only" check; the knowledge library; sample forum posts flagged as sample; one confirmed, read-only medication schedule reference in Care instructions, labeled as entered from the care team; a bar chosen at intake with suggestions and reasons; and one live `bar_add` card (for example "Restless") for the demo.
-- **Reset (R12.3).** Planned command `npm run demo:reset` (name is a design placeholder). It runs the service-role script: call `reset_demo()` (truncates circle data and audit in one transaction with the transaction-local exception), re-import the library, re-seed the persona, re-create demo users, and write a single `seed` audit marker. It refuses to run if the target URL is not on an allow-list of demo project hosts (guards against a wrong target). It is run by Yash only and is idempotent.
+- **Reset (R12.3).** `npm run demo:reset` (built in task 1.10). The script refuses any host not on `DEMO_RESET_ALLOWED_HOSTS` before making a request, creates or updates the demo accounts through the Auth API with passwords from the `DEMO_PASSWORD_*` variables, then calls `reset_demo(seed, user_ids)`, which in one transaction deletes the demo circle (everything in it cascades), creates it again under a new id from `seed/demo-v1.json`, and writes one `demo_seeded` audit marker. It never deletes audit or history entries (OI-9, option B). Only the service role may call `reset_demo()`. Run by Yash only. Running it twice gives the same state. The library is re-imported here once task 4.2 exists.
 - **Demo banner (R12.4).** `DemoBanner` is rendered by `AppShell` on every authenticated screen and on sign-in. It shows "Fictional demo data. Not medical advice." (shared constant). The profile screen also shows the "Fictional demo data" banner required by R3.6, using the same component. A test checks that no screen that shows person data renders without it.
 - **Judge credentials plan (HC-4).** Seed creates named judge accounts in the demo circle: one for each role needed by J1 (Caregiver A, Caregiver B), plus an owner account for the settings screens. Passwords are generated at seed time from environment variable names listed in section 13, and the values go only into the submission form, never into the repo, README, or video. A short "How to test" text in the submission lists the steps of J1. The URL and accounts are tested from a signed-out browser before submission. The accounts are rotated after judging ends. Seeded judge accounts start with onboarding marked complete (OD-13, proposed; the team confirms) and the menu has a "Replay orientation" link so judges can still see it. A fictional clinician account (P1) starts with its short orientation complete.
 - **Data hygiene.** Seed files contain fictional names only. The secret and fictional-data scan (section 11) runs on `seed/` and `content/` as well.
@@ -827,7 +827,7 @@ Mapping of E-1 to E-9 to mechanisms. Plain wording is shared constants (E-1).
 | E-8 | A global error boundary and route error handling generate a reference ID, log only the ID, route name, code and timestamp, and show "Something went wrong. Reference: <id>." No stack trace reaches the browser. |
 | E-9 | Middleware refreshes the session. When the session has expired, the client keeps the draft, goes to sign-in with `returnTo`, and restores the draft afterwards. |
 
-**Logging rule (P-4).** A single `safeLog(event, fields)` function accepts only allow-listed field names (ids, route, code, status, latency). The ESLint rule `no-console` and a ban on direct logger imports keep other logging out. Database errors are never logged with `detail` or `message` fields, since those can contain row values. Property L tests the logger with sentinel strings. Vercel and Supabase platform logs are checked once during the test pass for patient-text leaks.
+**Logging rule (P-4).** A single `safeLog(event, fields)` function accepts only allow-listed field names (ids, route, code, status, latency). The ESLint rule `no-console` and a ban on direct logger imports keep other logging out. Database errors are never logged with `detail` or `message` fields, since those can contain row values. Property L tests the logger with sentinel strings. Netlify and Supabase platform logs are checked once during the test pass for patient-text leaks.
 
 ---
 
@@ -1067,33 +1067,35 @@ No tests are written in this task. This section is the plan for `tasks.md`.
 | Environment | Purpose | Notes |
 |---|---|---|
 | Local | Development and all RLS tests | Supabase CLI local stack, Next.js dev server. Seed and reset run here first. |
-| Hosted demo | The public judged app (HC-4) | One Vercel project and one Supabase project. Fictional data only. |
+| Hosted demo | The public judged app (HC-4) | One Netlify site (Personal plan) and one Supabase project (Pro plan). Fictional data only. |
 | Preview deployments | Optional, per pull request | Must not point at the hosted demo database unless writes are harmless. Use a second Supabase project only if the free plan allows it (to check). Otherwise previews are disabled (OI-10). |
 
 ### Environment variable names (names only, no values)
 | Name | Where | Notes |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Vercel, local | Public. |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Vercel, local | Public publishable key. RLS protects data. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Local shell and CI secret for seed jobs only | **Never in Vercel project settings, never `NEXT_PUBLIC_`.** |
+| `NEXT_PUBLIC_SUPABASE_URL` | Netlify, local | Public. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Netlify, local | Public publishable key. RLS protects data. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Local shell and CI secret for seed jobs only | **Never in Netlify site settings, never `NEXT_PUBLIC_`.** |
 | `SUPABASE_DB_URL` | Local, CI for migrations | Secret. |
 | `DEMO_PASSWORD_OWNER`, `DEMO_PASSWORD_CAREGIVER_A`, `DEMO_PASSWORD_CAREGIVER_B`, `DEMO_PASSWORD_HELPER` | Seed script environment | Secrets. Values go to the submission form only. |
 | `DEMO_RESET_ALLOWED_HOSTS` | Seed script | Allow-list guard for `demo:reset`. |
-| `HEALTHCHECK_TOKEN` | Vercel, CI | Optional, for the health route. |
-| `APP_ENV` | Vercel, local | `local` or `demo`. |
-| `AI_GUIDANCE_ENABLED`, `AI_PROVIDER`, `AI_MODEL_ID`, `AI_TIMEOUT_MS` | Vercel (P1) | Provider-specific credential names are decided with OI-6. |
+| `HEALTHCHECK_TOKEN` | Netlify, CI | Optional, for the health route. |
+| `APP_ENV` | Netlify, local | `local` or `demo`. |
+| `AI_GUIDANCE_ENABLED`, `AI_PROVIDER`, `AI_MODEL_ID`, `AI_TIMEOUT_MS` | Netlify (P1) | Provider-specific credential names are decided with OI-6. |
 
 A `.env.example` lists the names with empty values. The repo contains no real values (HC-10, steering rule).
 
-### Vercel and Supabase setup
-- Vercel project linked to the GitHub repo. Region chosen to match the Supabase region (to check at setup).
+### Netlify and Supabase setup (OD-34, decided 2026-11-25)
+- **Netlify Personal** ($9 per month, 1,000 credits, credit packs can be bought) on Yash's account as Representative. Netlify deploys Next.js 16 through its OpenNext adapter with no extra configuration (checked 2026-11-25). The site is linked to the GitHub repo and publishes production only from the `release` branch, with deploy previews off (task 0.12; exact setting names to check at setup). A production deploy costs 15 credits.
+- **Supabase Pro** ($25 per month), so the project never pauses. Region chosen to match the Netlify functions region (to check at setup).
+- Cost: about $34 per month in total, about $11 each, until judging ends on Jan 29, 2027.
 - Supabase project with email and password auth, migrations applied from the repo, RLS enabled on every table (a CI check lists tables without RLS and fails if any exist), and the anon key as the only key used by the app.
-- **Vercel Hobby plan** is for personal, non-commercial use only. The team must confirm that a hackathon entry fits the current terms, or pick another plan. Owner: Yash (OI-11, risk R-2).
-- Supabase email confirmation settings and sign-up rate limits are reviewed so the public URL is not abused (OI-12).
+- Vercel Hobby was not chosen: it is for personal, non-commercial use only and can be disabled at Vercel's discretion (risk R-2). Netlify Free was not chosen: it pauses every site when its 300 credits run out, with no way to buy more on Free.
+- Sign-up is invite-only (OD-39): a Before User Created hook, a Postgres function, rejects any sign-up without a valid invite code in its user metadata. Email confirmation is off, so no email is sent. Sign-up rate limits stay at Supabase's defaults.
 
 ### Keep-alive and health check until Jan 29, 2027 (HC-4)
-- Free Supabase projects pause after about a week of low activity. Paid plans do not pause.
-- A scheduled job (GitHub Actions cron suggested, a Vercel cron as a second option, to verify plan limits) calls `GET /api/health` at least once a day. The route runs one trivial database call as the anon role (a function `health_ping()` that returns a constant) and returns only `ok` or an error code. This counts as database activity.
+- Free Supabase projects pause after about a week of low activity. We use Pro, which does not pause, so the scheduled call below is a health check first and a keep-alive only as a backstop.
+- A scheduled job (GitHub Actions cron, so it does not spend Netlify credits) calls `GET /api/health` at least once a day. The route runs one trivial database call as the anon role (a function `health_ping()` that returns a constant) and returns only `ok` or an error code. This counts as database activity.
 - A second scheduled check requests the public demo URL and the sign-in page, and fails the workflow on a non-200 response, so the owner gets a failure notice. It runs daily through Jan 29, 2027.
 - If the project does pause, the runbook is: open the Supabase dashboard, restore the project, run the health check, and confirm J1 works. Yash owns this. Scheduled workflows in public repos can be disabled after a period without repo activity (to verify), so the runbook includes a check that the schedule is still enabled.
 - A dated calendar reminder for Jan 29, 2027 and for Dec 4, 2026 is kept by Yash. The URL must still respond on Jan 29, 2027.
@@ -1139,7 +1141,7 @@ The submission form has the demo URL, the four demo accounts (values only in the
 | ID | Risk | Owner | Mitigation |
 |---|---|---|---|
 | R-1 | Free Supabase project pauses and the demo is down for judges (HC-4) | Yash | Daily keep-alive and health check (section Deployment). Runbook. Consider a paid plan if allowed. Test the restore path once. |
-| R-2 | Vercel Hobby terms do not cover this entry | Yash | Checked 2026-11-21 against Vercel's Terms of Service. Section 4: the Hobby plan is for personal or non-commercial use only, and Vercel may disable a Hobby deployment at its sole discretion, with or without notice. A prize entry that is also aiming for the Best Startup bonus (OD-26) may not count as non-commercial, and the terms do not say. Section 3: on a Hobby plan, Vercel may use deployed content for AI training. Section 10.3: no hosting of protected health information without Vercel's prior written approval (all our data is fictional). A takedown during judging would break HC-4. The hosting decision is OD-34 in the requirements (open): Netlify Free or Personal, or Vercel Pro, with Supabase Pro. Netlify Free can pause all sites when its 300 credits run out. Decide before the public URL is shared. |
+| R-2 | Vercel Hobby terms do not cover this entry | Yash | **Closed 2026-11-25 (OD-34):** we host on Netlify Personal with Supabase Pro instead. Vercel Hobby is for personal or non-commercial use only and may be disabled at Vercel's discretion (Terms of Service, section 4, checked 2026-11-21). Remaining risk: Netlify credits. Personal includes 1,000 per month and packs can be bought, and we deploy production only from `release` (15 credits each). |
 | R-3 | RLS bugs leak or block data | Yash | Persona-based DB tests for every table and view. CI check that every table has RLS. Review each policy against matrix 1.6. |
 | R-4 | About 13 days remain from Nov 21 to the Dec 4 deadline (2:00 pm PT), and P0 scope grew with R13, R14, R15 and R17 | Team | Phased build order. P1 and P2 only after the J1 end-to-end run passes. The team picks cuts from the scope options in the next section. |
 | R-5 | AI provider choice and terms (P1) | Yash | Adapter interface, provider check against HC-9 before use. P1 is skipped if not clear. Cards already cover the demo. |
@@ -1149,7 +1151,7 @@ The submission form has the demo URL, the four demo accounts (values only in the
 | R-9 | Demo video quality or length over 3:00 (HC-5) | Suchith | Use the J1 end-to-end script as storyboard. Record at mobile width. Check for third-party logos and music. |
 | R-10 | Small-screen accessibility defects | Suchith | axe in the end-to-end suite, size check for tap targets, manual keyboard and screen-reader pass. |
 | R-11 | Red-flag and validator word lists miss cases | Nishita, Yash | Documented limit. Fail closed on errors. Nishita reviews a test phrase corpus. Disclaimer on all responses. |
-| R-12 | Public sign-up abuse of the demo | Yash | Email confirmation, rate limits, banner, and RLS keep outsiders out of the seeded circle. Reset available. |
+| R-12 | Public sign-up abuse of the demo | Yash | Sign-up needs a valid invite code (OD-39, enforced by the Before User Created hook), so outsiders cannot create accounts. Rate limits, the banner and RLS still apply. Reset available. |
 | R-13 | Evidence limits: no study shows that the app, ABC logging, handoff preparation or calming color helps | Nishita, Suchith | Soften claims as in the literature review. Label hypotheses. Library entries are a link plus a paraphrase, approved only by Nishita (OD-9). |
 | R-14 | DICE name and materials cannot be reused (its terms bar copying and derivatives), and the four checks must not be called DICE, validated or effective | Nishita | Use "informed by" wording only. No DICE name in the UI, constants or identifiers. Ask the DICE team if the name is wanted. |
 | R-15 | The night view is untested with older caregivers, and light text on a dark screen is the least legible setup in the research | Suchith | Contrast unit test, then a manual legibility check with older caregivers in a dim room before the view is called accessible. |
@@ -1168,10 +1170,10 @@ The submission form has the demo URL, the four demo accounts (values only in the
 | OI-6 | AI provider, model, region, cost and terms (P1). Bedrock is a candidate, unverified | Yash |
 | OI-7 | Closed 2026-11-21 by OD-28: seeded circle, one-time invite link, no email, no open sign-up. | Closed |
 | OI-8 | Minimum entries for "enough to show a trend" (proposed 3) | Nishita |
-| OI-9 | Accept that `reset_demo()` is the one allowed delete path for `audit_log` | Team |
+| OI-9 | ~~Accept that `reset_demo()` is the one allowed delete path for `audit_log`~~ **Closed 2026-11-25 (Yash): option B.** The reset never deletes audit or history entries; it recreates the circle under a new id. | Team |
 | OI-10 | Preview deployments and second Supabase project allowed? | Yash |
-| OI-11 | Vercel plan decision | Yash |
-| OI-12 | Email confirmation and sign-up rate limits for the public demo | Yash |
+| OI-11 | ~~Vercel plan decision~~ Closed 2026-11-25: Netlify Personal (OD-34). | Yash |
+| OI-12 | ~~Email confirmation and sign-up rate limits for the public demo~~ Closed 2026-11-25 by OD-39: invite-only sign-up, no email confirmation. | Yash |
 | OI-13 | Wording for the medication-related tag and for each enum label | Nishita |
 | OI-14 | Closed 2026-11-25. Nishita removed the "choices offered" tile. How much help each task needed is already recorded as the support level per task (R4.4), and a declined task already records the person's no. | Closed |
 | OI-15 | OD-18, OD-19, OD-20 (license, publishing the R&D document, Representative and credits) | Team, Nishita |
@@ -1190,7 +1192,7 @@ Guidance only. Detailed steps and estimates belong to `tasks.md`, which is not c
 
 | Phase | Content | Main owner | Support |
 |---|---|---|---|
-| 0. Foundations | Repo, Vercel and Supabase projects, migrations folder, auth, `.env.example`, shared constants file (with draft wording), theme tokens (R17; the night values, switch and boot script come at the Dec 1 checkpoint), AppShell, DemoBanner, safe logger, CI scans, RLS test harness with five personas | Yash | Suchith (shell, tokens) |
+| 0. Foundations | Repo, Netlify and Supabase projects, migrations folder, auth, `.env.example`, shared constants file (with draft wording), theme tokens (R17; the night values, switch and boot script come at the Dec 1 checkpoint), AppShell, DemoBanner, safe logger, CI scans, RLS test harness with five personas | Yash | Suchith (shell, tokens) |
 | 1. Access and person | Circles, memberships, invitations, consent, audit triggers, person profile, clinician instructions, version capture, seed v1 and `demo:reset` | Yash | Suchith (profile, members, consent screens), Nishita (persona content) |
 | 2. Plan and tasks | Routine template, task definitions (with `origin` and dated rows), task entries with the CHECK and "What got in the way", medication entry types, Today and Tasks screens, required onboarding with the route guard, intake form and review (R15), clinician recommendations (R13) | Yash (data), Suchith (UI) | Nishita (onboarding text, task wording) |
 | 3. Observations and shifts | Behavior bar (owner choice, intake suggestions, live add and hide cards), quick log, "right now" screen with the four checks, "to finish" list, ABC form and tags, judgmental-word prompt, shifts, shift start, handoff draft, submit with carry-forward, read tap, add to profile, addenda | Yash (functions, triggers), Suchith (forms, flows) | Nishita (prompts, handoff wording) |
@@ -1258,7 +1260,7 @@ Work split in short:
 | NFR-4 | Index notes, server components, region match, performance check in Testing Strategy. |
 | NFR-5 | Drafts, idempotency, Property P. |
 | NFR-6, P-2, P-3 | RLS, JWT-only data access, service role limited to scripts. |
-| NFR-7, P-1 | Fictional data only, `care_circles.is_demo`, `reset_demo()` deletes demo data. |
+| NFR-7, P-1 | Fictional data only, `care_circles.is_demo`, `reset_demo()` replaces the demo circle and its data. |
 | NFR-8, NFR-9 | `audit_log`, `guidance_requests`, Properties H and I. |
 | NFR-10, A-1 to A-7 | Frontend Design, axe, manual pass. |
 | NFR-11 | Steering and spec files in `.kiro/`. |

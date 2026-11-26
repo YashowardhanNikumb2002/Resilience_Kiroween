@@ -1,7 +1,7 @@
 -- Deny-by-default checks for the app schema (tasks 0.11 and 1.1, risk R-3). Checks `public`.
 -- Add any new app schema to the lists.
 begin;
-select plan(8);
+select plan(9);
 
 select is(
   (select coalesce(string_agg(c.relname, ', ' order by c.relname), '')
@@ -79,9 +79,30 @@ select is(
   (select coalesce(string_agg(p.oid::regprocedure::text, ', ' order by 1), '')
      from pg_proc p
     where p.pronamespace = 'public'::regnamespace
-      and has_function_privilege('anon', p.oid, 'execute')),
+      and has_function_privilege('anon', p.oid, 'execute')
+      -- The health check's ping is the one allowed exception (task 0.12). Matched by its exact
+      -- signature, so another function with the same name is not let through (review on #31).
+      and p.oid <> 'public.health_ping()'::regprocedure),
   '',
-  'anon cannot execute any function in public'
+  'anon cannot execute any function in public except health_ping'
+);
+
+-- Signed-in users may call only the functions on this list (review on PR #22). Add a function
+-- here in the same migration that grants it.
+select is(
+  (select coalesce(string_agg(p.proname, ', ' order by p.proname), '')
+     from pg_proc p
+    where p.pronamespace = 'public'::regnamespace
+      and has_function_privilege('authenticated', p.oid, 'execute')
+      and p.proname not in (
+        'is_member', 'has_role', 'shares_circle_with', 'can_read_history',
+        'invite_member', 'accept_invitation', 'remove_member', 'change_role', 'save_consent',
+        'save_person_profile', 'save_profile_field', 'set_profile_field_sharing',
+        'save_clinician_instruction',
+        'complete_onboarding_part', 'my_onboarding_complete'
+      )),
+  '',
+  'signed-in users can execute only the listed functions in public'
 );
 
 select * from finish();
