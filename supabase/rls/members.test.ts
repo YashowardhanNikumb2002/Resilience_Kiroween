@@ -204,6 +204,7 @@ describe("roles and removal (R2.5)", () => {
       {
         p_circle_id: circle.circleId,
         p_role: "owner",
+        p_email: h.people.removedMember.email,
       },
     );
     expect(error).toBeNull();
