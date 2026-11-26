@@ -1164,7 +1164,7 @@ The submission form has the demo URL, the four demo accounts (values only in the
 |---|---|---|
 | OI-1 | Approve red-flag categories, keywords, record rules and the "N days" value | Nishita |
 | OI-2 | Define the baseline for "higher support level" in R8.8 (this design proposes the day before the window) | Nishita |
-| OI-3 | Define which handoff fields and profile fields a professional helper sees (R5.12, matrix) | Nishita, Yash |
+| OI-3 | Closed 2026-11-26 (Nishita): a professional helper sees only handoffs relevant to their own shift (one they wrote, one for the shift right before a shift they are on, or one naming them as next caregiver). They always see coverage, next-shift priorities, the task table and carried-over items. Completed care, exceptions, observation highlights, and incidents and response with its ABC summaries are shown only when the owner shares that section; sharing starts off. Safety exception: an ABC record that showed the urgent safety notice always reaches the next caregiver (time, tags, what happened). Built in 3.7 (`read_handoff()`, `circle_handoff_sharing`). Profile fields follow `helper_visible` (1.6). | Closed |
 | OI-4 | Closed 2026-11-21 by OD-27: no one must acknowledge. A light "I've read this" tap by whoever starts the next shift blocks nothing, and carried-over items are closed by any caregiver who completes them | Closed |
 | OI-5 | Closed 2026-11-21 by OD-29 (B+): cards use confirmed, guidance-usable fields. AI needs its own opt-in. | Closed |
 | OI-6 | AI provider, model, region, cost and terms (P1). Bedrock is a candidate, unverified | Yash |
