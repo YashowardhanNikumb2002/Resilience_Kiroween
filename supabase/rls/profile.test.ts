@@ -195,6 +195,37 @@ describe("who sees the profile (done-when)", () => {
 });
 
 describe("editing and history (R3.3, task 1.3 done-when on a profile field)", () => {
+  it("a field a family caregiver moves into 'Known context' is hidden from helpers again (review on #24)", async () => {
+    const id = await must("owner", "save_profile_field", {
+      p_circle_id: circle.circleId,
+      p_group: "daily_support",
+      p_field_key: "moved_field",
+      p_value_text: "Fictional.",
+      p_expected_version: null,
+    });
+    const before = await db.query(
+      "select helper_visible from public.profile_fields where id = $1",
+      [id],
+    );
+    expect(before.rows[0].helper_visible).toBe(true);
+    await must("familyCaregiver", "save_profile_field", {
+      p_circle_id: circle.circleId,
+      p_group: "known_context",
+      p_field_key: "moved_field",
+      p_value_text: "Fictional.",
+      p_expected_version: 1,
+    });
+    const after = await db.query(
+      "select helper_visible from public.profile_fields where id = $1",
+      [id],
+    );
+    expect(after.rows[0].helper_visible).toBe(false);
+    const seen = await h.people.professionalHelper.client
+      .from("profile_fields")
+      .select("id")
+      .eq("id", id);
+    expect(seen.data).toEqual([]);
+  });
   it("a family caregiver's edit keeps the previous value readable with editor and time", async () => {
     await must("familyCaregiver", "save_profile_field", {
       p_circle_id: circle.circleId,
