@@ -3,7 +3,7 @@
  * onboarding progress (R1.1, R1.6, R1.8). Sign-ups go through the real Auth API, so the
  * Before User Created hook in supabase/config.toml runs exactly as it will for a visitor.
  */
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import pg from "pg";
 import {
@@ -26,6 +26,7 @@ const email = (tag: string) =>
 const PASSWORD = randomBytes(18).toString("base64url");
 
 async function invite(
+  invitee: string,
   state: "valid" | "used" | "cancelled" | "expired" = "valid",
 ) {
   const { data: code, error } = await h.people.owner.client.rpc(
@@ -33,6 +34,7 @@ async function invite(
     {
       p_circle_id: circle.circleId,
       p_role: "family_caregiver",
+      p_email: invitee,
     },
   );
   if (error) throw new Error(error.message);
@@ -98,8 +100,9 @@ describe("invite-only sign-up (OD-39)", () => {
 
   for (const state of ["used", "cancelled", "expired"] as const) {
     it(`refuses a sign-up with a ${state} invite code`, async () => {
-      const { error } = await signUp(email(state), {
-        invite_code: await invite(state),
+      const address = email(state);
+      const { error } = await signUp(address, {
+        invite_code: await invite(address, state),
       });
       expect(error?.status).toBe(403);
     });
@@ -116,8 +119,9 @@ describe("invite-only sign-up (OD-39)", () => {
   });
 
   it("with a valid code: the account is created, gets a profile row, and can join the circle", async () => {
-    const code = await invite("valid");
-    const { client, data, error } = await signUp(email("ok"), {
+    const address = email("ok");
+    const code = await invite(address);
+    const { client, data, error } = await signUp(address, {
       invite_code: code,
       display_name: "Sam",
     });
@@ -140,8 +144,9 @@ describe("invite-only sign-up (OD-39)", () => {
   });
 
   it("one code creates one account: a second sign-up with the same code is refused", async () => {
-    const code = await invite("valid");
-    const first = await signUp(email("first"), { invite_code: code });
+    const firstAddress = email("first");
+    const code = await invite(firstAddress);
+    const first = await signUp(firstAddress, { invite_code: code });
     expect(first.error).toBeNull();
     const secondAddress = email("second");
     const second = await signUp(secondAddress, { invite_code: code });
@@ -157,21 +162,73 @@ describe("invite-only sign-up (OD-39)", () => {
       [sha256(code)],
     );
     expect(claim.rows).toEqual([{ claimed_by: first.data.user!.id }]);
+    // The email lock already refuses the second address above. The claim is the second line of
+    // defense: a new account with the right email but another id is refused too. Auth refuses
+    // a duplicate email itself, so this case is checked by calling the hook directly.
+    const direct = await db.query(
+      "select public.hook_require_invite($1::jsonb) as result",
+      [
+        JSON.stringify({
+          user: {
+            id: randomUUID(),
+            email: firstAddress,
+            user_metadata: { invite_code: code },
+          },
+        }),
+      ],
+    );
+    expect(direct.rows[0].result.error?.http_code).toBe(403);
+  });
+
+  it("an invite works only with the email the owner entered (option B)", async () => {
+    const invitee = email("locked");
+    const code = await invite(invitee);
+    const otherAddress = email("other");
+    const other = await signUp(otherAddress, { invite_code: code });
+    expect(other.error?.status).toBe(403);
+    const { rows } = await db.query(
+      "select 1 from auth.users where email = $1",
+      [otherAddress],
+    );
+    expect(rows).toHaveLength(0);
+    // An existing account with another email cannot accept it either.
+    const outsider = await h.people.nonMember.client.rpc("accept_invitation", {
+      p_code: code,
+    });
+    expect(outsider.error?.hint).toBe("invite_other_email");
+    // Case and spaces in the address do not matter.
+    const ok = await signUp(invitee.toUpperCase(), { invite_code: code });
+    expect(ok.error).toBeNull();
+    const joined = await ok.client.rpc("accept_invitation", { p_code: code });
+    expect(joined.error).toBeNull();
+  });
+
+  it("the owner must enter a real-looking email to invite", async () => {
+    for (const bad of ["", "   ", "not-an-email", "a@b", null]) {
+      const { error } = await h.people.owner.client.rpc("invite_member", {
+        p_circle_id: circle.circleId,
+        p_role: "family_caregiver",
+        p_email: bad,
+      });
+      expect(error?.hint, String(bad)).toBe("email_invalid");
+    }
   });
 
   it("a claim whose account was never created does not use up the code", async () => {
-    const code = await invite("valid");
+    const address = email("stale");
+    const code = await invite(address);
     await db.query(
       "update public.invitations set claimed_by = gen_random_uuid(), claimed_at = now() where code_hash = $1",
       [sha256(code)],
     );
-    const { error } = await signUp(email("stale"), { invite_code: code });
+    const { error } = await signUp(address, { invite_code: code });
     expect(error).toBeNull();
   });
 
   it("a claimed invite can be accepted only by the account that claimed it", async () => {
-    const code = await invite("valid");
-    const claimer = await signUp(email("claimer"), { invite_code: code });
+    const claimerAddress = email("claimer");
+    const code = await invite(claimerAddress);
+    const claimer = await signUp(claimerAddress, { invite_code: code });
     expect(claimer.error).toBeNull();
     const other = await h.people.nonMember.client.rpc("accept_invitation", {
       p_code: code,

@@ -1,0 +1,5 @@
+### 2026-11-25 · Yash · Locking invites to an email
+- Yash asked what a random invite code can reach and how to tie a code to the person it was given to. Kiro checked the code and settings: a random code creates no account and joins no circle, codes carry about 244 random bits, and Supabase limits sign-ups to 30 per 5 minutes per address. The real gap is a leaked link, because whoever holds it can use it.
+- Kiro set out four options (owner confirms new members, lock to an email, a second PIN, shorter expiry) with what each stops and costs. It said plainly that an email lock only partly helps while email is not confirmed (OD-28). Yash chose the email lock.
+- Kiro changed `invite_member()` to require the invitee's email, stored only as a hash, and made the sign-up hook and `accept_invitation()` require a matching account email. Three planted faults each failed a new test.
+- The email lock made the earlier one-account-per-code test pass for the wrong reason, because the second sign-up was now refused for its email first. Kiro noticed and rewrote it to call the hook directly, then checked that a planted claim fault fails it again.

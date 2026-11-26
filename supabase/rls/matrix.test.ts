@@ -145,7 +145,11 @@ const WRITERS: Record<
 > = {
   invite_member: {
     allowed: ["owner"],
-    args: () => ({ p_circle_id: circle.circleId, p_role: "family_caregiver" }),
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_role: "family_caregiver",
+      p_email: "matrix-invitee@example.test",
+    }),
   },
   remove_member: {
     allowed: ["owner"],
