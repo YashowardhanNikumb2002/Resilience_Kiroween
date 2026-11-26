@@ -210,6 +210,8 @@ const WRITERS: Record<
       p_kind: "appointment",
       p_title: "changed",
       p_details: "changed",
+      p_recommended_by: "Dr. Patel's office (fictional)",
+      p_recommended_on: "2026-11-01",
       p_expected_version: 99,
     }),
   },
@@ -263,6 +265,8 @@ beforeAll(async () => {
     p_kind: "appointment",
     p_title: "Memory clinic",
     p_details: "Every third Tuesday.",
+    p_recommended_by: "Dr. Patel's office (fictional)",
+    p_recommended_on: "2026-11-01",
     p_expected_version: null,
   });
   // One edit on each table with history, so record_versions has a row for each.
@@ -284,6 +288,8 @@ beforeAll(async () => {
     p_kind: "appointment",
     p_title: "Memory clinic",
     p_details: "Every third Tuesday at 10.",
+    p_recommended_by: "Dr. Patel's office (fictional)",
+    p_recommended_on: "2026-11-01",
     p_expected_version: 1,
   });
   await db.query(
@@ -406,6 +412,38 @@ describe("a missing and a forbidden record look the same (E-3)", () => {
     }
   });
 
+  it("by role too (R2.3): a helper's answer is identical for a record their role hides and a missing one", async () => {
+    const hidden: [string, string][] = [
+      ["profile_fields", ids.hiddenField],
+      [
+        "consents",
+        (
+          await db.query(
+            "select id from public.consents where circle_id = $1 limit 1",
+            [circle.circleId],
+          )
+        ).rows[0].id,
+      ],
+      [
+        "invitations",
+        (
+          await db.query(
+            "select id from public.invitations where circle_id = $1 limit 1",
+            [circle.circleId],
+          )
+        ).rows[0].id,
+      ],
+    ];
+    const client = h.people.professionalHelper.client;
+    for (const [table, id] of hidden) {
+      const a = await client.from(table).select("id").eq("id", id);
+      const b = await client.from(table).select("id").eq("id", MISSING);
+      expect(a.data, table).toEqual([]);
+      expect({ data: a.data, error: a.error, status: a.status }, table).toEqual(
+        { data: b.data, error: b.error, status: b.status },
+      );
+    }
+  });
   it("write functions give the same refusal for a forbidden and a missing record", async () => {
     const forbidden = await rpc("nonMember", "remove_member", {
       p_membership_id: ids.helperMembership,
@@ -499,6 +537,8 @@ describe("write functions refuse the wrong roles and a missing version", () => {
           p_kind: "appointment",
           p_title: "x",
           p_details: "x",
+          p_recommended_by: "Dr. Patel's office (fictional)",
+          p_recommended_on: "2026-11-01",
           p_expected_version: null,
         },
       ],
@@ -515,7 +555,7 @@ describe("write functions refuse the wrong roles and a missing version", () => {
 });
 
 describe("audit-log rules (2.9, property 9)", () => {
-  it("entries exist for the phase-1 actions taken above, and only the owner reads them", async () => {
+  it("entries exist for the phase-1 actions taken above, and the owner reads them (other people: the read table above)", async () => {
     const { data } = await h.people.owner.client
       .from("audit_log")
       .select("action")
@@ -571,5 +611,25 @@ describe("removal in the middle of a session (2.5, property 13)", () => {
       removed_by: h.people.owner.userId,
       user_id: h.people.professionalHelper.userId,
     });
+  });
+  it("a removed family caregiver's next write is refused, in the same session", async () => {
+    const fc = (
+      await db.query(
+        "select id from public.memberships where circle_id = $1 and user_id = $2",
+        [circle.circleId, h.people.familyCaregiver.userId],
+      )
+    ).rows[0].id;
+    const write = () =>
+      rpc("familyCaregiver", "save_profile_field", {
+        p_circle_id: circle.circleId,
+        p_group: "identity_connection",
+        p_field_key: "removal_check",
+        p_value_text: "x",
+        p_expected_version: null,
+      });
+    expect((await write()).error).toBeNull();
+    await must("owner", "remove_member", { p_membership_id: fc });
+    const after = await write();
+    expect(after.error?.message).toBe("You don't have access.");
   });
 });

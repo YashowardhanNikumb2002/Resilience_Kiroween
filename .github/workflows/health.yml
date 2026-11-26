@@ -1,6 +1,7 @@
 # Daily health check of the public demo (task 0.12, HC-4). Runs from GitHub, so it spends no
-# Netlify build credits. It fails, and GitHub emails the repository owner, if the demo URL or its
-# database stops answering.
+# Netlify build credits. It fails if the demo URL or its database stops answering. For a scheduled
+# workflow, GitHub sends the failure notice to the person who last changed the `cron` line below,
+# not to the repository owner. That person must keep Actions notifications on.
 #
 # Set the repository variable DEMO_URL (Settings > Secrets and variables > Actions > Variables),
 # for example https://<site>.netlify.app, without a trailing slash. Until it is set, the job is
