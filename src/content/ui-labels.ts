@@ -128,7 +128,6 @@ export const ONBOARDING_LABELS = {
   continueToApp: "Continue",
   nextPart: "Next part",
   backToList: "Back to the four parts",
-  signOut: "Sign out",
   notFound: "We could not find that part.",
 } as const;
 

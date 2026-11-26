@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SignedInHeader } from "@/components/auth/SignedInHeader";
 import { DemoBanner } from "@/components/shell/DemoBanner";
 import { CompletePartButton } from "@/components/onboarding/CompletePartButton";
 import { ONBOARDING_LABELS, ONBOARDING_PARTS } from "@/content/ui-labels";
@@ -24,6 +25,7 @@ export default async function OnboardingPartPage({
   return (
     <>
       <DemoBanner />
+      <SignedInHeader />
       <main className="mx-auto flex w-full max-w-md flex-col gap-4 p-4">
         <p className="text-sm text-muted">
           {index + 1} / {ONBOARDING_PARTS.length}
