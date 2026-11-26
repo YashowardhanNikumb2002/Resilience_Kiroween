@@ -11,6 +11,8 @@
 
 alter type public.audit_action add value if not exists 'circle_created';
 
+-- Same body as in 20261125070000_signin_and_onboarding.sql (including the invite email check),
+-- plus the owner branch. If that hook changes, change this copy too.
 create or replace function public.hook_require_invite(event jsonb)
 returns jsonb
 language plpgsql
@@ -21,6 +23,7 @@ as $$
 declare
   v_code text := event -> 'user' -> 'user_metadata' ->> 'invite_code';
   v_user uuid := nullif(event -> 'user' ->> 'id', '')::uuid;
+  v_email text := lower(btrim(coalesce(event -> 'user' ->> 'email', '')));
   v_inv public.invitations%rowtype;
 begin
   if coalesce(event -> 'user' -> 'app_metadata' ->> 'resilience_seed', '') = 'true' then
@@ -36,6 +39,7 @@ begin
         and i.accepted_at is null
         and i.cancelled_at is null
         and i.expires_at > now()
+        and i.email_hash = encode(sha256(convert_to(v_email, 'UTF8')), 'hex')
       for update;
     if found and (v_inv.claimed_by is null
                   or v_inv.claimed_by = v_user
@@ -46,7 +50,7 @@ begin
   end if;
   return jsonb_build_object('error', jsonb_build_object(
     'http_code', 403,
-    'message', 'You need a valid invite link to create an account. Ask the owner of your care circle for one.'
+    'message', 'You need a valid invite link to create an account, and the email address the owner entered for you. Ask the owner of your care circle.'
   ));
 end;
 $$;
