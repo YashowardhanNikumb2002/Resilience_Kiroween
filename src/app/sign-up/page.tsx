@@ -9,9 +9,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-// Task 1.4b (OD-40, P1, proposed). Deliberately NOT in PUBLIC in src/server/route-guard.ts and not
-// linked from anywhere: signed-out visitors are sent to /sign-in. Add it to PUBLIC only when
-// create_circle() exists and Nishita has confirmed OD-40.
+// Task 1.4b (OD-40, P1, proposed). Public (see PUBLIC in src/server/route-guard.ts). Nothing links here
+// yet: Nishita has not confirmed OD-40.
 export default function OwnerSignUpPage() {
   return (
     <>

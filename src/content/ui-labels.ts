@@ -108,8 +108,16 @@ export const OWNER_SIGNUP_LABELS = {
   confirmPasswordRequired: "Enter your password again.",
   passwordsDoNotMatch: "The two passwords do not match. Type them again.",
   createButton: "Create owner account",
-  notOpenYet:
-    "Owner sign-up is not open yet. Your details were not saved. If someone invited you, open the link they sent you.",
+  working: "Please wait",
+  defaultCircleName: "My care circle",
+  signUpFailed:
+    "We could not create your account. Check what you typed and try again.",
+  emailTaken:
+    "We could not create your account with that email. Sign in if you already have an account.",
+  circleNotCreated:
+    "Your account was created, but your care circle was not. Sign in to try again.",
+  needsEmailConfirmation:
+    "Your account was created. Open the sign-in page to continue.",
   haveAccount: "Already have an account?",
   signInLink: "Sign in",
 } as const;

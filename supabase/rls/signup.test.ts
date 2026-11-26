@@ -11,6 +11,7 @@ import {
   createHarness,
   seedCircle,
   serviceClient,
+  testPassword,
   type Harness,
   type SeededCircle,
 } from "./harness";
@@ -23,7 +24,7 @@ const sha256 = (s: string) =>
   createHash("sha256").update(s, "utf8").digest("hex");
 const email = (tag: string) =>
   `signup-${tag}-${randomBytes(4).toString("hex")}@example.test`;
-const PASSWORD = randomBytes(18).toString("base64url");
+const PASSWORD = testPassword();
 
 async function invite(
   state: "valid" | "used" | "cancelled" | "expired" = "valid",

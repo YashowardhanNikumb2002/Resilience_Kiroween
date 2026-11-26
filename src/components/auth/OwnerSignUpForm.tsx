@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState, type FormEvent } from "react";
 import { AUTH_LABELS, OWNER_SIGNUP_LABELS } from "@/content/ui-labels";
+import { browserClient } from "./browserClient";
 import { TextField } from "./TextField";
 import {
   EMAIL_MAX_LENGTH,
@@ -17,10 +18,10 @@ type Errors = {
 };
 
 /**
- * Owner sign-up form (task 1.4b, OD-40, P1, proposed).
- * Screen only: it checks the fields and keeps what was typed, but does not create an account or a
- * care circle. Wiring comes with create_circle() and Nishita's confirmation of OD-40. Nothing
- * typed is sent anywhere or logged.
+ * Owner sign-up (task 1.4b, OD-40, P1, proposed). Creates the account with `signup_kind: "owner"`
+ * (the database hook lets that through), then calls create_circle() so the new owner has a care
+ * circle, then asks /api/auth/after-sign-in where to go (onboarding first).
+ * Typed text stays on errors. The password and names are never logged.
  */
 export function OwnerSignUpForm() {
   const [firstName, setFirstName] = useState("");
@@ -30,13 +31,14 @@ export function OwnerSignUpForm() {
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const firstNameRef = useRef<HTMLInputElement>(null);
   const lastNameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLInputElement>(null);
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage(null);
     const next: Errors = {
@@ -69,7 +71,61 @@ export function OwnerSignUpForm() {
       first.current?.focus();
       return;
     }
-    setMessage(OWNER_SIGNUP_LABELS.notOpenYet);
+    const supabase = browserClient();
+    if (!supabase) {
+      setMessage(AUTH_LABELS.signInUnavailable);
+      return;
+    }
+    setBusy(true);
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: {
+            signup_kind: "owner",
+            display_name: `${firstName.trim()} ${lastName.trim()}`,
+          },
+        },
+      });
+      if (error) {
+        setMessage(
+          error.code === "user_already_exists"
+            ? OWNER_SIGNUP_LABELS.emailTaken
+            : OWNER_SIGNUP_LABELS.signUpFailed,
+        );
+        return;
+      }
+      if (!data.session) {
+        setMessage(OWNER_SIGNUP_LABELS.needsEmailConfirmation);
+        return;
+      }
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      let made = await supabase.rpc("create_circle", {
+        p_name: OWNER_SIGNUP_LABELS.defaultCircleName,
+        p_time_zone: zone,
+      });
+      if (made.error?.hint === "time_zone_invalid") {
+        made = await supabase.rpc("create_circle", {
+          p_name: OWNER_SIGNUP_LABELS.defaultCircleName,
+          p_time_zone: "UTC",
+        });
+      }
+      if (made.error) {
+        setMessage(OWNER_SIGNUP_LABELS.circleNotCreated);
+        return;
+      }
+      const res = await fetch("/api/auth/after-sign-in", { method: "POST" });
+      const body = res.ok
+        ? ((await res.json()) as { next?: string })
+        : { next: "/" };
+      // Full page load so the proxy and server components see the new cookies.
+      window.location.assign(body.next ?? "/");
+    } catch {
+      setMessage(AUTH_LABELS.signInUnavailable);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -128,15 +184,16 @@ export function OwnerSignUpForm() {
         error={errors.confirm}
       />
       {message && (
-        <p role="status" className="rounded-lg bg-accentbg p-3 text-accent">
+        <p role="alert" className="rounded-lg bg-urgentbg p-3 text-urgent">
           {message}
         </p>
       )}
       <button
         type="submit"
-        className="min-h-11 rounded-lg bg-primary px-4 font-medium text-onprimary"
+        disabled={busy}
+        className="min-h-11 rounded-lg bg-primary px-4 font-medium text-onprimary disabled:opacity-70"
       >
-        {OWNER_SIGNUP_LABELS.createButton}
+        {busy ? OWNER_SIGNUP_LABELS.working : OWNER_SIGNUP_LABELS.createButton}
       </button>
     </form>
   );

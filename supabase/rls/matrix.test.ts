@@ -214,11 +214,13 @@ const WRITERS: Record<
 const OPEN_FUNCTIONS = [
   "accept_invitation",
   "complete_onboarding_part",
+  "create_circle",
   "my_onboarding_complete",
 ];
 const OPEN_ARGS: Record<string, Record<string, unknown>> = {
   accept_invitation: { p_code: "x" },
   complete_onboarding_part: { p_part: "understand_change" },
+  create_circle: { p_name: "x", p_time_zone: "UTC" },
   my_onboarding_complete: {},
 };
 const HELPER_FUNCTIONS = [
