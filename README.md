@@ -8,7 +8,7 @@ An evidence-informed, person-centered support platform for people living with Al
 
 ## What it aims to do
 
-A mobile-friendly web app that reduces caregiver burden while protecting the person's dignity, autonomy, preferences and continuity of care:
+A mobile-friendly web app built for family caregivers. It is designed to help them feel prepared and less alone while protecting the person's dignity, autonomy, preferences and continuity of care, with room for comfort and good moments. We have not tested whether it improves quality of life:
 
 - Short caregiver onboarding in plain language
 - Individual profile with preferences, strengths, routines and support needs
@@ -97,6 +97,8 @@ npm run db:stop
 ```
 
 **Demo reset.** `npm run demo:reset` reads `.env.local` (copy `.env.example`). It needs `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DEMO_RESET_ALLOWED_HOSTS` (for local: `127.0.0.1:54321`) and the four `DEMO_PASSWORD_*` values, at least 12 characters each. It refuses any host not on the allow-list and never prints passwords. It replaces the demo circle and keeps the audit log as it is. Only Yash runs it against the hosted project.
+
+**Supabase MCP server (optional).** `.kiro/settings/mcp.json` connects Kiro to the local database's MCP server, read-only. It only works while the local stack runs (`npm run db:start`). Otherwise Kiro shows a failed connection for `supabase-local`, which you can ignore. **It must stay on `127.0.0.1` and must never point at the hosted project**: the read-only role skips row-level security and can read every row. If you install the Supabase Local Development power, turn off its own MCP server, because it has no read-only mode (task 0.15).
 
 **Security note.** The Supabase CLI publishes its local services (API 54321, database 54322, Studio 54323, mail 54324) on all network interfaces, and Colima forwards them the same way. The local database uses the default password and Studio has no login. Everything here is fictional demo data, but on an untrusted network run `npm run db:stop` or turn on the macOS firewall.
 
