@@ -19,6 +19,7 @@ export type GuardResult =
 
 const PUBLIC = [
   /^\/$/,
+  /^\/sign-up(\/|$)/,
   /^\/sign-in(\/|$)/,
   /^\/invite(\/|$)/,
   /^\/safety(\/|$)/,
