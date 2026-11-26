@@ -9,6 +9,11 @@
 -- accounts through the Auth API first and passes their ids in. The function runs as one
 -- transaction: if any step fails, the old demo stays as it was.
 
+-- A fixed key marks the demo circle, so the reset finds the old circle even if a later seed
+-- version renames it (Suchith's review of #27). Only the seed sets it.
+alter table public.care_circles add column demo_key text unique
+  check (demo_key is null or demo_key ~ '^[a-z0-9-]{1,40}$');
+
 create function public.reset_demo(p_seed jsonb, p_user_ids jsonb)
 returns uuid
 language plpgsql
@@ -17,6 +22,7 @@ set search_path = ''
 as $$
 declare
   v_name text := p_seed -> 'circle' ->> 'name';
+  v_key text := p_seed -> 'circle' ->> 'key';
   v_circle uuid;
   v_person uuid;
   v_owner uuid := (p_user_ids ->> 'owner')::uuid;
@@ -24,17 +30,17 @@ declare
   v_field jsonb;
   v_instr jsonb;
 begin
-  if v_name is null or v_owner is null then
-    raise exception 'The seed needs a circle name and an owner.' using errcode = '22023';
+  if v_name is null or v_key is null or v_owner is null then
+    raise exception 'The seed needs a circle name, a circle key and an owner.' using errcode = '22023';
   end if;
 
   -- 1. Remove the old demo circle. Memberships, invitations, consents, the profile and care
   --    instructions go with it. Audit and history entries stay (see header).
-  delete from public.care_circles where name = v_name and is_demo;
+  delete from public.care_circles where demo_key = v_key and is_demo;
 
   -- 2. The circle and its members.
-  insert into public.care_circles (name, time_zone, created_by)
-    values (v_name, p_seed -> 'circle' ->> 'time_zone', v_owner)
+  insert into public.care_circles (name, demo_key, time_zone, created_by)
+    values (v_name, v_key, p_seed -> 'circle' ->> 'time_zone', v_owner)
     returning id into v_circle;
 
   for v_member in select * from jsonb_array_elements(p_seed -> 'members') loop
@@ -94,12 +100,15 @@ begin
   --    reference gets in during P0 (OD-35).
   for v_instr in select * from jsonb_array_elements(p_seed -> 'clinician_instructions') loop
     insert into public.clinician_instructions (
-      circle_id, kind, title, details, confirmed_by, confirmed_at, created_by, source_type
+      circle_id, kind, title, details, recommended_by, recommended_on,
+      confirmed_by, confirmed_at, created_by, source_type
     ) values (
       v_circle,
       (v_instr ->> 'kind')::public.instruction_kind,
       v_instr ->> 'title',
       v_instr ->> 'details',
+      v_instr ->> 'recommended_by',
+      (v_instr ->> 'recommended_on')::date,
       v_owner, now(), v_owner, 'seed'
     );
   end loop;

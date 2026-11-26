@@ -119,7 +119,7 @@ supabase test db --remote                  # the same database checks as CI, on 
 
 **Publishing** a new version: `git push origin main:release`. Do this at the Dec 1 checkpoint and before submission, after the database changes. Each publish costs 15 Netlify credits.
 
-**Health check:** `.github/workflows/health.yml` calls `/api/health` and the home page every day and fails if either stops answering. Set the repository variable `DEMO_URL` to the site address to turn it on.
+**Health check:** `.github/workflows/health.yml` calls `/api/health` and the home page every day and fails if either stops answering. Set the repository variable `DEMO_URL` to the site address to turn it on. A failure notice goes to whoever last changed the `cron` line, so that person keeps GitHub Actions notifications on. In a public repository GitHub switches scheduled workflows off after 60 days without a commit, so push a small commit before Jan 1, 2027 or re-enable the workflow under Actions if it stops; it must run until Jan 29, 2027. Supabase Pro does not pause, so only the monitoring would stop.
 
 ## Checks that run on every pull request
 

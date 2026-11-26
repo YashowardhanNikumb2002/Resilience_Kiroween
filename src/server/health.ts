@@ -22,7 +22,10 @@ export async function checkHealth(
       const client = createClient(url, key, {
         auth: { persistSession: false, autoRefreshToken: false },
       });
-      const { data, error } = await client.rpc("health_ping");
+      // A hanging database gives a clean 503 after 5 seconds (review on #31).
+      const { data, error } = await client
+        .rpc("health_ping")
+        .abortSignal(AbortSignal.timeout(5_000));
       ok = !error && data === "ok";
     }
   } catch {

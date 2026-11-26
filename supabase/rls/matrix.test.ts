@@ -108,6 +108,35 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
+  // Task 2.1: every active member reads the plan and the entries.
+  routine_templates: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  task_definitions: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  task_entries: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  medication_administrations: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
 };
 // The column that ties each table to the seeded circle (care_circles is the circle itself).
 const CIRCLE_COLUMN = (table: string) =>
@@ -127,13 +156,25 @@ const HISTORY: Record<Persona, string[]> = {
     "consents",
     "person_profiles",
     "profile_fields",
+    "routine_templates",
+    "task_definitions",
+    "task_entries",
   ],
   familyCaregiver: [
     "clinician_instructions",
     "person_profiles",
     "profile_fields",
+    "routine_templates",
+    "task_definitions",
+    "task_entries",
   ],
-  professionalHelper: ["clinician_instructions", "person_profiles"],
+  professionalHelper: [
+    "clinician_instructions",
+    "person_profiles",
+    "routine_templates",
+    "task_definitions",
+    "task_entries",
+  ],
   nonMember: [],
   removedMember: [],
 };
@@ -145,7 +186,11 @@ const WRITERS: Record<
 > = {
   invite_member: {
     allowed: ["owner"],
-    args: () => ({ p_circle_id: circle.circleId, p_role: "family_caregiver" }),
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_role: "family_caregiver",
+      p_email: "matrix-invitee@example.test",
+    }),
   },
   remove_member: {
     allowed: ["owner"],
@@ -206,6 +251,8 @@ const WRITERS: Record<
       p_kind: "appointment",
       p_title: "changed",
       p_details: "changed",
+      p_recommended_by: "Dr. Patel's office (fictional)",
+      p_recommended_on: "2026-11-01",
       p_expected_version: 99,
     }),
   },
@@ -259,6 +306,8 @@ beforeAll(async () => {
     p_kind: "appointment",
     p_title: "Memory clinic",
     p_details: "Every third Tuesday.",
+    p_recommended_by: "Dr. Patel's office (fictional)",
+    p_recommended_on: "2026-11-01",
     p_expected_version: null,
   });
   // One edit on each table with history, so record_versions has a row for each.
@@ -280,11 +329,48 @@ beforeAll(async () => {
     p_kind: "appointment",
     p_title: "Memory clinic",
     p_details: "Every third Tuesday at 10.",
+    p_recommended_by: "Dr. Patel's office (fictional)",
+    p_recommended_on: "2026-11-01",
     p_expected_version: 1,
   });
   await db.query(
     "update public.consents set allow_deidentified_trends = true, version = 1 where circle_id = $1",
     [c],
+  );
+  // Task 2.1 has no API writers yet (2.2), so its rows go in through the database, acting as
+  // the owner. One edit on each table gives it a history row.
+  const asOwner = async (sql: string, params: unknown[]) => {
+    await db.query("begin");
+    await db.query("select set_config('request.jwt.claims', $1, true)", [
+      JSON.stringify({ sub: h.people.owner.userId, role: "authenticated" }),
+    ]);
+    const { rows } = await db.query(sql, params);
+    await db.query("commit");
+    return rows[0]?.id as string;
+  };
+  const template = await asOwner(
+    "insert into public.routine_templates (circle_id, name, is_active, source_type) values ($1, 'Daily routine', true, 'caregiver') returning id",
+    [c],
+  );
+  const task = await asOwner(
+    "insert into public.task_definitions (circle_id, template_id, name, time_group, is_medication_related, source_type) values ($1, $2, 'Morning medicines', 'morning', true, 'caregiver') returning id",
+    [c, template],
+  );
+  const taskEntry = await asOwner(
+    "insert into public.task_entries (circle_id, task_definition_id, entry_date, client_id, status, med_entry_type, source_type) values ($1, $2, '2026-11-26', gen_random_uuid(), 'completed', 'administration_verified', 'caregiver') returning id",
+    [c, task],
+  );
+  await asOwner(
+    "update public.routine_templates set name = 'Daily', version = 1 where id = $1",
+    [template],
+  );
+  await asOwner(
+    "update public.task_definitions set sort_order = 1, version = 1 where id = $1",
+    [task],
+  );
+  await asOwner(
+    "update public.task_entries set context_note = 'Fictional.', version = 1 where id = $1",
+    [taskEntry],
   );
   ids.helperMembership = (
     await db.query(
@@ -402,6 +488,38 @@ describe("a missing and a forbidden record look the same (E-3)", () => {
     }
   });
 
+  it("by role too (R2.3): a helper's answer is identical for a record their role hides and a missing one", async () => {
+    const hidden: [string, string][] = [
+      ["profile_fields", ids.hiddenField],
+      [
+        "consents",
+        (
+          await db.query(
+            "select id from public.consents where circle_id = $1 limit 1",
+            [circle.circleId],
+          )
+        ).rows[0].id,
+      ],
+      [
+        "invitations",
+        (
+          await db.query(
+            "select id from public.invitations where circle_id = $1 limit 1",
+            [circle.circleId],
+          )
+        ).rows[0].id,
+      ],
+    ];
+    const client = h.people.professionalHelper.client;
+    for (const [table, id] of hidden) {
+      const a = await client.from(table).select("id").eq("id", id);
+      const b = await client.from(table).select("id").eq("id", MISSING);
+      expect(a.data, table).toEqual([]);
+      expect({ data: a.data, error: a.error, status: a.status }, table).toEqual(
+        { data: b.data, error: b.error, status: b.status },
+      );
+    }
+  });
   it("write functions give the same refusal for a forbidden and a missing record", async () => {
     const forbidden = await rpc("nonMember", "remove_member", {
       p_membership_id: ids.helperMembership,
@@ -495,6 +613,8 @@ describe("write functions refuse the wrong roles and a missing version", () => {
           p_kind: "appointment",
           p_title: "x",
           p_details: "x",
+          p_recommended_by: "Dr. Patel's office (fictional)",
+          p_recommended_on: "2026-11-01",
           p_expected_version: null,
         },
       ],
@@ -511,7 +631,7 @@ describe("write functions refuse the wrong roles and a missing version", () => {
 });
 
 describe("audit-log rules (2.9, property 9)", () => {
-  it("entries exist for the phase-1 actions taken above, and only the owner reads them", async () => {
+  it("entries exist for the phase-1 actions taken above, and the owner reads them (other people: the read table above)", async () => {
     const { data } = await h.people.owner.client
       .from("audit_log")
       .select("action")
@@ -567,5 +687,25 @@ describe("removal in the middle of a session (2.5, property 13)", () => {
       removed_by: h.people.owner.userId,
       user_id: h.people.professionalHelper.userId,
     });
+  });
+  it("a removed family caregiver's next write is refused, in the same session", async () => {
+    const fc = (
+      await db.query(
+        "select id from public.memberships where circle_id = $1 and user_id = $2",
+        [circle.circleId, h.people.familyCaregiver.userId],
+      )
+    ).rows[0].id;
+    const write = () =>
+      rpc("familyCaregiver", "save_profile_field", {
+        p_circle_id: circle.circleId,
+        p_group: "identity_connection",
+        p_field_key: "removal_check",
+        p_value_text: "x",
+        p_expected_version: null,
+      });
+    expect((await write()).error).toBeNull();
+    await must("owner", "remove_member", { p_membership_id: fc });
+    const after = await write();
+    expect(after.error?.message).toBe("You don't have access.");
   });
 });
