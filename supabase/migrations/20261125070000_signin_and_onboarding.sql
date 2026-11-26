@@ -119,7 +119,8 @@ grant execute on function public.hook_require_invite(jsonb) to supabase_auth_adm
 --  * the plain code is removed from the accepting person's user metadata, because
 --    `invitations` keeps only a hash (Suchith's review of #33). The access token still holds it
 --    until the session refreshes, so the invite screen refreshes the session after joining.
--- Unknown, used, cancelled, expired, other-email and claimed codes all get the same message.
+-- Unknown, used, cancelled, expired, other-email, claimed and no-longer-owner codes all get the
+-- same message.
 create or replace function public.accept_invitation(p_code text)
 returns uuid
 language plpgsql
@@ -152,6 +153,13 @@ begin
        from auth.users u where u.id = v_user) then
     raise exception 'This invite link does not work. Ask the owner for a new one.'
       using errcode = '22023', hint = 'invite_other_email';
+  end if;
+  -- The sender must still be an active owner (from 1.5, review on #23).
+  if not exists (select 1 from public.memberships m
+                 where m.circle_id = v_inv.circle_id and m.user_id = v_inv.invited_by
+                   and m.removed_at is null and m.role = 'owner') then
+    raise exception 'This invite link does not work. Ask the owner for a new one.'
+      using errcode = '22023', hint = 'invite_sender_not_owner';
   end if;
   if v_inv.claimed_by is not null and v_inv.claimed_by <> v_user
      and exists (select 1 from auth.users u where u.id = v_inv.claimed_by) then
