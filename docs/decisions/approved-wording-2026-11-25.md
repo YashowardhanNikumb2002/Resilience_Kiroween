@@ -15,12 +15,12 @@
 
 These 11 are approved as written: `demoBanner`, `tagsNote`, `medicationUncertainty`, `generalGuidanceOnly`, `notEnoughEntries`, `notSavedYet`, `judgmentalWordPrompt`, `fourChecksClinicianStep`, `careInstructionsSource`, `carriedOverHeading`, `markReadButton`.
 
-**All 15 standard texts now have approved wording.** The helper line is `fourChecksHelper`: "Ideas that could help. Tick any that fit, or add your own." It is Nishita's wording ("ideas that could help, check ones that fit or fill your own"). Kiro changed three things: capital letters and full stops, "check" to "tick" (so it does not echo the heading "Things to check"), and "fill" to "add". The word "ideas" now carries the caution that the old heading carried in "not a finding". Nishita can revert any of the three.
+**All 18 standard texts now have approved wording.** (The code has 15 keys today. Splitting `escalationNotice` into two and adding the saved label and helper line makes 18.) The helper line is `fourChecksHelper`: "Ideas that could help. Tick any that fit, or add your own." It is Nishita's wording ("ideas that could help, check ones that fit or fill your own"). Kiro changed three things: capital letters and full stops, "check" to "tick" (so it does not echo the heading "Things to check"), and "fill" to "add". The word "ideas" now carries the caution that the old heading carried in "not a finding". Nishita can revert any of the three.
 
 ## 2. What Yash needs to do (`src/content/standard-texts.ts`)
 1. Split `escalationNotice` into `escalationEmergency` and `escalationUrgent`. Show both lines together until the red-flag rules (OI-1) say which line a rule shows. Nothing else in `src` uses the old key.
 2. Replace the `guidanceDisclaimer` text.
-3. Mark the 17 texts above as approved. Add `fourChecksSavedLabel` and `fourChecksHelper`. The old text of `fourChecksHeading` ("Possible causes I checked (not a finding)") is also quoted in `tasks.md` task 3.4. Please update it there.
+3. Mark all 18 texts above as approved. Add `fourChecksSavedLabel` and `fourChecksHelper`. The old text of `fourChecksHeading` ("Possible causes I checked (not a finding)") is also quoted in `tasks.md` task 3.4. Please update it there.
 4. Run `npm run texts:report -- --write` to refresh `docs/review/standard-texts-review.md`. The disclaimer reads at about grade 8 or 9, a little over the target of 8. Nishita chose the words, so this is a note, not a change.
 5. Run the format check. Kiro could not run it, because Node is not installed on Nishita's computer. This is why the code was not edited.
 
