@@ -1,0 +1,70 @@
+import "server-only";
+import type { OwnerErrorCode } from "@/content/owner-labels";
+
+/**
+ * Shared parts of the member and consent routes (task 1.5).
+ *
+ * The database functions do the real checks. Here a refusal becomes one code from a fixed list,
+ * so the screen can show its own wording and never a database message. A missing record and a
+ * forbidden one both come back as ACCESS_DENIED (E-3): the SQLSTATE 42501 covers both, and the
+ * hint that tells the test cases apart is dropped here on purpose.
+ */
+const NO_STORE = { "cache-control": "no-store" };
+
+const BY_HINT: Record<string, [number, OwnerErrorCode]> = {
+  email_invalid: [422, "EMAIL_INVALID"],
+  role_not_invitable: [422, "ROLE_NOT_ALLOWED"],
+  role_not_assignable: [422, "ROLE_NOT_ALLOWED"],
+  last_owner: [409, "LAST_OWNER"],
+  version_conflict: [409, "VERSION_CONFLICT"],
+  consent_date_future: [422, "CONSENT_DATE_FUTURE"],
+};
+
+export function errorResponse(status: number, code: OwnerErrorCode): Response {
+  return Response.json(
+    { status: "error", code },
+    { status, headers: NO_STORE },
+  );
+}
+
+/** Turns a database error into a response. Never forwards the database text. */
+export function fromDatabaseError(error: {
+  code?: string;
+  hint?: string;
+}): Response {
+  if (error.code === "42501") return errorResponse(403, "ACCESS_DENIED");
+  const known = error.hint ? BY_HINT[error.hint] : undefined;
+  if (known) return errorResponse(known[0], known[1]);
+  return errorResponse(500, "SAVE_FAILED");
+}
+
+export function ok(body: Record<string, unknown> = {}): Response {
+  return Response.json({ status: "ok", ...body }, { headers: NO_STORE });
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (v: unknown): v is string =>
+  typeof v === "string" && UUID.test(v);
+
+/** Reads a JSON object body. Returns null for anything else. */
+export async function readObject(
+  request: Request,
+): Promise<Record<string, unknown> | null> {
+  try {
+    const body: unknown = await request.json();
+    return body && typeof body === "object" && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export const INVITABLE_ROLES = [
+  "owner",
+  "family_caregiver",
+  "professional_helper",
+] as const;
+export type InvitableRole = (typeof INVITABLE_ROLES)[number];
+export const isInvitableRole = (v: unknown): v is InvitableRole =>
+  typeof v === "string" && (INVITABLE_ROLES as readonly string[]).includes(v);
