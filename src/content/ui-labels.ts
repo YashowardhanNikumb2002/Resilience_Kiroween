@@ -88,3 +88,52 @@ export const INVITE_LABELS = {
   needsEmailConfirmation:
     "Your account was created. Open the sign-in page to continue.",
 } as const;
+
+/**
+ * Onboarding parts, in order (R1.2). `key` matches the database enum `onboarding_part`.
+ * Titles follow RD 4.2. The full text of each part is task 1.7 (Nishita writes it).
+ */
+export const ONBOARDING_PARTS = [
+  {
+    key: "understand_change",
+    slug: "understand-change",
+    title: "Understand change",
+  },
+  {
+    key: "support_a_choice",
+    slug: "support-a-choice",
+    title: "Support a choice",
+  },
+  { key: "notice_context", slug: "notice-context", title: "Notice context" },
+  { key: "coordinate_care", slug: "coordinate-care", title: "Coordinate care" },
+] as const;
+export type OnboardingPartKey = (typeof ONBOARDING_PARTS)[number]["key"];
+
+/** Onboarding and sign-out wording (task 1.4). Drafts. Nishita approves the wording. */
+export const ONBOARDING_LABELS = {
+  heading: "Welcome",
+  intro:
+    "Four short parts to read before you record anything. Open each one and mark it done.",
+  partDone: "Done",
+  partNotDone: "Not done yet",
+  openPart: "Open",
+  placeholder:
+    "The text for this part is being written. You can mark the part done to carry on.",
+  markDone: "Mark this part done",
+  saving: "Saving",
+  saveFailed: "We could not save that. Try again.",
+  allDone: "All four parts are done.",
+  continueToApp: "Continue",
+  nextPart: "Next part",
+  backToList: "Back to the four parts",
+  signOut: "Sign out",
+  notFound: "We could not find that part.",
+} as const;
+
+export const SIGN_OUT_LABELS = {
+  heading: "Sign out",
+  body: "You will need to sign in again to see your care circle.",
+  button: "Sign out",
+  working: "Signing out",
+  failed: "We could not sign you out. Try again.",
+} as const;
