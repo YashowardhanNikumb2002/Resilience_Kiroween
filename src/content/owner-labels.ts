@@ -41,6 +41,9 @@ export const MEMBER_LABELS = {
   noOpenInvites: "No open invite links.",
   invitedAs: "Invited as",
   expires: "Expires",
+  cancelInvite: "Cancel link",
+  cancelingInvite: "Cancelling",
+  cancelInviteName: "Cancel invite link",
   noMembers: "No other members yet.",
 } as const;
 
@@ -123,6 +126,7 @@ export const AUDIT_LABELS = {
     sign_in: "Signed in",
     member_invited: "Made an invite link",
     invite_accepted: "Joined the care circle",
+    invite_cancelled: "Cancelled an invite link",
     member_removed: "Removed a member",
     role_changed: "Changed a member's role",
     consent_changed: "Saved consent",
@@ -158,6 +162,8 @@ export const OWNER_ERRORS = {
   VERSION_CONFLICT:
     "Someone else saved a change while this page was open. Reload the page to see it, then try again.",
   CONSENT_DATE_FUTURE: "The date cannot be in the future.",
+  INVITE_NOT_OPEN:
+    "This invite link was already used or cancelled. Reload the page to see the list.",
   BAD_REQUEST: "Check what you entered and try again.",
   SAVE_FAILED: "We could not save that. Try again.",
 } as const;

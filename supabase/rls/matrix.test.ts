@@ -192,6 +192,10 @@ const WRITERS: Record<
       p_email: "matrix-invitee@example.test",
     }),
   },
+  cancel_invitation: {
+    allowed: ["owner"],
+    args: () => ({ p_invitation_id: ids.openInvitation }),
+  },
   remove_member: {
     allowed: ["owner"],
     args: () => ({ p_membership_id: ids.helperMembership }),
@@ -376,6 +380,13 @@ beforeAll(async () => {
     await db.query(
       "select id from public.memberships where circle_id = $1 and user_id = $2",
       [c, h.people.professionalHelper.userId],
+    )
+  ).rows[0].id;
+  // The one open invite the harness creates (an invite is a read row, so none is added here).
+  ids.openInvitation = (
+    await db.query(
+      "select id from public.invitations where circle_id = $1 and accepted_at is null and cancelled_at is null",
+      [c],
     )
   ).rows[0].id;
 }, 60_000);

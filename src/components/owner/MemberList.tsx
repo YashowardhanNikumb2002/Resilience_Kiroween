@@ -137,6 +137,38 @@ function Member({ m }: { m: MemberRow }) {
   );
 }
 
+function OpenInviteRow({ invite }: { invite: OpenInvite }) {
+  const router = useRouter();
+  const { post, busy, error } = useOwnerPost();
+  async function cancel() {
+    if (await post(`/api/members/invitations/${invite.id}/cancel`)) {
+      router.refresh();
+    }
+  }
+  return (
+    <li className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
+      <p>
+        {MEMBER_LABELS.invitedAs} {LABELS.role[invite.role]}.{" "}
+        {MEMBER_LABELS.expires} {invite.expiresOn}.
+      </p>
+      <button
+        type="button"
+        onClick={cancel}
+        disabled={busy}
+        aria-label={`${MEMBER_LABELS.cancelInviteName}, ${LABELS.role[invite.role]}, ${MEMBER_LABELS.expires} ${invite.expiresOn}`}
+        className="min-h-11 min-w-11 self-start rounded-lg border border-border px-4 font-medium disabled:opacity-60"
+      >
+        {busy ? MEMBER_LABELS.cancelingInvite : MEMBER_LABELS.cancelInvite}
+      </button>
+      {error && (
+        <p role="alert" className="text-urgent">
+          {error}
+        </p>
+      )}
+    </li>
+  );
+}
+
 /** Active members with role change and removal, and the open invite links (R2.4, R2.5). */
 export function MemberList({
   members,
@@ -170,13 +202,7 @@ export function MemberList({
         ) : (
           <ul className="flex flex-col gap-2">
             {openInvites.map((i) => (
-              <li
-                key={i.id}
-                className="rounded-lg border border-border bg-surface p-3"
-              >
-                {MEMBER_LABELS.invitedAs} {LABELS.role[i.role]}.{" "}
-                {MEMBER_LABELS.expires} {i.expiresOn}.
-              </li>
+              <OpenInviteRow key={i.id} invite={i} />
             ))}
           </ul>
         )}

@@ -96,7 +96,7 @@ select is(
       and has_function_privilege('authenticated', p.oid, 'execute')
       and p.proname not in (
         'is_member', 'has_role', 'shares_circle_with', 'can_read_history',
-        'invite_member', 'accept_invitation', 'remove_member', 'change_role', 'save_consent',
+        'invite_member', 'accept_invitation', 'cancel_invitation', 'remove_member', 'change_role', 'save_consent',
         'save_person_profile', 'save_profile_field', 'set_profile_field_sharing',
         'save_clinician_instruction',
         'complete_onboarding_part', 'my_onboarding_complete'

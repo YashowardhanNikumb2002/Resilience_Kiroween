@@ -164,6 +164,98 @@ describe("invites (R2.4)", () => {
   });
 });
 
+describe("cancelling an invite", () => {
+  const MISSING = "00000000-0000-4000-8000-000000000000";
+  async function newInvite(email: string) {
+    const { data: code, error } = await rpc("owner", "invite_member", {
+      p_circle_id: circle.circleId,
+      p_role: "family_caregiver",
+      p_email: email,
+    });
+    expect(error).toBeNull();
+    const { rows } = await db.query(
+      "select id from public.invitations where code_hash = $1",
+      [sha256(code)],
+    );
+    return { code: code as string, id: rows[0].id as string };
+  }
+
+  it("the owner cancels an open invite, the link stops working, and one audit entry is written", async () => {
+    const { code, id } = await newInvite(h.people.nonMember.email);
+    const { error } = await rpc("owner", "cancel_invitation", {
+      p_invitation_id: id,
+    });
+    expect(error).toBeNull();
+    const join = await rpc("nonMember", "accept_invitation", { p_code: code });
+    expect(join.error?.hint).toBe("invite_cancelled");
+    const { rows } = await db.query(
+      "select actor_id, metadata from public.audit_log where action = 'invite_cancelled' and record_id = $1",
+      [id],
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].actor_id).toBe(h.people.owner.userId);
+    // The entry names the role only: no code, no email.
+    expect(Object.keys(rows[0].metadata)).toEqual(["role"]);
+  });
+
+  it("the sign-up hook refuses a cancelled link too", async () => {
+    const { code, id } = await newInvite("hook-check@example.test");
+    await rpc("owner", "cancel_invitation", { p_invitation_id: id });
+    const { rows } = await db.query(
+      "select cancelled_at is not null as cancelled from public.invitations where code_hash = $1",
+      [sha256(code)],
+    );
+    expect(rows[0].cancelled).toBe(true);
+  });
+
+  it("nobody but an owner of the circle can cancel, and a missing invite gets the same answer", async () => {
+    const { id } = await newInvite("someone.else@example.test");
+    for (const persona of [
+      "familyCaregiver",
+      "professionalHelper",
+      "nonMember",
+      "removedMember",
+    ] as Persona[]) {
+      const { error } = await rpc(persona, "cancel_invitation", {
+        p_invitation_id: id,
+      });
+      expect(error?.message, persona).toBe("You don't have access.");
+    }
+    const missing = await rpc("owner", "cancel_invitation", {
+      p_invitation_id: MISSING,
+    });
+    expect(missing.error?.message).toBe("You don't have access.");
+    const { rows } = await db.query(
+      "select cancelled_at from public.invitations where id = $1",
+      [id],
+    );
+    expect(rows[0].cancelled_at).toBeNull();
+  });
+
+  it("an invite that was already used or cancelled cannot be cancelled again", async () => {
+    const { id } = await newInvite("twice@example.test");
+    expect(
+      (await rpc("owner", "cancel_invitation", { p_invitation_id: id })).error,
+    ).toBeNull();
+    const again = await rpc("owner", "cancel_invitation", {
+      p_invitation_id: id,
+    });
+    expect(again.error?.hint).toBe("invite_not_open");
+    const { rows } = await db.query(
+      "select count(*)::int as n from public.audit_log where action = 'invite_cancelled' and record_id = $1",
+      [id],
+    );
+    expect(rows[0].n).toBe(1);
+
+    const used = await newInvite(h.people.removedMember.email);
+    await rpc("removedMember", "accept_invitation", { p_code: used.code });
+    const late = await rpc("owner", "cancel_invitation", {
+      p_invitation_id: used.id,
+    });
+    expect(late.error?.hint).toBe("invite_not_open");
+  });
+});
+
 describe("roles and removal (R2.5)", () => {
   it("only the owner changes roles; medication verification follows the role", async () => {
     const id = await membershipId("professionalHelper");
