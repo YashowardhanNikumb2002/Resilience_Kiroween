@@ -358,7 +358,7 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 - Unique `(person_id, field_key)`. History through `record_versions`.
 - "Care instructions" is **not** a group here. It is a different table.
 
-**clinician_instructions** (P0). `id`, `circle_id`, `kind` (`medication_schedule_reference`, `appointment`, `dietary`, `care_contact`), `title`, `details`, `source_note` (default "Entered from clinician or care team"), `confirmed_by`, `confirmed_at`, provenance.
+**clinician_instructions** (P0). `id`, `circle_id`, `kind` (`medication_schedule_reference`, `appointment`, `dietary`, `care_contact`), `title`, `details`, `source_note` (default "Entered from clinician or care team"), `recommended_by`, `recommended_on` (who recommended it and when, required and shown with the item, product-safety and R13.4; added after Suchith's review of #27), `confirmed_by`, `confirmed_at`, provenance.
 - NOT NULL on `confirmed_by` and `confirmed_at`. No direct write policy. Index: `(circle_id, kind)`.
 - Stores references and contacts only. It holds no dose logic.
 
