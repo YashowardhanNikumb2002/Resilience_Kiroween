@@ -48,7 +48,8 @@ async function snapshot(circleId: string) {
          from public.profile_fields where circle_id = $1 order by field_key`,
     ),
     instructions: await one(
-      `select kind, title, details, source_note, source_type
+      `select kind, title, details, source_note, source_type, recommended_by,
+              to_char(recommended_on, 'YYYY-MM-DD') as recommended_on
          from public.clinician_instructions where circle_id = $1 order by kind, title`,
     ),
   };
@@ -70,8 +71,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await db.query("delete from public.care_circles where name = $1", [
-    seed.circle.name,
+  await db.query("delete from public.care_circles where demo_key = $1", [
+    seed.circle.key,
   ]);
   const admin = serviceClient(stack);
   const { data } = await admin.auth.admin.listUsers({ perPage: 200 });
@@ -127,6 +128,11 @@ describe("demo reset (task 1.10, R12.1 to R12.3)", () => {
       [seed.circle.name],
     );
     expect(rows[0].n).toBe(1);
+    // Every care instruction says who recommended it and when (product-safety).
+    for (const i of a.instructions) {
+      expect(i.recommended_by, i.title).toBeTruthy();
+      expect(i.recommended_on, i.title).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
   }, 60_000);
 
   it("keeps old audit entries (option B) but nobody can read them; the owner sees the new marker", async () => {
@@ -220,4 +226,28 @@ describe("demo reset (task 1.10, R12.1 to R12.3)", () => {
     });
     expect(error?.code).toBe("42501");
   });
+  // Last: it resets the demo again.
+  it("finds the old circle by its fixed key, so a renamed persona leaves no second circle (review on #27)", async () => {
+    const before = (await run(env)).circleId;
+    // A later seed version that renames the person renames the circle too.
+    await db.query(
+      "update public.care_circles set name = 'Renamed care circle (demo)' where id = $1",
+      [before],
+    );
+    const after = (await run(env)).circleId;
+    const { rows } = await db.query(
+      "select id from public.care_circles where demo_key = $1 or id = $2",
+      [seed.circle.key, before],
+    );
+    expect(rows).toEqual([{ id: after }]);
+    const owner = seed.members.find(
+      (m: { key: string }) => m.key === "owner",
+    ).email;
+    const owned = await db.query(
+      `select count(*)::int as n from public.memberships m join auth.users u on u.id = m.user_id
+        where u.email = $1 and m.role = 'owner' and m.removed_at is null`,
+      [owner],
+    );
+    expect(owned.rows[0].n).toBe(1);
+  }, 60_000);
 });

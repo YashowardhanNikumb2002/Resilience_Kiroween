@@ -17,11 +17,59 @@
 --    `claimed_by` has no foreign key, because the hook runs before the account exists.
 --    Joining the circle is still done by accept_invitation(), and only the claiming account may
 --    accept a claimed invite.
+--    Each invite is also locked to the email address the owner enters (Yash, 2026-11-25, option
+--    B). Only a SHA-256 hash of the lower-cased address is kept, like the code, because the
+--    design keeps no email column. The hook and accept_invitation() both require the account's
+--    email to match. Email is not confirmed (OD-28 sends no email), so this stops someone who
+--    finds a link but does not know the invitee's address; it does not stop someone who has both.
+--    An invite with no email hash (none can be created after this migration) is refused.
 -- ---------------------------------------------------------------------------------------------
 alter table public.invitations
   add column claimed_by uuid,
   add column claimed_at timestamptz,
+  add column email_hash text,
   add constraint invitations_claimed_pair check ((claimed_by is null) = (claimed_at is null));
+
+-- invite_member (from task 1.5) now takes the invitee's email address.
+drop function public.invite_member(uuid, public.circle_role);
+create function public.invite_member(p_circle_id uuid, p_role public.circle_role, p_email text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_code text;
+  v_email text := lower(btrim(coalesce(p_email, '')));
+begin
+  if (select auth.uid()) is null
+     or not public.has_role(p_circle_id, array['owner']::public.circle_role[]) then
+    perform public.access_denied('not_owner');
+  end if;
+  if p_role not in ('owner', 'family_caregiver', 'professional_helper') then
+    raise exception 'Choose owner, family caregiver or professional helper.'
+      using errcode = '22023', hint = 'role_not_invitable';
+  end if;
+  if v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' or length(v_email) > 254 then
+    raise exception 'Enter the email address of the person you are inviting.'
+      using errcode = '22023', hint = 'email_invalid';
+  end if;
+  -- Two random UUIDs give about 244 random bits.
+  v_code := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+  insert into public.invitations (circle_id, role, code_hash, email_hash, invited_by, expires_at)
+  values (
+    p_circle_id,
+    p_role,
+    encode(sha256(convert_to(v_code, 'UTF8')), 'hex'),
+    encode(sha256(convert_to(v_email, 'UTF8')), 'hex'),
+    (select auth.uid()),
+    now() + interval '7 days'
+  );
+  return v_code;
+end;
+$$;
+revoke all on function public.invite_member(uuid, public.circle_role, text) from public, anon;
+grant execute on function public.invite_member(uuid, public.circle_role, text) to authenticated;
 
 create function public.hook_require_invite(event jsonb)
 returns jsonb
@@ -33,6 +81,7 @@ as $$
 declare
   v_code text := event -> 'user' -> 'user_metadata' ->> 'invite_code';
   v_user uuid := nullif(event -> 'user' ->> 'id', '')::uuid;
+  v_email text := lower(btrim(coalesce(event -> 'user' ->> 'email', '')));
   v_inv public.invitations%rowtype;
 begin
   if coalesce(event -> 'user' -> 'app_metadata' ->> 'resilience_seed', '') = 'true' then
@@ -44,6 +93,7 @@ begin
         and i.accepted_at is null
         and i.cancelled_at is null
         and i.expires_at > now()
+        and i.email_hash = encode(sha256(convert_to(v_email, 'UTF8')), 'hex')
       for update;
     if found and (v_inv.claimed_by is null
                   or v_inv.claimed_by = v_user
@@ -54,7 +104,7 @@ begin
   end if;
   return jsonb_build_object('error', jsonb_build_object(
     'http_code', 403,
-    'message', 'You need a valid invite link to create an account. Ask the owner of your care circle for one.'
+    'message', 'You need a valid invite link to create an account, and the email address the owner entered for you. Ask the owner of your care circle.'
   ));
 end;
 $$;
@@ -64,11 +114,13 @@ grant usage on schema public to supabase_auth_admin;
 grant execute on function public.hook_require_invite(jsonb) to supabase_auth_admin;
 
 -- accept_invitation (from task 1.5), changed for OD-39:
+--  * the account's email must match the one the owner entered (option B);
 --  * a claimed invite can be accepted only by the account that claimed it, while it exists;
 --  * the plain code is removed from the accepting person's user metadata, because
 --    `invitations` keeps only a hash (Suchith's review of #33). The access token still holds it
 --    until the session refreshes, so the invite screen refreshes the session after joining.
--- Unknown, used, cancelled, expired and claimed codes all get the same message.
+-- Unknown, used, cancelled, expired, other-email, claimed and no-longer-owner codes all get the
+-- same message.
 create or replace function public.accept_invitation(p_code text)
 returns uuid
 language plpgsql
@@ -95,6 +147,19 @@ begin
             hint = case when v_inv.accepted_at is not null then 'invite_used'
                         when v_inv.cancelled_at is not null then 'invite_cancelled'
                         else 'invite_expired' end;
+  end if;
+  if v_inv.email_hash is null or v_inv.email_hash is distinct from (
+       select encode(sha256(convert_to(lower(btrim(coalesce(u.email, ''))), 'UTF8')), 'hex')
+       from auth.users u where u.id = v_user) then
+    raise exception 'This invite link does not work. Ask the owner for a new one.'
+      using errcode = '22023', hint = 'invite_other_email';
+  end if;
+  -- The sender must still be an active owner (from 1.5, review on #23).
+  if not exists (select 1 from public.memberships m
+                 where m.circle_id = v_inv.circle_id and m.user_id = v_inv.invited_by
+                   and m.removed_at is null and m.role = 'owner') then
+    raise exception 'This invite link does not work. Ask the owner for a new one.'
+      using errcode = '22023', hint = 'invite_sender_not_owner';
   end if;
   if v_inv.claimed_by is not null and v_inv.claimed_by <> v_user
      and exists (select 1 from auth.users u where u.id = v_inv.claimed_by) then

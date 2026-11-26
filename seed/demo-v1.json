@@ -3,6 +3,7 @@
   "seed_version": 1,
   "status": "placeholder",
   "circle": {
+    "key": "resilience-demo",
     "name": "Hal's care circle (demo)",
     "time_zone": "America/Chicago"
   },
@@ -128,22 +129,30 @@
     {
       "kind": "appointment",
       "title": "Memory clinic visit",
-      "details": "Every third Tuesday at 10:00 with Dr. Patel's office (fictional)."
+      "details": "Every third Tuesday at 10:00 with Dr. Patel's office (fictional).",
+      "recommended_by": "Dr. Patel's office (fictional)",
+      "recommended_on": "2026-11-01"
     },
     {
       "kind": "dietary",
       "title": "Drinks",
-      "details": "Offer water through the day. Soft foods are easier at dinner."
+      "details": "Offer water through the day. Soft foods are easier at dinner.",
+      "recommended_by": "Dr. Patel's office (fictional)",
+      "recommended_on": "2026-11-01"
     },
     {
       "kind": "care_contact",
       "title": "Dr. Patel's office (fictional)",
-      "details": "Primary care. Phone 312-555-0142 (fictional number)."
+      "details": "Primary care. Phone 312-555-0142 (fictional number).",
+      "recommended_by": "Dr. Patel's office (fictional)",
+      "recommended_on": "2026-11-01"
     },
     {
       "kind": "medication_schedule_reference",
       "title": "Morning medicines",
-      "details": "Follow the care plan from Dr. Patel's office. For a question about a dose, contact the prescriber or pharmacist."
+      "details": "Follow the care plan from Dr. Patel's office. For a question about a dose, contact the prescriber or pharmacist.",
+      "recommended_by": "Dr. Patel's office (fictional)",
+      "recommended_on": "2026-11-01"
     }
   ]
 }

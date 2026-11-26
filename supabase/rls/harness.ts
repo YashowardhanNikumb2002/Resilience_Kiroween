@@ -100,6 +100,7 @@ export function anonClient(stack: LocalStack): SupabaseClient {
 export interface SignedInPersona {
   persona: Persona;
   userId: string;
+  email: string;
   client: SupabaseClient;
 }
 
@@ -142,7 +143,7 @@ export async function createHarness(
       if (signIn.error || !signIn.data.session) {
         throw new Error(`Test person ${persona} could not sign in.`);
       }
-      people[persona] = { persona, userId: data.user.id, client };
+      people[persona] = { persona, userId: data.user.id, email, client };
     }
   } catch (error) {
     await cleanup();

@@ -55,55 +55,63 @@ export function accessDenied(): Response {
 }
 
 /**
- * Who is calling. Uses getUser(), which asks Supabase Auth to validate the token, so a signed-out
- * or revoked session is refused. getSession() would only read the cookie and is never used here.
- * The role is not read from the token: it is per care circle and looked up live (requireRole).
+ * Who is calling. Uses getClaims(), which checks the token's signature and expiry (and is what
+ * src/proxy.ts uses), so it needs no call to Supabase Auth on each request. getSession() would
+ * only read the cookie and is never used here. A session revoked on the server stays accepted
+ * until its token expires, which is why the database still checks membership on every query.
+ * The role is not read from the token: it is per care circle and checked live (requireRole).
+ *
+ * `strict: true` also asks Supabase Auth (getUser()), so a revoked or signed-out session is
+ * refused at once. Use it for sensitive actions such as removing a member or changing a role.
+ * It costs one extra call to Supabase Auth.
  */
-export async function requireUser(): Promise<AuthedUser | Denied> {
+export async function requireUser(
+  options: { strict?: boolean } = {},
+): Promise<AuthedUser | Denied> {
   let supabase: SupabaseClient;
-  let user: { id: string; email?: string } | null;
+  let claims: { sub?: string; email?: string } | null;
   try {
     supabase = await serverClient();
-    const { data, error } = await supabase.auth.getUser();
-    user = error ? null : data.user;
+    const { data, error } = await supabase.auth.getClaims();
+    claims = error ? null : (data?.claims ?? null);
+    if (claims?.sub && options.strict) {
+      const { data: live, error: liveError } = await supabase.auth.getUser();
+      if (liveError || live.user?.id !== claims.sub) claims = null;
+    }
   } catch {
     // Project settings missing or Supabase not reachable. Not the person's fault, and not a
     // reason to treat them as signed out.
     return { ok: false, response: authUnavailable() };
   }
-  if (!user) return { ok: false, response: sessionExpired() };
+  if (!claims?.sub) return { ok: false, response: sessionExpired() };
   return {
     ok: true,
-    userId: user.id,
-    email: user.email ?? null,
+    userId: claims.sub,
+    email: claims.email ?? null,
     supabase,
   };
 }
 
-export type RoleAccess = AuthedUser & { circleId: string; role: CircleRole };
+export type RoleAccess = AuthedUser & { circleId: string };
 
 /**
  * Is this person an active member of the circle, in one of the allowed roles?
- * Looks up `memberships` on every call (never a role from the token), so a removed member or a
- * changed role takes effect at once (R2.5). `circleId` must come from the record in the
- * database, not from the request body, or a caller could name a circle they belong to while
- * asking for a record from another.
+ * Asks the database through has_role(), so the role rule lives in one place and is checked live
+ * on every call (never a role from the token). A removed member or a changed role takes effect
+ * at once (R2.5). `circleId` must come from the record in the database, not from the request
+ * body, or a caller could name a circle they belong to while asking for a record from another.
  */
 export async function requireRole(
   auth: AuthedUser,
   circleId: string,
   allowed: readonly CircleRole[],
 ): Promise<RoleAccess | Denied> {
-  const { data, error } = await auth.supabase
-    .from("memberships")
-    .select("role")
-    .eq("circle_id", circleId)
-    .eq("user_id", auth.userId)
-    .is("removed_at", null)
-    .maybeSingle();
-  const role = data?.role as CircleRole | undefined;
-  if (error || !role || !allowed.includes(role)) {
+  const { data, error } = await auth.supabase.rpc("has_role", {
+    p_circle_id: circleId,
+    p_roles: [...allowed],
+  });
+  if (error || data !== true) {
     return { ok: false, response: accessDenied() };
   }
-  return { ...auth, circleId, role };
+  return { ...auth, circleId };
 }

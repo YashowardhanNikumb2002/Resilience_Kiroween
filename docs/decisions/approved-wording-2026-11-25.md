@@ -8,15 +8,18 @@
 | `escalationEmergency` (new key) | In danger or badly hurt? Call 911 now. |
 | `escalationUrgent` (new key) | Sudden change, a fall, new confusion, or a medication worry? Call the person's clinician right away. |
 | `guidanceDisclaimer` | This is general information only, not medical advice or diagnoses. You make the care decisions. In an emergency, call 911. |
+| `trendNote` | Trends are based on what caregivers recorded. They do not diagnose or explain why something changed. |
+| `fourChecksHeading` | Things to check |
+| `fourChecksSavedLabel` (new key) | Things I checked |
 
 These 11 are approved as written: `demoBanner`, `tagsNote`, `medicationUncertainty`, `generalGuidanceOnly`, `notEnoughEntries`, `notSavedYet`, `judgmentalWordPrompt`, `fourChecksClinicianStep`, `careInstructionsSource`, `carriedOverHeading`, `markReadButton`.
 
-**Not yet approved:** `trendNote` and `fourChecksHeading`. Nishita wants better wording. Options are with her.
+**Not yet approved:** `fourChecksHelper` (new key), the helper line under the heading. Kiro's suggestion: "Ideas that might help. Not answers." Nishita suggested "things to check that might help". Kiro's concern: it repeats the heading, and the old heading carried the caution "not a finding", which now has to live in the helper line. Nishita decides.
 
 ## 2. What Yash needs to do (`src/content/standard-texts.ts`)
 1. Split `escalationNotice` into `escalationEmergency` and `escalationUrgent`. Show both lines together until the red-flag rules (OI-1) say which line a rule shows. Nothing else in `src` uses the old key.
 2. Replace the `guidanceDisclaimer` text.
-3. Mark the 13 texts above as approved. Leave `trendNote` and `fourChecksHeading` as draft.
+3. Mark the 16 texts above as approved. Add `fourChecksSavedLabel`, and add `fourChecksHelper` as draft. The old text of `fourChecksHeading` ("Possible causes I checked (not a finding)") is also quoted in `tasks.md` task 3.4. Please update it there.
 4. Run `npm run texts:report -- --write` to refresh `docs/review/standard-texts-review.md`. The disclaimer reads at about grade 8 or 9, a little over the target of 8. Nishita chose the words, so this is a note, not a change.
 5. Run the format check. Kiro could not run it, because Node is not installed on Nishita's computer. This is why the code was not edited.
 

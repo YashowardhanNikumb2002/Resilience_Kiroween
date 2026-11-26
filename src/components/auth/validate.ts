@@ -28,22 +28,18 @@ export function validatePassword(value: string): string | null {
 }
 
 /** Shortest password for a new account (task 1.4, sign-up). Also set in supabase/config.toml. */
-export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MIN_LENGTH = 12;
 
 /**
- * Rule for choosing a new password: at least 8 characters with a capital letter, a lowercase
- * letter, a digit and a symbol. Used on account creation only. Sign-in does not apply it, so
+ * Rule for choosing a new password: at least 12 characters, with no character-type rules (NIST
+ * SP 800-63B advises against them). Used on account creation only. Sign-in does not apply it, so
  * accounts made earlier (such as the seeded demo accounts) can still sign in. Supabase enforces
  * the same rule on the server, so this check only gives the person a quicker message.
  */
 export function validateNewPassword(value: string): string | null {
   if (value === "") return AUTH_LABELS.passwordRequired;
   if (value.length > PASSWORD_MAX_LENGTH) return AUTH_LABELS.passwordTooLong;
-  const ok =
-    value.length >= PASSWORD_MIN_LENGTH &&
-    /[a-z]/.test(value) &&
-    /[A-Z]/.test(value) &&
-    /[0-9]/.test(value) &&
-    /[^A-Za-z0-9]/.test(value);
-  return ok ? null : AUTH_LABELS.newPasswordRules;
+  return value.length >= PASSWORD_MIN_LENGTH
+    ? null
+    : AUTH_LABELS.newPasswordRules;
 }

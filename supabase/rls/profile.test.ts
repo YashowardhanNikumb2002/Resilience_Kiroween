@@ -97,6 +97,8 @@ beforeAll(async () => {
     p_kind: "appointment",
     p_title: "Memory clinic",
     p_details: `Every third Tuesday. ${SENTINEL}`,
+    p_recommended_by: "Dr. Patel's office (fictional)",
+    p_recommended_on: "2026-11-01",
     p_expected_version: null,
   });
 }, 30_000);
@@ -193,6 +195,37 @@ describe("who sees the profile (done-when)", () => {
 });
 
 describe("editing and history (R3.3, task 1.3 done-when on a profile field)", () => {
+  it("a field a family caregiver moves into 'Known context' is hidden from helpers again (review on #24)", async () => {
+    const id = await must("owner", "save_profile_field", {
+      p_circle_id: circle.circleId,
+      p_group: "daily_support",
+      p_field_key: "moved_field",
+      p_value_text: "Fictional.",
+      p_expected_version: null,
+    });
+    const before = await db.query(
+      "select helper_visible from public.profile_fields where id = $1",
+      [id],
+    );
+    expect(before.rows[0].helper_visible).toBe(true);
+    await must("familyCaregiver", "save_profile_field", {
+      p_circle_id: circle.circleId,
+      p_group: "known_context",
+      p_field_key: "moved_field",
+      p_value_text: "Fictional.",
+      p_expected_version: 1,
+    });
+    const after = await db.query(
+      "select helper_visible from public.profile_fields where id = $1",
+      [id],
+    );
+    expect(after.rows[0].helper_visible).toBe(false);
+    const seen = await h.people.professionalHelper.client
+      .from("profile_fields")
+      .select("id")
+      .eq("id", id);
+    expect(seen.data).toEqual([]);
+  });
   it("a family caregiver's edit keeps the previous value readable with editor and time", async () => {
     await must("familyCaregiver", "save_profile_field", {
       p_circle_id: circle.circleId,
@@ -282,12 +315,14 @@ describe("care instructions are protected (R3.5, S-10, done-when)", () => {
         p_kind: "dietary",
         p_title: "Soft foods",
         p_details: "x",
+        p_recommended_by: "Dr. Patel's office (fictional)",
+        p_recommended_on: "2026-11-01",
         p_expected_version: null,
       });
       expect(error?.message, persona).toBe("You don't have access.");
     }
     const { rows } = await db.query(
-      "select confirmed_by, confirmed_at is not null as confirmed, source_type, created_by from public.clinician_instructions where id = $1",
+      "select confirmed_by, confirmed_at is not null as confirmed, source_type, created_by, recommended_by, to_char(recommended_on, 'YYYY-MM-DD') as recommended_on from public.clinician_instructions where id = $1",
       [ids.appointment],
     );
     expect(rows[0]).toEqual({
@@ -295,7 +330,37 @@ describe("care instructions are protected (R3.5, S-10, done-when)", () => {
       confirmed: true,
       source_type: "clinician_summary",
       created_by: h.people.owner.userId,
+      recommended_by: "Dr. Patel's office (fictional)",
+      recommended_on: "2026-11-01",
     });
+  });
+  it("every care instruction says who recommended it and when (product-safety, R13.4)", async () => {
+    const base = {
+      p_circle_id: circle.circleId,
+      p_instruction_id: null,
+      p_kind: "dietary",
+      p_title: "Soft foods",
+      p_details: "x",
+      p_expected_version: null,
+    };
+    for (const [by, on] of [
+      [null, "2026-11-01"],
+      ["   ", "2026-11-01"],
+      ["Dr. Patel's office (fictional)", null],
+    ]) {
+      const { error } = await rpc("owner", "save_clinician_instruction", {
+        ...base,
+        p_recommended_by: by,
+        p_recommended_on: on,
+      });
+      expect(error?.hint, `${by} ${on}`).toBe("recommender_missing");
+    }
+    const future = await rpc("owner", "save_clinician_instruction", {
+      ...base,
+      p_recommended_by: "Dr. Patel's office (fictional)",
+      p_recommended_on: "2099-01-01",
+    });
+    expect(future.error?.hint).toBe("recommended_on_future");
   });
 
   it("nobody can write the table directly, not even the owner", async () => {
@@ -321,6 +386,8 @@ describe("care instructions are protected (R3.5, S-10, done-when)", () => {
       p_kind: "medication_schedule_reference",
       p_title: "Morning",
       p_details: "x",
+      p_recommended_by: "Dr. Patel's office (fictional)",
+      p_recommended_on: "2026-11-01",
       p_expected_version: null,
     });
     expect(error?.hint).toBe("medication_entry_off");
@@ -338,7 +405,7 @@ describe("care instructions are protected (R3.5, S-10, done-when)", () => {
         JSON.stringify({ sub: h.people.owner.userId, role: "authenticated" }),
       ]);
       await db.query(
-        "select public.save_clinician_instruction($1, null, 'care_contact', 'Clinic phone', 'Call the front desk', null)",
+        "select public.save_clinician_instruction($1, null, 'care_contact', 'Clinic phone', 'Call the front desk', 'Clinic front desk', '2026-11-01', null)",
         [circle.circleId],
       );
       await expect(
@@ -381,11 +448,27 @@ describe("audit (R2.8, P-4)", () => {
         kind: "medication_schedule_reference",
         title: "Fictional morning reference",
         details: "As written by the care team.",
+        recommended_by: "Dr. Patel's office (fictional)",
+        recommended_on: "2026-11-01",
         confirmed_by: h.people.owner.userId,
         confirmed_at: new Date().toISOString(),
         created_by: h.people.owner.userId,
         source_type: "seed",
       });
     expect(error).toBeNull();
+    // Even the seed path must say who recommended it.
+    const unlabeled = await serviceClient(h.stack)
+      .from("clinician_instructions")
+      .insert({
+        circle_id: circle.circleId,
+        kind: "medication_schedule_reference",
+        title: "Unlabeled reference",
+        details: "x",
+        confirmed_by: h.people.owner.userId,
+        confirmed_at: new Date().toISOString(),
+        created_by: h.people.owner.userId,
+        source_type: "seed",
+      });
+    expect(unlabeled.error?.code).toBe("23502");
   });
 });

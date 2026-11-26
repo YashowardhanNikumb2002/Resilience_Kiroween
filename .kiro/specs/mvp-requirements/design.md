@@ -337,7 +337,7 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 - Unique: one active row per `(circle_id, user_id)`. Index: `(user_id) where removed_at is null`.
 - Last-owner rule: a trigger blocks removing or demoting the only active owner.
 
-**invitations** (P0). `id`, `circle_id`, `role`, `code_hash`, `invited_by`, `created_at`, `expires_at`, `accepted_by`, `accepted_at`, `cancelled_at` (1.5), `claimed_by`, `claimed_at` (1.4: the first account created with the code, so one code creates at most one account, OD-39). There is no email column and the app sends no email (OD-28). The demo circle is created in seed data. The owner creates a one-time link, and the link expires.
+**invitations** (P0). `id`, `circle_id`, `role`, `code_hash`, `invited_by`, `created_at`, `expires_at`, `accepted_by`, `accepted_at`, `cancelled_at` (1.5), `claimed_by`, `claimed_at` (1.4: the first account created with the code, so one code creates at most one account, OD-39), `email_hash` (1.4: SHA-256 of the invitee's lower-cased email; sign-up and acceptance need a matching account email). There is no email column and the app sends no email (OD-28). The demo circle is created in seed data. The owner creates a one-time link, and the link expires.
 - Code is random and stored only as a hash. `accept_invitation(code)` checks that the code is unused and not expired, creates the membership, and audits "invite accepted". Records who invited whom and when (R2.4). No open sign-up creates circles in this build.
 
 **consents** (P0). `id`, `circle_id`, `given_by` (user), `decision_maker_type` (`person`, `legal_decision_maker`), `assent_status` (`given`, `declined`, `not_feasible`, `not_asked`), `consent_date`, `purpose_care_coordination` and `purpose_personalized_guidance` (both set at setup), `allow_ai_assistance` and `allow_deidentified_trends` (separate opt-ins, default false), `revoked_at`, plus provenance (OD-29).
@@ -358,7 +358,7 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 - Unique `(person_id, field_key)`. History through `record_versions`.
 - "Care instructions" is **not** a group here. It is a different table.
 
-**clinician_instructions** (P0). `id`, `circle_id`, `kind` (`medication_schedule_reference`, `appointment`, `dietary`, `care_contact`), `title`, `details`, `source_note` (default "Entered from clinician or care team"), `confirmed_by`, `confirmed_at`, provenance.
+**clinician_instructions** (P0). `id`, `circle_id`, `kind` (`medication_schedule_reference`, `appointment`, `dietary`, `care_contact`), `title`, `details`, `source_note` (default "Entered from clinician or care team"), `recommended_by`, `recommended_on` (who recommended it and when, required and shown with the item, product-safety and R13.4; added after Suchith's review of #27), `confirmed_by`, `confirmed_at`, provenance.
 - NOT NULL on `confirmed_by` and `confirmed_at`. No direct write policy. Index: `(circle_id, kind)`.
 - Stores references and contacts only. It holds no dose logic.
 
@@ -392,7 +392,7 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 - It is never labeled a behavior-intervention plan or a clinical order. The shared constants file holds the label text.
 - Kept separate from `suggestions` because a plan cites library sources and an uncertainty statement, while `suggestions` cites recorded entries. Both follow the same rule: nothing applies until a person decides, and every decision is audited (R3.7, S-6).
 
-**task_definitions** (P0). `id`, `template_id`, `circle_id`, `name`, `time_group` (`morning`, `afternoon`, `evening`, `named_shift`), `shift_label`, `due_time`, `default_assignee`, `is_medication_related`, `sort_order`, `is_active`, `valid_from` and `valid_to` (nullable dates; both null means part of the routine), `origin` (`caregiver`, `clinician_recommendation`, `plan_suggestion`), provenance. The UI shows `origin` as a text label, never by color alone (R13.6). An approved plan or recommendation creates dated rows and never edits the routine template (R15.4).
+**task_definitions** (P0). `id`, `template_id`, `circle_id`, `name`, `time_group` (`morning`, `afternoon`, `evening`, `named_shift`), `shift_label`, `due_time`, `default_assignee`, `is_medication_related`, `sort_order`, `is_active`, `valid_from` and `valid_to` (nullable dates; both null means part of the routine), `origin` (`caregiver`, `clinician_recommendation`, `plan_suggestion`), `category` (`meal`, `personal_care`, `activity`, `rest`, `other`; added in 2.1 for the Meals tile, list to confirm), provenance. `template_id` is null for a dated task from an approved plan or a recommendation. The UI shows `origin` as a text label, never by color alone (R13.6). An approved plan or recommendation creates dated rows and never edits the routine template (R15.4).
 
 **task_entries** (P0). What happened on one day for one task.
 - Keys: `task_definition_id`, `circle_id`, `entry_date`, `shift_id` (nullable), `client_id`.
@@ -466,7 +466,7 @@ stateDiagram-v2
 - `needs_finishing` (boolean, default false). True for a quick log until the caregiver saves the full record (R14.4, R14.10).
 - `outcome` enum (`more_comfortable`, `still_distressed`, `declined_help`, `needs_follow_up`), optional.
 - Links (R6.8): `task_entry_id`, `handoff_id`, `guidance_request_id`, `guidance_option_id`. Reverse direction is a query (task and handoff screens list linked observations).
-- The four checks (R6.9) are rows in `abc_cause_checks`. The UI always labels them "Possible causes I checked (not a finding)". No column holds a computed "function" or cause (R6.7).
+- The four checks (R6.9) are rows in `abc_cause_checks`. The UI shows them under the heading "Things to check" and saves them as "Things I checked", with a helper line that says they are ideas and not answers. No column holds a computed "function" or cause (R6.7).
 - `escalation_shown` (boolean, true when the S-3 notice was displayed at save).
 - Provenance, `version`. Index: `(circle_id, observed_at desc)`, `(task_entry_id)`, `(handoff_id)`.
 
@@ -604,7 +604,7 @@ Behavior:
 This is the in-the-moment path from the behavior bar. The record is saved first (Property T), then the screen opens. It shows, in this order: (1) the safety check "Is anyone in danger?", (2) the four checks, (3) up to three tips, (4) "Did it help?", (5) "Save for later".
 - **Escalation first.** A yes to the safety check, or any red-flag rule (R7.9), shows the escalation notice above everything, before any tip (Property K).
 - **Tips come from approved cards only.** The matcher selects scenario cards by the tapped tag and the situation text. Each tip shows its source, review date and an uncertainty statement. With no approved match, the screen says so and shows general safety information (R7.4). The intent in OD-4 is a "Help now" answer that is better than a web search because it uses only approved sources. It is informational. Every action is the caregiver's decision.
-- **The four checks.** They are our own list (`body`, `needs`, `surroundings`, `approach`) and are shown as "Possible causes I checked (not a finding)". They are a prompt informed by expert consensus and are labeled untested (literature review V2, OD-21 gate). They are not DICE and are never called evidence-based, validated or effective. **A fixed step is always shown with the four checks:** "A new or sudden change means contacting the person's clinician." The step is a shared constant (wording approved by Nishita) and is not part of any rule that can be switched off. They support asking a clinician when the body check applies (S-3). They never produce a cause (R6.7).
+- **The four checks.** They are our own list (`body`, `needs`, `surroundings`, `approach`) and are shown under the heading "Things to check" and saved as "Things I checked", with a helper line that says they are ideas and not answers. They are a prompt informed by expert consensus and are labeled untested (literature review V2, OD-21 gate). They are not DICE and are never called evidence-based, validated or effective. **A fixed step is always shown with the four checks:** "A new or sudden change means contacting the person's clinician." The step is a shared constant (wording approved by Nishita) and is not part of any rule that can be switched off. They support asking a clinician when the body check applies (S-3). They never produce a cause (R6.7).
 - **Danger guidance.** When a caregiver reports a physically dangerous situation, the content is limited to: keep a safe distance, remove hazards, call emergency services and tell them the person has dementia, and contact the clinician. It contains no restraint advice (R14.7) and no medication advice. It does not repeat the research statement that medication may come first for aggression that risks harm, because the product never makes or suggests medication decisions (S-4).
 - **"I tried this" and "Did it help?".** The tip links through `guidance_option_id` and the answer fills `outcome`. The screen never states or implies that the tip caused the result (R7.11, R14.8).
 - **De-escalation tips are consensus, not trial results.** The literature review found no trial support for de-escalation steps at home. The cards say "some caregivers find" and keep the uncertainty statement.
@@ -658,7 +658,7 @@ All progress views are `security_invoker` views over RLS-protected tables, so a 
 
 - No incident count or checklist completion is the headline (R8.4). The first tile is "Comfort and participation".
 - No score, stage or "decline" ranking exists in any view or column (R8.5). A higher support level is shown as plain text with the neutral label.
-- The page states "Trends are descriptive and do not show cause and effect." (R8.6, shared constant).
+- The page states "Trends are based on what caregivers recorded. They do not diagnose or explain why something changed." (R8.6, shared constant, approved 2026-11-25).
 - Helpers read `progress_summary_helper_v`: counts only.
 - Each tile has an evidence drawer: the list of entries with recorder name, time and link.
 
