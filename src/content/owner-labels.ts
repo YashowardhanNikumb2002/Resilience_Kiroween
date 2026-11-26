@@ -164,6 +164,11 @@ export const OWNER_ERRORS = {
   CONSENT_DATE_FUTURE: "The date cannot be in the future.",
   INVITE_NOT_OPEN:
     "This invite link was already used or cancelled. Reload the page to see the list.",
+  NO_PROFILE: "Add the person's preferred name first, then try again.",
+  RECOMMENDER_MISSING: "Enter who recommended it and the date.",
+  RECOMMENDED_ON_FUTURE: "The date recommended cannot be in the future.",
+  MEDICATION_ENTRY_OFF:
+    "Medication entries cannot be added or changed in this version.",
   BAD_REQUEST: "Check what you entered and try again.",
   SAVE_FAILED: "We could not save that. Try again.",
 } as const;

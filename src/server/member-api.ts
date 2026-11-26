@@ -19,6 +19,10 @@ const BY_HINT: Record<string, [number, OwnerErrorCode]> = {
   version_conflict: [409, "VERSION_CONFLICT"],
   consent_date_future: [422, "CONSENT_DATE_FUTURE"],
   invite_not_open: [409, "INVITE_NOT_OPEN"],
+  no_profile: [409, "NO_PROFILE"],
+  recommender_missing: [422, "RECOMMENDER_MISSING"],
+  recommended_on_future: [422, "RECOMMENDED_ON_FUTURE"],
+  medication_entry_off: [422, "MEDICATION_ENTRY_OFF"],
 };
 
 export function errorResponse(status: number, code: OwnerErrorCode): Response {
