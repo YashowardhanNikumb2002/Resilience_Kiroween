@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MEMBER_LABELS } from "@/content/owner-labels";
 import { LABELS } from "@/content/standard-texts";
+import { RoleSelect } from "./RoleSelect";
 import { useOwnerPost } from "./useOwnerPost";
 
 export type MemberRow = {
@@ -63,22 +64,21 @@ function Member({ m }: { m: MemberRow }) {
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-2">
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-48 flex-1 flex-col gap-1">
           <label htmlFor={`role-${m.id}`} className="text-sm font-medium">
             {MEMBER_LABELS.roleSelectLabel}
           </label>
-          <select
+          <RoleSelect
             id={`role-${m.id}`}
             value={role}
             onChange={(e) => setRole(e.target.value as MemberRow["role"])}
-            className="min-h-11 rounded-lg border border-border bg-surface px-3"
           >
             {ROLES.map((r) => (
               <option key={r} value={r}>
                 {LABELS.role[r]}
               </option>
             ))}
-          </select>
+          </RoleSelect>
         </div>
         <button
           type="button"

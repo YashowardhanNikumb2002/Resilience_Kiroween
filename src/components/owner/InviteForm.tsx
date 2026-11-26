@@ -5,6 +5,7 @@ import { TextField } from "@/components/auth/TextField";
 import { validateEmail } from "@/components/auth/validate";
 import { INVITE_FORM_LABELS } from "@/content/owner-labels";
 import { LABELS } from "@/content/standard-texts";
+import { RoleSelect } from "./RoleSelect";
 import { useOwnerPost } from "./useOwnerPost";
 
 const ROLES = ["family_caregiver", "professional_helper", "owner"] as const;
@@ -111,19 +112,18 @@ export function InviteForm({ circleId }: { circleId: string }) {
         <span id="invite-role-help" className="text-sm text-muted">
           {INVITE_FORM_LABELS.roleHelp}
         </span>
-        <select
+        <RoleSelect
           id="invite-role"
           aria-describedby="invite-role-help"
           value={role}
           onChange={(e) => setRole(e.target.value as (typeof ROLES)[number])}
-          className="min-h-11 rounded-lg border border-border bg-surface px-3"
         >
           {ROLES.map((r) => (
             <option key={r} value={r}>
               {LABELS.role[r]}
             </option>
           ))}
-        </select>
+        </RoleSelect>
       </div>
       {error && (
         <p role="alert" className="text-urgent">
