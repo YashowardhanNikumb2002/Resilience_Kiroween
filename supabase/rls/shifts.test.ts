@@ -111,6 +111,12 @@ beforeAll(async () => {
   );
   if (t.error) throw new Error(t.error.message);
   ids.today = t.data.id;
+  // start_shift() opens two hours before a shift and closes when it ends, so today's shift is
+  // moved to run now. Its date stays 2026-11-26 for the panel's date rules.
+  await db.query(
+    "update public.shifts set starts_at = now() - interval '1 hour', ends_at = now() + interval '7 hours' where id = $1",
+    [ids.today],
+  );
 
   await entry("familyCaregiver", ids.walk, "postponed", ids.yesterday);
   await entry("familyCaregiver", ids.bath, "declined", ids.yesterday);
@@ -236,6 +242,23 @@ describe("follow-ups, after Suchith's review of #47 (R5.2, S-4)", () => {
     for (const i of follow) expect(carried).not.toContain(i.task_entry_id);
   });
 
+  it("a flagged declined entry with no shift, from an older day, is listed as information", async () => {
+    await entry("familyCaregiver", ids.bath, "declined", null, {
+      flag: true,
+      date: "2026-11-20",
+    });
+    const { data } = await rpc("familyCaregiver", "shift_start_panel", {
+      p_shift_id: ids.today,
+    });
+    const old = (
+      data.sections[1].items as {
+        task_name: string;
+        kind: string;
+        entry_date: string;
+      }[]
+    ).find((i) => i.task_name === "Bath" && i.entry_date === "2026-11-20");
+    expect(old?.kind).toBe("information");
+  });
   it("only entries up to this shift, and none from this shift itself", async () => {
     await entry("professionalHelper", ids.walk, "offered", ids.today, {
       flag: true,
@@ -320,6 +343,39 @@ describe("starting a shift", () => {
     expect(again).toEqual(first);
   });
 
+  it("a shift opens two hours before it begins and closes when it ends (review on #47)", async () => {
+    const ended = await rpc("familyCaregiver", "start_shift", {
+      p_shift_id: ids.yesterday,
+    });
+    expect(ended.error?.hint).toBe("shift_ended");
+    const later = await rpc(
+      "owner",
+      "save_shift",
+      shiftArgs({
+        p_shift_date: "2099-02-01",
+        p_starts_at: "2099-02-01T08:00:00Z",
+        p_ends_at: "2099-02-01T16:00:00Z",
+      }),
+    );
+    expect(later.error).toBeNull();
+    const early = await rpc("familyCaregiver", "start_shift", {
+      p_shift_id: later.data.id,
+    });
+    expect(early.error?.hint).toBe("shift_not_open_yet");
+    const soon = await rpc(
+      "owner",
+      "save_shift",
+      shiftArgs({ p_shift_date: "2099-02-02" }),
+    );
+    await db.query(
+      "update public.shifts set starts_at = now() + interval '90 minutes', ends_at = now() + interval '9 hours' where id = $1",
+      [soon.data.id],
+    );
+    const ok = await rpc("familyCaregiver", "start_shift", {
+      p_shift_id: soon.data.id,
+    });
+    expect(ok.error).toBeNull();
+  });
   it("only an assigned caregiver or the owner starts a shift", async () => {
     const { error } = await rpc("familyCaregiver", "start_shift", {
       p_shift_id: ids.today,
