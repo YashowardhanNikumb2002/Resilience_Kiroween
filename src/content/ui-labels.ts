@@ -54,7 +54,7 @@ export const AUTH_LABELS = {
   passwordRequired: "Enter your password.",
   emailInvalid: "Enter an email address like name@example.com.",
   newPasswordRules:
-    "Use at least 8 characters, with a capital letter, a lowercase letter, a number and a symbol.",
+    "Use at least 12 characters. A short sentence is easy to remember.",
   passwordTooLong: "Passwords are at most 72 characters. Check what you typed.",
   signInFailed:
     "We could not sign you in. Check your email and password, then try again.",
