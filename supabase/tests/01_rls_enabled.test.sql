@@ -79,9 +79,12 @@ select is(
   (select coalesce(string_agg(p.oid::regprocedure::text, ', ' order by 1), '')
      from pg_proc p
     where p.pronamespace = 'public'::regnamespace
-      and has_function_privilege('anon', p.oid, 'execute')),
+      and has_function_privilege('anon', p.oid, 'execute')
+      -- The health check's ping is the one allowed exception (task 0.12). Matched by its exact
+      -- signature, so another function with the same name is not let through (review on #31).
+      and p.oid <> 'public.health_ping()'::regprocedure),
   '',
-  'anon cannot execute any function in public'
+  'anon cannot execute any function in public except health_ping'
 );
 
 -- Signed-in users may call only the functions on this list (review on PR #22). Add a function

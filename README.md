@@ -102,6 +102,25 @@ npm run db:stop
 
 **Security note.** The Supabase CLI publishes its local services (API 54321, database 54322, Studio 54323, mail 54324) on all network interfaces, and Colima forwards them the same way. The local database uses the default password and Studio has no login. Everything here is fictional demo data, but on an untrusted network run `npm run db:stop` or turn on the macOS firewall.
 
+## Deploying the demo (Yash only)
+
+Hosting is Netlify Personal with Supabase Pro (OD-34). Netlify builds only the `release` branch (`netlify.toml`), so pushing anything else costs nothing.
+
+**Netlify site settings** (once): production branch `release`; deploy previews and branch deploys off; environment variables `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the publishable key), `APP_ENV=demo` and `AWS_LAMBDA_JS_RUNTIME=nodejs24.x` (Netlify's functions run on Node 24; our builds use 26). **Never** put the service-role key in Netlify.
+
+**Database changes** go to the hosted project by hand, after the pull request is merged to `main`:
+
+```bash
+supabase link --project-ref <ref>          # once; asks for the database password
+supabase db push --remote --dry-run        # shows what would be applied
+supabase db push --remote                  # applies the migrations
+supabase test db --remote                  # the same database checks as CI, on the hosted project
+```
+
+**Publishing** a new version: `git push origin main:release`. Do this at the Dec 1 checkpoint and before submission, after the database changes. Each publish costs 15 Netlify credits.
+
+**Health check:** `.github/workflows/health.yml` calls `/api/health` and the home page every day and fails if either stops answering. Set the repository variable `DEMO_URL` to the site address to turn it on. A failure notice goes to whoever last changed the `cron` line, so that person keeps GitHub Actions notifications on. In a public repository GitHub switches scheduled workflows off after 60 days without a commit, so push a small commit before Jan 1, 2027 or re-enable the workflow under Actions if it stops; it must run until Jan 29, 2027. Supabase Pro does not pause, so only the monitoring would stop.
+
 ## Checks that run on every pull request
 
 GitHub Actions (`.github/workflows/ci.yml`) runs two jobs on every pull request and every push to `main`:

@@ -30,10 +30,10 @@
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "@supabase/supabase-js": "^2.119.2"
   },
   "devDependencies": {
-    "@supabase/supabase-js": "^2.119.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
