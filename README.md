@@ -8,7 +8,7 @@ An evidence-informed, person-centered support platform for people living with Al
 
 ## What it aims to do
 
-A mobile-friendly web app that reduces caregiver burden while protecting the person's dignity, autonomy, preferences and continuity of care:
+A mobile-friendly web app built for family caregivers. It is designed to help them feel prepared and less alone while protecting the person's dignity, autonomy, preferences and continuity of care, with room for comfort and good moments. We have not tested whether it improves quality of life:
 
 - Short caregiver onboarding in plain language
 - Individual profile with preferences, strengths, routines and support needs
