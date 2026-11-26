@@ -137,3 +137,9 @@ export const SIGN_OUT_LABELS = {
   working: "Signing out",
   failed: "We could not sign you out. Try again.",
 } as const;
+
+/** Safety page wording (task 1.4). The safety texts themselves stay in standard-texts.ts. */
+export const SAFETY_LABELS = {
+  heading: "Safety information",
+  back: "Back",
+} as const;
