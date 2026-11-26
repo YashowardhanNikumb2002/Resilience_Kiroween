@@ -272,6 +272,9 @@ const OPEN_ARGS: Record<string, Record<string, unknown>> = {
   complete_onboarding_part: { p_part: "understand_change" },
   my_onboarding_complete: {},
 };
+// invite_is_open is callable by signed-out visitors too: it returns only true or false for a
+// code, which is how the invite page decides to show "Page not found" (task 1.5).
+const PUBLIC_FUNCTIONS = ["invite_is_open"];
 const HELPER_FUNCTIONS = [
   "can_read_history",
   "has_role",
@@ -410,7 +413,12 @@ describe("the matrix covers everything in the database", () => {
       "select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', oid, 'execute') order by 1",
     );
     expect(rows.map((r) => r.proname)).toEqual(
-      [...Object.keys(WRITERS), ...OPEN_FUNCTIONS, ...HELPER_FUNCTIONS].sort(),
+      [
+        ...Object.keys(WRITERS),
+        ...OPEN_FUNCTIONS,
+        ...PUBLIC_FUNCTIONS,
+        ...HELPER_FUNCTIONS,
+      ].sort(),
     );
   });
 });

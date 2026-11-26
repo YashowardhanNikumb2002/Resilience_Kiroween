@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import pg from "pg";
 import {
+  anonClient,
   createHarness,
   seedCircle,
   type Harness,
@@ -161,6 +162,78 @@ describe("invites (R2.4)", () => {
       p_code: code,
     });
     expect(error?.hint).toBe("already_member");
+  });
+});
+
+describe("invite_is_open: the invite page shows Page not found for a closed link", () => {
+  const isOpen = async (code: string) => {
+    const { data, error } = await anonClient(h.stack).rpc("invite_is_open", {
+      p_code: code,
+    });
+    expect(error).toBeNull();
+    return data;
+  };
+  const make = async (email: string) => {
+    const { data: code } = await rpc("owner", "invite_member", {
+      p_circle_id: circle.circleId,
+      p_role: "family_caregiver",
+      p_email: email,
+    });
+    return code as string;
+  };
+
+  it("a signed-out visitor gets true for an open link and false for a made-up code", async () => {
+    expect(await isOpen(await make("open@example.test"))).toBe(true);
+    expect(await isOpen("not-a-real-code")).toBe(false);
+    expect(await isOpen("")).toBe(false);
+  });
+
+  it("returns false for a used, cancelled or expired link", async () => {
+    const used = await make("used@example.test");
+    await db.query(
+      "update public.invitations set accepted_by = $2, accepted_at = now() where code_hash = $1",
+      [sha256(used), h.people.owner.userId],
+    );
+    expect(await isOpen(used)).toBe(false);
+
+    const cancelled = await make("cancelled@example.test");
+    const { rows } = await db.query(
+      "select id from public.invitations where code_hash = $1",
+      [sha256(cancelled)],
+    );
+    await rpc("owner", "cancel_invitation", { p_invitation_id: rows[0].id });
+    expect(await isOpen(cancelled)).toBe(false);
+
+    const expired = "expired-is-open-code";
+    await db.query(
+      `insert into public.invitations (circle_id, role, code_hash, invited_by, created_at, expires_at)
+       values ($1, 'family_caregiver', $2, $3, now() - interval '8 days', now() - interval '1 day')`,
+      [circle.circleId, sha256(expired), h.people.owner.userId],
+    );
+    expect(await isOpen(expired)).toBe(false);
+  });
+
+  it("returns false when the sender is no longer an owner, and answers only true or false", async () => {
+    const helper = await membershipId("professionalHelper");
+    await rpc("owner", "change_role", {
+      p_membership_id: helper,
+      p_role: "owner",
+    });
+    const fromHelper = (
+      await rpc("professionalHelper", "invite_member", {
+        p_circle_id: circle.circleId,
+        p_role: "family_caregiver",
+        p_email: "from-helper@example.test",
+      })
+    ).data as string;
+    expect(await isOpen(fromHelper)).toBe(true);
+    await rpc("owner", "change_role", {
+      p_membership_id: helper,
+      p_role: "professional_helper",
+    });
+    expect(await isOpen(fromHelper)).toBe(false);
+    // Only a boolean comes back, never a row or a reason.
+    expect(typeof (await isOpen(fromHelper))).toBe("boolean");
   });
 });
 

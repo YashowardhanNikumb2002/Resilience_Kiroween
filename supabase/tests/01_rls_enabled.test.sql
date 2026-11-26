@@ -80,11 +80,13 @@ select is(
      from pg_proc p
     where p.pronamespace = 'public'::regnamespace
       and has_function_privilege('anon', p.oid, 'execute')
-      -- The health check's ping is the one allowed exception (task 0.12). Matched by its exact
-      -- signature, so another function with the same name is not let through (review on #31).
-      and p.oid <> 'public.health_ping()'::regprocedure),
+      -- The health check's ping (task 0.12) and the invite page's invite_is_open (task 1.5) are the
+      -- allowed exceptions. Matched by exact signature, so another function with the same name
+      -- is not let through (review on #31).
+      and p.oid not in ('public.health_ping()'::regprocedure,
+                        'public.invite_is_open(text)'::regprocedure)),
   '',
-  'anon cannot execute any function in public except health_ping'
+  'anon cannot execute any function in public except health_ping and invite_is_open'
 );
 
 -- Signed-in users may call only the functions on this list (review on PR #22). Add a function
@@ -96,7 +98,7 @@ select is(
       and has_function_privilege('authenticated', p.oid, 'execute')
       and p.proname not in (
         'is_member', 'has_role', 'shares_circle_with', 'can_read_history',
-        'invite_member', 'accept_invitation', 'cancel_invitation', 'remove_member', 'change_role', 'save_consent',
+        'invite_member', 'accept_invitation', 'cancel_invitation', 'invite_is_open', 'remove_member', 'change_role', 'save_consent',
         'save_person_profile', 'save_profile_field', 'set_profile_field_sharing',
         'save_clinician_instruction',
         'complete_onboarding_part', 'my_onboarding_complete'

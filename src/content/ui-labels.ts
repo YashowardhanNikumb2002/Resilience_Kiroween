@@ -168,3 +168,9 @@ export const SAFETY_LABELS = {
   heading: "Safety information",
   back: "Back",
 } as const;
+/** "Page not found" wording (task 1.5 follow-up). Also shown for an invite link that cannot work. */
+export const NOT_FOUND_LABELS = {
+  heading: "Page not found",
+  body: "We could not find this page. If you were sent an invite link, it may be used, cancelled or out of date. Ask the owner of your care circle for a new one.",
+  signIn: "Go to sign in",
+} as const;
