@@ -18,17 +18,14 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 | Kiro CLI | Not used yet | |
 | Kiro Web | Not used yet | |
 | Kiro Crew | Not used yet | |
-| Spec-driven development (requirements, design, tasks) | In progress | Requirements and design drafted (design not yet reviewed by the team). Tasks to come. |
+| Spec-driven development (requirements, design, tasks) | Used | Requirements, design and `tasks.md` written and checked; tasks built one at a time from the spec, each with a done-when and a status line. See log. |
 | Vibe coding (for comparison) | Not used yet | Note where we choose vibe over spec, and why. |
 | Steering docs | Used | Four always-on files: usage log, product safety, terminology and copy, tech stack and workflow. All in `.kiro/steering/`. |
 | Agent hooks | Not used yet | |
 | Custom agents | Used | `safety-reviewer` (task 0.13), a read-only wording and safety check. Built-in sub-agents were also used. See log. |
 | MCP | Used | Local Supabase MCP server, read-only, kept for schema and policy checks (task 0.14). See log. |
-| Property-based testing | Not used yet | Candidate properties are listed in the log entry of 2026-11-19. |
-| Kiro powers | Used | Supabase Local Development power tried (task 0.15), with its own database server off. Limited value. See log. |
-| MCP | Not used yet | |
 | Property-based testing | Used | fast-check: properties 2, 9, 12 and 13 (task 1.9), including a model-based test of membership changes. No bug in the current code; planted faults were found; one weak generator was found and fixed. See log. |
-| Kiro powers | Not used yet | |
+| Kiro powers | Used | Supabase Local Development power tried (task 0.15), then uninstalled on 2026-11-24, because its schema-first advice conflicts with our migration-first design. Limited value. See log. |
 
 ## Log
 
