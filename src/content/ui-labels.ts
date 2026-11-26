@@ -63,3 +63,25 @@ export const AUTH_LABELS = {
   sessionExpired:
     "Your session ended. Sign in again to carry on. What you typed is kept.",
 } as const;
+
+/** Invite page wording (task 1.4). Drafts. Nishita approves the wording with the standard texts. */
+export const INVITE_LABELS = {
+  heading: "Join a care circle",
+  intro:
+    "The owner of a care circle invited you. Create an account, or sign in if you already have one.",
+  createTab: "Create account",
+  signInTab: "I have an account",
+  displayNameLabel: "Your name",
+  displayNameHelp: "This is how other people in the care circle see you.",
+  displayNameRequired: "Enter your name.",
+  createButton: "Create account and join",
+  signInButton: "Sign in and join",
+  working: "Please wait",
+  linkNotWorking:
+    "This invite link does not work. Ask the owner of your care circle for a new one.",
+  alreadyMember: "You are already in this care circle. Sign in to carry on.",
+  signUpFailed:
+    "We could not create your account. Check what you typed and try again.",
+  needsEmailConfirmation:
+    "Your account was created. Open the sign-in page to continue.",
+} as const;
