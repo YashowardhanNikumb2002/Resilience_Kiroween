@@ -16,6 +16,7 @@ type Errors = {
   name?: string | null;
   email?: string | null;
   password?: string | null;
+  confirm?: string | null;
 };
 
 /**
@@ -31,12 +32,14 @@ export function InviteForm({ code }: { code: string }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
+  const confirmRef = useRef<HTMLInputElement>(null);
 
   function check(): boolean {
     const next: Errors = {
@@ -50,6 +53,15 @@ export function InviteForm({ code }: { code: string }) {
         mode === "create"
           ? validateNewPassword(password)
           : validatePassword(password),
+      // Only when creating an account: the same password typed twice.
+      confirm:
+        mode !== "create"
+          ? null
+          : confirm === ""
+            ? INVITE_LABELS.confirmPasswordRequired
+            : confirm !== password
+              ? INVITE_LABELS.passwordsDoNotMatch
+              : null,
     };
     setErrors(next);
     const first = next.name
@@ -58,7 +70,9 @@ export function InviteForm({ code }: { code: string }) {
         ? emailRef
         : next.password
           ? passwordRef
-          : null;
+          : next.confirm
+            ? confirmRef
+            : null;
     first?.current?.focus();
     return first === null;
   }
@@ -186,6 +200,18 @@ export function InviteForm({ code }: { code: string }) {
         onChange={(e) => setPassword(e.target.value)}
         error={errors.password}
       />
+      {mode === "create" && (
+        <TextField
+          id="confirm-password"
+          type="password"
+          label={INVITE_LABELS.confirmPasswordLabel}
+          inputRef={confirmRef}
+          autoComplete="new-password"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+          error={errors.confirm}
+        />
+      )}
       {message && (
         <p role="alert" className="rounded-lg bg-urgentbg p-3 text-urgent">
           {message}
