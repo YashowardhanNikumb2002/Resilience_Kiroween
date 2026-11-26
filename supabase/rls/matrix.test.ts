@@ -137,6 +137,42 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
+  // Task 3.1: a professional helper reads only their own observations (one of the two).
+  abc_observations: {
+    owner: 2,
+    familyCaregiver: 2,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  abc_observation_tags: {
+    owner: 2,
+    familyCaregiver: 2,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  abc_cause_checks: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  circle_bar_buttons: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  review_flags: {
+    owner: 1,
+    familyCaregiver: 0,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
 };
 // The column that ties each table to the seeded circle (care_circles is the circle itself).
 const CIRCLE_COLUMN = (table: string) =>
@@ -147,11 +183,16 @@ const TABLES = [
   ...Object.keys(READ),
   "user_profiles",
   "onboarding_progress",
+  // Reference lists with no circle data (3.1): every signed-in person reads them.
+  "behavior_tags",
+  "bar_tag_hints",
 ].sort();
 
 // Which tables' history each person reads (record_versions.table_name).
 const HISTORY: Record<Persona, string[]> = {
   owner: [
+    "abc_cause_checks",
+    "abc_observations",
     "clinician_instructions",
     "consents",
     "person_profiles",
@@ -161,6 +202,8 @@ const HISTORY: Record<Persona, string[]> = {
     "task_entries",
   ],
   familyCaregiver: [
+    "abc_cause_checks",
+    "abc_observations",
     "clinician_instructions",
     "person_profiles",
     "profile_fields",
@@ -372,6 +415,54 @@ beforeAll(async () => {
     "update public.task_entries set context_note = 'Fictional.', version = 1 where id = $1",
     [taskEntry],
   );
+  // Task 3.1 rows (no API writers yet): the owner's form observation with a tag and a check,
+  // and the helper's bar observation with a tag. One edit each gives them a history row.
+  const asPerson = async (persona: Persona, sql: string, params: unknown[]) => {
+    await db.query("begin");
+    await db.query("select set_config('request.jwt.claims', $1, true)", [
+      JSON.stringify({ sub: h.people[persona].userId, role: "authenticated" }),
+    ]);
+    const { rows } = await db.query(sql, params);
+    await db.query("commit");
+    return rows[0]?.id as string;
+  };
+  const formObs = await asPerson(
+    "owner",
+    "insert into public.abc_observations (circle_id, client_id, source, behavior, source_type) values ($1, gen_random_uuid(), 'form', 'Pushed the towel away.', 'caregiver') returning id",
+    [c],
+  );
+  const barObs = await asPerson(
+    "professionalHelper",
+    "insert into public.abc_observations (circle_id, client_id, source, needs_finishing, source_type) values ($1, gen_random_uuid(), 'bar', true, 'caregiver') returning id",
+    [c],
+  );
+  await db.query(
+    "insert into public.abc_observation_tags (abc_id, tag_key, circle_id) values ($1, 'distress_during_hygiene', $3), ($2, 'agitation', $3)",
+    [formObs, barObs, c],
+  );
+  const check = await asPerson(
+    "owner",
+    "insert into public.abc_cause_checks (observation_id, circle_id, area, item_key, source_type) values ($1, $2, 'surroundings', 'too_noisy', 'caregiver') returning id",
+    [formObs, c],
+  );
+  await asPerson(
+    "owner",
+    "update public.abc_observations set consequence = 'Calmer after a towel was warmed.', version = 1 where id = $1",
+    [formObs],
+  );
+  await asPerson(
+    "owner",
+    "update public.abc_cause_checks set note = 'Fan was on.', version = 1 where id = $1",
+    [check],
+  );
+  await db.query(
+    "insert into public.circle_bar_buttons (circle_id, tag_key, sort_order) values ($1, 'agitation', 1)",
+    [c],
+  );
+  await db.query(
+    "insert into public.review_flags (circle_id, kind, tag_key, window_days, threshold) values ($1, 'bar_add', 'repeated_questions', 7, 4)",
+    [c],
+  );
   ids.helperMembership = (
     await db.query(
       "select id from public.memberships where circle_id = $1 and user_id = $2",
@@ -545,7 +636,11 @@ describe("no direct writes, for every table and person", () => {
             ? ["id", h.people[persona].userId]
             : table === "onboarding_progress"
               ? ["user_id", h.people[persona].userId]
-              : [CIRCLE_COLUMN(table), circle.circleId];
+              : table === "behavior_tags"
+                ? ["key", "agitation"]
+                : table === "bar_tag_hints"
+                  ? ["situation_key", "bath_time"]
+                  : [CIRCLE_COLUMN(table), circle.circleId];
         const ins = await client.from(table).insert({});
         const upd = await client
           .from(table)

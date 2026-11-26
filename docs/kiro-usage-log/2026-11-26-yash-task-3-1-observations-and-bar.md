@@ -1,0 +1,4 @@
+### 2026-11-26 · Yash · Task 3.1: observation and behavior bar tables
+- Kiro built the ABC observation, tag, four-checks, behavior bar and Pattern noticed tables. The done-when check (an empty description is allowed only from the bar) first used `btrim()`, which strips only spaces. A test with a newline and a tab failed, which showed the gap, and the check now requires a non-space character.
+- Before adding tag labels, Kiro found that Suchith's constants file already had a behavior-tag list. It removed its own duplicate, matched the database keys to his list, and added a test that keeps keys and polarity in step.
+- Reading the design, Kiro found three open points and recorded them instead of guessing: two or three positive bar buttons, a helper who can't read another caregiver's ABC record while J1 step 9 expects caregiver B to see it, and no task that writes the ABC form.
