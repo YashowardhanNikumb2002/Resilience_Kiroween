@@ -95,17 +95,34 @@ export function InviteForm({ code }: { code: string }) {
           options: { data: { invite_code: code, display_name: name.trim() } },
         });
         if (error) {
-          // The hook refuses a missing, used, cancelled or expired code with 403.
-          setMessage(
-            error.status === 403
-              ? INVITE_LABELS.linkNotWorking
-              : INVITE_LABELS.signUpFailed,
-          );
+          if (error.code === "user_already_exists") {
+            // An earlier try made the account but joining failed. Joining needs "I have an account".
+            setMode("signIn");
+            setMessage(INVITE_LABELS.accountExists);
+          } else if (error.status === 403) {
+            // The hook refuses a missing, used, cancelled or expired code, or another email, with 403.
+            setMessage(
+              `${INVITE_LABELS.linkNotWorking} ${INVITE_LABELS.wrongEmailHint}`,
+            );
+          } else {
+            setMessage(INVITE_LABELS.signUpFailed);
+          }
           return;
         }
         if (!data.session) {
-          setMessage(INVITE_LABELS.needsEmailConfirmation);
-          return;
+          // Account made but no session (email confirmation on). Try signing in once. If that
+          // fails, send the person back to this link, because the sign-in page does not join.
+          const { error: signInError } = await supabase.auth.signInWithPassword(
+            {
+              email: email.trim(),
+              password,
+            },
+          );
+          if (signInError) {
+            setMode("signIn");
+            setMessage(INVITE_LABELS.needsEmailConfirmation);
+            return;
+          }
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
@@ -124,7 +141,9 @@ export function InviteForm({ code }: { code: string }) {
         setMessage(
           joinError.hint === "already_member"
             ? INVITE_LABELS.alreadyMember
-            : INVITE_LABELS.linkNotWorking,
+            : joinError.hint === "invite_other_email"
+              ? `${INVITE_LABELS.linkNotWorking} ${INVITE_LABELS.wrongEmailHint}`
+              : INVITE_LABELS.linkNotWorking,
         );
         return;
       }
