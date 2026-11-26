@@ -1,0 +1,350 @@
+/**
+ * Task 2.2: the task entry service (R4.11, R4.14, E-4, E-5). Calls the database functions
+ * through the real API as each persona, the same way POST /api/tasks/entries does.
+ */
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import pg from "pg";
+import {
+  createHarness,
+  seedCircle,
+  type Harness,
+  type Persona,
+  type SeededCircle,
+} from "./harness";
+
+let h: Harness;
+let circle: SeededCircle;
+let db: pg.Client;
+let template: { id: string; version: number };
+const task: Record<string, string> = {};
+
+const rpc = (persona: Persona, fn: string, args: Record<string, unknown>) =>
+  h.people[persona].client.rpc(fn, args);
+
+const entryArgs = (over: Record<string, unknown> = {}) => ({
+  p_circle_id: circle.circleId,
+  p_client_id: randomUUID(),
+  p_expected_version: null,
+  p_task_definition_id: task.walk,
+  p_entry_date: "2026-11-26",
+  p_status: "completed",
+  p_support_level: "verbal_cue_or_reassurance",
+  ...over,
+});
+
+const count = async (sql: string, params: unknown[]) =>
+  Number((await db.query(sql, params)).rows[0].count);
+
+beforeAll(async () => {
+  h = await createHarness();
+  circle = await seedCircle(h);
+  db = new pg.Client({ connectionString: h.stack.dbUrl });
+  await db.connect();
+  const { data, error } = await rpc("owner", "save_routine_template", {
+    p_circle_id: circle.circleId,
+    p_template_id: null,
+    p_expected_version: null,
+    p_name: "Daily routine",
+    p_is_active: true,
+    p_tasks: [
+      { name: "Short walk", time_group: "morning", category: "activity" },
+      {
+        name: "Morning medicines",
+        time_group: "morning",
+        is_medication_related: true,
+      },
+      { name: "Lunch", time_group: "afternoon", category: "meal" },
+    ],
+  });
+  if (error) throw new Error(error.message);
+  template = data;
+  const { rows } = await db.query(
+    "select id, name from public.task_definitions where template_id = $1",
+    [template.id],
+  );
+  for (const r of rows)
+    task[
+      { "Short walk": "walk", "Morning medicines": "meds", Lunch: "lunch" }[
+        r.name as string
+      ]!
+    ] = r.id;
+}, 30_000);
+
+afterAll(async () => {
+  await db?.end();
+  await circle?.remove();
+  await h?.cleanup();
+});
+
+describe("retries never make a duplicate (E-4, property P)", () => {
+  it("repeating the same write 10 times leaves one row (done-when)", async () => {
+    const args = entryArgs();
+    const results = [];
+    for (let i = 0; i < 10; i++)
+      results.push(await rpc("familyCaregiver", "save_task_entry", args));
+    for (const r of results) expect(r.error).toBeNull();
+    expect(new Set(results.map((r) => r.data.id)).size).toBe(1);
+    expect(
+      await count(
+        "select count(*) from public.task_entries where client_id = $1",
+        [args.p_client_id],
+      ),
+    ).toBe(1);
+    // A retry changes nothing: still version 1.
+    expect(results.at(-1)!.data.version).toBe(1);
+  });
+
+  it("10 copies sent at the same time also leave one row", async () => {
+    const args = entryArgs({ p_status: "offered", p_support_level: null });
+    const results = await Promise.all(
+      Array.from({ length: 10 }, () =>
+        rpc("familyCaregiver", "save_task_entry", args),
+      ),
+    );
+    for (const r of results) expect(r.error).toBeNull();
+    expect(new Set(results.map((r) => r.data.id)).size).toBe(1);
+    expect(
+      await count(
+        "select count(*) from public.task_entries where client_id = $1",
+        [args.p_client_id],
+      ),
+    ).toBe(1);
+  });
+});
+
+describe("two edits never overwrite each other silently (E-5)", () => {
+  it("of two edits with the same version exactly one succeeds (done-when)", async () => {
+    const args = entryArgs({ p_status: "postponed", p_support_level: null });
+    await rpc("familyCaregiver", "save_task_entry", args);
+    const [a, b] = await Promise.all([
+      rpc("familyCaregiver", "save_task_entry", {
+        ...args,
+        p_expected_version: 1,
+        p_status: "completed",
+      }),
+      rpc("owner", "save_task_entry", {
+        ...args,
+        p_expected_version: 1,
+        p_status: "declined",
+      }),
+    ]);
+    const ok = [a, b].filter((r) => !r.error);
+    const refused = [a, b].filter((r) => r.error);
+    expect(ok).toHaveLength(1);
+    expect(refused).toHaveLength(1);
+    expect(refused[0].error!.hint).toBe("version_conflict");
+    expect(ok[0].data.version).toBe(2);
+  });
+
+  it("an edit keeps the earlier version in history with editor and time (R4.11)", async () => {
+    const args = entryArgs({ p_status: "postponed", p_support_level: null });
+    const { data } = await rpc("familyCaregiver", "save_task_entry", args);
+    await rpc("owner", "save_task_entry", {
+      ...args,
+      p_expected_version: 1,
+      p_status: "completed",
+    });
+    const { rows } = await db.query(
+      "select data ->> 'status' as status, changed_by from public.record_versions where table_name = 'task_entries' and record_id = $1",
+      [data.id],
+    );
+    expect(rows).toEqual([
+      { status: "postponed", changed_by: h.people.owner.userId },
+    ]);
+  });
+
+  it("an entry stays with its task and day", async () => {
+    const args = entryArgs();
+    await rpc("familyCaregiver", "save_task_entry", args);
+    const { error } = await rpc("familyCaregiver", "save_task_entry", {
+      ...args,
+      p_expected_version: 1,
+      p_task_definition_id: task.lunch,
+    });
+    expect(error?.hint).toBe("entry_task_fixed");
+  });
+
+  it("the 2.1 rules still hold: no support level on a declined task", async () => {
+    const { error } = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      entryArgs({ p_status: "declined" }),
+    );
+    expect(error?.message).toMatch(/task_entries_support_level_only_when_done/);
+  });
+});
+
+describe("who may write (matrix 1.6)", () => {
+  it("a helper records entries and edits only their own", async () => {
+    const mine = entryArgs({ p_status: "offered", p_support_level: null });
+    expect(
+      (await rpc("professionalHelper", "save_task_entry", mine)).error,
+    ).toBeNull();
+    expect(
+      (
+        await rpc("professionalHelper", "save_task_entry", {
+          ...mine,
+          p_expected_version: 1,
+          p_status: "postponed",
+        })
+      ).error,
+    ).toBeNull();
+    const theirs = entryArgs({ p_status: "offered", p_support_level: null });
+    await rpc("familyCaregiver", "save_task_entry", theirs);
+    const edit = await rpc("professionalHelper", "save_task_entry", {
+      ...theirs,
+      p_expected_version: 1,
+      p_status: "postponed",
+    });
+    expect(edit.error?.message).toBe("You don't have access.");
+    // A family caregiver may edit the helper's entry.
+    expect(
+      (
+        await rpc("familyCaregiver", "save_task_entry", {
+          ...mine,
+          p_expected_version: 2,
+          p_status: "completed",
+        })
+      ).error,
+    ).toBeNull();
+  });
+
+  it("a task from another circle looks the same as a missing one", async () => {
+    const other = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      entryArgs({ p_task_definition_id: randomUUID() }),
+    );
+    expect(other.error?.message).toBe("You don't have access.");
+  });
+});
+
+describe("medication entries (R4.12, R2.8)", () => {
+  it("a verified dose writes one audit entry, and retries of it write no more", async () => {
+    const args = entryArgs({
+      p_task_definition_id: task.meds,
+      p_support_level: null,
+      p_med_entry_type: "administration_verified",
+    });
+    for (let i = 0; i < 5; i++)
+      expect(
+        (await rpc("familyCaregiver", "save_task_entry", args)).error,
+      ).toBeNull();
+    const { rows } = await db.query(
+      "select id from public.task_entries where client_id = $1",
+      [args.p_client_id],
+    );
+    expect(
+      await count(
+        "select count(*) from public.audit_log where action = 'medication_administration_verified' and record_id = $1",
+        [rows[0].id],
+      ),
+    ).toBe(1);
+  });
+
+  it("a helper without the grant cannot record a verified dose", async () => {
+    const { error } = await rpc(
+      "professionalHelper",
+      "save_task_entry",
+      entryArgs({
+        p_task_definition_id: task.meds,
+        p_support_level: null,
+        p_med_entry_type: "administration_verified",
+      }),
+    );
+    expect(error?.hint).toBe("cannot_verify_medication");
+  });
+});
+
+describe("routine template: explicit save (R4.14)", () => {
+  const save = (persona: Persona, over: Record<string, unknown>) =>
+    rpc(persona, "save_routine_template", {
+      p_circle_id: circle.circleId,
+      p_template_id: template.id,
+      p_name: "Daily routine",
+      p_is_active: true,
+      ...over,
+    });
+
+  it("each save bumps the version and writes one audit entry, even when only the tasks change", async () => {
+    const before = await count(
+      "select count(*) from public.audit_log where action = 'routine_template_saved' and record_id = $1",
+      [template.id],
+    );
+    const tasks = [
+      { id: task.walk, name: "Short walk", time_group: "morning" },
+      {
+        id: task.meds,
+        name: "Morning medicines",
+        time_group: "morning",
+        is_medication_related: true,
+      },
+    ];
+    const { data, error } = await save("familyCaregiver", {
+      p_expected_version: template.version,
+      p_tasks: tasks,
+    });
+    expect(error).toBeNull();
+    expect(data.version).toBe(template.version + 1);
+    template = data;
+    expect(
+      await count(
+        "select count(*) from public.audit_log where action = 'routine_template_saved' and record_id = $1",
+        [template.id],
+      ),
+    ).toBe(before + 1);
+    // Lunch was left out: switched off, not deleted, so its entries keep their task.
+    const { rows } = await db.query(
+      "select is_active from public.task_definitions where id = $1",
+      [task.lunch],
+    );
+    expect(rows).toEqual([{ is_active: false }]);
+  });
+
+  it("a save based on an old version is refused", async () => {
+    const { error } = await save("owner", {
+      p_expected_version: template.version - 1,
+      p_tasks: [],
+    });
+    expect(error?.hint).toBe("version_conflict");
+  });
+
+  it("helpers and outsiders cannot save a routine", async () => {
+    for (const persona of [
+      "professionalHelper",
+      "nonMember",
+      "removedMember",
+    ] as Persona[]) {
+      const { error } = await save(persona, {
+        p_expected_version: template.version,
+        p_tasks: [],
+      });
+      expect(error?.message, persona).toBe("You don't have access.");
+    }
+  });
+
+  it("activating a new routine switches the old one off", async () => {
+    const { data, error } = await rpc("owner", "save_routine_template", {
+      p_circle_id: circle.circleId,
+      p_template_id: null,
+      p_expected_version: null,
+      p_name: "Weekend routine",
+      p_is_active: true,
+      p_tasks: [{ name: "Long walk", time_group: "afternoon" }],
+    });
+    expect(error).toBeNull();
+    const { rows } = await db.query(
+      "select id from public.routine_templates where circle_id = $1 and is_active",
+      [circle.circleId],
+    );
+    expect(rows).toEqual([{ id: data.id }]);
+    // A new routine writes exactly one entry.
+    expect(
+      await count(
+        "select count(*) from public.audit_log where action = 'routine_template_saved' and record_id = $1",
+        [data.id],
+      ),
+    ).toBe(1);
+  });
+});

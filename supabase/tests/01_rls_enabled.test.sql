@@ -99,7 +99,8 @@ select is(
         'invite_member', 'accept_invitation', 'remove_member', 'change_role', 'save_consent',
         'save_person_profile', 'save_profile_field', 'set_profile_field_sharing',
         'save_clinician_instruction',
-        'complete_onboarding_part', 'my_onboarding_complete'
+        'complete_onboarding_part', 'my_onboarding_complete',
+        'save_task_entry', 'save_routine_template'
       )),
   '',
   'signed-in users can execute only the listed functions in public'

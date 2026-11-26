@@ -377,7 +377,7 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 
 #### Plan and tasks
 
-**routine_templates** (P0). `id`, `circle_id`, `name`, `is_active`, provenance. One active template per circle (partial unique index).
+**routine_templates** (P0). `id`, `circle_id`, `name`, `is_active`, `last_saved_at` (2.2: set by every explicit save, so a tasks-only save still bumps the version and is audited), provenance. One active template per circle (partial unique index).
 
 **intake_forms** (P0, R15.1). One row per `(circle_id, section)`. Sections: `identity_connection`, `daily_support`, `hearing_vision`, `stressful_situations`, `strengths_goals`, `care_instructions`. Columns: `answers` (JSON), `status` (`in_progress`, `submitted`, `reviewed`), `version` for optimistic locking, provenance. Autosave updates the row in place. Visible to the owner and family caregivers only. Answers are patient free text and stay out of server logs (P-4). Essentials (R15.7, draft for Yash) are the first four sections: `identity_connection`, `daily_support`, `hearing_vision`, `stressful_situations`. `strengths_goals`, `care_instructions` and availability are Later. A function `intake_essentials_done(circle_id)` is true when the four Essentials sections are `submitted`. Nothing else is gated on Later.
 - **Submit (R15.2).** `submit_intake()` pre-fills `profile_fields` with `review_status = draft_from_intake` and a draft `routine_templates` row with `is_active = false`. The owner reviews both, activates the routine and confirms the fields. Nothing is active or used for guidance before that.
