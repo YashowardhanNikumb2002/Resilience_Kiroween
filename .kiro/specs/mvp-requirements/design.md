@@ -401,7 +401,7 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 - **CHECK `support_level is null or status in ('completed','needs_follow_up')`.** It enforces R4.6 as decided in OD-30. A `completed` or `needs_follow_up` entry with `support_level is null` means "not recorded" (R4.7). Offered, declined, postponed and not-attempted entries never carry one. The two columns are separate, so changing one never writes the other (R4.5). Support-level history and the pattern rule read only `completed` entries, so a partly done task never skews a trend.
 - `med_entry_type` enum `medication_entry_type` (nullable): `scheduled_reminder`, `willingness_observation`, `administration_verified`. CHECK: not null only when the task definition is medication-related (trigger, because it needs a lookup). Only `administration_verified` counts as administered. Verified rows require `can_verify_med` and are audited (R4.12).
 - `medication_concern` (boolean). When true the UI shows "Follow your care plan or contact the prescriber or pharmacist." and the care contacts (R4.13). The system stores nothing about what to do.
-- Optional: `duration_minutes`, `comfort_or_preference_note`, `non_completion_reason`, `context_note`, `follow_up_flag`, `choices_offered` (integer, gap G9).
+- Optional: `duration_minutes`, `comfort_or_preference_note`, `non_completion_reason`, `context_note`, `follow_up_flag`.
 - **"What got in the way?" (R4.15).** `not_done_choices` is an optional list of up to three values of enum `not_done_choice`: `tired`, `in_pain`, `not_interested`, `confused_by_steps`, `too_noisy`, `other`. The free-text note is the existing `non_completion_reason` column, so there is no second note column. **CHECK `not_done_choices is null or status in ('declined','postponed','not_attempted','needs_follow_up')`** and a CHECK that the list has at most three items. It also applies to `needs_follow_up` tasks (OD-30), for example a bath that stopped because he was cold. The choices are selected by a caregiver and shown as **Recorded**. The system never infers a cause from them (R6.7). Labels live in the shared constants file and Nishita owns the wording (OI-13). Whether choosing `in_pain` shows an escalation prompt is part of the red-flag rules (OI-1). Until she decides, it triggers nothing. The note is patient free text and stays out of server logs (P-4).
 - **P1 pattern (R4.15, R3.7).** When the same task has the same choice on at least 3 of the last 5 recorded days (the OD-14 shape, proposed here), the system may create a `suggestions` row labeled **Pattern noticed** that lists the underlying entries. It changes nothing until an authorized member confirms it, and the confirmation is audited.
 - Provenance, `version`. Index: `(circle_id, entry_date)`, `(task_definition_id, entry_date desc)`, `(circle_id, follow_up_flag) where follow_up_flag`.
@@ -466,7 +466,7 @@ stateDiagram-v2
 - `needs_finishing` (boolean, default false). True for a quick log until the caregiver saves the full record (R14.4, R14.10).
 - `outcome` enum (`more_comfortable`, `still_distressed`, `declined_help`, `needs_follow_up`), optional.
 - Links (R6.8): `task_entry_id`, `handoff_id`, `guidance_request_id`, `guidance_option_id`. Reverse direction is a query (task and handoff screens list linked observations).
-- The four checks (R6.9) are rows in `abc_cause_checks`. The UI shows them under the heading "Things to check" and saves them as "Things I checked", with a helper line that says they are ideas and not answers. No column holds a computed "function" or cause (R6.7).
+- The four checks (R6.9) are rows in `abc_cause_checks`. The UI shows them under the heading "Things to check" and saves them as "Things I checked", with the helper line "Ideas that could help. Tick any that fit, or add your own." No column holds a computed "function" or cause (R6.7).
 - `escalation_shown` (boolean, true when the S-3 notice was displayed at save).
 - Provenance, `version`. Index: `(circle_id, observed_at desc)`, `(task_entry_id)`, `(handoff_id)`.
 
@@ -604,7 +604,7 @@ Behavior:
 This is the in-the-moment path from the behavior bar. The record is saved first (Property T), then the screen opens. It shows, in this order: (1) the safety check "Is anyone in danger?", (2) the four checks, (3) up to three tips, (4) "Did it help?", (5) "Save for later".
 - **Escalation first.** A yes to the safety check, or any red-flag rule (R7.9), shows the escalation notice above everything, before any tip (Property K).
 - **Tips come from approved cards only.** The matcher selects scenario cards by the tapped tag and the situation text. Each tip shows its source, review date and an uncertainty statement. With no approved match, the screen says so and shows general safety information (R7.4). The intent in OD-4 is a "Help now" answer that is better than a web search because it uses only approved sources. It is informational. Every action is the caregiver's decision.
-- **The four checks.** They are our own list (`body`, `needs`, `surroundings`, `approach`) and are shown under the heading "Things to check" and saved as "Things I checked", with a helper line that says they are ideas and not answers. They are a prompt informed by expert consensus and are labeled untested (literature review V2, OD-21 gate). They are not DICE and are never called evidence-based, validated or effective. **A fixed step is always shown with the four checks:** "A new or sudden change means contacting the person's clinician." The step is a shared constant (wording approved by Nishita) and is not part of any rule that can be switched off. They support asking a clinician when the body check applies (S-3). They never produce a cause (R6.7).
+- **The four checks.** They are our own list (`body`, `needs`, `surroundings`, `approach`) and are shown under the heading "Things to check" and saved as "Things I checked", with the helper line "Ideas that could help. Tick any that fit, or add your own." They are a prompt informed by expert consensus and are labeled untested (literature review V2, OD-21 gate). They are not DICE and are never called evidence-based, validated or effective. **A fixed step is always shown with the four checks:** "A new or sudden change means contacting the person's clinician." The step is a shared constant (wording approved by Nishita) and is not part of any rule that can be switched off. They support asking a clinician when the body check applies (S-3). They never produce a cause (R6.7).
 - **Danger guidance.** When a caregiver reports a physically dangerous situation, the content is limited to: keep a safe distance, remove hazards, call emergency services and tell them the person has dementia, and contact the clinician. It contains no restraint advice (R14.7) and no medication advice. It does not repeat the research statement that medication may come first for aggression that risks harm, because the product never makes or suggests medication decisions (S-4).
 - **"I tried this" and "Did it help?".** The tip links through `guidance_option_id` and the answer fills `outcome`. The screen never states or implies that the tip caused the result (R7.11, R14.8).
 - **De-escalation tips are consensus, not trial results.** The literature review found no trial support for de-escalation steps at home. The cards say "some caregivers find" and keep the uncertainty statement.
@@ -653,7 +653,6 @@ All progress views are `security_invoker` views over RLS-protected tables, so a 
 | Status counts | Count of `task_entries` grouped by `status` in the period | Recorded |
 | Positive and comfort observations | ABC rows with a positive or neutral tag, or `outcome = more_comfortable` | Recorded |
 | Handoff continuity | Count of handoffs submitted and read, carried-over items closed, and follow-ups closed in the period | Recorded |
-| Choices offered | Sum of `choices_offered` plus count of entries with status `offered` (definition open, gap G9) | Recorded |
 | Support-level pattern card (P1) | Rule below | Pattern noticed |
 
 - No incident count or checklist completion is the headline (R8.4). The first tile is "Comfort and participation".
@@ -1176,7 +1175,7 @@ The submission form has the demo URL, the four demo accounts (values only in the
 | OI-11 | ~~Vercel plan decision~~ Closed 2026-11-25: Netlify Personal (OD-34). | Yash |
 | OI-12 | ~~Email confirmation and sign-up rate limits for the public demo~~ Closed 2026-11-25 by OD-39: invite-only sign-up, no email confirmation. | Yash |
 | OI-13 | Wording for the medication-related tag and for each enum label | Nishita |
-| OI-14 | Definition of "choices offered" for the progress tile (R8.1). All five tiles are P0 (OD-35), so it is needed before the tile is built. Assigned to Nishita 2026-11-23. Safe default until answered: the count of tasks with status `offered` plus the optional `choices_offered` number on a task | Nishita |
+| OI-14 | Closed 2026-11-25. Nishita removed the "choices offered" tile. How much help each task needed is already recorded as the support level per task (R4.4), and a declined task already records the person's no. | Closed |
 | OI-15 | OD-18, OD-19, OD-20 (license, publishing the R&D document, Representative and credits) | Team, Nishita |
 | OI-16 | Time zone and shift boundary behavior for people on night shifts crossing midnight | Team |
 | OI-17 | Closed 2026-11-21 by OD-30: support level allowed on completed and needs-follow-up. | Closed |
@@ -1210,9 +1209,9 @@ Scope decisions (OD-35, 2026-11-23). The team walked through five cut options. C
 | Behavior bar (R14) | Owner customizes it. Suggestions from the intake through a lookup table. Live add and hide cards that the owner confirms. | Nishita confirmed |
 | Clinician items (R13) | Entry and confirm for four non-medication kinds. Medication reference seeded read-only. Its entry is P1. | Pending Nishita |
 | Night view (R17) | Tokens on every screen from day one. Night values, switch and boot script at a Dec 1 checkpoint if stable, otherwise P1. | Pending Nishita |
-| Progress (R8) | All five tiles and the polished helper view in P0. "Choices offered" needs Nishita's definition (OI-14). | Confirmed |
+| Progress (R8) | All four tiles and the polished helper view in P0. The "choices offered" tile was removed by Nishita on 2026-11-25 (OI-14 closed). | Confirmed |
 
-Fallback order if behind at a checkpoint. Cut from the top and stop once back on track: (1) the night view, (2) the live add and hide bar cards, (3) the "choices offered" tile and the helper view polish, (4) R13 entry, down to seed only.
+Fallback order if behind at a checkpoint. Cut from the top and stop once back on track: (1) the night view, (2) the live add and hide bar cards, (3) the helper view polish, (4) R13 entry, down to seed only.
 
 Do not cut: RLS tests, the escalation notice, the two OD-2 scenarios, seed and reset, and the scenario-card guidance.
 
@@ -1298,7 +1297,7 @@ Not fixed here (the brief says not to edit `requirements.md`). Each needs a deci
 | G6 | Section 1.6, R9, OD-10 | Doctor visits and follow-ups are not in the permission matrix. OD-10 says owner or family caregiver confirms. | Proposed row in the RLS table, marked as not in the requirements. |
 | G7 | Section 1.6 | "Verify medication administration: C (if granted by owner)" has no grant mechanism. | `memberships.can_verify_medication`. |
 | G8 | R5.8, R5.9, matrix | "Next assigned caregiver" acknowledged, yet the matrix let any role acknowledge. | Resolved 2026-11-21 by OD-27: acknowledgment replaced by carry-forward and a non-blocking read tap. |
-| G9 | R8.1 | "Count of choices offered" has no field or definition in R4. | Optional `choices_offered` field and `offered` status count, OI-14. |
+| G9 | R8.1 | "Count of choices offered" had no field or definition in R4. | Resolved 2026-11-25: the tile and the `choices_offered` field were removed (OI-14). |
 | G10 | R6.4, R4.10, terminology steering | R6.4 lists the tag "medication refusal". Steering and R4.10 avoid "refused" as a judgement label. | Tag wording left to Nishita (OI-13). Interim change 2026-11-19: tag renamed "medication declined" in R6.4, pending Nishita's confirmation. |
 | G11 | R2.8 | Audit of "sign-in" and "guidance request" cannot come from table triggers alone (auth events, server events). | Server-called SECURITY DEFINER functions with `auth.uid()` as the actor. Not client-supplied rows. |
 | G12 | R2.7, R7.8 | Whether cards may use profile fields without consent. | Resolved 2026-11-21 by OD-29: cards use confirmed, guidance-usable fields. Only AI needs its own opt-in. |

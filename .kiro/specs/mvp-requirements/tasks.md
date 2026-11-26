@@ -8,9 +8,9 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
 - Owners: **(Yash)** database, security rules, functions, AI and deployment. **(Suchith)** screens and components. **(Nishita)** content and wording. **(Team)** shared. **[human]** means the task is not for Kiro to run.
 - Dates are **proposed targets**, not estimates. The submission deadline is **Dec 4, 2026, 2:00 pm PT** (4:00 pm CT, 5:00 pm ET). We plan to submit by the evening of Dec 3. The **Dec 1 checkpoint** is task 6.1.
 - Tests marked **(required)** are part of the task. Optional property tests are tagged `*`. We never cut the security-rule tests.
-- Fallback tags, in the cut order agreed in OD-35: **[F1]** night view, **[F2]** live bar cards, **[F3]** "choices offered" tile and helper view polish, **[F4]** R13 caregiver entry down to seed only. **Never cut:** security-rule tests, the escalation notice, the two OD-2 scenarios, seed and reset, scenario-card guidance.
+- Fallback tags, in the cut order agreed in OD-35: **[F1]** night view, **[F2]** live bar cards, **[F3]** helper view polish, **[F4]** R13 caregiver entry down to seed only. **Never cut:** security-rule tests, the escalation notice, the two OD-2 scenarios, seed and reset, scenario-card guidance.
 - All data is fictional. No secrets in the repo. All text follows `terminology-and-copy.md` and `product-safety.md`.
-- Blocked by a decision: **OD-18** (license) affects 0.9 and 6.6. **OI-1** (red-flag rules) and **OI-13** (wording) are needed before 4.3 and 4.4 are final. **OI-14** ("choices offered") blocks one tile in 5.1. Build with the safe defaults in `design.md` until Nishita answers.
+- Blocked by a decision: **OD-18** (license) affects 0.9 and 6.6. **OI-1** (red-flag rules) and **OI-13** (wording) are needed before 4.3 and 4.4 are final. Build with the safe defaults in `design.md` until Nishita answers.
 
 ## Tasks
 
@@ -287,8 +287,8 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
 
 - [ ] 5. Progress (Nov 30)
 
-  - [ ] 5.1 Build the progress views (Yash) **[F3 for the "choices offered" tile and the helper view polish]**
-    - Views for status counts, support-level history per task, positive and comfort observations, handoff continuity (submitted, read, carried-over items closed, follow-ups closed), and choices offered (the safe default until OI-14 is answered). `progress_summary_helper_v` for helpers. No column named score, stage, decline, severity rank or risk.
+  - [ ] 5.1 Build the progress views (Yash) **[F3 for the helper view polish]**
+    - Views for status counts, support-level history per task, positive and comfort observations, handoff continuity (submitted, read, carried-over items closed, follow-ups closed). `progress_summary_helper_v` for helpers. No column named score, stage, decline, severity rank or risk.
     - Done when: a schema test finds no forbidden column name, and a helper reads counts only.
     - _Requirements: 8.1, 8.2, 8.4, 8.5, 8.7, 4.9_
 
@@ -350,7 +350,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
   - [ ] 7.2 Nishita: the bar lookup table (about ten rows, OD-35) and the intake situations checklist. Due Nov 26.
   - [ ] 7.3 Nishita: red-flag categories and keywords (OI-1), the wording for tags and enums (OI-13), and the minimum entries for a trend (OI-8). Due Nov 27.
   - [ ] 7.4 Nishita: approve library entries and write the two scenario card sets. Due Nov 28.
-  - [ ] 7.5 Nishita: define "choices offered" (OI-14), review OD-35 Cuts 3 and 4, answer the license page (OD-18), and write the theme-fit paragraph. Due Nov 26.
+  - [ ] 7.5 Nishita: answer the license page (OD-18) (Cuts 3 and 4 and the "choices offered" tile are settled), and write the theme-fit paragraph. Due Nov 26.
   - [x] 7.6 Team: decide hosting (OD-34). Due Nov 25, before task 0.12.
     - Done 2026-11-25: Netlify Personal ($9 per month) and Supabase Pro ($25 per month), on Yash's account.
   - [ ] 7.7 Team: write the ownership agreement before the repo goes public. Due Dec 1.
