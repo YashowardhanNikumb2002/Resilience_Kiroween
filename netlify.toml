@@ -1,0 +1,14 @@
+# Netlify build settings (task 0.12, OD-34). Netlify deploys Next.js through its OpenNext adapter.
+#
+# Production comes only from the `release` branch, and every other branch is skipped before it
+# builds, so a push to a feature branch or `main` spends no credits (each production deploy costs
+# 15). Also set in the Netlify UI: production branch `release`, deploy previews off, branch deploys
+# off. Environment values are set in the UI, never here (see README, "Deploying the demo").
+[build]
+  command = "npm run build"
+  publish = ".next"
+  # Exit code 0 tells Netlify to skip the build. $BRANCH is the branch being built.
+  ignore = 'test "$BRANCH" != "release"'
+
+[build.environment]
+  NEXT_TELEMETRY_DISABLED = "1"

@@ -100,8 +100,8 @@ describe("provenance on insert (section 4.3)", () => {
       ]);
       const { rows } = await db.query(
         `insert into public.consents (circle_id, given_by, created_by, source_type, decision_maker_type,
-           assent_status, consent_date, purpose_care_coordination, purpose_personalized_guidance)
-         values ($1, $2, $3, 'caregiver', 'person', 'given', current_date, true, true)
+           assent_status, consent_date, purpose_care_coordination, purpose_personalized_guidance, revoked_at)
+         values ($1, $2, $3, 'caregiver', 'person', 'given', current_date, true, true, now())
          returning created_by, version`,
         [
           circle.circleId,

@@ -1,0 +1,23 @@
+import { Icon } from "@/components/icons";
+import { STANDARD_TEXTS } from "@/content/standard-texts";
+import { UI_LABELS } from "@/content/ui-labels";
+
+/**
+ * Static safety notice (S-3, E-7). It takes no props and fetches nothing, so it renders
+ * even when the data around it fails. The word "Urgent" and the icon mean it does not
+ * rely on color alone (A-3).
+ */
+export function EscalationNotice() {
+  return (
+    <section
+      aria-label={UI_LABELS.escalationRegionName}
+      className="flex gap-3 rounded-lg border-2 border-border bg-urgentbg p-4 text-urgent"
+    >
+      <Icon name="warning" className="mt-0.5 shrink-0" />
+      <div className="min-w-0">
+        <p className="font-semibold">{UI_LABELS.escalationHeading}</p>
+        <p className="break-words">{STANDARD_TEXTS.escalationNotice.text}</p>
+      </div>
+    </section>
+  );
+}
