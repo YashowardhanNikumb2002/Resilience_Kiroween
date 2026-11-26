@@ -30,6 +30,6 @@ These 11 are approved as written: `demoBanner`, `tagsNote`, `medicationUncertain
 - **License (OD-18):** decide later, before the repo goes public.
 
 ## 4. Still open
-- **"Choices offered" (OI-14):** Nishita asked for more information. See Kiro's note to her. Note for Yash: please confirm how the `offered` status is used. If a task the person completes is saved as `completed`, then counting `offered` alone undercounts. That is Kiro's reading of the status list, not a checked fact.
+- **"Choices offered" (OI-14):** closed on 2026-11-25. Nishita removed the tile. Support level per task already records how much help each task needed (R4.4), and a declined task records the person's no.
 - **OD-21 (four checks):** Nishita did not accept the conditions as written and is leading a second pass of the research. First pass: `docs/research/four-checks-evidence-map.md`. Keep the cautious wording in the build for now.
 - **The clinician line with the four checks** (`fourChecksClinicianStep`) stays. It rests on Alzheimer's Association and VA guidance that a sudden change needs a medical check, not on the four checks themselves.
