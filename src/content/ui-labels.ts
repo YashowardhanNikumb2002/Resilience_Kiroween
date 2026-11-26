@@ -49,6 +49,8 @@ export const AUTH_LABELS = {
   signInButton: "Sign in",
   signingIn: "Signing in",
   invitedNote: "Joining with an invite link? Open the link the owner sent you.",
+  emailRequired: "Enter your email.",
+  passwordRequired: "Enter your password.",
   signInFailed:
     "We could not sign you in. Check your email and password, then try again.",
   signInUnavailable:

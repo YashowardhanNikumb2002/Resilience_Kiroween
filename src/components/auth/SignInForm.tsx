@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { AUTH_LABELS } from "@/content/ui-labels";
 import { browserClient } from "./browserClient";
 
@@ -21,10 +21,23 @@ export function SignInForm({ returnTo, sessionExpired }: Props) {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage(null);
+    // Both fields are required. Say which one is empty and keep what was typed.
+    const missingEmail = email.trim() === "";
+    const missingPassword = password === "";
+    setEmailError(missingEmail ? AUTH_LABELS.emailRequired : null);
+    setPasswordError(missingPassword ? AUTH_LABELS.passwordRequired : null);
+    if (missingEmail || missingPassword) {
+      (missingEmail ? emailRef : passwordRef).current?.focus();
+      return;
+    }
     const supabase = browserClient();
     if (!supabase) {
       setMessage(AUTH_LABELS.signInUnavailable);
@@ -72,24 +85,42 @@ export function SignInForm({ returnTo, sessionExpired }: Props) {
         <input
           type="email"
           name="email"
+          ref={emailRef}
           autoComplete="email"
           required
+          aria-required="true"
+          aria-invalid={emailError ? true : undefined}
+          aria-describedby={emailError ? "email-error" : undefined}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className="min-h-11 rounded-lg border border-border bg-surface px-3 font-normal"
         />
+        {emailError && (
+          <span id="email-error" className="text-sm text-urgent">
+            {emailError}
+          </span>
+        )}
       </label>
       <label className="flex flex-col gap-1 font-medium">
         {AUTH_LABELS.passwordLabel}
         <input
           type="password"
           name="password"
+          ref={passwordRef}
           autoComplete="current-password"
           required
+          aria-required="true"
+          aria-invalid={passwordError ? true : undefined}
+          aria-describedby={passwordError ? "password-error" : undefined}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className="min-h-11 rounded-lg border border-border bg-surface px-3 font-normal"
         />
+        {passwordError && (
+          <span id="password-error" className="text-sm text-urgent">
+            {passwordError}
+          </span>
+        )}
       </label>
       {message && (
         <p role="alert" className="rounded-lg bg-urgentbg p-3 text-urgent">
