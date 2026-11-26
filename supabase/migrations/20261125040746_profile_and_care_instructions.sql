@@ -70,6 +70,11 @@ create table public.clinician_instructions (
   -- Shown as written. Never parsed, and holds no dose logic (R13.5, S-4).
   details text not null check (length(details) <= 2000),
   source_note text not null default 'Entered from clinician or care team',
+  -- Who recommended it and when, shown with the item (product-safety: a clinician-entered
+  -- medication reference is labeled with who recommended it and when; R13.4 "Recommended by
+  -- <clinician>, <date>"). Suchith's review of #27.
+  recommended_by text not null check (length(btrim(recommended_by)) between 1 and 120),
+  recommended_on date not null,
   confirmed_by uuid not null references auth.users (id),
   confirmed_at timestamptz not null,
   created_by uuid not null references auth.users (id),
@@ -332,6 +337,8 @@ create function public.save_clinician_instruction(
   p_kind public.instruction_kind,
   p_title text,
   p_details text,
+  p_recommended_by text,
+  p_recommended_on date,
   p_expected_version integer
 )
 returns uuid
@@ -346,6 +353,14 @@ begin
      or not public.has_role(p_circle_id, array['owner']::public.circle_role[]) then
     perform public.access_denied('not_owner');
   end if;
+  if p_recommended_by is null or btrim(p_recommended_by) = '' or p_recommended_on is null then
+    raise exception 'Add who recommended this and when.'
+      using errcode = '22023', hint = 'recommender_missing';
+  end if;
+  if p_recommended_on > (now() at time zone 'utc')::date + 1 then
+    raise exception 'The recommendation date cannot be in the future.'
+      using errcode = '22023', hint = 'recommended_on_future';
+  end if;
   if p_kind = 'medication_schedule_reference' then
     raise exception 'Medication references cannot be added in this version.'
       using errcode = '22023', hint = 'medication_entry_off';
@@ -355,9 +370,10 @@ begin
     -- The trusted-source flag covers only this one insert (review on PR #21).
     perform set_config('resilience.trusted_source', 'on', true);
     insert into public.clinician_instructions
-      (circle_id, kind, title, details, confirmed_by, confirmed_at, source_type)
+      (circle_id, kind, title, details, recommended_by, recommended_on, confirmed_by, confirmed_at, source_type)
     values
-      (p_circle_id, p_kind, btrim(p_title), p_details, (select auth.uid()), now(), 'clinician_summary')
+      (p_circle_id, p_kind, btrim(p_title), p_details, btrim(p_recommended_by), p_recommended_on,
+       (select auth.uid()), now(), 'clinician_summary')
     returning * into v_i;
     perform set_config('resilience.trusted_source', 'off', true);
     return v_i.id;
@@ -374,6 +390,7 @@ begin
   perform public.check_version(p_expected_version, v_i.version);
   update public.clinician_instructions
     set kind = p_kind, title = btrim(p_title), details = p_details,
+        recommended_by = btrim(p_recommended_by), recommended_on = p_recommended_on,
         confirmed_by = (select auth.uid()), confirmed_at = now(), version = v_i.version
     where id = v_i.id;
   return v_i.id;
@@ -383,8 +400,8 @@ $$;
 revoke all on function public.save_person_profile(uuid, text, integer) from public, anon;
 revoke all on function public.save_profile_field(uuid, public.profile_group, text, text, integer) from public, anon;
 revoke all on function public.set_profile_field_sharing(uuid, boolean, boolean, integer) from public, anon;
-revoke all on function public.save_clinician_instruction(uuid, uuid, public.instruction_kind, text, text, integer) from public, anon;
+revoke all on function public.save_clinician_instruction(uuid, uuid, public.instruction_kind, text, text, text, date, integer) from public, anon;
 grant execute on function public.save_person_profile(uuid, text, integer) to authenticated;
 grant execute on function public.save_profile_field(uuid, public.profile_group, text, text, integer) to authenticated;
 grant execute on function public.set_profile_field_sharing(uuid, boolean, boolean, integer) to authenticated;
-grant execute on function public.save_clinician_instruction(uuid, uuid, public.instruction_kind, text, text, integer) to authenticated;
+grant execute on function public.save_clinician_instruction(uuid, uuid, public.instruction_kind, text, text, text, date, integer) to authenticated;
