@@ -38,7 +38,7 @@ Use one term per concept, in code, specs and UI. The glossary is in `.kiro/specs
 
 Keep exact wording in one shared constants file once code exists. Nishita approves the final wording.
 
-- Guidance disclaimer: "This is general information to support your own judgment. It is not medical advice and does not diagnose. For sudden changes or safety concerns, contact the person's clinician or emergency services."
+- Guidance disclaimer (approved 2026-11-25): "This is general information only, not medical advice or diagnoses. You make the care decisions. In an emergency, call 911."
 - Demo banner: "Fictional demo data. Not medical advice."
 - Tags note: "Tags organize notes. They are not diagnoses."
 - Trend note: "Trends are descriptive and do not show cause and effect."

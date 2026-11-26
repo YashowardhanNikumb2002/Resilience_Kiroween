@@ -1,0 +1,4 @@
+### 2026-11-24 · Suchith · Task 0.4: simpler wording proposals for Nishita
+- Kiro ran `npm run texts:report` to find the four texts above grade 8, then tried several plainer versions of each and graded them with the same function the script uses. Results are in `docs/review/standard-texts-proposals.md`, a separate file because the review page is generated.
+- Proposed grades: disclaimer 9 to 5.8, escalation notice 16.5 to 7.7, the two support-level descriptions 12.6 to 3.1 and 9.7 to 1.9. The standard-texts file was not changed, all texts stay drafts, and task 0.4 stays open until Nishita decides.
+- Kiro's first escalation rewrite scored 12.6 because of one long sentence; splitting it into two sentences fixed the grade without dropping a red flag. The grade is a rough guide, so Kiro suggested a check with real caregivers.

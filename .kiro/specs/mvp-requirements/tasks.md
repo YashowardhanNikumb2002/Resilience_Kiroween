@@ -35,17 +35,19 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - One file, `src/content/standard-texts.ts`, holds the guidance disclaimer, escalation notice, demo banner, tags note, trend note, the fixed "A new or sudden change means contacting the person's clinician" step, and the enum labels. Use the draft wording from `terminology-and-copy.md`. Mark it "draft, Nishita approves".
     - Done when: no screen contains these texts as literals, a script lists every constant for Nishita to review, and a reading-level check reports each text at about 8th grade or lower.
     - _Requirements: 7.10, 6.5, 8.6, 4.10, S-3, R12.4, NFR-3, S-1_
-    - Status 2026-11-23: the file `src/content/standard-texts.ts`, the review script (`npm run texts:report`) and the review page `docs/review/standard-texts-review.md` are done, and the script finds no copies of these texts in other code. **Left open:** Nishita approves the wording (all texts are still drafts), and 2 safety texts (the disclaimer, grade 9, and the escalation notice, grade 16.5) and 2 support-level descriptions read above grade 8. Leave this task unticked until she decides.
+    - Status 2026-11-23: the file `src/content/standard-texts.ts`, the review script (`npm run texts:report`) and the review page `docs/review/standard-texts-review.md` are done, and the script finds no copies of these texts in other code. **Left open:** Nishita approves the wording (all texts are still drafts), and 2 safety texts (the disclaimer, grade 9, and the escalation notice, grade 16.5) and 2 support-level descriptions read above grade 8. Leave this task unticked until she decides. Proposed simpler wording for those four texts is in `docs/review/standard-texts-proposals.md` (2026-11-24), for Nishita to decide on; no live text changed.
 
-  - [ ] 0.5 Add the day theme tokens (Suchith)
+  - [x] 0.5 Add the day theme tokens (Suchith)
     - Define the day colour tokens as CSS variables in the Tailwind config, including the `border` token. Build every component on tokens only, never on raw hex values. Add the token file with the list of allowed color pairs.
     - Done when: a unit test passes for every allowed day pair (text 4.5 to 1, borders and focus 3 to 1).
     - _Requirements: 17.2, 17.3, 17.4, A-3_
+    - Status: done in PR #18. The `border` token is still "proposed" in `design.md` and waits for Nishita. The night values come at the Dec 1 checkpoint (OD-35).
 
   - [ ] 0.6 Build the app shell and safety components (Suchith)
     - AppShell, BottomNav, DemoBanner, EscalationNotice, Disclaimer, InfoLabel (Recorded, Pattern noticed, Suggestion), AccessDenied, ErrorState (shows a reference ID), DraftSaveIndicator. 44 by 44 px targets. The demo banner shows on every screen that shows person data.
     - Done when: each component renders at 360 px with keyboard focus visible, and the escalation notice renders even when the rest of a page fails.
     - _Requirements: 12.4, 3.6, E-7, E-8, NFR-1, NFR-2, A-2, E-1, E-2_
+    - Status 2026-11-24: built, in review, not ticked until the open items below are done. Checked at 360 px with a keyboard tab-through (every stop has a visible focus ring, targets are at least 44 px) and with a forced page failure (the escalation notice, a reference ID and the disclaimer still show). **Still open:** (1) no screen-reader test, (2) no production-build check of the error page, because the preview route `/dev/components` returns 404 in production, (3) the bottom-nav links go to pages that do not exist yet, (4) E-2 (keep entered data) applies once forms exist, (5) the new interface labels in `src/content/ui-labels.ts` are drafts for Nishita (the error text no longer says entries are kept, because drafts are not saved yet, E-4). Browser-side error references are now logged through `/api/report-error` (E-8), and the reference no longer needs HTTPS.
 
   - [ ] 0.7 Build the info point (Suchith)
     - `InfoPoint` is a button with `aria-expanded` and `aria-controls`. It opens on tap or on Enter or Space, not on hover and not on bare focus. It stays open until dismissed by a close button, a tap outside, or Escape, and focus returns to the button.
@@ -358,8 +360,8 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
   - [ ] 8.3 Best Demo. No extra entry. It goes to the top Presentation score among the top 10% of submissions, so the video gets a review by someone other than Suchith before it is final.
   - [ ] 8.4 Best Kiro Crew App. Needs a separate public GitHub repo for an app built with Kiro Crew, created during the submission period, under the **same GitHub account as the main submission**, with a feature description. We do not yet know what counts as a Crew app. Read the Crew docs, then decide go or no-go at the Dec 1 checkpoint. Do not start it before.
   - [ ] 8.5 Best Startup Project. Needs a founder profile and a startup website, and a real startup. Nishita decides. We do not claim it unless a company and a website exist.
-  - [ ] 8.6 Best Ghost of Kiroween Past. Only if a teammate registered for Kiroween 2025, and the project is new for 2026. Ask each member.
   - Best Student Project does not apply, because the team members are no longer students.
+  - Best Ghost of Kiroween Past does not apply: no teammate registered for Kiroween 2025; all three are first-time entrants (Yash, 2026-11-25).
 
 ## Not started until P0 works end to end
 
