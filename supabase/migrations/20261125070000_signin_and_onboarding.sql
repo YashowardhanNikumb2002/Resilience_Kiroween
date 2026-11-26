@@ -10,29 +10,47 @@
 --    Accounts created by our own scripts through the admin API (`npm run demo:reset`, the test
 --    harness) set `app_metadata.resilience_seed = true`. A normal sign-up cannot set app
 --    metadata, so this cannot be copied by a visitor.
---    The code is only checked here. Joining the circle is still done by accept_invitation().
+--    One code creates at most one account (R2.4, risk R-12; Suchith's review of #33). The first
+--    sign-up with a code claims the invite (`claimed_by`). Later sign-ups with the same code are
+--    refused while that account exists. If the claiming sign-up never produced an account (Auth
+--    failed after the hook ran), the claim is stale and the next sign-up may take it over.
+--    `claimed_by` has no foreign key, because the hook runs before the account exists.
+--    Joining the circle is still done by accept_invitation(), and only the claiming account may
+--    accept a claimed invite.
 -- ---------------------------------------------------------------------------------------------
+alter table public.invitations
+  add column claimed_by uuid,
+  add column claimed_at timestamptz,
+  add constraint invitations_claimed_pair check ((claimed_by is null) = (claimed_at is null));
+
 create function public.hook_require_invite(event jsonb)
 returns jsonb
 language plpgsql
-stable
+volatile
 security definer
 set search_path = ''
 as $$
 declare
   v_code text := event -> 'user' -> 'user_metadata' ->> 'invite_code';
+  v_user uuid := nullif(event -> 'user' ->> 'id', '')::uuid;
+  v_inv public.invitations%rowtype;
 begin
   if coalesce(event -> 'user' -> 'app_metadata' ->> 'resilience_seed', '') = 'true' then
     return '{}'::jsonb;
   end if;
-  if v_code is not null and exists (
-    select 1 from public.invitations i
-    where i.code_hash = encode(sha256(convert_to(v_code, 'UTF8')), 'hex')
-      and i.accepted_at is null
-      and i.cancelled_at is null
-      and i.expires_at > now()
-  ) then
-    return '{}'::jsonb;
+  if v_code is not null and v_user is not null then
+    select * into v_inv from public.invitations i
+      where i.code_hash = encode(sha256(convert_to(v_code, 'UTF8')), 'hex')
+        and i.accepted_at is null
+        and i.cancelled_at is null
+        and i.expires_at > now()
+      for update;
+    if found and (v_inv.claimed_by is null
+                  or v_inv.claimed_by = v_user
+                  or not exists (select 1 from auth.users u where u.id = v_inv.claimed_by)) then
+      update public.invitations set claimed_by = v_user, claimed_at = now() where id = v_inv.id;
+      return '{}'::jsonb;
+    end if;
   end if;
   return jsonb_build_object('error', jsonb_build_object(
     'http_code', 403,
@@ -44,6 +62,58 @@ $$;
 revoke all on function public.hook_require_invite(jsonb) from public, anon, authenticated;
 grant usage on schema public to supabase_auth_admin;
 grant execute on function public.hook_require_invite(jsonb) to supabase_auth_admin;
+
+-- accept_invitation (from task 1.5), changed for OD-39:
+--  * a claimed invite can be accepted only by the account that claimed it, while it exists;
+--  * the plain code is removed from the accepting person's user metadata, because
+--    `invitations` keeps only a hash (Suchith's review of #33). The access token still holds it
+--    until the session refreshes, so the invite screen refreshes the session after joining.
+-- Unknown, used, cancelled, expired and claimed codes all get the same message.
+create or replace function public.accept_invitation(p_code text)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := (select auth.uid());
+  v_inv public.invitations%rowtype;
+begin
+  if v_user is null then
+    perform public.access_denied('not_signed_in');
+  end if;
+  select * into v_inv from public.invitations
+    where code_hash = encode(sha256(convert_to(coalesce(p_code, ''), 'UTF8')), 'hex')
+    for update;
+  if not found then
+    raise exception 'This invite link does not work. Ask the owner for a new one.'
+      using errcode = '22023', hint = 'invite_unknown';
+  end if;
+  if v_inv.accepted_at is not null or v_inv.cancelled_at is not null or v_inv.expires_at <= now() then
+    raise exception 'This invite link does not work. Ask the owner for a new one.'
+      using errcode = '22023',
+            hint = case when v_inv.accepted_at is not null then 'invite_used'
+                        when v_inv.cancelled_at is not null then 'invite_cancelled'
+                        else 'invite_expired' end;
+  end if;
+  if v_inv.claimed_by is not null and v_inv.claimed_by <> v_user
+     and exists (select 1 from auth.users u where u.id = v_inv.claimed_by) then
+    raise exception 'This invite link does not work. Ask the owner for a new one.'
+      using errcode = '22023', hint = 'invite_claimed';
+  end if;
+  if exists (select 1 from public.memberships m
+             where m.circle_id = v_inv.circle_id and m.user_id = v_user and m.removed_at is null) then
+    raise exception 'You are already in this care circle.' using errcode = '23505', hint = 'already_member';
+  end if;
+  insert into public.memberships (circle_id, user_id, role, can_verify_medication, invited_by)
+  values (v_inv.circle_id, v_user, v_inv.role,
+          v_inv.role in ('owner', 'family_caregiver'), v_inv.invited_by);
+  update public.invitations set accepted_by = v_user, accepted_at = now() where id = v_inv.id;
+  update auth.users set raw_user_meta_data = raw_user_meta_data - 'invite_code'
+    where id = v_user and raw_user_meta_data ? 'invite_code';
+  return v_inv.circle_id;
+end;
+$$;
 
 -- ---------------------------------------------------------------------------------------------
 -- 2. Every new account gets its user_profiles row (decision 5 of task 1.1). The display name

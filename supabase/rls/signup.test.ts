@@ -131,6 +131,56 @@ describe("invite-only sign-up (OD-39)", () => {
     const joined = await client.rpc("accept_invitation", { p_code: code });
     expect(joined.error).toBeNull();
     expect(joined.data).toBe(circle.circleId);
+    // Only a hash of the code is kept, so joining removes the plain code from the account.
+    const meta = await db.query(
+      "select raw_user_meta_data ? 'invite_code' as has_code, raw_user_meta_data ->> 'display_name' as name from auth.users where id = $1",
+      [data.user!.id],
+    );
+    expect(meta.rows).toEqual([{ has_code: false, name: "Sam" }]);
+  });
+
+  it("one code creates one account: a second sign-up with the same code is refused", async () => {
+    const code = await invite("valid");
+    const first = await signUp(email("first"), { invite_code: code });
+    expect(first.error).toBeNull();
+    const secondAddress = email("second");
+    const second = await signUp(secondAddress, { invite_code: code });
+    expect(second.error?.status).toBe(403);
+    const { rows } = await db.query(
+      "select 1 from auth.users where email = $1",
+      [secondAddress],
+    );
+    expect(rows).toHaveLength(0);
+    // The claim is recorded against the first account.
+    const claim = await db.query(
+      "select claimed_by from public.invitations where code_hash = $1",
+      [sha256(code)],
+    );
+    expect(claim.rows).toEqual([{ claimed_by: first.data.user!.id }]);
+  });
+
+  it("a claim whose account was never created does not use up the code", async () => {
+    const code = await invite("valid");
+    await db.query(
+      "update public.invitations set claimed_by = gen_random_uuid(), claimed_at = now() where code_hash = $1",
+      [sha256(code)],
+    );
+    const { error } = await signUp(email("stale"), { invite_code: code });
+    expect(error).toBeNull();
+  });
+
+  it("a claimed invite can be accepted only by the account that claimed it", async () => {
+    const code = await invite("valid");
+    const claimer = await signUp(email("claimer"), { invite_code: code });
+    expect(claimer.error).toBeNull();
+    const other = await h.people.nonMember.client.rpc("accept_invitation", {
+      p_code: code,
+    });
+    expect(other.error?.message).toMatch(/invite link does not work/);
+    const mine = await claimer.client.rpc("accept_invitation", {
+      p_code: code,
+    });
+    expect(mine.error).toBeNull();
   });
 
   it("nobody can call the hook through the API, signed out or in", async () => {

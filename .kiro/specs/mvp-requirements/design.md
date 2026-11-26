@@ -336,7 +336,7 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 - Unique: one active row per `(circle_id, user_id)`. Index: `(user_id) where removed_at is null`.
 - Last-owner rule: a trigger blocks removing or demoting the only active owner.
 
-**invitations** (P0). `id`, `circle_id`, `role`, `code_hash`, `invited_by`, `created_at`, `expires_at`, `accepted_by`, `accepted_at`. There is no email column and the app sends no email (OD-28). The demo circle is created in seed data. The owner creates a one-time link, and the link expires.
+**invitations** (P0). `id`, `circle_id`, `role`, `code_hash`, `invited_by`, `created_at`, `expires_at`, `accepted_by`, `accepted_at`, `cancelled_at` (1.5), `claimed_by`, `claimed_at` (1.4: the first account created with the code, so one code creates at most one account, OD-39). There is no email column and the app sends no email (OD-28). The demo circle is created in seed data. The owner creates a one-time link, and the link expires.
 - Code is random and stored only as a hash. `accept_invitation(code)` checks that the code is unused and not expired, creates the membership, and audits "invite accepted". Records who invited whom and when (R2.4). No open sign-up creates circles in this build.
 
 **consents** (P0). `id`, `circle_id`, `given_by` (user), `decision_maker_type` (`person`, `legal_decision_maker`), `assent_status` (`given`, `declined`, `not_feasible`, `not_asked`), `consent_date`, `purpose_care_coordination` and `purpose_personalized_guidance` (both set at setup), `allow_ai_assistance` and `allow_deidentified_trends` (separate opt-ins, default false), `revoked_at`, plus provenance (OD-29).
