@@ -1,4 +1,3 @@
-import { DemoBanner } from "@/components/shell/DemoBanner";
 import { SignInForm } from "@/components/auth/SignInForm";
 import { AUTH_LABELS } from "@/content/ui-labels";
 import { safeReturnTo } from "@/server/route-guard";
@@ -16,13 +15,12 @@ export default async function SignInPage({
   const expired = params.expired === "1";
   return (
     <>
-      <DemoBanner />
-      <main className="mx-auto flex w-full max-w-md flex-col gap-4 p-4">
+      <div className="flex flex-col gap-4">
         <h1 className="text-2xl font-semibold">{AUTH_LABELS.signInHeading}</h1>
         <p>{AUTH_LABELS.signInIntro}</p>
         <SignInForm returnTo={returnTo} sessionExpired={expired} />
         <p className="text-sm text-muted">{AUTH_LABELS.invitedNote}</p>
-      </main>
+      </div>
     </>
   );
 }

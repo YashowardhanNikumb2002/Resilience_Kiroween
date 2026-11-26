@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { DemoBanner } from "@/components/shell/DemoBanner";
 import { InviteForm } from "@/components/auth/InviteForm";
 import { INVITE_LABELS } from "@/content/ui-labels";
 
@@ -28,12 +27,11 @@ export default async function InvitePage({
   const { code } = await params;
   return (
     <>
-      <DemoBanner />
-      <main className="mx-auto flex w-full max-w-md flex-col gap-4 p-4">
+      <div className="flex flex-col gap-4">
         <h1 className="text-2xl font-semibold">{INVITE_LABELS.heading}</h1>
         <p>{INVITE_LABELS.intro}</p>
         <InviteForm code={readCode(code)} />
-      </main>
+      </div>
     </>
   );
 }
