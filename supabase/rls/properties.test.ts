@@ -67,6 +67,8 @@ beforeAll(async () => {
     p_kind: "appointment",
     p_title: "Memory clinic",
     p_details: "Every third Tuesday.",
+    p_recommended_by: "Dr. Patel's office (fictional)",
+    p_recommended_on: "2026-11-01",
     p_expected_version: null,
   });
 }, 60_000);
@@ -172,6 +174,8 @@ describe("Property 2 (B): outsiders read nothing, and cannot tell what exists (2
             p_kind: "dietary",
             p_title: "x",
             p_details: "x",
+            p_recommended_by: "Dr. Patel's office (fictional)",
+            p_recommended_on: "2026-11-01",
             p_expected_version: null,
           },
         ],
@@ -218,7 +222,7 @@ describe("Property 9 (I): the audit log is append-only and holds no free text (2
             (await db.query("select max(id) as m from public.audit_log"))
               .rows[0].m ?? 0;
           const current = await db.query(
-            "select version from public.profile_fields where circle_id = $1 and field_key = $2",
+            "select version, value_text from public.profile_fields where circle_id = $1 and field_key = $2",
             [circle.circleId, `p_${key}`],
           );
           await must("owner", "save_profile_field", {
@@ -233,16 +237,19 @@ describe("Property 9 (I): the audit log is append-only and holds no free text (2
             [before],
           );
           expect(JSON.stringify(rows).toUpperCase()).not.toContain(TOKEN);
-          expect(
-            rows.filter((r) => r.action === "profile_edited").length,
-          ).toBeLessThanOrEqual(1);
+          // A save that changes the text writes exactly one entry; one that repeats the current
+          // text changes nothing and writes none (review on #26).
+          const changed = current.rows[0]?.value_text !== value;
+          expect(rows.filter((r) => r.action === "profile_edited").length).toBe(
+            changed ? 1 : 0,
+          );
         },
       ),
       opts(40),
     );
   });
 
-  it("for any update or delete, by the table owner or the service role, the log does not change", async () => {
+  it("for any update or delete by the table owner, the log does not change (the service role: audit.test.ts)", async () => {
     const snapshot = async () =>
       (
         await db.query(
@@ -398,6 +405,31 @@ class Read implements fc.AsyncCommand<Model, Real> {
       fields,
     );
     expect((await count("invitations")) > 0, `${this} invitations`).toBe(
+      role === "owner",
+    );
+    // Role-based reads that change with a role change (review on #26): owners and family
+    // caregivers see every membership row, a helper only their own; consents and the circle's
+    // audit entries are owner only.
+    const dbCount = async (sql: string) =>
+      Number((await db.query(sql, [circle.circleId])).rows[0].count);
+    const allMemberships = await dbCount(
+      "select count(*) from public.memberships where circle_id = $1",
+    );
+    expect(await count("memberships"), `${this} memberships`).toBe(
+      role === "owner" || role === "family_caregiver"
+        ? allMemberships
+        : role === "professional_helper"
+          ? 1
+          : 0,
+    );
+    expect(await count("consents"), `${this} consents`).toBe(
+      role === "owner"
+        ? await dbCount(
+            "select count(*) from public.consents where circle_id = $1",
+          )
+        : 0,
+    );
+    expect((await count("audit_log")) > 0, `${this} audit_log`).toBe(
       role === "owner",
     );
     // Earlier entries stay attributed: every past membership row of a removed person is kept.
