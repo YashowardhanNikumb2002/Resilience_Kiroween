@@ -47,6 +47,46 @@ export type FieldErrors = Partial<Record<keyof TaskEntryInput, string>>;
 export type Parsed =
   { ok: true; value: TaskEntryInput } | { ok: false; fieldErrors: FieldErrors };
 
+/** A real calendar day: "2026-02-31" is refused, though Date.parse accepts it (review on #45). */
+export function isCalendarDate(v: string): boolean {
+  if (!DATE.test(v)) return false;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+}
+
+/** Stored entry columns, by request field name. Used to fill in fields an edit leaves out. */
+const STORED_FIELDS = {
+  taskDefinitionId: "task_definition_id",
+  entryDate: "entry_date",
+  status: "status",
+  supportLevel: "support_level",
+  medEntryType: "med_entry_type",
+  medicationConcern: "medication_concern",
+  notDoneChoices: "not_done_choices",
+  durationMinutes: "duration_minutes",
+  comfortOrPreferenceNote: "comfort_or_preference_note",
+  nonCompletionReason: "non_completion_reason",
+  contextNote: "context_note",
+  followUpFlag: "follow_up_flag",
+  shiftId: "shift_id",
+} as const;
+
+/**
+ * An edit changes only the fields it sends (review on #45): every field the body leaves out
+ * keeps its stored value. Sending a field as null clears it. `stored` is the entry as the
+ * caller may read it.
+ */
+export function mergeEdit(
+  body: Record<string, unknown>,
+  stored: Record<string, unknown>,
+): Record<string, unknown> {
+  const merged: Record<string, unknown> = { ...body };
+  for (const [field, column] of Object.entries(STORED_FIELDS)) {
+    if (!(field in body)) merged[field] = stored[column];
+  }
+  return merged;
+}
+
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -122,11 +162,7 @@ export function parseTaskEntryInput(body: unknown): Parsed {
   }
 
   let entryDate: string | null = null;
-  if (
-    typeof body.entryDate === "string" &&
-    DATE.test(body.entryDate) &&
-    !Number.isNaN(Date.parse(body.entryDate))
-  )
+  if (typeof body.entryDate === "string" && isCalendarDate(body.entryDate))
     entryDate = body.entryDate;
   else errors.entryDate = body.entryDate === undefined ? "required" : "invalid";
 
@@ -228,10 +264,12 @@ export function mapDbError(error: DbError): {
       reason: "cannot_verify_medication",
     };
   if (error.code === "42501") return { status: 404, code: "NOT_FOUND" };
+  // 22008, 22007, 22P02: a value the database could not read (a date that does not exist, a
+  // malformed id). 23503: a link to a record that does not exist (review on #45).
   if (
-    error.code === "23514" ||
-    error.code === "22023" ||
-    error.code === "23502"
+    ["23514", "22023", "23502", "22008", "22007", "22P02", "23503"].includes(
+      error.code ?? "",
+    )
   )
     return {
       status: 422,

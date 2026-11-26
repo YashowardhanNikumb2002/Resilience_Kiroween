@@ -20,6 +20,90 @@
 alter table public.routine_templates add column last_saved_at timestamptz not null default now();
 
 -- ---------------------------------------------------------------------------------------------
+-- Medication entries, after Suchith's review of #45 (R4.12, S-4):
+-- * a verified dose belongs only to a completed task, so a declined, postponed or not-attempted
+--   entry can never count as given;
+-- * the medication view also requires `completed`, so the count holds even if that rule moves;
+-- * setting or removing a verification needs the verify permission, and removing one writes
+--   its own audit entry, so a verified dose can never disappear without a trace.
+-- ---------------------------------------------------------------------------------------------
+alter table public.task_entries add constraint task_entries_verified_only_when_completed
+  check (med_entry_type is distinct from 'administration_verified' or status = 'completed');
+
+create or replace view public.medication_administrations with (security_invoker = true) as
+  select e.id, e.circle_id, e.task_definition_id, e.entry_date, e.shift_id,
+         e.created_by as verified_by, e.created_at as verified_at
+    from public.task_entries e
+   where e.med_entry_type = 'administration_verified' and e.status = 'completed';
+
+create or replace function public.task_entries_rules()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_med boolean;
+  v_actor uuid;
+  v_was_verified boolean := tg_op = 'UPDATE' and old.med_entry_type = 'administration_verified';
+  v_is_verified boolean := new.med_entry_type = 'administration_verified';
+begin
+  select d.is_medication_related into v_med from public.task_definitions d
+    where d.id = new.task_definition_id and d.circle_id = new.circle_id;
+  if not found then
+    raise exception 'The entry and its task must be in the same care circle.'
+      using errcode = '23514', hint = 'circle_mismatch';
+  end if;
+  if new.not_done_choices is not null
+     and cardinality(new.not_done_choices) <> (select count(distinct c) from unnest(new.not_done_choices) c) then
+    raise exception 'Choose each reason once.' using errcode = '23514', hint = 'not_done_choices_repeated';
+  end if;
+  if new.med_entry_type is not null and not v_med then
+    raise exception 'Medication entry types belong to medication tasks only.'
+      using errcode = '23514', hint = 'med_entry_not_medication_task';
+  end if;
+  -- Setting a verification, or taking one away, needs the verify permission.
+  if v_is_verified is distinct from v_was_verified and (v_is_verified or v_was_verified) then
+    v_actor := coalesce((select auth.uid()), new.updated_by);
+    if not exists (
+      select 1 from public.memberships m
+      where m.circle_id = new.circle_id and m.user_id = v_actor
+        and m.removed_at is null and m.can_verify_medication
+    ) then
+      raise exception 'Only a caregiver allowed to verify medication can record this.'
+        using errcode = '42501', hint = 'cannot_verify_medication';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.audit_plan_and_tasks()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_table_name = 'routine_templates' then
+    perform public.write_audit(new.circle_id, 'routine_template_saved', 'routine_templates', new.id,
+      jsonb_build_object('is_active', new.is_active, 'version', new.version), new.updated_by);
+  elsif new.med_entry_type = 'administration_verified'
+        and (tg_op = 'INSERT' or old.med_entry_type is distinct from new.med_entry_type) then
+    perform public.write_audit(new.circle_id, 'medication_administration_verified', 'task_entries', new.id,
+      jsonb_build_object('task_definition_id', new.task_definition_id, 'entry_date', new.entry_date),
+      new.updated_by);
+  elsif tg_op = 'UPDATE' and old.med_entry_type = 'administration_verified'
+        and new.med_entry_type is distinct from old.med_entry_type then
+    perform public.write_audit(new.circle_id, 'medication_verification_removed', 'task_entries', new.id,
+      jsonb_build_object('task_definition_id', new.task_definition_id, 'entry_date', new.entry_date),
+      new.updated_by);
+  end if;
+  return null;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------------------------
 -- save_task_entry
 -- ---------------------------------------------------------------------------------------------
 create function public.save_task_entry(
@@ -56,10 +140,21 @@ begin
     where circle_id = p_circle_id and client_id = p_client_id for update;
 
   if v_e.id is null then
-    perform public.check_version(p_expected_version, null);
+    -- An edit of an entry that does not exist (or is not visible) looks like a missing record.
+    if p_expected_version is not null then
+      perform public.access_denied('not_member_or_no_entry');
+    end if;
     if not exists (select 1 from public.task_definitions d
                    where d.id = p_task_definition_id and d.circle_id = p_circle_id) then
       perform public.access_denied('not_member_or_no_task');
+    end if;
+    -- A new entry needs a task that is switched on and valid on that day (review on #45).
+    if not exists (select 1 from public.task_definitions d
+                   where d.id = p_task_definition_id and d.is_active
+                     and (d.valid_from is null or p_entry_date >= d.valid_from)
+                     and (d.valid_to is null or p_entry_date <= d.valid_to)) then
+      raise exception 'This task is not on the plan for that day.'
+        using errcode = '22023', hint = 'task_not_active';
     end if;
     begin
       insert into public.task_entries (
@@ -165,6 +260,9 @@ begin
       perform public.access_denied('not_owner_or_no_template');
     end if;
     perform public.check_version(p_expected_version, v_t.version);
+    if p_is_active is null then
+      p_is_active := v_t.is_active;  -- not given: keep the current state (review on #45)
+    end if;
     if coalesce(p_is_active, false) and not v_t.is_active then
       update public.routine_templates set is_active = false, last_saved_at = now(), version = version
         where circle_id = p_circle_id and is_active and id <> v_t.id;

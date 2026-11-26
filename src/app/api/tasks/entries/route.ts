@@ -2,6 +2,7 @@ import { safeLog, safeLogError, type ErrorCode } from "@/server/safe-log";
 import { serverClient } from "@/server/supabase";
 import {
   mapDbError,
+  mergeEdit,
   parseTaskEntryInput,
   toRpcArgs,
 } from "@/server/task-entries";
@@ -48,6 +49,25 @@ export async function POST(request: Request): Promise<Response> {
       code: "VALIDATION_FAILED",
       fieldErrors: { status: "invalid_body" },
     });
+  }
+  // An edit changes only the fields it sends: fill in the rest from the stored entry, read as
+  // this caller (row-level security applies). A create is taken as sent.
+  if (
+    body &&
+    typeof body === "object" &&
+    !Array.isArray(body) &&
+    (body as Record<string, unknown>).expectedVersion != null
+  ) {
+    const b = body as Record<string, unknown>;
+    if (typeof b.circleId === "string" && typeof b.clientId === "string") {
+      const { data: stored } = await supabase
+        .from("task_entries")
+        .select("*")
+        .eq("circle_id", b.circleId)
+        .eq("client_id", b.clientId)
+        .maybeSingle();
+      if (stored) body = mergeEdit(b, stored);
+    }
   }
   const parsed = parseTaskEntryInput(body);
   if (!parsed.ok)

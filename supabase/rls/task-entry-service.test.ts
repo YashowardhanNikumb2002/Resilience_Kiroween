@@ -257,6 +257,167 @@ describe("medication entries (R4.12, R2.8)", () => {
   });
 });
 
+describe("verified doses, after Suchith's review of #45 (R4.12, S-4)", () => {
+  const med = (over: Record<string, unknown> = {}) =>
+    entryArgs({
+      p_task_definition_id: task.meds,
+      p_support_level: null,
+      ...over,
+    });
+
+  it("a verified dose cannot sit on a declined, postponed or not-attempted task", async () => {
+    for (const status of [
+      "declined",
+      "postponed",
+      "not_attempted",
+      "offered",
+      "needs_follow_up",
+    ]) {
+      const { error } = await rpc(
+        "familyCaregiver",
+        "save_task_entry",
+        med({ p_status: status, p_med_entry_type: "administration_verified" }),
+      );
+      expect(error?.message, status).toMatch(
+        /task_entries_verified_only_when_completed/,
+      );
+    }
+    // Nor can an edit change a verified dose's status to declined.
+    const args = med({
+      p_status: "completed",
+      p_med_entry_type: "administration_verified",
+    });
+    await rpc("familyCaregiver", "save_task_entry", args);
+    const edit = await rpc("familyCaregiver", "save_task_entry", {
+      ...args,
+      p_expected_version: 1,
+      p_status: "declined",
+    });
+    expect(edit.error?.message).toMatch(
+      /task_entries_verified_only_when_completed/,
+    );
+  });
+
+  it("removing a verification needs the verify permission and writes its own audit entry", async () => {
+    // A helper records a reminder; the family caregiver verifies it; the owner takes it back.
+    const args = med({
+      p_status: "completed",
+      p_med_entry_type: "administration_verified",
+    });
+    const { data } = await rpc("familyCaregiver", "save_task_entry", args);
+    const removed = await rpc("owner", "save_task_entry", {
+      ...args,
+      p_expected_version: 1,
+      p_med_entry_type: "scheduled_reminder",
+    });
+    expect(removed.error).toBeNull();
+    expect(
+      await count(
+        "select count(*) from public.audit_log where action = 'medication_verification_removed' and record_id = $1",
+        [data.id],
+      ),
+    ).toBe(1);
+    // The view no longer counts it.
+    expect(
+      await count(
+        "select count(*) from public.medication_administrations where id = $1",
+        [data.id],
+      ),
+    ).toBe(0);
+  });
+
+  it("a helper without the grant cannot remove a verification either", async () => {
+    const args = med({
+      p_status: "completed",
+      p_med_entry_type: "administration_verified",
+    });
+    await rpc("familyCaregiver", "save_task_entry", args);
+    // Make the helper the author, so only the verify rule stands in the way. The provenance
+    // trigger never lets an author change, so this one setup step pauses triggers.
+    await db.query("begin");
+    await db.query("set local session_replication_role = replica");
+    await db.query(
+      "update public.task_entries set created_by = $2 where client_id = $1",
+      [args.p_client_id, h.people.professionalHelper.userId],
+    );
+    await db.query("commit");
+    const { error } = await rpc("professionalHelper", "save_task_entry", {
+      ...args,
+      p_expected_version: 1,
+      p_med_entry_type: null,
+    });
+    expect(error?.hint).toBe("cannot_verify_medication");
+  });
+});
+
+describe("other review points on #45", () => {
+  it("an edit of an entry that does not exist looks like a missing record", async () => {
+    const { error } = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      entryArgs({ p_expected_version: 1 }),
+    );
+    expect(error?.message).toBe("You don't have access.");
+  });
+
+  it("a new entry needs a task that is on the plan for that day", async () => {
+    const [{ id }] = (
+      await db.query(
+        "insert into public.task_definitions (circle_id, name, time_group, valid_from, valid_to, origin, source_type, created_by, updated_by) values ($1, 'Clinic visit', 'morning', '2026-12-01', '2026-12-01', 'clinician_recommendation', 'caregiver', $2, $2) returning id",
+        [circle.circleId, h.people.owner.userId],
+      )
+    ).rows;
+    const before = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      entryArgs({ p_task_definition_id: id, p_entry_date: "2026-11-30" }),
+    );
+    expect(before.error?.hint).toBe("task_not_active");
+    const onTheDay = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      entryArgs({ p_task_definition_id: id, p_entry_date: "2026-12-01" }),
+    );
+    expect(onTheDay.error).toBeNull();
+    // Lunch was switched off by the routine save above, if that ran first; check an off task directly.
+    await db.query(
+      "update public.task_definitions set is_active = false where id = $1",
+      [id],
+    );
+    const off = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      entryArgs({ p_task_definition_id: id, p_entry_date: "2026-12-01" }),
+    );
+    expect(off.error?.hint).toBe("task_not_active");
+  });
+
+  it("a routine save without an active flag keeps the current state", async () => {
+    const { data } = await rpc("owner", "save_routine_template", {
+      p_circle_id: circle.circleId,
+      p_template_id: template.id,
+      p_expected_version: template.version,
+      p_name: "Daily routine",
+      p_is_active: null,
+      p_tasks: [
+        { id: task.walk, name: "Short walk", time_group: "morning" },
+        {
+          id: task.meds,
+          name: "Morning medicines",
+          time_group: "morning",
+          is_medication_related: true,
+        },
+      ],
+    });
+    template = data;
+    const { rows } = await db.query(
+      "select is_active from public.routine_templates where id = $1",
+      [template.id],
+    );
+    expect(rows).toEqual([{ is_active: true }]);
+  });
+});
+
 describe("routine template: explicit save (R4.14)", () => {
   const save = (persona: Persona, over: Record<string, unknown>) =>
     rpc(persona, "save_routine_template", {
