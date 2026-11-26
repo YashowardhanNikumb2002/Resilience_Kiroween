@@ -72,9 +72,9 @@ export const AUTH_LABELS = {
 export const INVITE_LABELS = {
   heading: "Join a care circle",
   intro:
-    "The owner of a care circle invited you. Use the email address the owner invited. Create an account, or choose I have an account if you already have one.",
-  createTab: "Create account",
-  signInTab: "I have an account",
+    "The owner of a care circle invited you. Use the email address the owner invited. Create an account to join, or sign in if you already have one.",
+  switchToSignIn: "Already have an account? Sign in",
+  switchToCreate: "New here? Create an account",
   confirmPasswordLabel: "Confirm password",
   confirmPasswordRequired: "Enter your password again.",
   passwordsDoNotMatch: "The two passwords do not match. Type them again.",
@@ -87,12 +87,13 @@ export const INVITE_LABELS = {
   linkNotWorking:
     "This invite link does not work. Ask the owner of your care circle for a new one.",
   wrongEmailHint: "Check that you used the email address the owner invited.",
-  accountExists: "You already have an account. Choose I have an account.",
+  accountExists:
+    "You already have an account. Use the sign in link below the form.",
   alreadyMember: "You are already in this care circle. Sign in to carry on.",
   signUpFailed:
     "We could not create your account. Check what you typed and try again.",
   needsEmailConfirmation:
-    "Your account was created. Confirm your email, then come back to this invite link and choose I have an account.",
+    "Your account was created. Confirm your email, then come back to this invite link and sign in.",
 } as const;
 
 /**
