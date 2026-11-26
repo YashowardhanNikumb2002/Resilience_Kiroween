@@ -51,14 +51,17 @@ describe("invites (R2.4)", () => {
     const { data: code, error } = await rpc("owner", "invite_member", {
       p_circle_id: circle.circleId,
       p_role: "family_caregiver",
+      p_email: "invitee@example.test",
     });
     expect(error).toBeNull();
     expect(code).toMatch(/^[0-9a-f]{64}$/);
     const { rows } = await db.query(
-      "select invited_by, expires_at - created_at as ttl from public.invitations where code_hash = $1",
+      "select invited_by, expires_at - created_at as ttl, email_hash from public.invitations where code_hash = $1",
       [sha256(code)],
     );
     expect(rows).toHaveLength(1);
+    // The invite is locked to an email, stored only as a hash (no email column, design).
+    expect(rows[0].email_hash).toBe(sha256("invitee@example.test"));
     expect(rows[0].invited_by).toBe(h.people.owner.userId);
     expect(rows[0].ttl.days).toBe(7);
     const { rows: plain } = await db.query(
@@ -78,12 +81,14 @@ describe("invites (R2.4)", () => {
       const { error } = await rpc(persona, "invite_member", {
         p_circle_id: circle.circleId,
         p_role: "family_caregiver",
+        p_email: "someone@example.test",
       });
       expect(error?.message, persona).toBe("You don't have access.");
     }
     const missing = await rpc("owner", "invite_member", {
       p_circle_id: "00000000-0000-4000-8000-000000000000",
       p_role: "family_caregiver",
+      p_email: "someone@example.test",
     });
     expect(missing.error?.message).toBe("You don't have access.");
   });
@@ -92,6 +97,7 @@ describe("invites (R2.4)", () => {
     const { error } = await rpc("owner", "invite_member", {
       p_circle_id: circle.circleId,
       p_role: "clinician",
+      p_email: "someone@example.test",
     });
     expect(error?.hint).toBe("role_not_invitable");
   });
@@ -100,6 +106,7 @@ describe("invites (R2.4)", () => {
     const { data: code } = await rpc("owner", "invite_member", {
       p_circle_id: circle.circleId,
       p_role: "professional_helper",
+      p_email: h.people.nonMember.email,
     });
     const first = await rpc("nonMember", "accept_invitation", { p_code: code });
     expect(first.error).toBeNull();
@@ -148,6 +155,7 @@ describe("invites (R2.4)", () => {
     const { data: code } = await rpc("owner", "invite_member", {
       p_circle_id: circle.circleId,
       p_role: "family_caregiver",
+      p_email: h.people.familyCaregiver.email,
     });
     const { error } = await rpc("familyCaregiver", "accept_invitation", {
       p_code: code,
@@ -196,6 +204,7 @@ describe("roles and removal (R2.5)", () => {
       {
         p_circle_id: circle.circleId,
         p_role: "owner",
+        p_email: h.people.removedMember.email,
       },
     );
     expect(error).toBeNull();
@@ -229,6 +238,7 @@ describe("roles and removal (R2.5)", () => {
     const { data: code } = await rpc("familyCaregiver", "invite_member", {
       p_circle_id: circle.circleId,
       p_role: "family_caregiver",
+      p_email: "later@example.test",
     });
     const before = await h.people.familyCaregiver.client
       .from("care_circles")

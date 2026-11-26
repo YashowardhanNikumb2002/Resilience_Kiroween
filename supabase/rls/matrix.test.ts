@@ -114,7 +114,11 @@ const CIRCLE_COLUMN = (table: string) =>
   table === "care_circles" ? "id" : "circle_id";
 
 // user_profiles is not circle data: members see each other's names, everyone sees their own row.
-const TABLES = [...Object.keys(READ), "user_profiles"].sort();
+const TABLES = [
+  ...Object.keys(READ),
+  "user_profiles",
+  "onboarding_progress",
+].sort();
 
 // Which tables' history each person reads (record_versions.table_name).
 const HISTORY: Record<Persona, string[]> = {
@@ -141,7 +145,11 @@ const WRITERS: Record<
 > = {
   invite_member: {
     allowed: ["owner"],
-    args: () => ({ p_circle_id: circle.circleId, p_role: "family_caregiver" }),
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_role: "family_caregiver",
+      p_email: "matrix-invitee@example.test",
+    }),
   },
   remove_member: {
     allowed: ["owner"],
@@ -209,7 +217,16 @@ const WRITERS: Record<
   },
 };
 // accept_invitation is open to every signed-in person by design: the code is the permission.
-const OPEN_FUNCTIONS = ["accept_invitation"];
+const OPEN_FUNCTIONS = [
+  "accept_invitation",
+  "complete_onboarding_part",
+  "my_onboarding_complete",
+];
+const OPEN_ARGS: Record<string, Record<string, unknown>> = {
+  accept_invitation: { p_code: "x" },
+  complete_onboarding_part: { p_part: "understand_change" },
+  my_onboarding_complete: {},
+};
 const HELPER_FUNCTIONS = [
   "can_read_history",
   "has_role",
@@ -450,7 +467,9 @@ describe("no direct writes, for every table and person", () => {
         const [col, val] =
           table === "user_profiles"
             ? ["id", h.people[persona].userId]
-            : [CIRCLE_COLUMN(table), circle.circleId];
+            : table === "onboarding_progress"
+              ? ["user_id", h.people[persona].userId]
+              : [CIRCLE_COLUMN(table), circle.circleId];
         const ins = await client.from(table).insert({});
         const upd = await client
           .from(table)
@@ -479,10 +498,7 @@ describe("write functions refuse the wrong roles and a missing version", () => {
   it("every function a signed-out visitor might call is refused", async () => {
     const anon = anonClient(h.stack);
     for (const fn of [...Object.keys(WRITERS), ...OPEN_FUNCTIONS]) {
-      const { error } = await anon.rpc(
-        fn,
-        fn === "accept_invitation" ? { p_code: "x" } : WRITERS[fn].args(),
-      );
+      const { error } = await anon.rpc(fn, OPEN_ARGS[fn] ?? WRITERS[fn].args());
       expect(error, fn).not.toBeNull();
     }
   });

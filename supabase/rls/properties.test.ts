@@ -155,7 +155,10 @@ describe("Property 2 (B): outsiders read nothing, and cannot tell what exists (2
             p_expected_version: 1,
           },
         ],
-        ["invite_member", { p_circle_id: c, p_role: "owner" }],
+        [
+          "invite_member",
+          { p_circle_id: c, p_role: "owner", p_email: "prop@example.test" },
+        ],
         [
           "save_profile_field",
           {
@@ -321,6 +324,7 @@ class Join implements fc.AsyncCommand<Model, Real> {
     const code = await must("owner", "invite_member", {
       p_circle_id: circle.circleId,
       p_role: this.role,
+      p_email: h.people[this.p].email,
     });
     await must(this.p, "accept_invitation", { p_code: code });
     m.active.set(this.p, this.role);

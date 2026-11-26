@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { checkHealth } from "./health";
 
 describe("health check (task 0.12)", () => {
-  it("reports DB_UNAVAILABLE, with no detail, when the database settings are missing", async () => {
+  it("reports DB_UNAVAILABLE, with no detail, when the database settings are empty (not read from the environment)", async () => {
     const stderr = process.stderr.write.bind(process.stderr);
     const out: string[] = [];
     process.stderr.write = ((c: string) => (
@@ -10,7 +10,7 @@ describe("health check (task 0.12)", () => {
       true
     )) as never;
     try {
-      expect(await checkHealth(undefined, undefined)).toEqual({
+      expect(await checkHealth("", "")).toEqual({
         status: "error",
         code: "DB_UNAVAILABLE",
       });

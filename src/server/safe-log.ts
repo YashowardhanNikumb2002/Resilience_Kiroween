@@ -19,7 +19,12 @@ export const LOG_EVENTS = [
   "unexpected_error",
 ] as const;
 
-export const LOG_ROUTES = ["/", "/api/health"] as const;
+export const LOG_ROUTES = [
+  "/",
+  "/api/health",
+  "/api/report-error",
+  "/api/auth/after-sign-in",
+] as const;
 
 /** Error codes (design, Error Handling, E-1 to E-9). */
 export const ERROR_CODES = [
@@ -31,6 +36,7 @@ export const ERROR_CODES = [
   "SESSION_EXPIRED",
   "GUIDANCE_UNAVAILABLE",
   "DB_UNAVAILABLE",
+  "ONBOARDING_REQUIRED",
 ] as const;
 
 export type LogEvent = (typeof LOG_EVENTS)[number];
