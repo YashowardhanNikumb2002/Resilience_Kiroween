@@ -5,9 +5,16 @@ import { usePathname } from "next/navigation";
 import { Icon } from "@/components/icons";
 import { NAV_ITEMS, UI_LABELS } from "@/content/ui-labels";
 
+/**
+ * Screens for people who are not signed in. The navigation is hidden there, because every
+ * item would only send them back to sign-in.
+ */
+const SIGNED_OUT_SCREENS = [/^\/sign-in(\/|$)/, /^\/invite(\/|$)/];
+
 /** Bottom navigation: five items, each at least 44 px tall, with a text label and an icon. */
 export function BottomNav() {
   const pathname = usePathname();
+  if (SIGNED_OUT_SCREENS.some((re) => re.test(pathname))) return null;
   return (
     <nav
       aria-label={UI_LABELS.mainNavigation}
