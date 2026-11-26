@@ -39,3 +39,20 @@ export const UI_LABELS = {
   sourceLabel: "Source",
   uncertaintyLabel: "How sure",
 } as const;
+
+/** Sign-in screen wording (task 1.4). Drafts. Nishita approves the wording with the standard texts. */
+export const AUTH_LABELS = {
+  signInHeading: "Sign in",
+  signInIntro: "Use the email and password for your account.",
+  emailLabel: "Email",
+  passwordLabel: "Password",
+  signInButton: "Sign in",
+  signingIn: "Signing in",
+  invitedNote: "Joining with an invite link? Open the link the owner sent you.",
+  signInFailed:
+    "We could not sign you in. Check your email and password, then try again.",
+  signInUnavailable:
+    "Sign-in is not available right now. Try again in a moment.",
+  sessionExpired:
+    "Your session ended. Sign in again to carry on. What you typed is kept.",
+} as const;
