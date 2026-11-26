@@ -192,6 +192,36 @@ describe("roles and removal (R2.5)", () => {
     });
   });
 
+  it("an invite from an owner who was later demoted no longer works (review on #23)", async () => {
+    const helper = await membershipId("professionalHelper");
+    await rpc("owner", "change_role", {
+      p_membership_id: helper,
+      p_role: "owner",
+    });
+    const { data: code, error } = await rpc(
+      "professionalHelper",
+      "invite_member",
+      {
+        p_circle_id: circle.circleId,
+        p_role: "owner",
+      },
+    );
+    expect(error).toBeNull();
+    await rpc("owner", "change_role", {
+      p_membership_id: helper,
+      p_role: "professional_helper",
+    });
+    const join = await rpc("removedMember", "accept_invitation", {
+      p_code: code,
+    });
+    expect(join.error?.message).toMatch(/invite link does not work/);
+    expect(join.error?.hint).toBe("invite_sender_not_owner");
+    const { rows } = await db.query(
+      "select accepted_at from public.invitations where code_hash = $1",
+      [sha256(code)],
+    );
+    expect(rows[0].accepted_at).toBeNull();
+  });
   it("the last owner cannot demote themselves", async () => {
     const { error } = await rpc("owner", "change_role", {
       p_membership_id: await membershipId("owner"),
@@ -290,6 +320,20 @@ describe("consent (R2.6, E-5)", () => {
       const { error } = await rpc(persona, "save_consent", args(1));
       expect(error?.message, persona).toBe("You don't have access.");
     }
+  });
+
+  it("a consent date in the future is refused (review on #23)", async () => {
+    const current = (
+      await db.query(
+        "select version from public.consents where circle_id = $1 and revoked_at is null",
+        [circle.circleId],
+      )
+    ).rows[0];
+    const { error } = await rpc("owner", "save_consent", {
+      ...args(current.version),
+      p_consent_date: "2099-01-01",
+    });
+    expect(error?.hint).toBe("consent_date_future");
   });
 
   it("a save based on an old version is refused", async () => {
