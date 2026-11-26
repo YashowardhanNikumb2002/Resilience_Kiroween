@@ -82,7 +82,12 @@ select is(
       and has_function_privilege('anon', p.oid, 'execute')
       -- The health check's ping is the one allowed exception (task 0.12). Matched by its exact
       -- signature, so another function with the same name is not let through (review on #31).
-      and p.oid <> 'public.health_ping()'::regprocedure),
+      and p.oid <> 'public.health_ping()'::regprocedure
+      -- Event-trigger functions cannot be called directly (PostgreSQL refuses), and the API does
+      -- not expose them. The hosted project has Supabase's own `rls_auto_enable()` for the
+      -- "automatic RLS" setting, which signed-out visitors may execute but cannot call
+      -- (review on #44).
+      and pg_get_function_result(p.oid) <> 'event_trigger'),
   '',
   'anon cannot execute any function in public except health_ping'
 );

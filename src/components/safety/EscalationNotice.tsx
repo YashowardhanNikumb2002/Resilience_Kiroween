@@ -7,6 +7,8 @@ import { UI_LABELS } from "@/content/ui-labels";
  * even when the data around it fails. The word "Urgent" and the icon mean it does not
  * rely on color alone (A-3). Both approved lines show together until the red-flag rules
  * (OI-1) say which line a rule shows.
+ * TODO(OI-1): show one line per matched rule, so a medication worry does not also show
+ * "Call 911 now" (review on #44).
  */
 export function EscalationNotice() {
   return (
