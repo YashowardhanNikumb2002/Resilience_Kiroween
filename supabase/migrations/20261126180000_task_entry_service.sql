@@ -62,6 +62,12 @@ begin
     raise exception 'Medication entry types belong to medication tasks only.'
       using errcode = '23514', hint = 'med_entry_not_medication_task';
   end if;
+  -- Same rule as task_entries_verified_only_when_completed, raised first so the screen gets a
+  -- clear hint instead of a bare CHECK failure (review on #45).
+  if new.med_entry_type = 'administration_verified' and new.status is distinct from 'completed' then
+    raise exception 'A verified dose can only be recorded on a completed task.'
+      using errcode = '23514', hint = 'verified_needs_completed';
+  end if;
   -- Setting a verification, or taking one away, needs the verify permission.
   if v_is_verified is distinct from v_was_verified and (v_is_verified or v_was_verified) then
     v_actor := coalesce((select auth.uid()), new.updated_by);
@@ -106,6 +112,10 @@ $$;
 -- ---------------------------------------------------------------------------------------------
 -- save_task_entry
 -- ---------------------------------------------------------------------------------------------
+-- Note (review on #45): this function writes every field it is given and sets any argument not
+-- sent to its default (null or false). Keeping fields on a partial edit is done by the route
+-- (`mergeEdit` in src/server/task-entries.ts), which fills omitted fields from the stored row.
+-- Any other caller must send the full entry.
 create function public.save_task_entry(
   p_circle_id uuid,
   p_client_id uuid,

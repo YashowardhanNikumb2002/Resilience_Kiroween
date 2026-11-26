@@ -278,9 +278,7 @@ describe("verified doses, after Suchith's review of #45 (R4.12, S-4)", () => {
         "save_task_entry",
         med({ p_status: status, p_med_entry_type: "administration_verified" }),
       );
-      expect(error?.message, status).toMatch(
-        /task_entries_verified_only_when_completed/,
-      );
+      expect(error?.hint, status).toBe("verified_needs_completed");
     }
     // Nor can an edit change a verified dose's status to declined.
     const args = med({
@@ -293,11 +291,15 @@ describe("verified doses, after Suchith's review of #45 (R4.12, S-4)", () => {
       p_expected_version: 1,
       p_status: "declined",
     });
-    expect(edit.error?.message).toMatch(
-      /task_entries_verified_only_when_completed/,
-    );
+    expect(edit.error?.hint).toBe("verified_needs_completed");
   });
 
+  it("the CHECK stays as the last line of defence behind the trigger's clear hint", async () => {
+    const { rows } = await db.query(
+      "select 1 from pg_constraint where conname = 'task_entries_verified_only_when_completed' and conrelid = 'public.task_entries'::regclass",
+    );
+    expect(rows).toHaveLength(1);
+  });
   it("removing a verification needs the verify permission and writes its own audit entry", async () => {
     // A helper records a reminder; the family caregiver verifies it; the owner takes it back.
     const args = med({
