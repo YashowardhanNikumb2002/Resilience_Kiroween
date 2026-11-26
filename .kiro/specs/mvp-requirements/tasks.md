@@ -35,17 +35,19 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - One file, `src/content/standard-texts.ts`, holds the guidance disclaimer, escalation notice, demo banner, tags note, trend note, the fixed "A new or sudden change means contacting the person's clinician" step, and the enum labels. Use the draft wording from `terminology-and-copy.md`. Mark it "draft, Nishita approves".
     - Done when: no screen contains these texts as literals, a script lists every constant for Nishita to review, and a reading-level check reports each text at about 8th grade or lower.
     - _Requirements: 7.10, 6.5, 8.6, 4.10, S-3, R12.4, NFR-3, S-1_
-    - Status 2026-11-23: the file `src/content/standard-texts.ts`, the review script (`npm run texts:report`) and the review page `docs/review/standard-texts-review.md` are done, and the script finds no copies of these texts in other code. **Left open:** Nishita approves the wording (all texts are still drafts), and 2 safety texts (the disclaimer, grade 9, and the escalation notice, grade 16.5) and 2 support-level descriptions read above grade 8. Leave this task unticked until she decides.
+    - Status 2026-11-23: the file `src/content/standard-texts.ts`, the review script (`npm run texts:report`) and the review page `docs/review/standard-texts-review.md` are done, and the script finds no copies of these texts in other code. **Left open:** Nishita approves the wording (all texts are still drafts), and 2 safety texts (the disclaimer, grade 9, and the escalation notice, grade 16.5) and 2 support-level descriptions read above grade 8. Leave this task unticked until she decides. Proposed simpler wording for those four texts is in `docs/review/standard-texts-proposals.md` (2026-11-24), for Nishita to decide on; no live text changed.
 
-  - [ ] 0.5 Add the day theme tokens (Suchith)
+  - [x] 0.5 Add the day theme tokens (Suchith)
     - Define the day colour tokens as CSS variables in the Tailwind config, including the `border` token. Build every component on tokens only, never on raw hex values. Add the token file with the list of allowed color pairs.
     - Done when: a unit test passes for every allowed day pair (text 4.5 to 1, borders and focus 3 to 1).
     - _Requirements: 17.2, 17.3, 17.4, A-3_
+    - Status: done in PR #18. The `border` token is still "proposed" in `design.md` and waits for Nishita. The night values come at the Dec 1 checkpoint (OD-35).
 
   - [ ] 0.6 Build the app shell and safety components (Suchith)
     - AppShell, BottomNav, DemoBanner, EscalationNotice, Disclaimer, InfoLabel (Recorded, Pattern noticed, Suggestion), AccessDenied, ErrorState (shows a reference ID), DraftSaveIndicator. 44 by 44 px targets. The demo banner shows on every screen that shows person data.
     - Done when: each component renders at 360 px with keyboard focus visible, and the escalation notice renders even when the rest of a page fails.
     - _Requirements: 12.4, 3.6, E-7, E-8, NFR-1, NFR-2, A-2, E-1, E-2_
+    - Status 2026-11-24: built, in review, not ticked until the open items below are done. Checked at 360 px with a keyboard tab-through (every stop has a visible focus ring, targets are at least 44 px) and with a forced page failure (the escalation notice, a reference ID and the disclaimer still show). **Still open:** (1) no screen-reader test, (2) no production-build check of the error page, because the preview route `/dev/components` returns 404 in production, (3) the bottom-nav links go to pages that do not exist yet, (4) E-2 (keep entered data) applies once forms exist, (5) the new interface labels in `src/content/ui-labels.ts` are drafts for Nishita (the error text no longer says entries are kept, because drafts are not saved yet, E-4). Browser-side error references are now logged through `/api/report-error` (E-8), and the reference no longer needs HTTPS.
 
   - [ ] 0.7 Build the info point (Suchith)
     - `InfoPoint` is a button with `aria-expanded` and `aria-controls`. It opens on tap or on Enter or Space, not on hover and not on bare focus. It stays open until dismissed by a close button, a tap outside, or Escape, and focus returns to the button.
@@ -86,14 +88,16 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Status 2026-11-23: done. `.kiro/agents/safety-reviewer.md` (Markdown format from kiro.dev/docs/custom-agents, read-only tools, no MCP or powers). Planted text: "noncompliant" flagged. Clean text: `SAFETY_REVIEW: CLEAN`. On `src/content/standard-texts.ts` it found two issues in one draft heading, "Possible causes I checked (not a finding)": it uses the banned term "finding" and frames the checks as causes. It also raised, without counting them, "Entered from clinician or care team" (glossary has "a clinician"), the tags "Agitation" and "Wandering or exit-seeking", and the "not done" choices. All go to Nishita, who owns the wording. Nothing was changed.
     - _Requirements: HC-7, S-2, S-9, 4.10_
 
-  - [ ] 0.14 Try the Supabase MCP server (Yash)
+  - [x] 0.14 Try the Supabase MCP server (Yash)
     - Configure MCP only when asked, and ask before editing the MCP settings. Use a local project only, read-only if possible, and never give it the service-role key of a hosted project. Test whether it can show the schema and the row-level security policies, and log whether it helped or why it did not. This is unverified until tested.
     - Done when: the usage log records what it could read, what it could not, and whether we kept it.
+    - Status 2026-11-23: done, kept. `.kiro/settings/mcp.json` connects to the local stack's built-in MCP server (`http://127.0.0.1:54321/mcp`) with `read_only=true` and only the `database`, `debugging` and `development` tool groups (`docs` dropped after Suchith's review, because it returns third-party pages), no key or token, nothing auto-approved, and `get_publishable_keys` off. Yash pasted the file in, because Kiro blocks agent writes to `.kiro/settings/`. It could read: tables with columns and row-level security status, the policies (through `pg_policies`), and the security advisor, which flagged a planted table with row-level security off. It could not write: `delete` and `create table` failed, and a query could not switch read-only off. **Limit:** the read-only database role skips row-level security and can read every row, including `auth.users`, so this server stays local with fictional data and is never pointed at a hosted project. It does not replace the persona tests in 0.11.
     - _Requirements: HC-7, NFR-6_
 
-  - [ ] 0.15 Check Kiro powers (Yash)
-    - List the powers available in the IDE. Use any that fit (for Supabase, testing or accessibility) and log whether each helped. Which powers exist is not yet verified.
+  - [x] 0.15 Check Kiro powers (Yash)
+    - List the powers available in the IDE. Use any that fit (for Supabase, testing or accessibility) and log whether each helped. (The registry was checked on 2026-11-23; see the status line.)
     - Done when: the log has a paragraph that names each power tried, or says none fit.
+    - Status 2026-11-23: done. Checked the registry at kiro.dev/powers. Tried the Supabase Local Development power (supabase-community/kiro-powers, MIT). It added a second MCP server to the local database **without read-only mode**; Yash disabled it so the read-only server from 0.14 stays the only connection. Only 2 of its 12 guides installed (the other 10, including the row-level security guide, are symbolic links that the installer skipped). Its database guide loads, but it advises changing the schema with SQL first and generating migrations afterwards, which is the opposite of our migration-first design, so our specs win. Skipped: BrowserStack and Kane CLI (paid outside accounts), Netlify (hosting not decided, OD-34). After Suchith's review: the power's schema-first guide should not be active during row-level security work, so Yash uninstalled it on 2026-11-24 (Kiro confirmed its MCP tools were gone and the read-only server still answered). Reinstall only for a deliberate test. **Teammates:** if you install it, turn off its own MCP server (`power-supabase-local-supabase`), because it has no read-only mode.
     - _Requirements: HC-7_
 
 - [ ] 1. Access and the person (Nov 24 to Nov 26)
@@ -158,12 +162,12 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
 
   - [ ] 2.1 Create the plan and task tables (Yash)
     - `routine_templates`, `task_definitions` (with `origin`, `valid_from`, `valid_to`, `is_medication_related`, a category for meals), `task_entries` with separate `status` and `support_level` enums. CHECK: a support level is allowed only for `completed` or `needs_follow_up`. `not_done_choices` as a list of up to three values, allowed for `declined`, `postponed`, `not_attempted` and `needs_follow_up`. `medication_entry_type`, `medication_concern`, `client_id` and `version`. The `medication_administrations` view.
-    - Done when: the database rejects a support level on `declined`, rejects four choices, and counts only verified entries as administered.
+    - Done when: the database rejects a support level on `declined`, rejects four choices, and counts only verified entries as administered. Saving a routine template writes one `routine_template_saved` audit entry (R2.8, review on #16).
     - _Requirements: 4.3, 4.4, 4.5, 4.6, 4.7, 4.12, 4.15_
 
   - [ ] 2.2 Build the task entry service (Yash)
     - Create or update a task entry with a `client_id` so a retry never creates a duplicate, and an `expected_version` so two edits never overwrite each other silently. Template changes need an explicit save and an audit entry.
-    - Done when: repeating the same write 10 times leaves one row, and of two edits with the same version exactly one succeeds.
+    - Done when: repeating the same write 10 times leaves one row, and of two edits with the same version exactly one succeeds. A verified medication administration writes one `medication_administration_verified` audit entry (R2.8, review on #16).
     - _Requirements: 4.11, 4.14, E-4, E-5_
 
   - [ ] 2.3 Build the Today and Tasks screens (Suchith)
@@ -224,7 +228,8 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
 
   - [ ] 3.7 Build handoffs and carry-forward (Yash, Suchith)
     - `handoffs` (draft or submitted only), `handoff_items`, `handoff_addenda`, `carried_over_items`, `handoff_reads`, `handoff_profile_notes`. Functions: `submit_handoff`, `mark_handoff_read`, `close_carried_over_item`, `add_profile_note_from_handoff`, `decide_profile_note`. Postponed, not-attempted and needs-follow-up items carry forward as to-dos. A declined item carries forward as information only. A medication item never carries forward as "give later". Submit rules from R5.6. "To finish" observations are listed and never block submit. Helper view `handoffs_helper_v`. Screens: HandoffForm, CarriedOverList, MarkReadButton, AddToProfileToggle, RecentUpdates, AddendumForm.
-    - Done when: journey J3 passes (a postponed walk becomes a to-do, a declined bath shows as information, a note ticked "add to profile" appears on the next caregiver's start screen), and a submitted handoff cannot be edited except by addendum.
+    - Done when: journey J3 passes (a postponed walk becomes a to-do, a declined bath shows as information, a note ticked "add to profile" appears on the next caregiver's start screen), and a submitted handoff cannot be edited except by addendum. Submitting, reading, closing a carried-over item, saving a profile note and deciding one each write one audit entry (`handoff_submitted`, `handoff_read`, `carried_over_closed`, `handoff_profile_note_saved`, `handoff_profile_note_decided`) (R2.8, review on #16).
+    - Names after removal (review on #22): `shares_circle_with()` needs both people to be active, so once a member is removed nobody can read their display name, while their entries stay attributed to them (R2.5). Handoffs and history must still show who wrote each entry: let active members read the display name of anyone who has ever been a member of the same circle, through a narrow policy or function, and add a persona test.
     - _Requirements: 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 5.11, 5.12, 5.13, 5.14, 14.10, 4.13_
 
   - [ ] 3.8 Add the security-rule tests for phase 3 (Yash) **(required)**
@@ -240,7 +245,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
 
   - [ ] 4.1 Create the library and guidance tables (Yash)
     - `knowledge_sources` (with the approval status), `scenario_cards`, `scenario_card_options` (at most three per card), `red_flag_rules`, `guidance_requests`, and `record_guidance_request()`. The approved library has no write path for app roles.
-    - Done when: only `approved` entries are readable, and no forum or user content is reachable from the guidance code.
+    - Done when: only `approved` entries are readable, and no forum or user content is reachable from the guidance code. Each call to `record_guidance_request()` writes one `guidance_requested` audit entry (R2.8, review on #16).
     - _Requirements: 7.3, 7.5, 7.12, 7.14, P-2_
 
   - [ ] 4.2 Import the library and the two scenarios [human + Yash]
@@ -250,6 +255,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
 
   - [ ] 4.3 Build the matcher, red-flag rules and response builder (Yash)
     - A deterministic matcher over approved cards, a transparent red-flag evaluator (keyword and record rules, failing closed), the response structure from R7.2 with an uncertainty statement, the "Context used" list limited to confirmed fields marked usable for guidance, and the fallback when nothing matches. The escalation notice is placed first. Rules are proposals until Nishita approves OI-1.
+    - Consent flags (review on #22): consents are owner-only (1.1), but guidance for any caregiver must respect the circle's current consent. Add a narrow SECURITY DEFINER function that returns only `purpose_personalized_guidance` and `allow_ai_assistance` to active members, and add it to the database check's function allowlist.
     - Done when: with no approved match the response says so and shows general safety information, and any red-flag match puts the escalation notice before every suggestion.
     - _Requirements: 7.1, 7.2, 7.4, 7.6, 7.7, 7.8, 7.9, 7.13, S-3, 7.15, S-7, E-6_
 
@@ -350,8 +356,8 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
   - [ ] 8.3 Best Demo. No extra entry. It goes to the top Presentation score among the top 10% of submissions, so the video gets a review by someone other than Suchith before it is final.
   - [ ] 8.4 Best Kiro Crew App. Needs a separate public GitHub repo for an app built with Kiro Crew, created during the submission period, under the **same GitHub account as the main submission**, with a feature description. We do not yet know what counts as a Crew app. Read the Crew docs, then decide go or no-go at the Dec 1 checkpoint. Do not start it before.
   - [ ] 8.5 Best Startup Project. Needs a founder profile and a startup website, and a real startup. Nishita decides. We do not claim it unless a company and a website exist.
-  - [ ] 8.6 Best Ghost of Kiroween Past. Only if a teammate registered for Kiroween 2025, and the project is new for 2026. Ask each member.
   - Best Student Project does not apply, because the team members are no longer students.
+  - Best Ghost of Kiroween Past does not apply: no teammate registered for Kiroween 2025; all three are first-time entrants (Yash, 2026-11-25).
 
 ## Not started until P0 works end to end
 
