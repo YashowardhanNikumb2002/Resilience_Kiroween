@@ -92,6 +92,25 @@ export const INVITE_LABELS = {
   alreadyMember: "You are already in this care circle. Sign in to carry on.",
   signUpFailed:
     "We could not create your account. Check what you typed and try again.",
+  // Sign-up refusals, each with the reason and what to do next (task 1.5 review).
+  weakPasswordLead: "That password is not strong enough.",
+  weakPasswordLength: "Use at least 12 characters.",
+  weakPasswordCharacters:
+    "Add a lowercase letter, an uppercase letter, a number and a symbol such as ! or -.",
+  weakPasswordPwned:
+    "It appears in lists of leaked passwords. Choose a different one.",
+  weakPasswordGeneric:
+    "Use at least 12 characters, with a lowercase letter, an uppercase letter, a number and a symbol.",
+  signUpEmailInvalid:
+    "That email address does not look right. Check it and try again.",
+  signUpTooManyTries:
+    "Too many tries in a short time. Wait a minute, then try again.",
+  signUpClosed:
+    "Creating accounts is turned off right now. Tell the owner of your care circle.",
+  signUpServerDown:
+    "Account creation is not working right now. Try again in a moment. If it keeps happening, tell the owner of your care circle.",
+  signUpNoConnection:
+    "We could not reach the sign-in service. Check your internet connection, then try again. What you typed is kept.",
   needsEmailConfirmation:
     "Your account was created. Confirm your email, then come back to this invite link and sign in.",
 } as const;

@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { AUTH_LABELS, INVITE_LABELS } from "@/content/ui-labels";
 import { browserClient } from "./browserClient";
+import { describeSignUpError } from "./signUpError";
 import { TextField } from "./TextField";
 import {
   EMAIL_MAX_LENGTH,
@@ -95,17 +96,16 @@ export function InviteForm({ code }: { code: string }) {
           options: { data: { invite_code: code, display_name: name.trim() } },
         });
         if (error) {
-          if (error.code === "user_already_exists") {
-            // An earlier try made the account but joining failed. Joining needs the sign in form.
-            setMode("signIn");
-            setMessage(INVITE_LABELS.accountExists);
-          } else if (error.status === 403) {
-            // The hook refuses a missing, used, cancelled or expired code, or another email, with 403.
-            setMessage(
-              `${INVITE_LABELS.linkNotWorking} ${INVITE_LABELS.wrongEmailHint}`,
-            );
+          const failure = describeSignUpError(error);
+          if (failure.switchToSignIn) setMode("signIn");
+          if (failure.field === "password") {
+            setErrors({ password: failure.message });
+            passwordRef.current?.focus();
+          } else if (failure.field === "email") {
+            setErrors({ email: failure.message });
+            emailRef.current?.focus();
           } else {
-            setMessage(INVITE_LABELS.signUpFailed);
+            setMessage(failure.message);
           }
           return;
         }
