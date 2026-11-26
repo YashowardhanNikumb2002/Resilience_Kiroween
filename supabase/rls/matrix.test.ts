@@ -108,6 +108,35 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
+  // Task 2.1: every active member reads the plan and the entries.
+  routine_templates: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  task_definitions: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  task_entries: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  medication_administrations: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
 };
 // The column that ties each table to the seeded circle (care_circles is the circle itself).
 const CIRCLE_COLUMN = (table: string) =>
@@ -127,13 +156,25 @@ const HISTORY: Record<Persona, string[]> = {
     "consents",
     "person_profiles",
     "profile_fields",
+    "routine_templates",
+    "task_definitions",
+    "task_entries",
   ],
   familyCaregiver: [
     "clinician_instructions",
     "person_profiles",
     "profile_fields",
+    "routine_templates",
+    "task_definitions",
+    "task_entries",
   ],
-  professionalHelper: ["clinician_instructions", "person_profiles"],
+  professionalHelper: [
+    "clinician_instructions",
+    "person_profiles",
+    "routine_templates",
+    "task_definitions",
+    "task_entries",
+  ],
   nonMember: [],
   removedMember: [],
 };
@@ -295,6 +336,41 @@ beforeAll(async () => {
   await db.query(
     "update public.consents set allow_deidentified_trends = true, version = 1 where circle_id = $1",
     [c],
+  );
+  // Task 2.1 has no API writers yet (2.2), so its rows go in through the database, acting as
+  // the owner. One edit on each table gives it a history row.
+  const asOwner = async (sql: string, params: unknown[]) => {
+    await db.query("begin");
+    await db.query("select set_config('request.jwt.claims', $1, true)", [
+      JSON.stringify({ sub: h.people.owner.userId, role: "authenticated" }),
+    ]);
+    const { rows } = await db.query(sql, params);
+    await db.query("commit");
+    return rows[0]?.id as string;
+  };
+  const template = await asOwner(
+    "insert into public.routine_templates (circle_id, name, is_active, source_type) values ($1, 'Daily routine', true, 'caregiver') returning id",
+    [c],
+  );
+  const task = await asOwner(
+    "insert into public.task_definitions (circle_id, template_id, name, time_group, is_medication_related, source_type) values ($1, $2, 'Morning medicines', 'morning', true, 'caregiver') returning id",
+    [c, template],
+  );
+  const taskEntry = await asOwner(
+    "insert into public.task_entries (circle_id, task_definition_id, entry_date, client_id, status, med_entry_type, source_type) values ($1, $2, '2026-11-26', gen_random_uuid(), 'completed', 'administration_verified', 'caregiver') returning id",
+    [c, task],
+  );
+  await asOwner(
+    "update public.routine_templates set name = 'Daily', version = 1 where id = $1",
+    [template],
+  );
+  await asOwner(
+    "update public.task_definitions set sort_order = 1, version = 1 where id = $1",
+    [task],
+  );
+  await asOwner(
+    "update public.task_entries set context_note = 'Fictional.', version = 1 where id = $1",
+    [taskEntry],
   );
   ids.helperMembership = (
     await db.query(
