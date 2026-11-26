@@ -1,0 +1,7 @@
+# Reviewed false positives only. Each line is one finding in one commit, with the reason above it.
+# Never add a real secret here: rotate it instead.
+#
+# 2026-11-25, Yash (task 1.10): supabase/rls/reset.test.ts passed `stack.serviceRoleKey`, a variable
+# holding the LOCAL stack's key read at run time, to the reset script. The rule matched the variable
+# name as if it were a value. No key is in the repository. The line was rewritten in the next commit.
+d6c3ef780c82fba5a35cf9502a9c6a757c99ba83:supabase/rls/reset.test.ts:supabase-service-role-assignment:63

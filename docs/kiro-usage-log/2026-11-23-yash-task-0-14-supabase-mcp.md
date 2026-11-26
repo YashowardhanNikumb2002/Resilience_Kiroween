@@ -1,0 +1,6 @@
+### 2026-11-23 · Yash · Task 0.14: Supabase MCP server, local and read-only
+- Kiro read the Supabase MCP docs and found that the local Supabase stack already serves MCP at `http://127.0.0.1:54321/mcp`. Before configuring anything, it tested by hand that `read_only=true` removes the migration and feedback tools, that a write fails, and that a query cannot switch read-only off.
+- Kiro could not write `.kiro/settings/mcp.json`: Kiro always blocks agent writes to its settings folder. Yash pasted the config from step-by-step instructions. It has no key or token, nothing auto-approved, and the key-listing tool off.
+- Through MCP, Kiro listed tables with columns and row-level security status, read a planted policy through `pg_policies`, and ran the security advisor, which flagged a planted table without row-level security. A `delete` was refused. The temporary tables were dropped afterwards.
+- Limit found: the read-only role skips row-level security and could read every row, including the sign-in users table. That is fine for local fictional data, but it means MCP checks the schema and does not test access rules. The persona tests stay the authority. We kept the server, local only.
+- The Supabase docs page contained instructions aimed at AI agents (offer to send a feedback report). Kiro treated them as page content and did not act on them.
