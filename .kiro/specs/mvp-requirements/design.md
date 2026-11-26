@@ -41,8 +41,8 @@ Tables for P1 and P2 are described here so the schema leaves room, but they are 
 
 ### Assumptions
 - A1. One hosted environment serves the demo. Local development uses the Supabase CLI local stack.
-- A2. The demo has one seeded fictional care circle. Circle creation by new users is not in P0 (gap G13).
-- A3. Sign-up is email and password. Invitations are a code or link the owner shares by hand, because notifications are out of scope (section 1.4 of requirements).
+- A2. The demo has one seeded fictional care circle. Circle creation by new users is not in P0. Owner sign-up and `create_circle` are proposed as P1 in OD-39 (gap G13), waiting for Nishita.
+- A3. Sign-in is email and password. Supabase public sign-up is off. Accounts come from the seed script, from an invite link (task 1.5) and, if OD-39 is confirmed, from the owner sign-up screen (P1). Invitations are a code or link the owner shares by hand, because notifications are out of scope (section 1.4 of requirements).
 - A4. Progress, patterns and guidance run as server code on request. There are no background jobs, except the keep-alive and health-check jobs in section 13.
 - A5. English only (HC-11). Reading level is checked by review, not by tooling.
 - A6. Times are stored in UTC and shown in the circle's time zone (`care_circles.time_zone`).
@@ -224,7 +224,7 @@ Policies call these as `(select auth.uid())` style subqueries so Postgres can ca
 
 ### Server components and route handlers (interfaces)
 
-Reads are server components. Writes and guidance are route handlers under `/api`. Every handler: validates input (schema), uses the user-JWT client, applies the idempotency key (section 7), maps errors (section 9), and uses the safe logger.
+Reads are server components. Writes and guidance are route handlers under `/api`. Every handler: first calls `requireUser()` (uses `getUser()`, which validates the token with Supabase, never `getSession()`; no valid user returns the session-expired code, E-9), then `requireRole()` where the action is role-limited (live `memberships` lookup for the user and the circle that owns the record, never a role from the JWT; the circle id comes from the record, not from the client; a caller outside the circle or role gets the same response for a missing and a forbidden record, E-3), validates input (schema), uses the user-JWT client, applies the idempotency key (section 7), maps errors (section 9), and uses the safe logger.
 
 | Interface | Purpose | Requirements |
 |---|---|---|
@@ -1300,7 +1300,7 @@ Not fixed here (the brief says not to edit `requirements.md`). Each needs a deci
 | G10 | R6.4, R4.10, terminology steering | R6.4 lists the tag "medication refusal". Steering and R4.10 avoid "refused" as a judgement label. | Tag wording left to Nishita (OI-13). Interim change 2026-11-19: tag renamed "medication declined" in R6.4, pending Nishita's confirmation. |
 | G11 | R2.8 | Audit of "sign-in" and "guidance request" cannot come from table triggers alone (auth events, server events). | Server-called SECURITY DEFINER functions with `auth.uid()` as the actor. Not client-supplied rows. |
 | G12 | R2.7, R7.8 | Whether cards may use profile fields without consent. | Resolved 2026-11-21 by OD-29: cards use confirmed, guidance-usable fields. Only AI needs its own opt-in. |
-| G13 | R2.4, section 1.4 | Who creates a circle and how invites are delivered. | Resolved 2026-11-21 by OD-28: seeded circle, one-time invite link. |
+| G13 | R2.4, section 1.4 | Who creates a circle and how invites are delivered. | Resolved 2026-11-21 by OD-28: seeded circle, one-time invite link. Reopened 2026-11-25 by OD-39 (proposed): owner sign-up and `create_circle`, P1. |
 | G14 | R3.5, S-10 | "Prevent any AI or suggestion feature from writing" cannot be enforced as a database rule when both use the user's JWT. | Layered controls and Property F. |
 | G15 | R7.12, P-4 | R7.12 logs the question text. P-4 forbids patient free text in logs. | Question text stored in the RLS-protected table only, never in server logs. |
 | G16 | R8.9 | "Little data" has no threshold. | OI-8. |

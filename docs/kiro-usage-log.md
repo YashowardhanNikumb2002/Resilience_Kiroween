@@ -205,3 +205,9 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 - There were no app tables yet, and task 1.1's done-when depends on this harness, so each task waited on the other. Kiro showed Yash two options. He chose a temporary fixture that exists only during the test run, so 1.1 stays its own task.
 - Kiro built a harness that creates the owner, family caregiver, professional helper, non-member and removed member, signs each in through the real Auth API, and reads keys only from `supabase status`, refusing any URL that is not local. A pgTAP check fails if any table has row-level security off. A new CI job runs both against a local database in the runner.
 - Kiro tested that the tests can fail. A planted table without row-level security failed the pgTAP check, and an open policy made the non-member and removed-member reads fail. It also checked that no test users or tables were left behind.
+### 2026-11-25 · Suchith · Sign-in questions and owner sign-up (OD-39 proposed)
+- Suchith asked how sign-in, roles and invites work for task 1.4. Kiro read the spec and design and explained them from the text: the JWT carries only the user id, the role comes from a live `memberships` lookup per circle (design line 137), and RLS does the per-query check.
+- Suchith proposed storing the role in the JWT and adding owner sign-up. Kiro pointed out that the first conflicts with R2.5 and the second reopens OD-28. Kiro also noted it could not confirm Yash's agreement, which Suchith reported from a conversation.
+- With Suchith's approval, Kiro drafted the change as a proposal: OD-39 in `requirements.md` (R2.4 updated), A2, A3 and G13 in `design.md`, and task 1.4b in `tasks.md`. Marked P1 and waiting for Nishita, because she decided OD-28. Priority and the banner were assumed and need confirming.
+- No code was written. Kiro asked for the name and the open points before editing.
+

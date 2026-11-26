@@ -121,10 +121,14 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - _Requirements: 3.3, 4.11, 6.11, section 4.3_
 
   - [ ] 1.4 Build sign-in and the onboarding guard (Yash, Suchith)
-    - Supabase Auth sign-in screens and `POST /api/auth/after-sign-in`. Server middleware sends any owner, family caregiver or helper without all four onboarding parts to `/onboarding`. Database access never depends on onboarding.
-    - Done when: a user with unfinished onboarding reaches only onboarding, sign-out and the safety information, while a direct query to the database still follows the normal rules.
+    - Supabase Auth sign-in screens and `POST /api/auth/after-sign-in`. Server middleware sends any owner, family caregiver or helper without all four onboarding parts to `/onboarding`. Add `requireUser()` and `requireRole()` helpers in `src/server` that every route handler calls first. Database access never depends on onboarding.
+    - Done when: a user with unfinished onboarding reaches only onboarding, sign-out and the safety information, while a direct query to the database still follows the normal rules. A request with no valid session is refused, and a request from a member outside the role or circle gets the same response whether the record is missing or forbidden.
     - _Requirements: 2.1, 1.1, E-9_
 
+  - [ ] 1.4b Build owner sign-up and circle creation (P1, proposed in OD-39; waits for Nishita's confirmation)
+    - Sign-up screen (email and password, fictional-data banner) and `create_circle()`, a SECURITY DEFINER function that creates the circle and the owner's membership in one transaction and writes an audit entry. Consent setup and the onboarding guard follow. Abuse limits: set Supabase's built-in rate limits first. The circle cap, bot protection and email confirmation are decided in pull request review. Supabase public sign-up stays off for every other path.
+    - Done when: a new owner can create an account and a circle, a client cannot insert circle or membership rows directly, and a non-owner cannot reach the owner screens.
+    - _Requirements: 2.1, 2.4, 2.8, OD-39_
   - [ ] 1.5 Build member, invite and consent management (Yash, Suchith)
     - Functions: `invite_member` (one-time link that expires), `accept_invitation`, `remove_member`, `change_role`, `save_consent`. Owner screens: MemberList, InviteForm, ConsentForm, AuditTable. Removing a member ends access immediately and keeps earlier entries attributed.
     - Done when: an invite link works once, an expired link is refused, and a removed member's next request returns nothing.
