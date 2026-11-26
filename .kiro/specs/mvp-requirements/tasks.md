@@ -95,7 +95,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - _Requirements: HC-7, NFR-6_
 
   - [x] 0.15 Check Kiro powers (Yash)
-    - List the powers available in the IDE. Use any that fit (for Supabase, testing or accessibility) and log whether each helped. Which powers exist is not yet verified.
+    - List the powers available in the IDE. Use any that fit (for Supabase, testing or accessibility) and log whether each helped. (The registry was checked on 2026-11-23; see the status line.)
     - Done when: the log has a paragraph that names each power tried, or says none fit.
     - Status 2026-11-23: done. Checked the registry at kiro.dev/powers. Tried the Supabase Local Development power (supabase-community/kiro-powers, MIT). It added a second MCP server to the local database **without read-only mode**; Yash disabled it so the read-only server from 0.14 stays the only connection. Only 2 of its 12 guides installed (the other 10, including the row-level security guide, are symbolic links that the installer skipped). Its database guide loads, but it advises changing the schema with SQL first and generating migrations afterwards, which is the opposite of our migration-first design, so our specs win. Skipped: BrowserStack and Kane CLI (paid outside accounts), Netlify (hosting not decided, OD-34). After Suchith's review: the power's schema-first guide should not be active during row-level security work, so Yash uninstalled it on 2026-11-24 (Kiro confirmed its MCP tools were gone and the read-only server still answered). Reinstall only for a deliberate test. **Teammates:** if you install it, turn off its own MCP server (`power-supabase-local-supabase`), because it has no read-only mode.
     - _Requirements: HC-7_
@@ -159,12 +159,12 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
 
   - [ ] 2.1 Create the plan and task tables (Yash)
     - `routine_templates`, `task_definitions` (with `origin`, `valid_from`, `valid_to`, `is_medication_related`, a category for meals), `task_entries` with separate `status` and `support_level` enums. CHECK: a support level is allowed only for `completed` or `needs_follow_up`. `not_done_choices` as a list of up to three values, allowed for `declined`, `postponed`, `not_attempted` and `needs_follow_up`. `medication_entry_type`, `medication_concern`, `client_id` and `version`. The `medication_administrations` view.
-    - Done when: the database rejects a support level on `declined`, rejects four choices, and counts only verified entries as administered.
+    - Done when: the database rejects a support level on `declined`, rejects four choices, and counts only verified entries as administered. Saving a routine template writes one `routine_template_saved` audit entry (R2.8, review on #16).
     - _Requirements: 4.3, 4.4, 4.5, 4.6, 4.7, 4.12, 4.15_
 
   - [ ] 2.2 Build the task entry service (Yash)
     - Create or update a task entry with a `client_id` so a retry never creates a duplicate, and an `expected_version` so two edits never overwrite each other silently. Template changes need an explicit save and an audit entry.
-    - Done when: repeating the same write 10 times leaves one row, and of two edits with the same version exactly one succeeds.
+    - Done when: repeating the same write 10 times leaves one row, and of two edits with the same version exactly one succeeds. A verified medication administration writes one `medication_administration_verified` audit entry (R2.8, review on #16).
     - _Requirements: 4.11, 4.14, E-4, E-5_
 
   - [ ] 2.3 Build the Today and Tasks screens (Suchith)
@@ -225,7 +225,8 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
 
   - [ ] 3.7 Build handoffs and carry-forward (Yash, Suchith)
     - `handoffs` (draft or submitted only), `handoff_items`, `handoff_addenda`, `carried_over_items`, `handoff_reads`, `handoff_profile_notes`. Functions: `submit_handoff`, `mark_handoff_read`, `close_carried_over_item`, `add_profile_note_from_handoff`, `decide_profile_note`. Postponed, not-attempted and needs-follow-up items carry forward as to-dos. A declined item carries forward as information only. A medication item never carries forward as "give later". Submit rules from R5.6. "To finish" observations are listed and never block submit. Helper view `handoffs_helper_v`. Screens: HandoffForm, CarriedOverList, MarkReadButton, AddToProfileToggle, RecentUpdates, AddendumForm.
-    - Done when: journey J3 passes (a postponed walk becomes a to-do, a declined bath shows as information, a note ticked "add to profile" appears on the next caregiver's start screen), and a submitted handoff cannot be edited except by addendum.
+    - Done when: journey J3 passes (a postponed walk becomes a to-do, a declined bath shows as information, a note ticked "add to profile" appears on the next caregiver's start screen), and a submitted handoff cannot be edited except by addendum. Submitting, reading, closing a carried-over item, saving a profile note and deciding one each write one audit entry (`handoff_submitted`, `handoff_read`, `carried_over_closed`, `handoff_profile_note_saved`, `handoff_profile_note_decided`) (R2.8, review on #16).
+    - Names after removal (review on #22): `shares_circle_with()` needs both people to be active, so once a member is removed nobody can read their display name, while their entries stay attributed to them (R2.5). Handoffs and history must still show who wrote each entry: let active members read the display name of anyone who has ever been a member of the same circle, through a narrow policy or function, and add a persona test.
     - _Requirements: 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 5.11, 5.12, 5.13, 5.14, 14.10, 4.13_
 
   - [ ] 3.8 Add the security-rule tests for phase 3 (Yash) **(required)**
@@ -241,7 +242,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
 
   - [ ] 4.1 Create the library and guidance tables (Yash)
     - `knowledge_sources` (with the approval status), `scenario_cards`, `scenario_card_options` (at most three per card), `red_flag_rules`, `guidance_requests`, and `record_guidance_request()`. The approved library has no write path for app roles.
-    - Done when: only `approved` entries are readable, and no forum or user content is reachable from the guidance code.
+    - Done when: only `approved` entries are readable, and no forum or user content is reachable from the guidance code. Each call to `record_guidance_request()` writes one `guidance_requested` audit entry (R2.8, review on #16).
     - _Requirements: 7.3, 7.5, 7.12, 7.14, P-2_
 
   - [ ] 4.2 Import the library and the two scenarios [human + Yash]
@@ -251,6 +252,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
 
   - [ ] 4.3 Build the matcher, red-flag rules and response builder (Yash)
     - A deterministic matcher over approved cards, a transparent red-flag evaluator (keyword and record rules, failing closed), the response structure from R7.2 with an uncertainty statement, the "Context used" list limited to confirmed fields marked usable for guidance, and the fallback when nothing matches. The escalation notice is placed first. Rules are proposals until Nishita approves OI-1.
+    - Consent flags (review on #22): consents are owner-only (1.1), but guidance for any caregiver must respect the circle's current consent. Add a narrow SECURITY DEFINER function that returns only `purpose_personalized_guidance` and `allow_ai_assistance` to active members, and add it to the database check's function allowlist.
     - Done when: with no approved match the response says so and shows general safety information, and any red-flag match puts the escalation notice before every suggestion.
     - _Requirements: 7.1, 7.2, 7.4, 7.6, 7.7, 7.8, 7.9, 7.13, S-3, 7.15, S-7, E-6_
 
