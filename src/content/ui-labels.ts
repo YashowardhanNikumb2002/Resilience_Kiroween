@@ -50,6 +50,7 @@ export const AUTH_LABELS = {
   showPassword: "Show",
   hidePassword: "Hide",
   showPasswordName: "Show password",
+  showConfirmPasswordName: "Show confirm password",
   signInButton: "Sign in",
   signingIn: "Signing in",
   invitedNote: "Joining with an invite link? Open the link the owner sent you.",

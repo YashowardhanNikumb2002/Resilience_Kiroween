@@ -211,6 +211,7 @@ export function InviteForm({ code }: { code: string }) {
       <TextField
         id="password"
         type="password"
+        revealName={AUTH_LABELS.showPasswordName}
         label={AUTH_LABELS.passwordLabel}
         help={mode === "create" ? AUTH_LABELS.newPasswordRules : undefined}
         inputRef={passwordRef}
@@ -223,6 +224,7 @@ export function InviteForm({ code }: { code: string }) {
         <TextField
           id="confirm-password"
           type="password"
+          revealName={AUTH_LABELS.showConfirmPasswordName}
           label={INVITE_LABELS.confirmPasswordLabel}
           inputRef={confirmRef}
           autoComplete="new-password"
