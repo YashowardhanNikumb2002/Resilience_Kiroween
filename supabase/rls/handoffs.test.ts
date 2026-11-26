@@ -374,6 +374,36 @@ describe("what a helper sees (OI-3, decided by Nishita 2026-11-26)", () => {
     expect(sharing.error?.message).toBe("You don't have access.");
   });
 
+  it("a helper cannot write a handoff for a shift they are not on (review on #50)", async () => {
+    // Otherwise they could submit one for Sam's shift and read its ABC summaries back.
+    const { error } = await rpc("professionalHelper", "save_handoff_draft", {
+      p_circle_id: circle.circleId,
+      p_client_id: randomUUID(),
+      p_expected_version: null,
+      p_shift_id: ids.yesterday,
+    });
+    expect(error?.message).toBe("You don't have access.");
+    const { count } = await h.people.owner.client
+      .from("handoffs")
+      .select("id", { count: "exact", head: true })
+      .eq("shift_id", ids.yesterday)
+      .eq("created_by", h.people.professionalHelper.userId);
+    expect(count).toBe(0);
+  });
+  it("the covering and next caregivers must be in the care circle", async () => {
+    for (const field of ["p_next_caregiver_id", "p_coverage_caregiver_id"]) {
+      for (const p of ["nonMember", "removedMember"] as Persona[]) {
+        const { error } = await rpc("familyCaregiver", "save_handoff_draft", {
+          p_circle_id: circle.circleId,
+          p_client_id: randomUUID(),
+          p_expected_version: null,
+          p_shift_id: ids.yesterday,
+          [field]: h.people[p].userId,
+        });
+        expect(error?.hint, `${field} ${p}`).toBe("caregiver_not_in_circle");
+      }
+    }
+  });
   it("outsiders read nothing", async () => {
     for (const p of ["nonMember", "removedMember"] as Persona[]) {
       const { error } = await rpc(p, "read_handoff", {
@@ -426,12 +456,73 @@ describe("drafts and submit (R5.4 to R5.6, R5.11, R5.13)", () => {
     expect(data).toEqual([]);
   });
 
+  it("only the author reads a draft's earlier versions (review on #50)", async () => {
+    const saved = (await must("professionalHelper", "save_handoff_draft", {
+      p_circle_id: circle.circleId,
+      p_client_id: randomUUID(),
+      p_expected_version: null,
+      p_shift_id: ids.today,
+      p_completed_care: "First words.",
+    })) as { id: string; version: number };
+    await must("professionalHelper", "save_handoff_draft", {
+      p_circle_id: circle.circleId,
+      p_client_id: (
+        await db.query("select client_id from public.handoffs where id = $1", [
+          saved.id,
+        ])
+      ).rows[0].client_id,
+      p_expected_version: saved.version,
+      p_shift_id: ids.today,
+      p_completed_care: "Second words.",
+    });
+    const versions = async (p: Persona) =>
+      (
+        await h.people[p].client
+          .from("record_versions")
+          .select("id")
+          .eq("table_name", "handoffs")
+          .eq("record_id", saved.id)
+      ).data ?? [];
+    expect(await versions("professionalHelper")).toHaveLength(1);
+    expect(await versions("owner")).toEqual([]);
+    expect(await versions("familyCaregiver")).toEqual([]);
+  });
+  it("a helper taken off the shift can no longer submit its handoff", async () => {
+    const d = (await must("professionalHelper", "save_handoff_draft", {
+      p_circle_id: circle.circleId,
+      p_client_id: randomUUID(),
+      p_expected_version: null,
+      p_shift_id: ids.today,
+      p_coverage_caregiver_id: h.people.professionalHelper.userId,
+      p_coverage_date: "2026-11-26",
+      p_coverage_start: "2026-11-26T14:00:00Z",
+      p_coverage_end: "2026-11-26T22:00:00Z",
+      p_exceptions: "x",
+      p_next_shift_priorities: "x",
+    })) as { id: string; version: number };
+    await db.query(
+      "delete from public.shift_assignments where shift_id = $1 and user_id = $2",
+      [ids.today, h.people.professionalHelper.userId],
+    );
+    try {
+      const { error } = await rpc("professionalHelper", "submit_handoff", {
+        p_handoff_id: d.id,
+        p_expected_version: d.version,
+      });
+      expect(error?.message).toBe("You don't have access.");
+    } finally {
+      await db.query(
+        "insert into public.shift_assignments (shift_id, circle_id, user_id) values ($1, $2, $3)",
+        [ids.today, circle.circleId, h.people.professionalHelper.userId],
+      );
+    }
+  });
   it("blocks submit without coverage, and asks to confirm empty sections (R5.6)", async () => {
     const d = (await must("familyCaregiver", "save_handoff_draft", {
       p_circle_id: circle.circleId,
       p_client_id: randomUUID(),
       p_expected_version: null,
-      p_shift_id: ids.yesterday,
+      p_shift_id: ids.older,
     })) as { id: string; version: number };
     expect(
       (
@@ -445,7 +536,7 @@ describe("drafts and submit (R5.4 to R5.6, R5.11, R5.13)", () => {
       p_circle_id: circle.circleId,
       p_client_id: randomUUID(),
       p_expected_version: null,
-      p_shift_id: ids.yesterday,
+      p_shift_id: ids.older,
       p_coverage_caregiver_id: h.people.familyCaregiver.userId,
       p_coverage_date: "2026-11-25",
       p_coverage_start: "2026-11-25T14:00:00Z",
@@ -664,6 +755,8 @@ describe("reads, closing items and profile notes (R5.9, R5.10, R5.14)", () => {
       "Increase the dose",
       "stop taking the pill",
       "Two tablets with food",
+      "Gave his meds late",
+      "New medication from the pharmacy",
     ]) {
       const { error } = await rpc(
         "familyCaregiver",
@@ -674,6 +767,18 @@ describe("reads, closing items and profile notes (R5.9, R5.10, R5.14)", () => {
     }
   });
 
+  it("ordinary words are not mistaken for medication (review on #50)", async () => {
+    const { error } = await rpc(
+      "familyCaregiver",
+      "add_profile_note_from_handoff",
+      {
+        p_handoff_id: ids.handoff,
+        p_group: "daily_support",
+        p_text: "Likes to double-check the door is locked.",
+      },
+    );
+    expect(error).toBeNull();
+  });
   it("submitting writes one audit entry", async () => {
     expect(await audits("handoff_submitted", ids.handoff)).toBe(1);
   });
@@ -691,5 +796,41 @@ describe("names after removal (review on #22, R2.5)", () => {
       .select("id")
       .eq("id", h.people.nonMember.userId);
     expect(outsider.data).toEqual([]);
+  });
+});
+describe("a task carried over again (review on #50)", () => {
+  it("replaces its earlier open item, so it is listed once", async () => {
+    const first = await shift("2026-12-01", "familyCaregiver");
+    const second = await shift("2026-12-02", "familyCaregiver");
+    await entry("familyCaregiver", ids.lunch, "postponed", first);
+    const h1 = await draftAndSubmit(
+      "familyCaregiver",
+      first,
+      { p_next_shift_priorities: "x" },
+      { p_confirm_nothing_in_exceptions: true },
+    );
+    await entry("familyCaregiver", ids.lunch, "postponed", second);
+    const h2 = await draftAndSubmit(
+      "familyCaregiver",
+      second,
+      { p_next_shift_priorities: "x" },
+      { p_confirm_nothing_in_exceptions: true },
+    );
+    const { rows } = await db.query(
+      "select handoff_id, state, close_reason from public.carried_over_items where task_definition_id = $1 and handoff_id in ($2, $3) order by created_at",
+      [ids.lunch, h1, h2],
+    );
+    expect(rows.map((r) => [r.handoff_id, r.state])).toEqual([
+      [h1, "closed"],
+      [h2, "open"],
+    ]);
+    expect(rows[0].close_reason).toBe("Carried over again in a later handoff.");
+    const meta = (
+      await db.query(
+        "select metadata from public.audit_log where action = 'handoff_submitted' and record_id = $1",
+        [h2],
+      )
+    ).rows[0].metadata;
+    expect(meta.replaced).toBe(1);
   });
 });

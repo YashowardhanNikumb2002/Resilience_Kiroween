@@ -288,7 +288,6 @@ const HISTORY: Record<Persona, string[]> = {
     "abc_cause_checks",
     "abc_observations",
     "clinician_instructions",
-    "handoffs",
     "person_profiles",
     "profile_fields",
     "routine_templates",

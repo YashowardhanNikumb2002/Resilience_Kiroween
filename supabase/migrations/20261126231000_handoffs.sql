@@ -441,12 +441,26 @@ begin
   if v_user is null or p_client_id is null or not public.is_member(p_circle_id) then
     perform public.access_denied('not_member_or_no_circle');
   end if;
+  -- The covering caregiver and the next caregiver must be active members of this circle.
+  if (p_coverage_caregiver_id is not null and not exists (
+        select 1 from public.memberships m where m.circle_id = p_circle_id
+          and m.user_id = p_coverage_caregiver_id and m.removed_at is null))
+     or (p_next_caregiver_id is not null and not exists (
+        select 1 from public.memberships m where m.circle_id = p_circle_id
+          and m.user_id = p_next_caregiver_id and m.removed_at is null)) then
+    raise exception 'Choose someone in the care circle.' using errcode = '22023', hint = 'caregiver_not_in_circle';
+  end if;
   select * into v_h from public.handoffs where circle_id = p_circle_id and client_id = p_client_id for update;
   if v_h.id is null then
     if p_expected_version is not null then
       perform public.access_denied('not_member_or_no_handoff');
     end if;
-    if not exists (select 1 from public.shifts s where s.id = p_shift_id and s.circle_id = p_circle_id) then
+    -- Only someone on the shift, an owner or a family caregiver writes its handoff (review on
+    -- #50). Otherwise a helper could write one for any shift and read its ABC summaries back.
+    if not exists (select 1 from public.shifts s where s.id = p_shift_id and s.circle_id = p_circle_id)
+       or not (public.has_role(p_circle_id, array['owner', 'family_caregiver']::public.circle_role[])
+               or exists (select 1 from public.shift_assignments a
+                          where a.shift_id = p_shift_id and a.user_id = v_user)) then
       perform public.access_denied('not_member_or_no_shift');
     end if;
     begin
@@ -503,9 +517,14 @@ as $$
 declare
   v_user uuid := (select auth.uid());
   v_h public.handoffs%rowtype;
+  v_replaced integer;
 begin
   select * into v_h from public.handoffs where id = p_handoff_id for update;
-  if v_user is null or v_h.id is null or v_h.created_by <> v_user or not public.is_member(v_h.circle_id) then
+  -- The author must still be on the shift, or be an owner or a family caregiver.
+  if v_user is null or v_h.id is null or v_h.created_by <> v_user or not public.is_member(v_h.circle_id)
+     or not (public.has_role(v_h.circle_id, array['owner', 'family_caregiver']::public.circle_role[])
+             or exists (select 1 from public.shift_assignments a
+                        where a.shift_id = v_h.shift_id and a.user_id = v_user)) then
     perform public.access_denied('not_member_or_no_handoff');
   end if;
   if v_h.status <> 'draft' then
@@ -556,6 +575,18 @@ begin
   where i.handoff_id = v_h.id
     and (i.status in ('postponed', 'not_attempted', 'needs_follow_up', 'declined')
          or (i.is_medication_related and i.status <> 'completed'));
+  -- A task carried over again replaces its earlier open item, so it is listed once (review on
+  -- #50). The earlier item is closed with a fixed reason and counted in the audit entry.
+  with replaced as (
+    update public.carried_over_items old set state = 'closed', closed_by = v_user, closed_at = now(),
+      close_reason = 'Carried over again in a later handoff.'
+    where old.circle_id = v_h.circle_id and old.state = 'open' and old.handoff_id <> v_h.id
+      and old.task_definition_id in (
+        select c.task_definition_id from public.carried_over_items c
+        where c.handoff_id = v_h.id and c.state = 'open' and c.task_definition_id is not null)
+    returning 1
+  )
+  select count(*) into v_replaced from replaced;
 
   update public.handoffs set status = 'submitted', submitted_at = now(),
     confirmed_nothing_in_exceptions = coalesce(p_confirm_nothing_in_exceptions, false) and coalesce(btrim(v_h.exceptions), '') = '',
@@ -565,7 +596,8 @@ begin
   returning * into v_h;
   perform public.write_audit(v_h.circle_id, 'handoff_submitted', 'handoffs', v_h.id,
     jsonb_build_object('items', (select count(*) from public.handoff_items where handoff_id = v_h.id),
-                       'carried_over', (select count(*) from public.carried_over_items where handoff_id = v_h.id)));
+                       'carried_over', (select count(*) from public.carried_over_items where handoff_id = v_h.id),
+                       'replaced', v_replaced));
   return jsonb_build_object('id', v_h.id, 'version', v_h.version, 'submitted_at', v_h.submitted_at);
 end;
 $$;
@@ -679,7 +711,7 @@ language sql
 immutable
 set search_path = ''
 as $$
-  select coalesce(p_text, '') ~* '(\m(mg|mcg|ml|dose|doses|dosage|tablet|tablets|pill|pills|capsule|milligrams?|increase|decrease|double)\M|stop taking|[0-9]+\s?(mg|mcg|ml)\M)';
+  select coalesce(p_text, '') ~* '(\m(mg|mcg|ml|doses?|dosage|dosing|tablets?|pills?|capsules?|milligrams?|medicines?|medications?|meds|drugs?|prescriptions?|prescribed|pharmacy|pharmacist|inhalers?)\M|stop taking|[0-9]+\s?(mg|mcg|ml)\M)';
 $$;
 
 create function public.write_profile_note_field(p_note public.handoff_profile_notes)
@@ -873,15 +905,15 @@ begin
       jsonb_build_object('key', 'follow_ups', 'items', coalesce((
         select jsonb_agg(jsonb_build_object(
                  'task_entry_id', e.id, 'task_name', d.name, 'entry_date', e.entry_date, 'status', e.status,
-                 'kind', case when d.is_medication_related then 'information' else 'to_do' end,
+                 'kind', case when e.status = 'declined' or d.is_medication_related then 'information' else 'to_do' end,
                  'recorded_by', e.created_by
-               ) order by d.is_medication_related, e.entry_date desc)
+               ) order by (e.status = 'declined' or d.is_medication_related), e.entry_date desc)
         from public.task_entries e
         join public.task_definitions d on d.id = e.task_definition_id
         where e.circle_id = v_s.circle_id and e.follow_up_flag
           and e.entry_date between v_s.shift_date - 7 and v_s.shift_date
           and e.shift_id is distinct from v_s.id
-          and not (v_prev.id is not null and e.shift_id = v_prev.id
+          and not (v_prev.id is not null and e.shift_id is not distinct from v_prev.id
                    and e.status in ('postponed', 'not_attempted', 'needs_follow_up', 'declined'))
       ), '[]'::jsonb)),
       jsonb_build_object('key', 'profile_updates', 'items', coalesce((
@@ -918,8 +950,9 @@ as $$
     when 'abc_observations' then public.has_role(p_circle_id, array['owner', 'family_caregiver']::public.circle_role[])
     when 'abc_cause_checks' then public.has_role(p_circle_id, array['owner', 'family_caregiver']::public.circle_role[])
     when 'shifts' then public.is_member(p_circle_id)
-    -- Draft history of a handoff: owners and family caregivers.
-    when 'handoffs' then public.has_role(p_circle_id, array['owner', 'family_caregiver']::public.circle_role[])
+    -- Handoffs: earlier versions are draft versions (a submitted handoff never changes), so
+    -- only the author reads them, through record_versions_handoff_author below.
+    when 'handoffs' then false
     else false
   end;
 $$;
@@ -978,6 +1011,13 @@ create policy handoff_profile_notes_select on public.handoff_profile_notes for s
 );
 create policy circle_handoff_sharing_select on public.circle_handoff_sharing for select to authenticated using (
   (select public.is_member(circle_id))
+);
+-- Earlier versions of a handoff are its draft versions: only the author reads them (review on
+-- #50). can_read_history() returns false for 'handoffs', so this is the only way in.
+create policy record_versions_handoff_author on public.record_versions for select to authenticated using (
+  table_name = 'handoffs'
+  and (select public.is_member(circle_id))
+  and exists (select 1 from public.handoffs h where h.id = record_id and h.created_by = (select auth.uid()))
 );
 
 -- Internal helpers: not callable through the API.

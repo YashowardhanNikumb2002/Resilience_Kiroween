@@ -252,7 +252,7 @@ describe("follow-ups, after Suchith's review of #47 (R5.2, S-4)", () => {
       p_shift_id: ids.today,
     });
     const old = (
-      data.sections[1].items as {
+      data.sections[2].items as {
         task_name: string;
         kind: string;
         entry_date: string;
