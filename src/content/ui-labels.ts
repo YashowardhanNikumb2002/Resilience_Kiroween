@@ -44,6 +44,7 @@ export const UI_LABELS = {
 export const AUTH_LABELS = {
   signInHeading: "Sign in",
   signInIntro: "Use the email and password for your account.",
+  requiredMark: "required",
   emailLabel: "Email",
   passwordLabel: "Password",
   signInButton: "Sign in",

@@ -81,7 +81,12 @@ export function SignInForm({ returnTo, sessionExpired }: Props) {
         </p>
       )}
       <label className="flex flex-col gap-1 font-medium">
-        {AUTH_LABELS.emailLabel}
+        <span>
+          {AUTH_LABELS.emailLabel}{" "}
+          <span className="text-sm font-normal text-muted">
+            ({AUTH_LABELS.requiredMark})
+          </span>
+        </span>
         <input
           type="email"
           name="email"
@@ -102,7 +107,12 @@ export function SignInForm({ returnTo, sessionExpired }: Props) {
         )}
       </label>
       <label className="flex flex-col gap-1 font-medium">
-        {AUTH_LABELS.passwordLabel}
+        <span>
+          {AUTH_LABELS.passwordLabel}{" "}
+          <span className="text-sm font-normal text-muted">
+            ({AUTH_LABELS.requiredMark})
+          </span>
+        </span>
         <input
           type="password"
           name="password"
