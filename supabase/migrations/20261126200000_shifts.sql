@@ -7,8 +7,8 @@
 -- * save_shift(): the owner creates and edits any shift. A family caregiver may create a shift
 --   only when they are one of its caregivers (matrix: "Family caregiver insert requires being
 --   assigned in the new shift"). Every assigned person must be an active member.
--- * start_shift(): an assigned caregiver or the owner starts the shift. Starting twice changes
---   nothing. The screen then calls shift_start_panel() as the caregiver.
+-- * start_shift(): an assigned caregiver or the owner starts the shift, from two hours before it
+--   begins until it ends. Starting twice changes nothing. The screen then calls shift_start_panel() as the caregiver.
 -- * shift_start_panel(): the start screen's sections in a fixed order, unfinished items first
 --   (R5.2, done-when). It runs as the caller, so every section follows that person's read rules.
 --   Until handoffs exist (3.7), "unfinished" comes from the previous shift's task entries:
@@ -236,15 +236,17 @@ begin
         select jsonb_agg(jsonb_build_object(
                  'task_entry_id', e.id, 'task_name', d.name, 'entry_date', e.entry_date,
                  'status', e.status,
-                 'kind', case when d.is_medication_related then 'information' else 'to_do' end,
+                 -- Same rule as section 1: declined and medication tasks are information only.
+                 'kind', case when e.status = 'declined' or d.is_medication_related then 'information' else 'to_do' end,
                  'recorded_by', e.created_by
-               ) order by d.is_medication_related, e.entry_date desc)
+               ) order by (e.status = 'declined' or d.is_medication_related), e.entry_date desc)
         from public.task_entries e
         join public.task_definitions d on d.id = e.task_definition_id
         where e.circle_id = v_s.circle_id and e.follow_up_flag
           and e.entry_date between v_s.shift_date - 7 and v_s.shift_date
           and e.shift_id is distinct from v_s.id
-          and not (v_prev.id is not null and e.shift_id = v_prev.id
+          -- "is not distinct from": an entry with no shift must not drop out as NULL.
+          and not (v_prev.id is not null and e.shift_id is not distinct from v_prev.id
                    and e.status in ('postponed', 'not_attempted', 'needs_follow_up', 'declined'))
       ), '[]'::jsonb)),
       -- 3. Profile fields changed since the previous shift started (or in the last 7 days).
@@ -263,7 +265,8 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------------------------
--- start_shift: an assigned caregiver or the owner. Starting twice keeps the first start.
+-- start_shift: an assigned caregiver or the owner, from two hours before the shift until it ends.
+-- Starting twice keeps the first start.
 -- It returns only the start, not the panel: this function runs with the owner's rights, so a
 -- panel built inside it would skip the caller's read rules. The screen calls
 -- shift_start_panel() next, as the caregiver.
@@ -285,6 +288,15 @@ begin
         and exists (select 1 from public.shift_assignments a where a.shift_id = v_s.id and a.user_id = v_user))
   ) then
     perform public.access_denied('not_assigned_or_no_shift');
+  end if;
+  -- A shift can be started from two hours before it begins until it ends (review on #47).
+  -- Once started, calling again only returns the first start.
+  if v_s.started_at is null and now() < v_s.starts_at - interval '2 hours' then
+    raise exception 'This shift starts later. You can start it up to two hours early.'
+      using errcode = '22023', hint = 'shift_not_open_yet';
+  end if;
+  if v_s.started_at is null and now() >= v_s.ends_at then
+    raise exception 'This shift has already ended.' using errcode = '22023', hint = 'shift_ended';
   end if;
   if v_s.started_at is null then
     update public.shifts set started_at = now(), started_by = v_user, version = v_s.version
