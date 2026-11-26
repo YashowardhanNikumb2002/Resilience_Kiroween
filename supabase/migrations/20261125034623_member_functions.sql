@@ -23,7 +23,10 @@ alter table public.invitations
 grant select (cancelled_at) on public.invitations to authenticated;
 
 -- One plain message for every refusal, so a caller learns nothing about records outside their
--- circle (E-3). Tests use the hint to tell cases apart; the app shows only the message.
+-- circle (E-3). The hint names the reason. It is NOT private: the API returns `hint` to any
+-- caller (review on #23). So a hint must never tell a missing record from a forbidden one:
+-- functions use one hint for both (for example 'not_owner_or_no_member'). The screens map
+-- hints and error codes to wording in src/content and never show the database message.
 create function public.access_denied(p_hint text)
 returns void
 language plpgsql
@@ -100,6 +103,14 @@ begin
             hint = case when v_inv.accepted_at is not null then 'invite_used'
                         when v_inv.cancelled_at is not null then 'invite_cancelled'
                         else 'invite_expired' end;
+  end if;
+  -- The person who sent the invite must still be an active owner. An owner who was removed or
+  -- demoted can no longer bring anyone in (review on #23).
+  if not exists (select 1 from public.memberships m
+                 where m.circle_id = v_inv.circle_id and m.user_id = v_inv.invited_by
+                   and m.removed_at is null and m.role = 'owner') then
+    raise exception 'This invite link does not work. Ask the owner for a new one.'
+      using errcode = '22023', hint = 'invite_sender_not_owner';
   end if;
   if exists (select 1 from public.memberships m
              where m.circle_id = v_inv.circle_id and m.user_id = v_user and m.removed_at is null) then
@@ -199,6 +210,10 @@ begin
   if (select auth.uid()) is null
      or not public.has_role(p_circle_id, array['owner']::public.circle_role[]) then
     perform public.access_denied('not_owner');
+  end if;
+  if p_consent_date is null or p_consent_date > current_date then
+    raise exception 'The consent date cannot be in the future.'
+      using errcode = '22023', hint = 'consent_date_future';
   end if;
   -- Lock the circle so two owners saving at once queue up instead of both passing the check.
   perform 1 from public.care_circles where id = p_circle_id for update;
