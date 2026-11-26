@@ -47,6 +47,10 @@ export const AUTH_LABELS = {
   requiredMark: "required",
   emailLabel: "Email",
   passwordLabel: "Password",
+  showPassword: "Show",
+  hidePassword: "Hide",
+  showPasswordName: "Show password",
+  showConfirmPasswordName: "Show confirm password",
   signInButton: "Sign in",
   signingIn: "Signing in",
   invitedNote: "Joining with an invite link? Open the link the owner sent you.",
@@ -161,7 +165,6 @@ export const ONBOARDING_LABELS = {
   continueToApp: "Continue",
   nextPart: "Next part",
   backToList: "Back to the four parts",
-  signOut: "Sign out",
   notFound: "We could not find that part.",
 } as const;
 

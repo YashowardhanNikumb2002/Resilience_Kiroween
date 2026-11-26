@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { DemoBanner } from "@/components/shell/DemoBanner";
+import { SignedInHeader } from "@/components/auth/SignedInHeader";
 import { ONBOARDING_LABELS, ONBOARDING_PARTS } from "@/content/ui-labels";
 import { serverClient } from "@/server/supabase";
 
@@ -14,8 +14,8 @@ export default async function OnboardingPage() {
   const allDone = ONBOARDING_PARTS.every((p) => done.has(p.key));
   return (
     <>
-      <DemoBanner />
-      <main className="mx-auto flex w-full max-w-md flex-col gap-4 p-4">
+      <SignedInHeader />
+      <div className="flex flex-col gap-4">
         <h1 className="text-2xl font-semibold">{ONBOARDING_LABELS.heading}</h1>
         <p>{ONBOARDING_LABELS.intro}</p>
         <ol className="flex flex-col gap-3">
@@ -52,10 +52,7 @@ export default async function OnboardingPage() {
             {ONBOARDING_LABELS.continueToApp}
           </Link>
         )}
-        <Link href="/sign-out" className="min-h-11 py-2 text-sm underline">
-          {ONBOARDING_LABELS.signOut}
-        </Link>
-      </main>
+      </div>
     </>
   );
 }

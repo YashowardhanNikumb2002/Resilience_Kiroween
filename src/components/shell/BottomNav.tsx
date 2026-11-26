@@ -5,9 +5,20 @@ import { usePathname } from "next/navigation";
 import { Icon } from "@/components/icons";
 import { NAV_ITEMS, UI_LABELS } from "@/content/ui-labels";
 
+/**
+ * Screens without the navigation: sign-in and invite (not signed in yet) and onboarding
+ * (not finished yet). On these screens every item would only send the person back.
+ */
+const NO_NAV_SCREENS = [
+  /^\/sign-in(\/|$)/,
+  /^\/invite(\/|$)/,
+  /^\/onboarding(\/|$)/,
+];
+
 /** Bottom navigation: five items, each at least 44 px tall, with a text label and an icon. */
 export function BottomNav() {
   const pathname = usePathname();
+  if (NO_NAV_SCREENS.some((re) => re.test(pathname))) return null;
   return (
     <nav
       aria-label={UI_LABELS.mainNavigation}

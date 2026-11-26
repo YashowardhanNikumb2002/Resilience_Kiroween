@@ -20,6 +20,7 @@ type Props = {
 export function SignInForm({ returnTo, sessionExpired }: Props) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -39,6 +40,7 @@ export function SignInForm({ returnTo, sessionExpired }: Props) {
       (emailProblem ? emailRef : passwordRef).current?.focus();
       return;
     }
+    setShowPassword(false);
     const supabase = browserClient();
     if (!supabase) {
       setMessage(AUTH_LABELS.signInUnavailable);
@@ -108,32 +110,49 @@ export function SignInForm({ returnTo, sessionExpired }: Props) {
           </span>
         )}
       </label>
-      <label className="flex flex-col gap-1 font-medium">
-        <span>
+      <div className="flex flex-col gap-1">
+        <label htmlFor="signin-password" className="font-medium">
           {AUTH_LABELS.passwordLabel}{" "}
           <span className="text-sm font-normal text-muted">
             ({AUTH_LABELS.requiredMark})
           </span>
-        </span>
-        <input
-          type="password"
-          name="password"
-          ref={passwordRef}
-          autoComplete="current-password"
-          required
-          aria-required="true"
-          aria-invalid={passwordError ? true : undefined}
-          aria-describedby={passwordError ? "password-error" : undefined}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="min-h-11 rounded-lg border border-border bg-surface px-3 font-normal"
-        />
+        </label>
+        <div className="flex gap-2">
+          <input
+            id="signin-password"
+            type={showPassword ? "text" : "password"}
+            name="password"
+            ref={passwordRef}
+            autoComplete="current-password"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            required
+            aria-required="true"
+            aria-invalid={passwordError ? true : undefined}
+            aria-describedby={passwordError ? "password-error" : undefined}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3"
+          />
+          {/* Button text says Show or Hide; aria-pressed tells screen readers the state. */}
+          <button
+            type="button"
+            onClick={() => setShowPassword((v) => !v)}
+            aria-pressed={showPassword}
+            aria-controls="signin-password"
+            aria-label={AUTH_LABELS.showPasswordName}
+            className="min-h-11 min-w-16 rounded-lg border border-border bg-surface px-3 text-sm font-medium"
+          >
+            {showPassword ? AUTH_LABELS.hidePassword : AUTH_LABELS.showPassword}
+          </button>
+        </div>
         {passwordError && (
           <span id="password-error" className="text-sm text-urgent">
             {passwordError}
           </span>
         )}
-      </label>
+      </div>
       {message && (
         <p role="alert" className="rounded-lg bg-urgentbg p-3 text-urgent">
           {message}

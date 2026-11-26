@@ -29,6 +29,9 @@ const PUBLIC = [
 ];
 const BEFORE_ONBOARDING = [
   /^\/onboarding(\/|$)/,
+  // The save route behind the onboarding pages. Without it nobody could finish onboarding
+  // (found in the end-to-end run, 2026-11-26).
+  /^\/api\/onboarding(\/|$)/,
   /^\/sign-out(\/|$)/,
   /^\/safety(\/|$)/,
 ];

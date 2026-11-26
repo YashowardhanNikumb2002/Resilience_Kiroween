@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DemoBanner } from "@/components/shell/DemoBanner";
+import { SignedInHeader } from "@/components/auth/SignedInHeader";
 import { CompletePartButton } from "@/components/onboarding/CompletePartButton";
 import { ONBOARDING_LABELS, ONBOARDING_PARTS } from "@/content/ui-labels";
 import { serverClient } from "@/server/supabase";
@@ -23,8 +23,8 @@ export default async function OnboardingPartPage({
   const alreadyDone = (data ?? []).length > 0;
   return (
     <>
-      <DemoBanner />
-      <main className="mx-auto flex w-full max-w-md flex-col gap-4 p-4">
+      <SignedInHeader />
+      <div className="flex flex-col gap-4">
         <p className="text-sm text-muted">
           {index + 1} / {ONBOARDING_PARTS.length}
         </p>
@@ -38,7 +38,7 @@ export default async function OnboardingPartPage({
         <Link href="/onboarding" className="min-h-11 py-2 text-sm underline">
           {ONBOARDING_LABELS.backToList}
         </Link>
-      </main>
+      </div>
     </>
   );
 }
