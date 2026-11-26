@@ -173,6 +173,28 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
+  // Task 3.6: every active member reads shifts, assignments and coverage.
+  shifts: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  shift_assignments: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  upcoming_coverage_v: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
 };
 // The column that ties each table to the seeded circle (care_circles is the circle itself).
 const CIRCLE_COLUMN = (table: string) =>
@@ -198,6 +220,7 @@ const HISTORY: Record<Persona, string[]> = {
     "person_profiles",
     "profile_fields",
     "routine_templates",
+    "shifts",
     "task_definitions",
     "task_entries",
   ],
@@ -208,6 +231,7 @@ const HISTORY: Record<Persona, string[]> = {
     "person_profiles",
     "profile_fields",
     "routine_templates",
+    "shifts",
     "task_definitions",
     "task_entries",
   ],
@@ -215,6 +239,7 @@ const HISTORY: Record<Persona, string[]> = {
     "clinician_instructions",
     "person_profiles",
     "routine_templates",
+    "shifts",
     "task_definitions",
     "task_entries",
   ],
@@ -300,6 +325,32 @@ const WRITERS: Record<
     }),
   },
 };
+// Task 3.6: shifts. The owner saves any shift (a family caregiver only a new one they are on,
+// tested in shifts.test.ts); starting needs the owner or an assigned caregiver; the panel is
+// open to every member and runs as the caller.
+Object.assign(WRITERS, {
+  save_shift: {
+    allowed: ["owner"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_shift_id: ids.shift,
+      p_expected_version: 99,
+      p_shift_date: "2099-01-01",
+      p_starts_at: "2099-01-01T08:00:00Z",
+      p_ends_at: "2099-01-01T16:00:00Z",
+      p_label: "Morning",
+      p_caregiver_ids: [h.people.owner.userId],
+    }),
+  },
+  start_shift: {
+    allowed: ["owner"],
+    args: () => ({ p_shift_id: ids.shift }),
+  },
+  shift_start_panel: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_shift_id: ids.shift }),
+  },
+});
 // accept_invitation is open to every signed-in person by design: the code is the permission.
 const OPEN_FUNCTIONS = [
   "accept_invitation",
@@ -463,6 +514,28 @@ beforeAll(async () => {
     "insert into public.review_flags (circle_id, kind, tag_key, window_days, threshold) values ($1, 'bar_add', 'repeated_questions', 7, 4)",
     [c],
   );
+  // Task 3.6: one future shift for the owner, edited once so it has a history row.
+  const shift = await must("owner", "save_shift", {
+    p_circle_id: c,
+    p_shift_id: null,
+    p_expected_version: null,
+    p_shift_date: "2099-01-01",
+    p_starts_at: "2099-01-01T08:00:00Z",
+    p_ends_at: "2099-01-01T16:00:00Z",
+    p_label: "Morning",
+    p_caregiver_ids: [h.people.owner.userId],
+  });
+  ids.shift = (shift as { id: string }).id;
+  await must("owner", "save_shift", {
+    p_circle_id: c,
+    p_shift_id: ids.shift,
+    p_expected_version: 1,
+    p_shift_date: "2099-01-01",
+    p_starts_at: "2099-01-01T08:00:00Z",
+    p_ends_at: "2099-01-01T16:00:00Z",
+    p_label: "Morning shift",
+    p_caregiver_ids: [h.people.owner.userId],
+  });
   ids.helperMembership = (
     await db.query(
       "select id from public.memberships where circle_id = $1 and user_id = $2",
@@ -648,7 +721,12 @@ describe("no direct writes, for every table and person", () => {
           .eq(col, val);
         const del = await client.from(table).delete().eq(col, val);
         for (const [op, r] of Object.entries({ ins, upd, del })) {
-          expect(r.error?.code, `${persona} ${op} ${table}`).toBe("42501");
+          // 42501: no permission. 55000, for upcoming_coverage_v only: a view that groups rows
+          // cannot be written at all, so PostgreSQL refuses before it checks permissions (3.6).
+          expect(
+            table === "upcoming_coverage_v" ? ["42501", "55000"] : ["42501"],
+            `${persona} ${op} ${table}`,
+          ).toContain(r.error?.code);
         }
       }
     }
