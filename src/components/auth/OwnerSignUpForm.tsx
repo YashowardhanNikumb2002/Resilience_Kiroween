@@ -165,6 +165,7 @@ export function OwnerSignUpForm() {
       <TextField
         id="password"
         type="password"
+        revealName={AUTH_LABELS.showPasswordName}
         label={AUTH_LABELS.passwordLabel}
         help={AUTH_LABELS.newPasswordRules}
         inputRef={passwordRef}
@@ -176,6 +177,7 @@ export function OwnerSignUpForm() {
       <TextField
         id="confirm-password"
         type="password"
+        revealName={AUTH_LABELS.showConfirmPasswordName}
         label={OWNER_SIGNUP_LABELS.confirmPasswordLabel}
         inputRef={confirmRef}
         autoComplete="new-password"
