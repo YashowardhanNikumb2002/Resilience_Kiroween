@@ -279,6 +279,8 @@ describe("medication entries (R4.12, S-4, property G)", () => {
       expect(column_name).not.toMatch(
         /dose|dosage|mg|strength|give_at|administer_at/,
       );
+    // The "choices offered" tile was removed (OI-14), and its column with it.
+    expect(rows.map((r) => r.column_name)).not.toContain("choices_offered");
   });
 });
 
