@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35) and `design.md`. Status: DRAFT for team review. Yash asked on 2026-11-23 to move to implementation. Nishita's review items (OD-35 Cuts 3 and 4, OI-14 and others) are tracked on GitHub issue 1, and none of them blocks the first phases.
+Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R18, OD-1 to OD-40) and `design.md`. Status: DRAFT for team review. Yash asked on 2026-11-23 to move to implementation. Nishita's review items (OD-35 Cuts 3 and 4, OI-14 and others) are tracked on GitHub issue 1, and none of them blocks the first phases.
 
 ## How to use this plan
 
@@ -267,18 +267,18 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Properties 4, 15, 20, 21 and 27 from the design.
     - _Requirements: 5.6, 5.8, 5.9, 14.3, 14.16_
   - [ ] 3.10 Build Good moments (Suchith) (OD-38, decided by Nishita and Yash 2026-11-25; assigned to Suchith by Yash)
-    - At least three positive bar buttons; the default bar is five concern and three positive. Add the positive tags `shared_a_laugh` and `felt_close` (labels are Nishita's). A tap on a positive button saves a "Good moment" with an optional "What helped?" note, with no safety check or tips. A Good moments list reads the `good_moments_v` view (`security_invoker`, text only, no photos). Builds on 3.1 to 3.5.
-    - Done when: a positive tap saves a good moment, the list shows it, a professional helper sees only their own (same rules as ABC entries), and the bar refuses fewer than three positive buttons.
+    - Screens only: the data is in place (`shared_a_laugh`, `felt_close` and the default bar of five concern and three positive buttons in 3.1; `quick_log_observation()` saving a positive tap as a Good moment with an optional "What helped?" note, and the three-positive limit, in 3.2). Build the Good moments list on the `good_moments_v` view (`security_invoker`, text only, no photos). **Yash** adds the view and its security tests (3.8), because it is a database object; Suchith builds the screen. No safety check or tips after a positive tap.
+    - Done when: a positive tap saves a good moment and the list shows it, and a professional helper sees only their own (same rules as ABC entries).
     - _Requirements: 14.1, 14.11, 14.18_
   - [ ] 3.11 Show "Good moments today" first at shift start and in the handoff (Suchith) (OD-38, decided by Nishita and Yash 2026-11-25; assigned to Suchith by Yash)
     - Good moments from the prior shift come before the carried-over items. With none, the heading is not shown. Builds on 3.6 and 3.7.
     - Done when: a shift that follows one with good moments shows them first, and a shift with none shows no empty heading.
     - _Requirements: 5.15_
-  - [ ] 3.12 Build the caregiver check-in and "Support for you" (Suchith) (OD-38, decided by Nishita and Yash 2026-11-25; assigned to Suchith by Yash) **P0 only if time allows after J1 works (Yash, 2026-11-25); otherwise P1**
-    - Table `caregiver_checkins` (`prepared` and `stretched`, 1 to 4) with RLS: select, insert and delete only where `user_id = auth.uid()`, no update; nobody else, including the owner, reads any row. No score, no "burned out" label, and the answers never appear in the handoff, progress, exports, logs or guidance. The two questions at the end of a shift can be skipped. The "Support for you" card is a constant in `src/content`; it appears after the check-in, in the menu, and straight away after "Too much".
+  - [ ] 3.12 Build the caregiver check-in and "Support for you" (Suchith) (OD-38, decided by Nishita and Yash 2026-11-25; assigned to Suchith by Yash) **P0 only if time allows after J1 works (Yash, 2026-11-25); otherwise P1. Build it after J1 passes, not before guidance.**
+    - **Yash** builds the table and its RLS with security tests (3.8), because they are database objects; Suchith builds the screens. Table `caregiver_checkins` (`prepared` and `stretched`, 1 to 4) with RLS: select, insert and delete only where `user_id = auth.uid()`, no update; nobody else, including the owner, reads any row. No score, no "burned out" label, and the answers never appear in the handoff, progress, exports, logs or guidance. The two questions at the end of a shift can be skipped. The "Support for you" card is a constant in `src/content`; it appears after the check-in, in the menu, and straight away after "Too much".
     - **Gate:** the check-in and card wording must be reviewed by a clinician and approved by Nishita, and the helpline and 988 sources approved as library entries (OD-9), before they are shown. Nishita also confirms that a real public helpline number and 988 may appear: the safety-reviewer agent flagged them against "no real provider details", which we read as being about the fictional person's own clinicians, not public support lines (2026-11-25). Until then the feature stays hidden in the demo.
     - Done when: a persona test shows every other role reads no rows, the check-in can be skipped, "Too much" shows the card, and the feature is hidden while the gate is open.
-    - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 5.10_
+    - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5_
 
 - [ ] 4. Guidance cards (Nov 28 to Nov 30)
 

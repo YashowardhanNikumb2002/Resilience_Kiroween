@@ -488,7 +488,7 @@ Note: the R&D document places guidance in P1 (RD §15.1). The team's brief lists
 | S-10 Source ownership | Clinician instructions SHALL stay separate from AI-generated ideas. | RD §16 |
 | S-11 Cause and effect | Trends and device or activity comparisons SHALL use "observed together". | RD §11.1, 13 |
 | S-12 Evidence review | Before any pilot, primary sources SHALL be verified and practitioner feedback obtained. This is a pre-pilot gate, not an MVP feature. | RD §3 |
-| S-13 Time left | The system SHALL NOT predict how long someone has, say that someone is near the end, or name a disease stage. Wording speaks of time together and good moments. Any end-of-life guidance SHALL come only from approved sources reviewed by a palliative care professional. | Nishita 2026-11-25 |
+| S-13 Time left | The system SHALL NOT predict how long someone has, say that someone is near the end, or name an end stage. Wording speaks of time together and good moments. Any end-of-life guidance SHALL come only from approved sources reviewed by a palliative care professional. | Nishita 2026-11-25 |
 
 ### 8.3 Accessibility requirements
 - A-1: Meet WCAG 2.2 Level AA for all P0 screens (assumption; RD asks for "large tap targets, plain language").

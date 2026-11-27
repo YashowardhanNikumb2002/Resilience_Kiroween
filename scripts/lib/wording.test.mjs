@@ -75,6 +75,8 @@ describe("rules catch what the steering forbids", () => {
     ["time-left", 'export const t = "She is nearing the end.";'],
     ["time-left", 'export const t = "End-stage care tips.";'],
     ["time-left", 'export const t = "There is little time left.";'],
+    ["time-left", 'export const t = "How much time is left for him?";'],
+    ["time-left", 'export const t = "He is near the end.";'],
     ["time-left", 'export const t = "Ask about the prognosis.";'],
   ];
   it.each(cases)("%s: %s", (rule, source) => {
@@ -88,6 +90,10 @@ describe("rules catch what the steering forbids", () => {
       "A good moment near the end of the shift.",
       "We are nearing the end of the day.",
       "The app never predicts how much time is left.",
+      "How much time is left in this shift?",
+      "Not much time left before the appointment.",
+      "The shift is near the end.",
+      "The movie is near the end, so we stayed up.",
     ]) {
       expect(
         rulesHit("src/x.ts", `export const t = ${JSON.stringify(ok)};`),
