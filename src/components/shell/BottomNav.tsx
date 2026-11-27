@@ -37,7 +37,7 @@ export function BottomNav() {
               <Link
                 href={item.href}
                 aria-current={current ? "page" : undefined}
-                className={`flex min-h-16 min-w-11 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-xs transition-colors duration-300 ${
+                className={`flex min-h-[4.5rem] min-w-11 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-xs transition-colors duration-300 ${
                   current
                     ? "font-bold text-onprimary underline"
                     : "text-ink hover:bg-primary/10"
@@ -47,7 +47,7 @@ export function BottomNav() {
                   name={item.icon}
                   filled={current}
                   strokeWidth={1.75}
-                  className={`size-7 transition-transform duration-300 ${current ? "scale-110" : ""}`}
+                  className={`size-9 transition-transform duration-300 ${current ? "scale-110" : ""}`}
                 />
                 <span className="max-w-full text-center leading-tight">
                   {item.label}

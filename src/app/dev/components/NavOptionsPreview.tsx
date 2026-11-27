@@ -83,13 +83,13 @@ function Sliding() {
               type="button"
               aria-current={i === a ? "page" : undefined}
               onClick={() => setA(i)}
-              className={`${tab} w-full ${i === a ? "font-bold text-onprimary underline" : "text-ink"}`}
+              className={`flex min-h-[4.5rem] min-w-11 w-full flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-xs transition-colors duration-200 ${i === a ? "font-bold text-onprimary underline" : "text-ink"}`}
             >
               <Icon
                 name={it.icon}
                 filled={i === a}
                 strokeWidth={1.75}
-                className="size-7"
+                className="size-9"
               />
               <span>{it.label}</span>
             </button>
