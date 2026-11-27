@@ -160,8 +160,12 @@ begin
       perform public.access_denied('not_owner_or_no_shift');
     end if;
     perform public.check_version(p_expected_version, v_s.version);
-    -- Once started, the person who started it stays on the shift (review on #47).
-    if v_s.started_by is not null and not (v_s.started_by = any (v_ids)) then
+    -- Once started, a caregiver on the shift who started it stays on it (review on #47). An
+    -- owner who started a shift they are not on is not added by this rule, so they can still
+    -- edit it (re-review on #47).
+    if v_s.started_by is not null and not (v_s.started_by = any (v_ids))
+       and exists (select 1 from public.shift_assignments a
+                   where a.shift_id = v_s.id and a.user_id = v_s.started_by) then
       raise exception 'The caregiver who started this shift stays on it.'
         using errcode = '22023', hint = 'shift_starter_kept';
     end if;

@@ -377,6 +377,36 @@ describe("starting a shift", () => {
     });
     expect(ok.error).toBeNull();
   });
+  it("an owner who starts a shift they are not on can still edit it (re-review on #47)", async () => {
+    const s = await rpc(
+      "owner",
+      "save_shift",
+      shiftArgs({ p_shift_date: "2099-02-03" }),
+    );
+    await db.query(
+      "update public.shifts set starts_at = now() - interval '1 hour', ends_at = now() + interval '7 hours' where id = $1",
+      [s.data.id],
+    );
+    expect(
+      (await rpc("owner", "start_shift", { p_shift_id: s.data.id })).error,
+    ).toBeNull();
+    const { version } = (
+      await db.query("select version from public.shifts where id = $1", [
+        s.data.id,
+      ])
+    ).rows[0];
+    const edit = await rpc(
+      "owner",
+      "save_shift",
+      shiftArgs({
+        p_shift_id: s.data.id,
+        p_expected_version: version,
+        p_shift_date: "2099-02-03",
+        p_caregiver_ids: [h.people.professionalHelper.userId],
+      }),
+    );
+    expect(edit.error).toBeNull();
+  });
   it("only an assigned caregiver or the owner starts a shift", async () => {
     const { error } = await rpc("familyCaregiver", "start_shift", {
       p_shift_id: ids.today,
