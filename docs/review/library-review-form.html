@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Library review: cards and sources</title>
+<style>
+:root{--ink:#1f2933;--muted:#52606d;--line:#cbd2d9;--bg:#f7f7f5;--card:#fff;--accent:#2f5d50;--warn:#8a4b0f}
+*{box-sizing:border-box} code,a,.draft,.cite{overflow-wrap:anywhere} body{margin:0;font:17px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:44rem;margin:0 auto;padding:1rem} h1{font-size:1.5rem;margin:.5rem 0} h2{font-size:1.2rem;margin:0 0 .25rem} h3{margin:.2rem 0}
+.intro,.entry{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem;margin:0 0 1rem}
+.how{color:var(--muted);margin:.2rem 0 .75rem}
+.card{border:2px solid var(--accent);border-radius:12px;padding:.75rem 1rem;margin:0 0 1rem}
+.card .label{display:inline-block;font-size:.8rem;font-weight:600;color:var(--accent);border:1px solid var(--accent);border-radius:99px;padding:0 .5rem;margin:0}
+.card ol{padding-left:1.25rem} .cite{font-size:.85rem;color:var(--muted);margin:.1rem 0 .6rem} .unc{font-style:italic} .disc{font-size:.85rem;color:var(--muted);border-top:1px solid var(--line);padding-top:.5rem}
+fieldset.q{border:1px solid var(--line);border-radius:10px;margin:0 0 .75rem;padding:.5rem .75rem} legend{font-weight:600;padding:0 .25rem}
+.draft{background:#f1f5f4;border-radius:8px;padding:.5rem .75rem;margin:.25rem 0 .5rem}
+.tag{white-space:nowrap;font-size:.75rem;font-weight:600;background:#e4e7eb;border-radius:99px;padding:0 .5rem;margin-left:.25rem} .tag.ok{background:#d9ece4} .tag.warn{background:#fbe6d2;color:var(--warn)}
+label.opt,label.approve{display:flex;align-items:center;gap:.6rem;min-height:44px;cursor:pointer} input[type=radio],input[type=checkbox]{width:22px;height:22px}
+label.approve{font-weight:600;border-top:1px solid var(--line);margin-top:.5rem;padding-top:.5rem}
+textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:8px;padding:.5rem}
+button{font:inherit;font-weight:600;min-height:48px;padding:0 1.25rem;border-radius:10px;border:0;background:var(--accent);color:#fff;cursor:pointer}
+#out{width:100%;margin-top:.75rem} :focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+</style></head><body><main>
+<div class="intro"><h1>Library review: cards and sources</h1>
+<p>You approved the two sources and the ideas on both cards. To show them in the app, each one also needs a few short texts. Kiro wrote drafts of those. Please look at each one and choose <b>Keep</b> or <b>Change</b>.</p>
+<p>Nothing here is shown in the app until you approve it. When you are done, press <b>Copy my answers</b> at the bottom and paste them into the pull request (#62) or send them to Yash.</p>
+<p class="how">Made from <code>content/library/library.json</code> (file version 1). Fictional demo, not medical advice.</p></div>
+<section class="entry" id="wants-to-go-out"><h2>Card: Wants to go out</h2>
+<p class="how">This is how it would look in the app. The ideas are yours, already approved.</p><div class="card" aria-label="How this card would look">
+<p class="label">Suggestion</p><h3>Wants to go out</h3><p>Wanting to go out may be about something that still matters to them, like an errand, a routine or going home.</p>
+<ol><li><p>Say back what they want in a calm voice. If it is safe, go together.</p><p class="cite">Source: Alzheimer&#x27;s Association, "Wandering" <span class="tag ok">approved by you</span></p></li><li><p>Check the basics first: water, a snack, the toilet.</p><p class="cite">Source: Alzheimer&#x27;s Association, "Wandering" <span class="tag ok">approved by you</span></p></li><li><p>If now is not a safe time, do something with a purpose together, and plan the outing for later.</p><p class="cite">Source: Alzheimer&#x27;s Association, "Wandering" <span class="tag ok">approved by you</span></p></li></ol>
+<p class="unc">These ideas cannot guarantee they will stay safe. If they are missing, call 911.</p><p class="help"><b>When to get help:</b> If they are missing, call 911. If wanting to leave is new or sudden, contact their clinician.</p>
+<p class="disc">This is general information only, not medical advice or diagnoses. You make the care decisions. In an emergency, call 911.</p></div>
+<fieldset class="q" data-entry="wants-to-go-out" data-field="Short explanation">
+<legend>Short explanation <span class="tag">Kiro's draft</span></legend>
+<p class="draft">Wanting to go out may be about something that still matters to them, like an errand, a routine or going home.</p>
+<label class="opt"><input type="radio" name="q1" value="keep"> Keep</label>
+<label class="opt"><input type="radio" name="q1" value="change"> Change</label>
+<textarea name="q1-text" placeholder="Write it the way you want it, or say what to change." rows="3" hidden></textarea>
+</fieldset><fieldset class="q" data-entry="wants-to-go-out" data-field="When to get help">
+<legend>When to get help <span class="tag">Kiro's draft</span></legend>
+<p class="draft">If they are missing, call 911. If wanting to leave is new or sudden, contact their clinician.</p>
+<label class="opt"><input type="radio" name="q2" value="keep"> Keep</label>
+<label class="opt"><input type="radio" name="q2" value="change"> Change</label>
+<textarea name="q2-text" placeholder="Write it the way you want it, or say what to change." rows="3" hidden></textarea>
+</fieldset><fieldset class="q" data-entry="wants-to-go-out" data-field="Words that bring up this card">
+<legend>Words that bring up this card <span class="tag">Kiro's draft</span></legend>
+<p class="draft">go + out; leave; go + home; store; outside</p>
+<label class="opt"><input type="radio" name="q3" value="keep"> Keep</label>
+<label class="opt"><input type="radio" name="q3" value="change"> Change</label>
+<textarea name="q3-text" placeholder="Write it the way you want it, or say what to change." rows="3" hidden></textarea>
+</fieldset>
+<label class="approve"><input type="checkbox" data-approve="wants-to-go-out"> Approve this card once the answers above are in</label></section><section class="entry" id="a-declined-task"><h2>Card: A declined task</h2>
+<p class="how">This is how it would look in the app. The ideas are yours, already approved.</p><div class="card" aria-label="How this card would look">
+<p class="label">Suggestion</p><h3>A declined task</h3><p>A bath or another task can feel cold, exposed or rushed. &quot;Not now&quot; may be a way of telling you that.</p>
+<ol><li><p>Offer a real choice: now or in 15 minutes, a bath or a wash-up. &quot;Let&#x27;s wash up&quot; can feel easier than &quot;bath&quot;.</p><p class="cite">Source: Alzheimer&#x27;s Association, "Bathing" <span class="tag ok">approved by you</span></p></li><li><p>Get the room ready first (warm room, towels and supplies in reach), and give them a part to play, like holding the washcloth.</p><p class="cite">Source: Alzheimer&#x27;s Association, "Bathing" <span class="tag ok">approved by you</span></p></li><li><p>If they still do not want to, stop. Do something calm, like a song, and offer again later. A wash with a cloth in between is fine.</p><p class="cite">Source: Alzheimer&#x27;s Association, "Bathing" <span class="tag ok">approved by you</span></p></li></ol>
+<p class="unc">Not every idea works. That does not mean you did something wrong.</p><p class="help"><b>When to get help:</b> If bath time is suddenly much harder, or they seem to be in pain, contact their clinician.</p>
+<p class="disc">This is general information only, not medical advice or diagnoses. You make the care decisions. In an emergency, call 911.</p></div>
+<fieldset class="q" data-entry="a-declined-task" data-field="Short explanation">
+<legend>Short explanation <span class="tag">Kiro's draft</span></legend>
+<p class="draft">A bath or another task can feel cold, exposed or rushed. &quot;Not now&quot; may be a way of telling you that.</p>
+<label class="opt"><input type="radio" name="q4" value="keep"> Keep</label>
+<label class="opt"><input type="radio" name="q4" value="change"> Change</label>
+<textarea name="q4-text" placeholder="Write it the way you want it, or say what to change." rows="3" hidden></textarea>
+</fieldset><fieldset class="q" data-entry="a-declined-task" data-field="Uncertainty line">
+<legend>Uncertainty line <span class="tag">Kiro's draft</span></legend>
+<p class="draft">Not every idea works. That does not mean you did something wrong.</p>
+<label class="opt"><input type="radio" name="q5" value="keep"> Keep</label>
+<label class="opt"><input type="radio" name="q5" value="change"> Change</label>
+<textarea name="q5-text" placeholder="Write it the way you want it, or say what to change." rows="3" hidden></textarea>
+</fieldset><fieldset class="q" data-entry="a-declined-task" data-field="When to get help">
+<legend>When to get help <span class="tag">Kiro's draft</span></legend>
+<p class="draft">If bath time is suddenly much harder, or they seem to be in pain, contact their clinician.</p>
+<label class="opt"><input type="radio" name="q6" value="keep"> Keep</label>
+<label class="opt"><input type="radio" name="q6" value="change"> Change</label>
+<textarea name="q6-text" placeholder="Write it the way you want it, or say what to change." rows="3" hidden></textarea>
+</fieldset><fieldset class="q" data-entry="a-declined-task" data-field="Words that bring up this card">
+<legend>Words that bring up this card <span class="tag">Kiro's draft</span></legend>
+<p class="draft">bath; wash; shower; not + now</p>
+<label class="opt"><input type="radio" name="q7" value="keep"> Keep</label>
+<label class="opt"><input type="radio" name="q7" value="change"> Change</label>
+<textarea name="q7-text" placeholder="Write it the way you want it, or say what to change." rows="3" hidden></textarea>
+</fieldset>
+<label class="approve"><input type="checkbox" data-approve="a-declined-task"> Approve this card once the answers above are in</label></section><section class="entry" id="no-approved-match"><h2>Card: No approved ideas for this yet</h2>
+<p class="how">This is how it would look in the app. It shows when nothing else matches.</p><div class="card" aria-label="How this card would look">
+<p class="label">Suggestion</p><h3>No approved ideas for this yet</h3><p>We do not have approved ideas for this situation yet.</p>
+
+<p class="unc">We cannot know what is going on from a short description.</p><p class="help"><b>When to get help:</b> If anyone is in danger, call 911. For a sudden change, a fall, new confusion or a medication worry, call the person&#x27;s clinician right away.</p>
+<p class="disc">This is general information only, not medical advice or diagnoses. You make the care decisions. In an emergency, call 911.</p></div>
+<fieldset class="q" data-entry="no-approved-match" data-field="Title">
+<legend>Title <span class="tag">Kiro's draft</span></legend>
+<p class="draft">No approved ideas for this yet</p>
+<label class="opt"><input type="radio" name="q8" value="keep"> Keep</label>
+<label class="opt"><input type="radio" name="q8" value="change"> Change</label>
+<textarea name="q8-text" placeholder="Write it the way you want it, or say what to change." rows="3" hidden></textarea>
+</fieldset><fieldset class="q" data-entry="no-approved-match" data-field="Short explanation">
+<legend>Short explanation <span class="tag">Kiro's draft</span></legend>
+<p class="draft">We do not have approved ideas for this situation yet.</p>
+<label class="opt"><input type="radio" name="q9" value="keep"> Keep</label>
+<label class="opt"><input type="radio" name="q9" value="change"> Change</label>
+<textarea name="q9-text" placeholder="Write it the way you want it, or say what to change." rows="3" hidden></textarea>
+</fieldset><fieldset class="q" data-entry="no-approved-match" data-field="Uncertainty line">
+<legend>Uncertainty line <span class="tag">Kiro's draft</span></legend>
+<p class="draft">We cannot know what is going on from a short description.</p>
+<label class="opt"><input type="radio" name="q10" value="keep"> Keep</label>
+<label class="opt"><input type="radio" name="q10" value="change"> Change</label>
+<textarea name="q10-text" placeholder="Write it the way you want it, or say what to change." rows="3" hidden></textarea>
+</fieldset><fieldset class="q" data-entry="no-approved-match" data-field="When to get help">
+<legend>When to get help <span class="tag">Kiro's draft</span></legend>
+<p class="draft">If anyone is in danger, call 911. For a sudden change, a fall, new confusion or a medication worry, call the person&#x27;s clinician right away.</p>
+<label class="opt"><input type="radio" name="q11" value="keep"> Keep</label>
+<label class="opt"><input type="radio" name="q11" value="change"> Change</label>
+<textarea name="q11-text" placeholder="Write it the way you want it, or say what to change." rows="3" hidden></textarea>
+</fieldset>
+<label class="approve"><input type="checkbox" data-approve="no-approved-match"> Approve this card once the answers above are in</label></section><section class="entry" id="alz-bathing"><h2>Source: Alzheimer&#x27;s Association, "Bathing"</h2>
+<p class="how"><a href="https://www.alz.org/help-support/caregiving/daily-care/bathing" target="_blank" rel="noopener noreferrer">Open the page</a> (approved by you on 2026-11-27).</p>
+<fieldset class="q" data-entry="alz-bathing" data-field="Date you read the page">
+<legend>Date you read the page <span class="tag">Kiro's draft</span></legend>
+<p class="draft">2026-11-26</p>
+<label class="opt"><input type="radio" name="q12" value="keep"> Keep</label>
+<label class="opt"><input type="radio" name="q12" value="change"> Change</label>
+<textarea name="q12-text" placeholder="Write it the way you want it, or say what to change." rows="3" hidden></textarea>
+</fieldset><fieldset class="q" data-entry="alz-bathing" data-field="Summary in our own words">
+<legend>Summary in our own words <span class="tag">Kiro's draft</span></legend>
+<p class="draft">Bath time can feel unsafe, cold or embarrassing to a person living with dementia, and they may push back. The page suggests getting the room and supplies ready first, offering simple choices about when and how, giving the person a part to play, keeping them covered and warm, stopping and trying again later if they are upset, and washing with a cloth between baths.</p>
+<label class="opt"><input type="radio" name="q13" value="keep"> Keep</label>
+<label class="opt"><input type="radio" name="q13" value="change"> Change</label>
+<textarea name="q13-text" placeholder="Write it the way you want it, or say what to change." rows="3" hidden></textarea>
+</fieldset><fieldset class="q" data-entry="alz-bathing" data-field="Who this is for">
+<legend>Who this is for <span class="tag">Kiro's draft</span></legend>
+<p class="draft">Family caregivers and aides helping with a bath or a wash at home. General ideas, not a care plan for one person.</p>
+<label class="opt"><input type="radio" name="q14" value="keep"> Keep</label>
+<label class="opt"><input type="radio" name="q14" value="change"> Change</label>
+<textarea name="q14-text" placeholder="Write it the way you want it, or say what to change." rows="3" hidden></textarea>
+</fieldset><fieldset class="q" data-entry="alz-bathing" data-field="Limits">
+<legend>Limits <span class="tag">Kiro's draft</span></legend>
+<p class="draft">General advice from a caregiver support organization. What works differs from person to person and often takes some trial and error. It does not cover pain, skin problems or falls, which need the care team.</p>
+<label class="opt"><input type="radio" name="q15" value="keep"> Keep</label>
+<label class="opt"><input type="radio" name="q15" value="change"> Change</label>
+<textarea name="q15-text" placeholder="Write it the way you want it, or say what to change." rows="3" hidden></textarea>
+</fieldset>
+<fieldset class="q" data-entry="alz-bathing" data-field="Terms of use">
+<legend>Terms of use <span class="tag warn">needs a person</span></legend>
+<p class="draft">Before approval, someone has to read the Alzheimer's Association terms of use and confirm that linking to the page and writing our own short summary is allowed. Kiro could not open the terms page.</p>
+<label class="opt"><input type="radio" name="terms-alz-bathing" value="checked"> I read the terms, and linking and summarizing is allowed</label>
+<label class="opt"><input type="radio" name="terms-alz-bathing" value="not yet"> Not yet, or I am not sure</label>
+</fieldset>
+<label class="approve"><input type="checkbox" data-approve="alz-bathing"> Approve this source once the answers above are in</label></section><section class="entry" id="alz-wandering"><h2>Source: Alzheimer&#x27;s Association, "Wandering"</h2>
+<p class="how"><a href="https://www.alz.org/help-support/caregiving/stages-behaviors/wandering" target="_blank" rel="noopener noreferrer">Open the page</a> (approved by you on 2026-11-27).</p>
+<fieldset class="q" data-entry="alz-wandering" data-field="Date you read the page">
+<legend>Date you read the page <span class="tag">Kiro's draft</span></legend>
+<p class="draft">2026-11-26</p>
+<label class="opt"><input type="radio" name="q16" value="keep"> Keep</label>
+<label class="opt"><input type="radio" name="q16" value="change"> Change</label>
+<textarea name="q16-text" placeholder="Write it the way you want it, or say what to change." rows="3" hidden></textarea>
+</fieldset><fieldset class="q" data-entry="alz-wandering" data-field="Summary in our own words">
+<legend>Summary in our own words <span class="tag">Kiro's draft</span></legend>
+<p class="draft">Many people living with dementia wander or get lost at some point, and it can be dangerous. The page suggests planned, meaningful things to do at the times the person most often wants to leave, checking basic needs such as the toilet, food and drink, reassurance, and preparing the home and a plan ahead. It says these steps cannot make sure the person stays safe, and that if they are missing and not found within 15 minutes, call 911.</p>
+<label class="opt"><input type="radio" name="q17" value="keep"> Keep</label>
+<label class="opt"><input type="radio" name="q17" value="change"> Change</label>
+<textarea name="q17-text" placeholder="Write it the way you want it, or say what to change." rows="3" hidden></textarea>
+</fieldset><fieldset class="q" data-entry="alz-wandering" data-field="Who this is for">
+<legend>Who this is for <span class="tag">Kiro's draft</span></legend>
+<p class="draft">Family caregivers and aides at home when the person wants to go out or may leave alone.</p>
+<label class="opt"><input type="radio" name="q18" value="keep"> Keep</label>
+<label class="opt"><input type="radio" name="q18" value="change"> Change</label>
+<textarea name="q18-text" placeholder="Write it the way you want it, or say what to change." rows="3" hidden></textarea>
+</fieldset><fieldset class="q" data-entry="alz-wandering" data-field="Limits">
+<legend>Limits <span class="tag">Kiro's draft</span></legend>
+<p class="draft">General advice from a caregiver support organization. It cannot keep anyone safe on its own. Home changes must never lock a person in, and the page says so too.</p>
+<label class="opt"><input type="radio" name="q19" value="keep"> Keep</label>
+<label class="opt"><input type="radio" name="q19" value="change"> Change</label>
+<textarea name="q19-text" placeholder="Write it the way you want it, or say what to change." rows="3" hidden></textarea>
+</fieldset>
+<fieldset class="q" data-entry="alz-wandering" data-field="Terms of use">
+<legend>Terms of use <span class="tag warn">needs a person</span></legend>
+<p class="draft">Before approval, someone has to read the Alzheimer's Association terms of use and confirm that linking to the page and writing our own short summary is allowed. Kiro could not open the terms page.</p>
+<label class="opt"><input type="radio" name="terms-alz-wandering" value="checked"> I read the terms, and linking and summarizing is allowed</label>
+<label class="opt"><input type="radio" name="terms-alz-wandering" value="not yet"> Not yet, or I am not sure</label>
+</fieldset>
+<label class="approve"><input type="checkbox" data-approve="alz-wandering"> Approve this source once the answers above are in</label></section>
+<div class="intro"><button type="button" id="copy">Copy my answers</button>
+<textarea id="out" rows="10" readonly aria-label="Your answers as text"></textarea></div>
+</main>
+<script>
+document.querySelectorAll('fieldset.q').forEach(function(f){
+  var t=f.querySelector('textarea');
+  f.querySelectorAll('input[type=radio]').forEach(function(r){r.addEventListener('change',function(){if(t){t.hidden=r.value!=='change'; if(!t.hidden)t.focus();}});});
+});
+document.getElementById('copy').addEventListener('click',function(){
+  var lines=['Library review answers (file version 1)'];
+  document.querySelectorAll('section.entry').forEach(function(s){
+    lines.push('', s.querySelector('h2').textContent);
+    s.querySelectorAll('fieldset.q').forEach(function(f){
+      var r=f.querySelector('input[type=radio]:checked'); var t=f.querySelector('textarea');
+      var a=r?r.value:'no answer'; if(a==='change'&&t&&t.value.trim())a='change: '+t.value.trim();
+      lines.push('- '+f.dataset.field+': '+a);
+    });
+    var ap=s.querySelector('[data-approve]'); lines.push('- Approve: '+(ap&&ap.checked?'yes':'not yet'));
+  });
+  var out=document.getElementById('out'); out.value=lines.join('\n'); out.select();
+  if(navigator.clipboard)navigator.clipboard.writeText(out.value).catch(function(){});
+});
+</script></body></html>
