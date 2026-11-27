@@ -1,0 +1,5 @@
+### 2026-11-26 · Yash · Fixing Suchith's reviews across the stack
+- Suchith reviewed #25, #26, #27 and #31. Kiro sorted each point into fix, do, or leave with a reason, and Yash approved the plan. Kiro then fixed the stack from the bottom up (#24 to #31), merging each branch into the next so #34 gets every fix.
+- One review point was a gap in a safety rule: care instructions did not record who recommended them and when. Kiro added both as required fields on #24, also on the seed path, so the profile can show "Recommended by <name>, <date>".
+- Each new test was shown to fail on a planted fault: a role leak on consents, profile edits not audited (the old "at most one" check passed this), the reset matching the circle by name, a missing recommender check, and a second `health_ping` that signed-out visitors could run.
+- Kiro's parallel tool calls ran a commit before its files were staged, the third time this happened. It noticed from the output and committed again. Commits now run only after the staging step has returned.

@@ -1,0 +1,4 @@
+### 2026-11-25 · Yash · Hosting decision (OD-34)
+- Yash asked for an honest view of our chances. Kiro said the Kiro story is strong but nothing is clickable yet, and named the hosting decision as the first thing to settle that day. It also said its own heavy investment in tests and infrastructure had slowed the visible product.
+- Before recommending a host, Kiro rechecked today's Netlify and Vercel pricing pages and looked up one fact that could have changed the answer: whether Netlify supports Next.js 16. Netlify's changelog and docs say yes, through its OpenNext adapter.
+- Yash chose Netlify Personal with Supabase Pro (about $34 per month). The main reason was that Netlify Free can pause the app during judging with no way to buy more credits. Kiro recorded OD-34 and updated about 20 mentions of Vercel across the design, the requirements, the steering file and the judging notes, and closed risk R-2 and OI-11.
