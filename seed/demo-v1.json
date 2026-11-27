@@ -227,7 +227,7 @@
   ],
   "routine": {
     "name": "Hal's daily routine",
-    "_note": "From Nishita's persona pack v3, section 4. The walk (recommended by Dr. Patel, section 6) and the 4:30 PM bath are the tasks journeys J1 and J3 use. The medication task is a reminder only: no dose, and no due time (S-4, review on #53); it is ordered within the morning by its place in the list. Usual caregivers: Denise in the morning, Ruth in the afternoon, Noah at bedtime.",
+    "_note": "From Nishita's persona pack v3, section 4. The walk (recommended by Dr. Patel, section 6) and the 4:30 PM bath are the tasks journeys J1 and J3 use. The medication task is a reminder only: no dose, and no due time (S-4, review on #53); it is ordered within the morning by its place in the list. Usual caregivers: Denise in the morning, Ruth in the afternoon, Noah at bedtime. The walk at 3:00 PM is from Nishita's pack, where it is recommended by Dr. Patel; the profile says midday heat tires Hal, so its time is a question for her (review on #53).",
     "tasks": [
       {
         "name": "Wake up and wash up",

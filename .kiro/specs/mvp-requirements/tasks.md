@@ -331,6 +331,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
 
   - [ ] 6.5 Deploy the demo and prepare judge access (Yash)
     - Production environment variables, `demo:reset` on the demo host, the seeded judge accounts (passwords go only into the submission form, never into the repo, README or video), onboarding marked complete for judge accounts, the web manifest, and the scheduled keep-alive and health jobs. Test from a signed-out browser.
+    - Before the judge accounts go out (review on #53): remove the old demo logins Sam and Jordan from the hosted project (Supabase dashboard, Authentication). The persona switch in seed v2 no longer uses them, but they may still accept the old demo passwords.
     - Done when: a judge account completes J1 on the public URL, and the URL still responds the next day.
     - _Requirements: HC-4, R12.3, 12.4, 1.1_
 

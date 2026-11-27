@@ -223,6 +223,25 @@ describe("demo reset (task 1.10, R12.1 to R12.3)", () => {
     ]);
   });
 
+  it("reset_demo() gives a medication task no due time even when the seed gives one (S-4, review on #53)", async () => {
+    const { userIds } = await run(env);
+    const withTime = JSON.parse(JSON.stringify(seed));
+    for (const t of withTime.routine.tasks)
+      if (t.is_medication_related) t.due_time = "08:30";
+    const { data: circleId, error } = await serviceClient(stack).rpc(
+      "reset_demo",
+      { p_seed: withTime, p_user_ids: userIds },
+    );
+    expect(error).toBeNull();
+    const { rows } = await db.query(
+      "select due_time from public.task_definitions where circle_id = $1 and is_medication_related",
+      [circleId],
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) expect(r.due_time).toBeNull();
+    // Back to the real seed for the next test.
+    second = (await run(env)).circleId;
+  });
   it("refuses a host that is not on the allow-list, and changes nothing", async () => {
     const before = await snapshot(second);
     await expect(
