@@ -49,11 +49,11 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - _Requirements: 12.4, 3.6, E-7, E-8, NFR-1, NFR-2, A-2, E-1, E-2_
     - Status 2026-11-24: built, in review, not ticked until the open items below are done. Checked at 360 px with a keyboard tab-through (every stop has a visible focus ring, targets are at least 44 px) and with a forced page failure (the escalation notice, a reference ID and the disclaimer still show). **Still open:** (1) no screen-reader test, (2) no production-build check of the error page, because the preview route `/dev/components` returns 404 in production, (3) the bottom-nav links go to pages that do not exist yet, (4) E-2 (keep entered data) applies once forms exist, (5) the new interface labels in `src/content/ui-labels.ts` are drafts for Nishita (the error text no longer says entries are kept, because drafts are not saved yet, E-4). Browser-side error references are now logged through `/api/report-error` (E-8), and the reference no longer needs HTTPS.
 
-  - [x] 0.7 Build the info point (Suchith)
+  - [ ] 0.7 Build the info point (Suchith)
     - `InfoPoint` is a button with `aria-expanded` and `aria-controls`. It opens on tap or on Enter or Space, not on hover and not on bare focus. It stays open until dismissed by a close button, a tap outside, or Escape, and focus returns to the button.
     - Done when: a keyboard-only test and a touch test both pass.
     - _Requirements: 17.5, A-2_
-    - Status 2026-11-26: on `main` through this pull request. #20 merged it into `task-0.6`, which never reached `main` (found 2026-11-26); 15 InfoPoint tests pass there.
+    - Status 2026-11-26: on `main` through #52. #20 merged it into `task-0.6`, which never reached `main` (found 2026-11-26); 15 InfoPoint tests pass. **Unticked** (review on #52) until the open items below are fixed or accepted: in particular item (1), because the design ("focus returns to the button") and the join info icons from #51 depend on it. Suchith fixes it or records it as an accepted difference.
     - Status 2026-11-24: done on branch `feat/task-0.7-info-point` (stacked on `task-0.6`). 9 jsdom tests pass (keyboard only and touch). **Still open:** (1) after a tap outside, focus stays where the person tapped instead of returning to the button, (2) no screen-reader test, (3) button name and Close label in `ui-labels.ts` are drafts for Nishita, (4) the explanation panel opens inline below the button, not as a floating popover.
 
   - [x] 0.8 Add the safe logger and error handling (Yash)
