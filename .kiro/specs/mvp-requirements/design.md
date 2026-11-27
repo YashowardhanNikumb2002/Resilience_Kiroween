@@ -491,6 +491,7 @@ stateDiagram-v2
 - `id`, `title`, `publisher`, `url_or_citation`, `published_or_reviewed_on`, `paraphrased_summary` (own words, never copied publisher text, HC-9), `applicability`, `limitations`, `reviewer`, `approved_on`, `version`, `terms_check_note` (HC-9), `status` enum (`draft`, `approved`, `retired`).
 - CHECK: when `status = 'approved'`, all of reviewer, approved_on, applicability, limitations, summary and terms note are non-blank.
 - Select policy for apps: `status = 'approved'`. Writes: none for app roles. Content comes from `content/library/*.json` via the import script (section 8).
+- CHECK `knowledge_sources_not_forum` (4.1): `url_or_citation` may not point at a forum or social site (product safety: no user-generated content). `slug` is the stable key the import script uses.
 
 **scenario_cards** (P0). `id`, `scenario_key` (`outing_conflict`, `declined_task`, `general_safety`), `slug`, `title`, `plain_explanation`, `uncertainty_statement`, `seek_help_text`, `match_keywords` (array of keyword groups), `priority`, `status` (same enum), `reviewer`, `approved_on`, `version`.
 - `general_safety` is the card shown when nothing matches (R7.4).
@@ -500,10 +501,10 @@ stateDiagram-v2
 - Trigger: a card cannot become `approved` unless every option's source is `approved`. A source cannot move to `retired` while an approved card depends on it, unless the card is also moved off `approved` in the same transaction.
 - Option texts must pass the same wording check as the AI validator (property E, and a content check in CI).
 
-**red_flag_rules** (P0). `id`, `category`, `kind` (`keyword`, `record`), `pattern_or_params` (JSON), `status`, `approved_by` (Nishita), `approved_on`. Also exported to the static bundle (keyword rules only) at build time. See section 6.
+**red_flag_rules** (P0). `id`, `slug`, `category`, `kind` (`keyword`, `record`, `answer` for the "Is anyone in danger?" answer), `pattern_or_params` (JSON), `status`, `approved_by` (Nishita), `approved_on`. Also exported to the static bundle (keyword rules only) at build time. See section 6.
 
 **guidance_requests** (P0). Provenance row (R7.12). `id`, `circle_id`, `user_id`, `created_at`, `input_mode` (`free_text`, `scenario_card`), `question_text`, `matched_card_id` (nullable), `response_mode` (`card`, `ai`, `fallback_card`, `no_match`), `red_flag_rule_ids` (array), `source_ids` (array), `context_refs` (JSON list of `{table, id, field}`, ids only), `consent_in_effect` (boolean at the time), `output_snapshot` (JSON of what was shown), `uncertainty_statement`, `disclaimer_version`, `ai_model_id` (nullable), `latency_ms`.
-- Insert only through `record_guidance_request()`. No update or delete policy. Select: own rows, or all rows in the circle for the owner.
+- Insert only through `record_guidance_request()`. No update or delete policy. Select: own rows, or all rows in the circle for the owner. The function reads the circle's consent itself (never from the caller), accepts only approved cards, sources and rules, accepts context entries only for confirmed profile fields marked `usable_for_guidance` that the caller may see (none without consent), and refuses `response_mode = ai` until a provider is chosen (OI-6). A code guard (`scripts/lib/guidance-sources-guard.mjs`) keeps guidance code to the library, profile fields and this log (4.1).
 - The `question_text` is patient-related free text, so it lives in the database under RLS and never in server logs (P-4).
 
 **suggestions** (P1). `id`, `circle_id`, `kind` (`profile_note`, `routine_note`), `target_table` (CHECK in `profile_fields`, `task_definitions`), `target_ref`, `proposed_change` (JSON), `evidence` (JSON list of entry references, CHECK non-empty so a proposal always shows its underlying entries), `status` (`pending`, `accepted`, `rejected`), `decided_by`, `decided_at`, provenance (`source_type = 'accepted_proposal'` on the resulting change).
