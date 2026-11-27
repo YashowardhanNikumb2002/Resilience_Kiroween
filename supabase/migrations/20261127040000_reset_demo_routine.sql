@@ -2,8 +2,9 @@
 -- and Tasks screens (2.3) have real rows. Everything else in the function is unchanged (task 1.10).
 -- The routine comes from Nishita's persona pack v3 (7.1, PR #58), not yet fully approved.
 --
--- Push order on the hosted project: after #50 (20261126231000), because `supabase db push`
--- refuses a migration older than the last one applied.
+-- Push order on the hosted project: after #59 (20261127031000), because `supabase db push`
+-- refuses a migration older than the last one applied. (Renamed from 20261126235000 so it sorts
+-- after the library, progress and bar migrations; review on #53.)
 create or replace function public.reset_demo(p_seed jsonb, p_user_ids jsonb)
 returns uuid
 language plpgsql
@@ -108,7 +109,8 @@ begin
 
   -- 6. The daily routine (seed v2, part 1). One active template and its tasks, written as the
   --    owner. The template insert writes one `routine_template_saved` audit entry. A medication
-  --    task is a reminder only: its name never holds a dose or a time to give it (S-4).
+  --    task is a reminder only: no dose in its name and no due time, even if the seed gives one
+  --    (S-4, review on #53).
   if p_seed ? 'routine' then
     insert into public.routine_templates (circle_id, name, is_active, created_by, source_type)
       values (v_circle, p_seed -> 'routine' ->> 'name', true, v_owner, 'seed')
@@ -122,7 +124,8 @@ begin
         v_circle, v_template,
         v_task ->> 'name',
         (v_task ->> 'time_group')::public.task_time_group,
-        (v_task ->> 'due_time')::time,
+        case when coalesce((v_task ->> 'is_medication_related')::boolean, false) then null
+             else (v_task ->> 'due_time')::time end,
         coalesce((v_task ->> 'is_medication_related')::boolean, false),
         coalesce(v_task ->> 'category', 'other')::public.task_category,
         v_order, v_owner, 'seed'

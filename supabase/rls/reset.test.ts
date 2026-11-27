@@ -122,6 +122,8 @@ describe("demo reset (task 1.10, R12.1 to R12.3)", () => {
     // The only medication task is a reminder: its name holds no dose or amount (S-4).
     const meds = a.routine.filter((t) => t.is_medication_related);
     expect(meds.map((t) => t.name)).toEqual(["Morning medication reminder"]);
+    // ...and no time to give it (S-4, review on #53).
+    for (const t of meds) expect(t.due_time, t.name).toBeNull();
     for (const t of a.routine)
       expect(t.name, t.name).not.toMatch(/\d\s*(mg|mcg|ml)|dose|tablet|pill/i);
     expect(a.consent).toEqual([
