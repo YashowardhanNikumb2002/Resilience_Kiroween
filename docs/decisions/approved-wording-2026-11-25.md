@@ -11,15 +11,16 @@
 | `trendNote` | Trends are based on what caregivers recorded. They do not diagnose or explain why something changed. |
 | `fourChecksHeading` | Things to check |
 | `fourChecksSavedLabel` (new key) | Things I checked |
+| `fourChecksHelper` (new key) | Ideas that could help. Tick any that fit, or add your own. |
 
 These 11 are approved as written: `demoBanner`, `tagsNote`, `medicationUncertainty`, `generalGuidanceOnly`, `notEnoughEntries`, `notSavedYet`, `judgmentalWordPrompt`, `fourChecksClinicianStep`, `careInstructionsSource`, `carriedOverHeading`, `markReadButton`.
 
-**Not yet approved:** `fourChecksHelper` (new key), the helper line under the heading. Kiro's suggestion: "Ideas that might help. Not answers." Nishita suggested "things to check that might help". Kiro's concern: it repeats the heading, and the old heading carried the caution "not a finding", which now has to live in the helper line. Nishita decides.
+**All 18 standard texts now have approved wording.** (The code has 15 keys today. Splitting `escalationNotice` into two and adding the saved label and helper line makes 18.) The helper line is `fourChecksHelper`: "Ideas that could help. Tick any that fit, or add your own." It is Nishita's wording ("ideas that could help, check ones that fit or fill your own"). Kiro changed three things: capital letters and full stops, "check" to "tick" (so it does not echo the heading "Things to check"), and "fill" to "add". The word "ideas" now carries the caution that the old heading carried in "not a finding". Nishita can revert any of the three.
 
 ## 2. What Yash needs to do (`src/content/standard-texts.ts`)
 1. Split `escalationNotice` into `escalationEmergency` and `escalationUrgent`. Show both lines together until the red-flag rules (OI-1) say which line a rule shows. Nothing else in `src` uses the old key.
 2. Replace the `guidanceDisclaimer` text.
-3. Mark the 16 texts above as approved. Add `fourChecksSavedLabel`, and add `fourChecksHelper` as draft. The old text of `fourChecksHeading` ("Possible causes I checked (not a finding)") is also quoted in `tasks.md` task 3.4. Please update it there.
+3. Mark all 18 texts above as approved. Add `fourChecksSavedLabel` and `fourChecksHelper`. The old text of `fourChecksHeading` ("Possible causes I checked (not a finding)") is also quoted in `tasks.md` task 3.4. Please update it there.
 4. Run `npm run texts:report -- --write` to refresh `docs/review/standard-texts-review.md`. The disclaimer reads at about grade 8 or 9, a little over the target of 8. Nishita chose the words, so this is a note, not a change.
 5. Run the format check. Kiro could not run it, because Node is not installed on Nishita's computer. This is why the code was not edited.
 
@@ -30,6 +31,6 @@ These 11 are approved as written: `demoBanner`, `tagsNote`, `medicationUncertain
 - **License (OD-18):** decide later, before the repo goes public.
 
 ## 4. Still open
-- **"Choices offered" (OI-14):** Nishita asked for more information. See Kiro's note to her. Note for Yash: please confirm how the `offered` status is used. If a task the person completes is saved as `completed`, then counting `offered` alone undercounts. That is Kiro's reading of the status list, not a checked fact.
+- **"Choices offered" (OI-14):** closed on 2026-11-25. Nishita removed the tile. Support level per task already records how much help each task needed (R4.4), and a declined task records the person's no.
 - **OD-21 (four checks):** Nishita did not accept the conditions as written and is leading a second pass of the research. First pass: `docs/research/four-checks-evidence-map.md`. Keep the cautious wording in the build for now.
 - **The clinician line with the four checks** (`fourChecksClinicianStep`) stays. It rests on Alzheimer's Association and VA guidance that a sudden change needs a medical check, not on the four checks themselves.

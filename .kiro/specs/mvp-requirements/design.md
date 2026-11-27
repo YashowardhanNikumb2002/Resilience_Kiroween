@@ -200,9 +200,9 @@ Policies call these as `(select auth.uid())` style subqueries so Postgres can ca
 | ABC observations (`abc_observations`, `abc_observation_tags`) | R, C, E | R, C, E | R, C, E own | Same pattern as task entries. |
 | Caregiver check-ins (`caregiver_checkins`, R18) | own only | own only | own only | `select` policy `user_id = auth.uid()`. No role reads another person's rows. |
 | Shifts (`shifts`, `shift_assignments`) | R, C, E | R, C own | R | Family caregiver insert requires being assigned in the new shift. |
-| Handoffs (`handoffs`, `handoff_items`, `handoff_addenda`, `handoff_reads`, `carried_over_items`, `handoff_profile_notes`) | R, C, mark read, close items, add profile note | R, C, mark read, close items, add profile note | R, C, mark read, close items from own shifts, propose profile note, limited fields | Helper reads through `handoffs_helper_v` (see below). Writes only through the functions below. |
+| Handoffs (`handoffs`, `handoff_items`, `handoff_addenda`, `handoff_reads`, `carried_over_items`, `handoff_profile_notes`) | R, C, mark read, close items, add profile note | R, C, mark read, close items, add profile note | R, C, mark read, close items from own shifts, propose profile note, limited fields | Helper reads only through `read_handoff()`, which applies OI-3 (3.7). Only someone on the shift, an owner or a family caregiver writes a shift's handoff. Writes only through the functions below. |
 | Guidance (`guidance_requests`) | Use | Use | Use | Insert only through `record_guidance_request()`. A user reads their own requests. The owner reads all in the circle. |
-| Progress overview (views) | R | R | R summary only | Helper reads `progress_summary_helper_v` (aggregates, no per-entry notes). |
+| Progress overview (views) | R | R | R summary only | Helper reads `progress_summary_counts()` (aggregates, no per-entry notes, no names or ids). |
 | Accept profile or routine suggestions (`suggestions`) | A | none | none | Through `decide_suggestion()` which requires owner. |
 | Audit log (`audit_log`) | R | none | none | Select policy: `has_role(circle_id, owner)`. |
 | Doctor visits (`doctor_visits`, `follow_ups`), P1 | R, C, E, A | R, C, E, A | R open follow-ups only | Decided (OD-31). A professional helper reads open follow-up items through a column-limited view and never the summary. A P1 clinician account reads and writes only its own entries plus anything the owner shares, and proposes only: it cannot confirm its own proposal, edit the profile, or change a medication reference. |
@@ -218,7 +218,7 @@ Policies call these as `(select auth.uid())` style subqueries so Postgres can ca
 
 **Limited helper visibility (R5.12; gap G5).** RLS filters rows, not columns. Two mechanisms:
 1. Row flag. `profile_fields.helper_visible` (default false for sensitive groups such as past distress situations, set by owner). Helper select policy requires `helper_visible`.
-2. Column-limited views with `security_invoker = true`, so RLS of the base table still applies. `handoffs_helper_v` lists only the fields approved in OI-3. `progress_summary_helper_v` returns status counts and handoff continuity totals, without notes or author names. Direct SELECT on the base `handoffs` table for helpers is blocked by a policy that excludes the `professional_helper` role, so the view is the only path.
+2. Column-limited views with `security_invoker = true`, so RLS of the base table still applies. Handoffs are the exception: helpers read them only through `read_handoff()`, a SECURITY DEFINER function that applies the OI-3 rules (which handoffs, which sections), because those rules depend on the reader's shifts and the owner's sharing settings (3.7). `progress_summary_helper_v` returns status counts and handoff continuity totals, without notes or author names. Direct SELECT on the base `handoffs` table for helpers is blocked by a policy that excludes the `professional_helper` role, so the view is the only path.
 
 **Clinician instructions are protected (R3.5, S-10, S-6).** They live in their own table `clinician_instructions`, apart from `profile_fields`. They are written only by `save_clinician_instruction()` for owners, which sets `confirmed_by = auth.uid()` and `confirmed_at`. There is no INSERT or UPDATE policy on the table itself. `suggestions` has a CHECK that its target is `profile_fields` or `task_definitions`, never `clinician_instructions`. Limit: under a single user JWT, the database cannot tell "AI code" from "app code". The defence is layered: (1) the guidance module gets a restricted data client that allows only the library read and `record_guidance_request()`; (2) a lint rule forbids importing the general data client in `guidance/`; (3) the database requires a confirming owner on every write; (4) property F tests all three.
 
@@ -377,7 +377,7 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 
 #### Plan and tasks
 
-**routine_templates** (P0). `id`, `circle_id`, `name`, `is_active`, provenance. One active template per circle (partial unique index).
+**routine_templates** (P0). `id`, `circle_id`, `name`, `is_active`, `last_saved_at` (2.2: set by every explicit save, so a tasks-only save still bumps the version and is audited), provenance. One active template per circle (partial unique index).
 
 **intake_forms** (P0, R15.1). One row per `(circle_id, section)`. Sections: `identity_connection`, `daily_support`, `hearing_vision`, `stressful_situations`, `strengths_goals`, `care_instructions`. Columns: `answers` (JSON), `status` (`in_progress`, `submitted`, `reviewed`), `version` for optimistic locking, provenance. Autosave updates the row in place. Visible to the owner and family caregivers only. Answers are patient free text and stay out of server logs (P-4). Essentials (R15.7, draft for Yash) are the first four sections: `identity_connection`, `daily_support`, `hearing_vision`, `stressful_situations`. `strengths_goals`, `care_instructions` and availability are Later. A function `intake_essentials_done(circle_id)` is true when the four Essentials sections are `submitted`. Nothing else is gated on Later.
 - **Submit (R15.2).** `submit_intake()` pre-fills `profile_fields` with `review_status = draft_from_intake` and a draft `routine_templates` row with `is_active = false`. The owner reviews both, activates the routine and confirms the fields. Nothing is active or used for guidance before that.
@@ -401,7 +401,7 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 - **CHECK `support_level is null or status in ('completed','needs_follow_up')`.** It enforces R4.6 as decided in OD-30. A `completed` or `needs_follow_up` entry with `support_level is null` means "not recorded" (R4.7). Offered, declined, postponed and not-attempted entries never carry one. The two columns are separate, so changing one never writes the other (R4.5). Support-level history and the pattern rule read only `completed` entries, so a partly done task never skews a trend.
 - `med_entry_type` enum `medication_entry_type` (nullable): `scheduled_reminder`, `willingness_observation`, `administration_verified`. CHECK: not null only when the task definition is medication-related (trigger, because it needs a lookup). Only `administration_verified` counts as administered. Verified rows require `can_verify_med` and are audited (R4.12).
 - `medication_concern` (boolean). When true the UI shows "Follow your care plan or contact the prescriber or pharmacist." and the care contacts (R4.13). The system stores nothing about what to do.
-- Optional: `duration_minutes`, `comfort_or_preference_note`, `non_completion_reason`, `context_note`, `follow_up_flag`, `choices_offered` (integer, gap G9).
+- Optional: `duration_minutes`, `comfort_or_preference_note`, `non_completion_reason`, `context_note`, `follow_up_flag`.
 - **"What got in the way?" (R4.15).** `not_done_choices` is an optional list of up to three values of enum `not_done_choice`: `tired`, `in_pain`, `not_interested`, `confused_by_steps`, `too_noisy`, `other`. The free-text note is the existing `non_completion_reason` column, so there is no second note column. **CHECK `not_done_choices is null or status in ('declined','postponed','not_attempted','needs_follow_up')`** and a CHECK that the list has at most three items. It also applies to `needs_follow_up` tasks (OD-30), for example a bath that stopped because he was cold. The choices are selected by a caregiver and shown as **Recorded**. The system never infers a cause from them (R6.7). Labels live in the shared constants file and Nishita owns the wording (OI-13). Whether choosing `in_pain` shows an escalation prompt is part of the red-flag rules (OI-1). Until she decides, it triggers nothing. The note is patient free text and stays out of server logs (P-4).
 - **P1 pattern (R4.15, R3.7).** When the same task has the same choice on at least 3 of the last 5 recorded days (the OD-14 shape, proposed here), the system may create a `suggestions` row labeled **Pattern noticed** that lists the underlying entries. It changes nothing until an authorized member confirms it, and the confirmation is audited.
 - Provenance, `version`. Index: `(circle_id, entry_date)`, `(task_definition_id, entry_date desc)`, `(circle_id, follow_up_flag) where follow_up_flag`.
@@ -410,7 +410,7 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 
 #### Shifts and handoffs
 
-**shifts** (P0). `id`, `circle_id`, `shift_date`, `starts_at`, `ends_at`, `label`, provenance. CHECK `ends_at > starts_at`.
+**shifts** (P0). `id`, `circle_id`, `shift_date`, `starts_at`, `ends_at`, `label`, `started_at`, `started_by` (3.6: set once by `start_shift()`, which opens two hours before `starts_at` and closes at `ends_at`), provenance. CHECK `ends_at > starts_at`, and at most 24 hours. Audit actions (R2.8): `shift_saved` from `save_shift()`, `shift_started` from `start_shift()`. The start screen reads `shift_start_panel(shift_id)`, which runs as the caller and returns its sections carried-over first (3.6).
 
 **shift_assignments** (P0). `shift_id`, `circle_id`, `user_id`. Unique `(shift_id, user_id)`.
 
@@ -439,7 +439,7 @@ stateDiagram-v2
 
 **handoff_items** (P0). Frozen copy taken at submit so the handoff shows each task's status and support level as handed over (R5.7). `handoff_id`, `task_definition_id`, `task_name`, `status`, `support_level`, `note`, `source_task_entry_id`. No update or delete after the handoff leaves `draft`.
 
-**handoff_addenda** (P0). `id`, `handoff_id`, `circle_id`, `author_id`, `created_at`, `text`. Insert only. Shown with author and time (R5.11).
+**handoff_addenda** (P0). `id`, `handoff_id`, `circle_id`, `author_id`, `created_at`, `text`. Insert only. Shown with author and time (R5.11), to everyone who may read the handoff, helpers included, whatever the sharing settings (decided 2026-11-26, review on #50).
 
 **carried_over_items** (P0, R5.8, R5.10, OD-27). Created by `submit_handoff()` (SECURITY DEFINER), never by client writes. For each `handoff_items` row of the submitted handoff:
 - Status `postponed`, `not_attempted` or `needs_follow_up` creates an item with `kind = 'todo'` and `state = 'open'`.
@@ -466,11 +466,11 @@ stateDiagram-v2
 - `needs_finishing` (boolean, default false). True for a quick log until the caregiver saves the full record (R14.4, R14.10).
 - `outcome` enum (`more_comfortable`, `still_distressed`, `declined_help`, `needs_follow_up`), optional.
 - Links (R6.8): `task_entry_id`, `handoff_id`, `guidance_request_id`, `guidance_option_id`. Reverse direction is a query (task and handoff screens list linked observations).
-- The four checks (R6.9) are rows in `abc_cause_checks`. The UI shows them under the heading "Things to check" and saves them as "Things I checked", with a helper line that says they are ideas and not answers. No column holds a computed "function" or cause (R6.7).
+- The four checks (R6.9) are rows in `abc_cause_checks`. The UI shows them under the heading "Things to check" and saves them as "Things I checked", with the helper line "Ideas that could help. Tick any that fit, or add your own." No column holds a computed "function" or cause (R6.7).
 - `escalation_shown` (boolean, true when the S-3 notice was displayed at save).
 - Provenance, `version`. Index: `(circle_id, observed_at desc)`, `(task_entry_id)`, `(handoff_id)`.
 
-**behavior_tags** (P0 seed table). `key`, `label`, `polarity` (`concern`, `positive`, `neutral`), `sort_order`. Seeded from R6.4: concern tags (agitation, repeated questions, wandering or exit-seeking, distress during hygiene, sleep or late-day changes, communication frustration, medication-related, changes around meals or preferred activities), plus positive and neutral tags (successful reassurance, enjoyable activity). Read-only to apps. The label for the medication tag is a copy question (gap G10). Proposed 2026-11-25 (R14.18, draft for Yash): add the positive tags `shared_a_laugh` and `felt_close`. The default bar is five concern and three positive tags (`successful_reassurance`, `enjoyable_activity`, `felt_close`). Labels are Nishita's (OI-13).
+**behavior_tags** (P0 seed table). `key`, `polarity` (`concern`, `positive`, `neutral`), `sort_order`, `on_default_bar`. Labels are not a column: they live in `BEHAVIOR_TAGS` in `src/content/standard-texts.ts` (3.1, one home for wording). Seeded from R6.4: concern tags (agitation, repeated questions, wandering or exit-seeking, distress during hygiene, sleep or late-day changes, communication frustration, medication-related, changes around meals or preferred activities), plus positive and neutral tags (successful reassurance, enjoyable activity). Read-only to apps. The label for the medication tag is a copy question (gap G10). Proposed 2026-11-25 (R14.18, draft for Yash): add the positive tags `shared_a_laugh` and `felt_close`. The default bar is five concern and three positive tags (`successful_reassurance`, `enjoyable_activity`, `felt_close`). Labels are Nishita's (OI-13).
 
 **abc_cause_checks** (P0; reviewed by Yash 2026-11-21; added for R6.9 and R14). `id`, `observation_id`, `circle_id`, `area` (`body`, `needs`, `surroundings`, `approach`), `item_key` (from a fixed list in shared constants, or `other`), `note` (optional), provenance.
 - Unique `(observation_id, area, item_key)`. Same RLS pattern as `abc_observations`. No computed cause or function column exists, by design (R6.7, R14.12).
@@ -491,6 +491,7 @@ stateDiagram-v2
 - `id`, `title`, `publisher`, `url_or_citation`, `published_or_reviewed_on`, `paraphrased_summary` (own words, never copied publisher text, HC-9), `applicability`, `limitations`, `reviewer`, `approved_on`, `version`, `terms_check_note` (HC-9), `status` enum (`draft`, `approved`, `retired`).
 - CHECK: when `status = 'approved'`, all of reviewer, approved_on, applicability, limitations, summary and terms note are non-blank.
 - Select policy for apps: `status = 'approved'`. Writes: none for app roles. Content comes from `content/library/*.json` via the import script (section 8).
+- CHECK `knowledge_sources_not_forum` (4.1): `url_or_citation` may not point at a forum or social site (product safety: no user-generated content). `slug` is the stable key the import script uses.
 
 **scenario_cards** (P0). `id`, `scenario_key` (`outing_conflict`, `declined_task`, `general_safety`), `slug`, `title`, `plain_explanation`, `uncertainty_statement`, `seek_help_text`, `match_keywords` (array of keyword groups), `priority`, `status` (same enum), `reviewer`, `approved_on`, `version`.
 - `general_safety` is the card shown when nothing matches (R7.4).
@@ -500,10 +501,10 @@ stateDiagram-v2
 - Trigger: a card cannot become `approved` unless every option's source is `approved`. A source cannot move to `retired` while an approved card depends on it, unless the card is also moved off `approved` in the same transaction.
 - Option texts must pass the same wording check as the AI validator (property E, and a content check in CI).
 
-**red_flag_rules** (P0). `id`, `category`, `kind` (`keyword`, `record`), `pattern_or_params` (JSON), `status`, `approved_by` (Nishita), `approved_on`. Also exported to the static bundle (keyword rules only) at build time. See section 6.
+**red_flag_rules** (P0). `id`, `slug`, `category`, `kind` (`keyword`, `record`, `answer` for the "Is anyone in danger?" answer), `pattern_or_params` (JSON), `status`, `approved_by` (Nishita), `approved_on`. Also exported to the static bundle (keyword rules only) at build time. See section 6.
 
 **guidance_requests** (P0). Provenance row (R7.12). `id`, `circle_id`, `user_id`, `created_at`, `input_mode` (`free_text`, `scenario_card`), `question_text`, `matched_card_id` (nullable), `response_mode` (`card`, `ai`, `fallback_card`, `no_match`), `red_flag_rule_ids` (array), `source_ids` (array), `context_refs` (JSON list of `{table, id, field}`, ids only), `consent_in_effect` (boolean at the time), `output_snapshot` (JSON of what was shown), `uncertainty_statement`, `disclaimer_version`, `ai_model_id` (nullable), `latency_ms`.
-- Insert only through `record_guidance_request()`. No update or delete policy. Select: own rows, or all rows in the circle for the owner.
+- Insert only through `record_guidance_request()`. No update or delete policy. Select: own rows, or all rows in the circle for the owner. The function reads the circle's consent itself (never from the caller), accepts only approved cards, sources and rules, accepts context entries only for confirmed profile fields marked `usable_for_guidance` that the caller may see (none without consent), and refuses `response_mode = ai` until a provider is chosen (OI-6). A code guard (`scripts/lib/guidance-sources-guard.mjs`) keeps guidance code to the library, profile fields and this log (4.1).
 - The `question_text` is patient-related free text, so it lives in the database under RLS and never in server logs (P-4).
 
 **suggestions** (P1). `id`, `circle_id`, `kind` (`profile_note`, `routine_note`), `target_table` (CHECK in `profile_fields`, `task_definitions`), `target_ref`, `proposed_change` (JSON), `evidence` (JSON list of entry references, CHECK non-empty so a proposal always shows its underlying entries), `status` (`pending`, `accepted`, `rejected`), `decided_by`, `decided_at`, provenance (`source_type = 'accepted_proposal'` on the resulting change).
@@ -522,7 +523,7 @@ stateDiagram-v2
 #### Audit
 
 **audit_log** (P0). `id` (identity, ascending), `circle_id` (nullable for sign-in), `actor_id`, `action`, `record_table`, `record_id`, `occurred_at`, `metadata` (JSON of ids and field names, **no free text**).
-- Actions (R2.8): `sign_in`, `member_invited`, `member_removed`, `role_changed`, `consent_changed`, `profile_edited`, `clinician_instruction_edited`, `medication_administration_verified`, `handoff_submitted`, `handoff_read`, `carried_over_closed`, `handoff_profile_note_saved`, `handoff_profile_note_decided`, `guidance_requested`, `suggestion_accepted`, `suggestion_rejected`. Also logged: `invite_accepted`, `routine_template_saved` (R4.14), `doctor_visit_confirmed` (P1).
+- Actions (R2.8): `sign_in`, `member_invited`, `member_removed`, `role_changed`, `consent_changed`, `profile_edited`, `clinician_instruction_edited`, `medication_administration_verified`, `medication_verification_removed` (2.2), `handoff_submitted`, `handoff_read`, `carried_over_closed`, `handoff_profile_note_saved`, `handoff_profile_note_decided`, `guidance_requested`, `suggestion_accepted`, `suggestion_rejected`. Also logged: `invite_accepted`, `routine_template_saved` (R4.14), `doctor_visit_confirmed` (P1).
 - Writers: row triggers on source tables, and the SECURITY DEFINER functions listed above. `authenticated` has no INSERT, UPDATE, DELETE or TRUNCATE right. A BEFORE UPDATE OR DELETE trigger and a TRUNCATE trigger raise an error for every role. There is no exception: the demo reset never deletes audit entries (OI-9, option B, decided by Yash 2026-11-25). It recreates the demo circle under a new id, so old entries belong to a circle that no longer exists and nobody can read them.
 - Select: owner only (`has_role(circle_id, owner)`). Rows with `circle_id is null` (sign-in) are readable by the actor.
 - Index: `(circle_id, occurred_at desc)`, `(circle_id, action)`.
@@ -604,7 +605,7 @@ Behavior:
 This is the in-the-moment path from the behavior bar. The record is saved first (Property T), then the screen opens. It shows, in this order: (1) the safety check "Is anyone in danger?", (2) the four checks, (3) up to three tips, (4) "Did it help?", (5) "Save for later".
 - **Escalation first.** A yes to the safety check, or any red-flag rule (R7.9), shows the escalation notice above everything, before any tip (Property K).
 - **Tips come from approved cards only.** The matcher selects scenario cards by the tapped tag and the situation text. Each tip shows its source, review date and an uncertainty statement. With no approved match, the screen says so and shows general safety information (R7.4). The intent in OD-4 is a "Help now" answer that is better than a web search because it uses only approved sources. It is informational. Every action is the caregiver's decision.
-- **The four checks.** They are our own list (`body`, `needs`, `surroundings`, `approach`) and are shown under the heading "Things to check" and saved as "Things I checked", with a helper line that says they are ideas and not answers. They are a prompt informed by expert consensus and are labeled untested (literature review V2, OD-21 gate). They are not DICE and are never called evidence-based, validated or effective. **A fixed step is always shown with the four checks:** "A new or sudden change means contacting the person's clinician." The step is a shared constant (wording approved by Nishita) and is not part of any rule that can be switched off. They support asking a clinician when the body check applies (S-3). They never produce a cause (R6.7).
+- **The four checks.** They are our own list (`body`, `needs`, `surroundings`, `approach`) and are shown under the heading "Things to check" and saved as "Things I checked", with the helper line "Ideas that could help. Tick any that fit, or add your own." They are a prompt informed by expert consensus and are labeled untested (literature review V2, OD-21 gate). They are not DICE and are never called evidence-based, validated or effective. **A fixed step is always shown with the four checks:** "A new or sudden change means contacting the person's clinician." The step is a shared constant (wording approved by Nishita) and is not part of any rule that can be switched off. They support asking a clinician when the body check applies (S-3). They never produce a cause (R6.7).
 - **Danger guidance.** When a caregiver reports a physically dangerous situation, the content is limited to: keep a safe distance, remove hazards, call emergency services and tell them the person has dementia, and contact the clinician. It contains no restraint advice (R14.7) and no medication advice. It does not repeat the research statement that medication may come first for aggression that risks harm, because the product never makes or suggests medication decisions (S-4).
 - **"I tried this" and "Did it help?".** The tip links through `guidance_option_id` and the answer fills `outcome`. The screen never states or implies that the tip caused the result (R7.11, R14.8).
 - **De-escalation tips are consensus, not trial results.** The literature review found no trial support for de-escalation steps at home. The cards say "some caregivers find" and keep the uncertainty statement.
@@ -653,13 +654,12 @@ All progress views are `security_invoker` views over RLS-protected tables, so a 
 | Status counts | Count of `task_entries` grouped by `status` in the period | Recorded |
 | Positive and comfort observations | ABC rows with a positive or neutral tag, or `outcome = more_comfortable` | Recorded |
 | Handoff continuity | Count of handoffs submitted and read, carried-over items closed, and follow-ups closed in the period | Recorded |
-| Choices offered | Sum of `choices_offered` plus count of entries with status `offered` (definition open, gap G9) | Recorded |
 | Support-level pattern card (P1) | Rule below | Pattern noticed |
 
 - No incident count or checklist completion is the headline (R8.4). The first tile is "Comfort and participation".
 - No score, stage or "decline" ranking exists in any view or column (R8.5). A higher support level is shown as plain text with the neutral label.
 - The page states "Trends are based on what caregivers recorded. They do not diagnose or explain why something changed." (R8.6, shared constant, approved 2026-11-25).
-- Helpers read `progress_summary_helper_v`: counts only.
+- Helpers read counts only, through `progress_summary_counts(circle_id, from, to)` (5.1). It is a function, not the view `progress_summary_helper_v` first planned, because it counts rows a helper cannot read one by one and every view in `public` runs as the caller. The detailed views (`progress_task_support_v`, `progress_status_counts_v`, `progress_comfort_observations_v`, `progress_handoff_continuity_v`) return rows only to owners and family caregivers.
 - Each tile has an evidence drawer: the list of entries with recorder name, time and link.
 
 ### Trend labels (R8.11, R8.12, OD-32), P1
@@ -860,7 +860,7 @@ Tests: DB (iterate every table and the helper views; compare the response for ex
 
 Short name: Property C.
 
-For any professional helper, any table or view, and any row in their circle, the system shall expose only the columns and rows allowed by the permission matrix: profile rows only when `helper_visible`, handoffs only through `handoffs_helper_v`, progress only as aggregates, no clinician-instruction writes, no audit rows, no suggestion decisions, and writes to entries only for rows they authored. A helper without `can_verify_medication` cannot insert a verified administration.
+For any professional helper, any table or view, and any row in their circle, the system shall expose only the columns and rows allowed by the permission matrix: profile rows only when `helper_visible`, handoffs only through `read_handoff()` and only those relevant to their shift (OI-3), progress only as aggregates, no clinician-instruction writes, no audit rows, no suggestion decisions, and writes to entries only for rows they authored. A helper without `can_verify_medication` cannot insert a verified administration.
 **Validates: Requirements 5.12, section 1.6, 4.12**
 
 Tests: DB.
@@ -1054,7 +1054,7 @@ No tests are written in this task. This section is the plan for `tasks.md`.
 
 **5. Content checks.** CI script scans library text, cards, shared constants and seed for banned wording (diagnosis, medication advice, deception, outcome claims, judgmental labels) and for the three required labels. Nishita reviews the corpus of test phrases for the red-flag and AI validator lists.
 
-**6. Secret and fictional-data scan (HC-10, HC-12).** Before each commit (pre-commit hook) and before the repo goes public: secret scanner over the working tree and git history, `.env*` ignore check, check that `.kiro/` is not ignored (`git check-ignore .kiro` returns nothing, HC-3), a list of allowed fictional names, and a search for realistic identifiers (emails outside `example.*`, phone, address, ID patterns). Result recorded in a pre-submission checklist run before Dec 4, 2026 2:00 pm PT.
+**6. Secret and fictional-data scan (HC-10, HC-12).** Before each commit (pre-commit hook) and before the repo goes public: secret scanner over the working tree and git history, `.env*` ignore check, check that `.kiro/` is not ignored (`git check-ignore -q --no-index .kiro` exits with 1, HC-3), a list of allowed fictional names, and a search for realistic identifiers (emails outside `example.*`, phone, address, ID patterns). Result recorded in a pre-submission checklist run before Dec 4, 2026 2:00 pm PT.
 
 **7. Non-functional checks.** Mid-range phone profile and 4G throttling on the five main screens (NFR-4), a 360 px layout check (NFR-1), Safari iOS and Chrome Android smoke run (NFR-13).
 
@@ -1108,7 +1108,7 @@ Checklist, in order. The repo stays private until all are done (steering rule).
 2a. **Git history (OI-21).** Removing the file does not remove it from history. A public repo exposes every earlier commit, including the full case study and Nishita's family anecdote. Options: (i) publish a new repository from the cleaned tree, which drops history but keeps `.kiro/` and the usage log as the evidence of Kiro use; (ii) rewrite history to delete the case-study path, which keeps commits but force-pushes, so it needs a backup mirror and the whole team's agreement. Do neither without that agreement.
 3. Run the secret and fictional-data scan on the working tree and full history. If history contains a secret, rotate it and rewrite history only with the team's agreement.
 4. README has run instructions (local setup, seed, reset, tests) and the "Pre-existing work" list (HC-1).
-5. `.kiro/` is committed and `git check-ignore .kiro` returns nothing.
+5. `.kiro/` is committed and `git check-ignore -q --no-index .kiro` exits with 1.
 6. Open the repo signed out and follow the README.
 
 ### Judge access (HC-4)
@@ -1163,9 +1163,9 @@ The submission form has the demo URL, the four demo accounts (values only in the
 
 | ID | Item | Owner |
 |---|---|---|
-| OI-1 | Approve red-flag categories, keywords, record rules and the "N days" value | Nishita |
+| OI-1 | Approve red-flag categories, keywords, record rules and the "N days" value. Also (review on #44): the approved urgent escalation line names a sudden change, a fall, new confusion and a medication worry, but not an unsafe exit, which S-3 lists as a red flag. Decide whether to add it | Nishita |
 | OI-2 | Define the baseline for "higher support level" in R8.8 (this design proposes the day before the window) | Nishita |
-| OI-3 | Define which handoff fields and profile fields a professional helper sees (R5.12, matrix) | Nishita, Yash |
+| OI-3 | Closed 2026-11-26 (Nishita): a professional helper sees only handoffs relevant to their own shift (one they wrote, one for the shift right before a shift they are on, or one naming them as next caregiver). They always see coverage, next-shift priorities, the task table and carried-over items. Completed care, exceptions, observation highlights, and incidents and response with its ABC summaries are shown only when the owner shares that section; sharing starts off. Safety exception: an ABC record that showed the urgent safety notice always reaches the next caregiver (time, tags, what happened). Built in 3.7 (`read_handoff()`, `circle_handoff_sharing`). Profile fields follow `helper_visible` (1.6). | Closed |
 | OI-4 | Closed 2026-11-21 by OD-27: no one must acknowledge. A light "I've read this" tap by whoever starts the next shift blocks nothing, and carried-over items are closed by any caregiver who completes them | Closed |
 | OI-5 | Closed 2026-11-21 by OD-29 (B+): cards use confirmed, guidance-usable fields. AI needs its own opt-in. | Closed |
 | OI-6 | AI provider, model, region, cost and terms (P1). Bedrock is a candidate, unverified | Yash |
@@ -1176,7 +1176,7 @@ The submission form has the demo URL, the four demo accounts (values only in the
 | OI-11 | ~~Vercel plan decision~~ Closed 2026-11-25: Netlify Personal (OD-34). | Yash |
 | OI-12 | ~~Email confirmation and sign-up rate limits for the public demo~~ Closed 2026-11-25 by OD-39: invite-only sign-up, no email confirmation. | Yash |
 | OI-13 | Wording for the medication-related tag and for each enum label | Nishita |
-| OI-14 | Definition of "choices offered" for the progress tile (R8.1). All five tiles are P0 (OD-35), so it is needed before the tile is built. Assigned to Nishita 2026-11-23. Safe default until answered: the count of tasks with status `offered` plus the optional `choices_offered` number on a task | Nishita |
+| OI-14 | Closed 2026-11-25. Nishita removed the "choices offered" tile. How much help each task needed is already recorded as the support level per task (R4.4), and a declined task already records the person's no. | Closed |
 | OI-15 | OD-18, OD-19, OD-20 (license, publishing the R&D document, Representative and credits) | Team, Nishita |
 | OI-16 | Time zone and shift boundary behavior for people on night shifts crossing midnight | Team |
 | OI-17 | Closed 2026-11-21 by OD-30: support level allowed on completed and needs-follow-up. | Closed |
@@ -1210,9 +1210,9 @@ Scope decisions (OD-35, 2026-11-23). The team walked through five cut options. C
 | Behavior bar (R14) | Owner customizes it. Suggestions from the intake through a lookup table. Live add and hide cards that the owner confirms. | Nishita confirmed |
 | Clinician items (R13) | Entry and confirm for four non-medication kinds. Medication reference seeded read-only. Its entry is P1. | Pending Nishita |
 | Night view (R17) | Tokens on every screen from day one. Night values, switch and boot script at a Dec 1 checkpoint if stable, otherwise P1. | Pending Nishita |
-| Progress (R8) | All five tiles and the polished helper view in P0. "Choices offered" needs Nishita's definition (OI-14). | Confirmed |
+| Progress (R8) | All four tiles and the polished helper view in P0. The "choices offered" tile was removed by Nishita on 2026-11-25 (OI-14 closed). | Confirmed |
 
-Fallback order if behind at a checkpoint. Cut from the top and stop once back on track: (1) the night view, (2) the live add and hide bar cards, (3) the "choices offered" tile and the helper view polish, (4) R13 entry, down to seed only.
+Fallback order if behind at a checkpoint. Cut from the top and stop once back on track: (1) the night view, (2) the live add and hide bar cards, (3) the helper view polish, (4) R13 entry, down to seed only.
 
 Do not cut: RLS tests, the escalation notice, the two OD-2 scenarios, seed and reset, and the scenario-card guidance.
 
@@ -1298,7 +1298,7 @@ Not fixed here (the brief says not to edit `requirements.md`). Each needs a deci
 | G6 | Section 1.6, R9, OD-10 | Doctor visits and follow-ups are not in the permission matrix. OD-10 says owner or family caregiver confirms. | Proposed row in the RLS table, marked as not in the requirements. |
 | G7 | Section 1.6 | "Verify medication administration: C (if granted by owner)" has no grant mechanism. | `memberships.can_verify_medication`. |
 | G8 | R5.8, R5.9, matrix | "Next assigned caregiver" acknowledged, yet the matrix let any role acknowledge. | Resolved 2026-11-21 by OD-27: acknowledgment replaced by carry-forward and a non-blocking read tap. |
-| G9 | R8.1 | "Count of choices offered" has no field or definition in R4. | Optional `choices_offered` field and `offered` status count, OI-14. |
+| G9 | R8.1 | "Count of choices offered" had no field or definition in R4. | Resolved 2026-11-25: the tile and the `choices_offered` field were removed (OI-14). |
 | G10 | R6.4, R4.10, terminology steering | R6.4 lists the tag "medication refusal". Steering and R4.10 avoid "refused" as a judgement label. | Tag wording left to Nishita (OI-13). Interim change 2026-11-19: tag renamed "medication declined" in R6.4, pending Nishita's confirmation. |
 | G11 | R2.8 | Audit of "sign-in" and "guidance request" cannot come from table triggers alone (auth events, server events). | Server-called SECURITY DEFINER functions with `auth.uid()` as the actor. Not client-supplied rows. |
 | G12 | R2.7, R7.8 | Whether cards may use profile fields without consent. | Resolved 2026-11-21 by OD-29: cards use confirmed, guidance-usable fields. Only AI needs its own opt-in. |

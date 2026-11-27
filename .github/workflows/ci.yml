@@ -57,7 +57,24 @@ jobs:
       - name: Format check
         run: npm run format:check
 
-      - name: Unit tests
+      - name: Install gitleaks for the hook tests (checksum verified)
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP/bin" gitleaks
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Nothing in the .kiro folder is ignored (HC-3)
+        run: |
+          ignored=$( { git ls-files .kiro; printf '%s\n' .kiro .kiro/specs .kiro/steering .kiro/hooks .kiro/agents .kiro/settings .kiro/settings/mcp.json; } | git check-ignore --no-index --stdin | sort -u || true)
+          if [ -n "$ignored" ]; then
+            echo "::error::These .kiro paths are matched by a .gitignore rule. HC-3 needs them in the repository: $ignored"
+            exit 1
+          fi
+
+      - name: Unit tests (includes the hook tests, which need gitleaks)
         run: npm test
 
       - name: Standard texts (no copies of the approved wording in other code)
