@@ -3,6 +3,7 @@ import type { NavIcon } from "@/content/ui-labels";
 /** Small decorative icons. They are hidden from screen readers; a text label always sits beside them. */
 type IconName =
   | NavIcon
+  | "shift"
   | "warning"
   | "recorded"
   | "pattern_noticed"
@@ -14,6 +15,8 @@ const paths: Record<IconName, string> = {
   tasks:
     "M10 6.5h10M10 12h10M10 17.5h10M3.5 6.5l1.2 1.2 2.3-2.4M3.5 12l1.2 1.2 2.3-2.4M3.5 17.5l1.2 1.2 2.3-2.4",
   shift: "M12 3.5a8.5 8.5 0 100 17 8.5 8.5 0 000-17zM12 7.5V12l3 1.8",
+  schedule:
+    "M7.5 3.5v3M16.5 3.5v3M5 6h14a1 1 0 011 1v12a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1zM4 10.5h16M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 17.5h.01M12 17.5h.01",
   progress: "M3.5 17.5l5.2-5.7 3.9 3.4 7.9-8.9M15.2 6.3h5.4v5.4",
   notes:
     "M6.5 3.5h8.7l3.8 3.8v11.2a1 1 0 01-1 1H6.5a1 1 0 01-1-1v-14a1 1 0 011-1zM15 3.8V7.5h3.7M8.7 12h6.6M8.7 15.8h4.4",
@@ -28,6 +31,7 @@ const paths: Record<IconName, string> = {
 
 /** Soft fill shapes for the "filled" look, drawn behind the outline (used for the active tab). */
 const fills: Partial<Record<IconName, string>> = {
+  schedule: "M5 6h14a1 1 0 011 1v3.5H4V7a1 1 0 011-1z",
   shift: "M12 3.5a8.5 8.5 0 100 17 8.5 8.5 0 000-17z",
   progress: "M3.5 17.5l5.2-5.7 3.9 3.4 7.9-8.9V20.5H3.5z",
   notes:

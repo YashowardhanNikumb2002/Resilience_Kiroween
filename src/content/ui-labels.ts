@@ -9,7 +9,7 @@ export const APP_NAME = "Project Resilience";
 
 export const NAV_ITEMS = [
   { href: "/tasks", label: "Tasks", icon: "tasks" },
-  { href: "/shift", label: "Handoff schedule", icon: "shift" },
+  { href: "/shift", label: "Handoffs", icon: "schedule" },
   { href: "/progress", label: "Progress", icon: "progress" },
   { href: "/notes", label: "Notes", icon: "notes" },
 ] as const;
