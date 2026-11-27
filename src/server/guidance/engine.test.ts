@@ -163,6 +163,7 @@ describe("red flags (R7.9, S-3)", () => {
     const broken = [{ ...rules[0], pattern_or_params: { any: "fell" } }];
     expect(evaluateRedFlags("fine", {}, broken)).toEqual({
       matched: [],
+      builtIn: [],
       failed: true,
     });
   });
@@ -185,7 +186,7 @@ describe("the response (R7.2, R7.4, R7.10, S-7)", () => {
     const r = buildResponse({
       card: null,
       fallback: null,
-      redFlags: { matched: [], failed: false },
+      redFlags: { matched: [], builtIn: [], failed: false },
       consentPersonalized: false,
       fields: [],
       preferredName: null,
@@ -226,7 +227,7 @@ describe("the response (R7.2, R7.4, R7.10, S-7)", () => {
     const args = {
       card: withTemplate,
       fallback: null,
-      redFlags: { matched: [], failed: false },
+      redFlags: { matched: [], builtIn: [], failed: false },
       fields: [
         {
           id: "f1",
@@ -319,7 +320,10 @@ describe("properties", () => {
     fc.assert(
       fc.property(anyText, anySignals, anyRules, (text, signals, rs) => {
         const r = respond(text, { signals, rulesList: rs });
-        const flagged = r.redFlagRuleIds.length > 0 || r.redFlagCheckFailed;
+        const flagged =
+          r.redFlagRuleIds.length > 0 ||
+          r.builtInFlags.length > 0 ||
+          r.redFlagCheckFailed;
         expect(r.escalationFirst).toBe(flagged);
         if (flagged) expect(r.items[0].kind).toBe("escalation");
         else expect(r.items.some((i) => i.kind === "escalation")).toBe(false);

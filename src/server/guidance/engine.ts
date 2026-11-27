@@ -94,6 +94,8 @@ export type GuidanceResponse = {
   responseMode: "card" | "no_match";
   matchedCardId: string | null;
   redFlagRuleIds: string[];
+  /** Built-in rules that matched (no approved rule of that kind loaded, or the safety answer). */
+  builtInFlags: string[];
   /** True when the rules could not be evaluated, so the notice is shown to be safe. */
   redFlagCheckFailed: boolean;
   escalationFirst: boolean;
@@ -105,19 +107,25 @@ export type GuidanceResponse = {
 
 // ---------------------------------------------------------------------------------------------
 
-/** Lower case, straight apostrophes, punctuation to spaces, single spaces. */
+/** Unicode-normalized (NFKC), lower case, straight apostrophes, punctuation to spaces, single spaces. */
 export function normalize(text: string): string {
   return ` ${text
+    .normalize("NFKC")
     .toLowerCase()
     .replace(/[\u2018\u2019\u02bc]/g, "'")
     .replace(/[^\p{L}\p{N}' ]+/gu, " ")
     .replace(/\s+/g, " ")
     .trim()} `;
 }
-/** Does the normalized text contain this word or phrase, on word boundaries? */
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/**
+ * Does the normalized text contain this word or phrase, on word boundaries? The last word may
+ * also end in s, es, ed or ing, so "fall" finds "falls" and "falling" (review on #63).
+ */
 const hasPhrase = (normText: string, phrase: string) => {
   const p = normalize(phrase).trim();
-  return p.length > 0 && normText.includes(` ${p} `);
+  if (p.length === 0) return false;
+  return new RegExp(` ${escape(p)}(?:s|es|ed|ing)? `).test(normText);
 };
 
 const SIGNALS = [
@@ -128,19 +136,185 @@ const SIGNALS = [
 ] as const;
 
 /**
+ * Built-in rules, used when no approved rule of that kind is loaded (review on #63), so the
+ * urgent notice never depends on library content being in place. The categories are the ones
+ * Nishita approved under OI-1 (#57), with the phrases from her list. They err toward showing the
+ * notice: a false alarm is safer than a missed one. Approved database rules replace them.
+ */
+export const BUILT_IN_KEYWORD_RULES: readonly {
+  category: string;
+  any: readonly string[];
+}[] = [
+  {
+    category: "Sudden change from baseline",
+    any: [
+      "suddenly",
+      "all of a sudden",
+      "out of the blue",
+      "not like him",
+      "not like her",
+      "not like them",
+      "not himself",
+      "not herself",
+      "not acting right",
+      "much worse",
+    ],
+  },
+  {
+    category: "Fall or injury",
+    any: [
+      "fell",
+      "fall",
+      "fallen",
+      "tripped",
+      "slipped",
+      "on the floor",
+      "can't get up",
+      "cannot get up",
+      "hit head",
+      "hit his head",
+      "hit her head",
+      "bump on the head",
+      "bleeding",
+      "injured",
+      "hurt himself",
+      "hurt herself",
+      "limping",
+    ],
+  },
+  {
+    category: "New confusion",
+    any: [
+      "new confusion",
+      "more confused",
+      "very confused",
+      "doesn't recognize",
+      "didn't recognize",
+      "can't tell where",
+      "doesn't know where",
+      "doesn't know who",
+      "seeing things",
+      "hearing things",
+      "not making sense",
+    ],
+  },
+  {
+    category: "Medication concern",
+    any: [
+      "missed dose",
+      "skipped dose",
+      "forgot pill",
+      "forgot medication",
+      "forgot his medication",
+      "forgot her medication",
+      "double dose",
+      "took twice",
+      "took too many",
+      // wording-ok: words a caregiver might type, matched to show the urgent notice; never shown as advice
+      "extra pill",
+      "wrong pill",
+      "wrong medicine",
+      "unsure if taken",
+      "not sure if taken",
+    ],
+  },
+  {
+    category: "Unsafe exit",
+    any: [
+      "left the house",
+      "went out alone",
+      "out the door alone",
+      "can't find him",
+      "can't find her",
+      "couldn't find him",
+      "couldn't find her",
+      "wandered off",
+      "is missing",
+      "got lost",
+      "lost outside",
+    ],
+  },
+  {
+    category: "Immediate danger",
+    any: [
+      "emergency",
+      "can't breathe",
+      "cannot breathe",
+      "not breathing",
+      "trouble breathing",
+      "unconscious",
+      "passed out",
+      "fainted",
+      "won't wake",
+      "will not wake",
+      "choking",
+      "seizure",
+      "face drooping",
+      "slurred speech",
+      "on fire",
+      "burned",
+      "burnt",
+    ],
+  },
+  {
+    category: "Concerning physical symptoms",
+    any: [
+      "chest pain",
+      "severe pain",
+      "fever",
+      "vomiting",
+      "throwing up",
+      "very weak",
+      "very sleepy",
+      "not drinking",
+      "hasn't eaten all day",
+    ],
+  },
+];
+const BUILT_IN_SIGNALS = [
+  "unresolved_tasks",
+  "escalating_support",
+  "record_flag",
+] as const;
+
+export type RedFlagResult = {
+  /** Ids of approved database rules that matched (recorded in the guidance log). */
+  matched: string[];
+  /** Categories matched by built-in rules, or "Safety check" for a yes to "Is anyone in danger?". */
+  builtIn: string[];
+  /** True when a rule or the signals could not be read; the notice shows to be safe. */
+  failed: boolean;
+};
+
+/**
  * Keyword rules: `{ "any": ["had a fall", "fell"] }` matches when any phrase is in the text.
  * Record and answer rules: `{ "signal": "unresolved_tasks" }` matches when that signal is true.
- * Anything else is a broken rule, and a broken rule fails closed.
+ * Anything else is a broken rule, and a broken rule fails closed. With no approved keyword rule,
+ * the built-in keyword rules apply; with no approved record rule, the built-in signals apply. A
+ * yes to "Is anyone in danger?" always shows the notice, whatever the rules say (R14.6).
  */
 export function evaluateRedFlags(
   text: string,
-  signals: Signals,
-  rules: readonly RedFlagRule[],
-): { matched: string[]; failed: boolean } {
+  signals: Signals | null | undefined,
+  rules: readonly RedFlagRule[] | null | undefined,
+): RedFlagResult {
   const matched: string[] = [];
+  const builtIn: string[] = [];
   let failed = false;
   const norm = normalize(text ?? "");
-  for (const rule of rules) {
+  // Signals must be true or false. Anything else cannot be trusted.
+  const sig: Signals = {};
+  if (signals == null || typeof signals !== "object") failed = true;
+  else
+    for (const k of SIGNALS) {
+      const v = (signals as Record<string, unknown>)[k];
+      if (v === undefined) continue;
+      if (typeof v !== "boolean") failed = true;
+      else sig[k] = v;
+    }
+  if (!Array.isArray(rules)) failed = true;
+  const list = Array.isArray(rules) ? rules : [];
+  for (const rule of list) {
     try {
       const p = rule.pattern_or_params;
       if (rule.kind === "keyword") {
@@ -160,7 +334,7 @@ export function evaluateRedFlags(
           !(SIGNALS as readonly string[]).includes(signal)
         )
           throw new Error("bad signal rule");
-        if (signals[signal as keyof Signals] === true) matched.push(rule.id);
+        if (sig[signal as keyof Signals] === true) matched.push(rule.id);
       } else {
         throw new Error("unknown rule kind");
       }
@@ -168,7 +342,19 @@ export function evaluateRedFlags(
       failed = true;
     }
   }
-  return { matched: [...new Set(matched)].sort(), failed };
+  if (!list.some((r) => r.kind === "keyword"))
+    for (const r of BUILT_IN_KEYWORD_RULES)
+      if (r.any.some((phrase) => hasPhrase(norm, phrase)))
+        builtIn.push(r.category);
+  if (!list.some((r) => r.kind === "record"))
+    for (const k of BUILT_IN_SIGNALS)
+      if (sig[k] === true) builtIn.push(`signal:${k}`);
+  if (sig.safety_yes === true) builtIn.push("Safety check");
+  return {
+    matched: [...new Set(matched)].sort(),
+    builtIn: [...new Set(builtIn)].sort(),
+    failed,
+  };
 }
 
 /**
@@ -244,7 +430,7 @@ function personalize(
 export function buildResponse(args: {
   card: Card | null;
   fallback: Card | null;
-  redFlags: { matched: string[]; failed: boolean };
+  redFlags: RedFlagResult;
   consentPersonalized: boolean;
   fields: readonly ContextField[];
   preferredName: string | null;
@@ -253,7 +439,10 @@ export function buildResponse(args: {
   const fields = consentPersonalized ? args.fields : [];
   const preferredName = consentPersonalized ? args.preferredName : null;
   const items: ResponseItem[] = [];
-  const escalationFirst = redFlags.matched.length > 0 || redFlags.failed;
+  const escalationFirst =
+    redFlags.matched.length > 0 ||
+    redFlags.builtIn.length > 0 ||
+    redFlags.failed;
   if (escalationFirst)
     items.push({
       kind: "escalation",
@@ -329,6 +518,7 @@ export function buildResponse(args: {
     responseMode: card ? "card" : "no_match",
     matchedCardId: card?.id ?? null,
     redFlagRuleIds: redFlags.matched,
+    builtInFlags: redFlags.builtIn,
     redFlagCheckFailed: redFlags.failed,
     escalationFirst,
     sourceIds,

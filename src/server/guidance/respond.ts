@@ -106,7 +106,7 @@ export async function runGuidance(
         response: buildResponse({
           card: null,
           fallback: null,
-          redFlags: { matched: [], failed: true },
+          redFlags: { matched: [], builtIn: [], failed: true },
           consentPersonalized: false,
           fields: [],
           preferredName: null,
@@ -142,14 +142,17 @@ export async function runGuidance(
       preferredName =
         (person.data?.preferred_name as string | undefined) ?? null;
     }
-    const signals: Signals = {
-      ...((signalsRes.data as Signals | null) ?? {}),
-      safety_yes: input.safetyYes === true,
-    };
+    // A missing or malformed signals result fails closed inside evaluateRedFlags (review on #63).
+    const raw = signalsRes.data as Record<string, unknown> | null;
+    const signals = (
+      raw && typeof raw === "object"
+        ? { ...raw, safety_yes: input.safetyYes === true }
+        : null
+    ) as Signals | null;
     const redFlags = evaluateRedFlags(
       text,
       signals,
-      (rulesRes.data ?? []) as RedFlagRule[],
+      (rulesRes.data ?? null) as RedFlagRule[] | null,
     );
     response = buildResponse({
       card: matchScenario(
@@ -167,21 +170,50 @@ export async function runGuidance(
       preferredName,
     });
   } catch {
-    // Fail closed: safety information and the urgent notice, nothing from the library.
+    // Fail closed: safety information and the urgent notice, nothing from the library. The
+    // response is still recorded if the database takes it (review on #63), best effort.
+    const failed = buildResponse({
+      card: null,
+      fallback: null,
+      redFlags: { matched: [], builtIn: [], failed: true },
+      consentPersonalized: false,
+      fields: [],
+      preferredName: null,
+    });
+    try {
+      await record(db, input, text, failed, started, now);
+    } catch {
+      // Best effort: the database may be the thing that failed.
+    }
+    return { ok: false, reason: "unavailable", response: failed };
+  }
+  const { data: requestId, error } = await record(
+    db,
+    input,
+    text,
+    response,
+    started,
+    now,
+  );
+  if (error)
     return {
       ok: false,
-      reason: "unavailable",
-      response: buildResponse({
-        card: null,
-        fallback: null,
-        redFlags: { matched: [], failed: true },
-        consentPersonalized: false,
-        fields: [],
-        preferredName: null,
-      }),
+      reason: error.code === "42501" ? "not_allowed" : "unavailable",
+      response,
     };
-  }
-  const { data: requestId, error } = await db.rpc("record_guidance_request", {
+  return { ok: true, requestId: requestId as string, response };
+}
+
+/** Writes the provenance row through record_guidance_request() (R7.12, property H). */
+function record(
+  db: Db,
+  input: GuidanceInput,
+  text: string,
+  response: GuidanceResponse,
+  started: number,
+  now: () => number,
+) {
+  return db.rpc("record_guidance_request", {
     p_circle_id: input.circleId,
     p_input_mode: input.mode,
     p_response_mode: response.responseMode,
@@ -189,6 +221,7 @@ export async function runGuidance(
       items: response.items,
       escalation_first: response.escalationFirst,
       red_flag_check_failed: response.redFlagCheckFailed,
+      built_in_flags: response.builtInFlags,
     },
     p_uncertainty_statement: response.uncertaintyStatement,
     p_disclaimer_version: response.disclaimerVersion,
@@ -199,11 +232,4 @@ export async function runGuidance(
     p_context_refs: response.contextRefs,
     p_latency_ms: Math.max(0, Math.round(now() - started)),
   });
-  if (error)
-    return {
-      ok: false,
-      reason: error.code === "42501" ? "not_allowed" : "unavailable",
-      response,
-    };
-  return { ok: true, requestId: requestId as string, response };
 }
