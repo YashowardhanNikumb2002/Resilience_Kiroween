@@ -12,6 +12,7 @@ export const NAV_ITEMS = [
   { href: "/shift", label: "Handoffs", icon: "schedule" },
   { href: "/progress", label: "Progress", icon: "progress" },
   { href: "/notes", label: "Notes", icon: "notes" },
+  { href: "/more", label: "More", icon: "more" },
 ] as const;
 
 export type NavIcon = (typeof NAV_ITEMS)[number]["icon"];

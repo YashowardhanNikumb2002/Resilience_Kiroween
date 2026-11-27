@@ -19,6 +19,7 @@ const paths: Record<IconName, string> = {
     "M7.5 3.5v3M16.5 3.5v3M5 6h14a1 1 0 011 1v12a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1zM4 10.5h16M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 17.5h.01M12 17.5h.01",
   progress:
     "M3.5 3.5v16a1 1 0 001 1h16M8 20.5v-6M12 20.5V9M16 20.5v-9M20 20.5v-7",
+  more: "M5.5 10.6a1.4 1.4 0 110 2.8 1.4 1.4 0 010-2.8zM12 10.6a1.4 1.4 0 110 2.8 1.4 1.4 0 010-2.8zM18.5 10.6a1.4 1.4 0 110 2.8 1.4 1.4 0 010-2.8z",
   notes:
     "M6.5 3.5h8.7l3.8 3.8v11.2a1 1 0 01-1 1H6.5a1 1 0 01-1-1v-14a1 1 0 011-1zM15 3.8V7.5h3.7M8.7 12h6.6M8.7 15.8h4.4",
   warning: "M12 3l10 18H2zM12 10v5M12 18h.01",
@@ -32,6 +33,7 @@ const paths: Record<IconName, string> = {
 
 /** Soft fill shapes for the "filled" look, drawn behind the outline (used for the active tab). */
 const fills: Partial<Record<IconName, string>> = {
+  more: "M5.5 10.6a1.4 1.4 0 110 2.8 1.4 1.4 0 010-2.8zM12 10.6a1.4 1.4 0 110 2.8 1.4 1.4 0 010-2.8zM18.5 10.6a1.4 1.4 0 110 2.8 1.4 1.4 0 010-2.8z",
   schedule: "M5 6h14a1 1 0 011 1v3.5H4V7a1 1 0 011-1z",
   shift: "M12 3.5a8.5 8.5 0 100 17 8.5 8.5 0 000-17z",
   progress:
