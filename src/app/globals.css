@@ -112,6 +112,14 @@ input[type="checkbox"]:disabled {
     appearance: auto;
   }
 }
+/* Headings use the heading font, with the system font as the fallback. Body text stays on the system font. */
+h1,
+h2,
+h3,
+legend {
+  font-family: var(--font-heading), system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
 :focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;

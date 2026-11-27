@@ -81,7 +81,7 @@ export function ConsentForm({
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       <fieldset className="flex flex-col gap-1">
-        <legend className="font-medium">
+        <legend className="text-xl font-bold text-primary">
           {CONSENT_LABELS.decisionMakerLegend}
         </legend>
         {(Object.keys(CONSENT_LABELS.decisionMaker) as DecisionMaker[]).map(
@@ -104,7 +104,9 @@ export function ConsentForm({
       </fieldset>
 
       <fieldset className="flex flex-col gap-1">
-        <legend className="font-medium">{CONSENT_LABELS.assentLegend}</legend>
+        <legend className="text-xl font-bold text-primary">
+          {CONSENT_LABELS.assentLegend}
+        </legend>
         <p className="text-sm text-muted">{CONSENT_LABELS.assentHelp}</p>
         {(Object.keys(CONSENT_LABELS.assent) as Assent[]).map((k) => (
           <label key={k} className={box}>
@@ -124,7 +126,9 @@ export function ConsentForm({
       </fieldset>
 
       <fieldset className="flex flex-col gap-1">
-        <legend className="font-medium">{CONSENT_LABELS.purposesLegend}</legend>
+        <legend className="text-xl font-bold text-primary">
+          {CONSENT_LABELS.purposesLegend}
+        </legend>
         <label className={box}>
           <input
             type="checkbox"
@@ -146,7 +150,7 @@ export function ConsentForm({
       </fieldset>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-2 font-medium">
+        <legend className="mb-2 text-xl font-bold text-primary">
           {CONSENT_LABELS.optionalLegend}
         </legend>
         <label className={optionCard}>

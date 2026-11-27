@@ -158,7 +158,7 @@ export default async function ProfilePage() {
           return (
             <section key={group} className="flex flex-col gap-3">
               <div>
-                <h2 className="text-xl font-bold text-primary">
+                <h2 className="text-2xl font-bold tracking-tight text-primary">
                   {PROFILE_GROUP_LABELS[group].title}
                 </h2>
                 <p className="text-sm text-muted">
@@ -195,7 +195,7 @@ export default async function ProfilePage() {
           <div>
             <h2
               id="care-instructions"
-              className="text-xl font-bold text-primary"
+              className="text-2xl font-bold tracking-tight text-primary"
             >
               {STANDARD_TEXTS.careInstructionsSource.text}
             </h2>

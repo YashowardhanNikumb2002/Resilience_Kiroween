@@ -177,7 +177,7 @@ export function MemberList({
   return (
     <div className="flex flex-col gap-4">
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-primary">
+        <h2 className="text-2xl font-bold tracking-tight text-primary">
           {MEMBER_LABELS.membersHeading}
         </h2>
         {members.length === 0 ? (
@@ -191,7 +191,7 @@ export function MemberList({
         )}
       </section>
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-primary">
+        <h2 className="text-2xl font-bold tracking-tight text-primary">
           {MEMBER_LABELS.openInvitesHeading}
         </h2>
         {openInvites.length === 0 ? (

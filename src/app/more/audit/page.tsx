@@ -55,7 +55,7 @@ export default async function AuditPage() {
       >
         {OWNER_LABELS.backToMore}
       </Link>
-      <h1 className="text-2xl font-bold text-primary">
+      <h1 className="text-3xl font-extrabold tracking-tight text-primary">
         {AUDIT_LABELS.heading}
       </h1>
       <p>{AUDIT_LABELS.intro}</p>

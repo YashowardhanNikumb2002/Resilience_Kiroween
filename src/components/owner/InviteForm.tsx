@@ -50,7 +50,7 @@ export function InviteForm({ circleId }: { circleId: string }) {
   if (link) {
     return (
       <section className="flex flex-col gap-3 surface-tint rounded-2xl border border-primary/30 p-5 shadow-sm">
-        <h2 className="text-lg font-semibold text-primary">
+        <h2 className="text-2xl font-bold tracking-tight text-primary">
           {INVITE_FORM_LABELS.linkHeading}
         </h2>
         <p>{INVITE_FORM_LABELS.linkNote}</p>
@@ -91,7 +91,7 @@ export function InviteForm({ circleId }: { circleId: string }) {
       noValidate
       className="flex flex-col gap-3 surface-tint rounded-2xl border border-primary/30 p-5 shadow-sm"
     >
-      <h2 className="text-lg font-semibold text-primary">
+      <h2 className="text-2xl font-bold tracking-tight text-primary">
         {INVITE_FORM_LABELS.heading}
       </h2>
       <p>{INVITE_FORM_LABELS.intro}</p>

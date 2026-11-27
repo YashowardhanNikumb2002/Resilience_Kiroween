@@ -28,7 +28,9 @@ export default async function OnboardingPartPage({
         <p className="text-sm text-muted">
           {index + 1} / {ONBOARDING_PARTS.length}
         </p>
-        <h1 className="text-2xl font-bold text-primary">{current.title}</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight text-primary">
+          {current.title}
+        </h1>
         <p>{ONBOARDING_LABELS.placeholder}</p>
         <CompletePartButton
           slug={current.slug}

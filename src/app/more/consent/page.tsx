@@ -54,7 +54,7 @@ export default async function ConsentPage() {
       >
         {OWNER_LABELS.backToMore}
       </Link>
-      <h1 className="text-2xl font-bold text-primary">
+      <h1 className="text-3xl font-extrabold tracking-tight text-primary">
         {CONSENT_LABELS.heading}
       </h1>
       <p>{CONSENT_LABELS.intro}</p>

@@ -12,7 +12,7 @@ export default async function MorePage() {
   const owner = await loadOwnerCircle();
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold text-primary">
+      <h1 className="text-3xl font-extrabold tracking-tight text-primary">
         {OWNER_LABELS.moreHeading}
       </h1>
       <Link href="/more/profile" className={link}>
@@ -20,7 +20,7 @@ export default async function MorePage() {
       </Link>
       {owner.status === "ok" && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold text-primary">
+          <h2 className="text-2xl font-bold tracking-tight text-primary">
             {OWNER_LABELS.ownerOnlyHeading}
           </h2>
           <Link href="/more/members" className={link}>

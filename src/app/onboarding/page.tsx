@@ -17,7 +17,7 @@ export default async function OnboardingPage() {
     <>
       <SignedInHeader />
       <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-bold text-primary">
+        <h1 className="text-3xl font-extrabold tracking-tight text-primary">
           {ONBOARDING_LABELS.heading}
         </h1>
         <p>{ONBOARDING_LABELS.intro}</p>

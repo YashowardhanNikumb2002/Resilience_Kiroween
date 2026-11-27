@@ -68,7 +68,7 @@ export default async function MembersPage() {
       >
         {OWNER_LABELS.backToMore}
       </Link>
-      <h1 className="text-2xl font-bold text-primary">
+      <h1 className="text-3xl font-extrabold tracking-tight text-primary">
         {MEMBER_LABELS.heading}
       </h1>
       <InviteForm circleId={circleId} />
