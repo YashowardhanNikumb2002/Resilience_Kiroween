@@ -262,6 +262,37 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
+  // Task 5.1: progress detail views for owners and family caregivers; helpers read counts only.
+  // The matrix seed has no completed entry and no positive observation, so two views read 0 here;
+  // supabase/rls/progress.test.ts shows owners and family caregivers reading rows that helpers do not.
+  progress_task_support_v: {
+    owner: 0,
+    familyCaregiver: 0,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  progress_status_counts_v: {
+    owner: 2,
+    familyCaregiver: 2,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  progress_comfort_observations_v: {
+    owner: 0,
+    familyCaregiver: 0,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  progress_handoff_continuity_v: {
+    owner: 2,
+    familyCaregiver: 2,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
 };
 // The column that ties each table to the seeded circle (care_circles is the circle itself).
 const CIRCLE_COLUMN = (table: string) =>
@@ -520,6 +551,17 @@ Object.assign(WRITERS, {
       p_uncertainty_statement: "x",
       p_disclaimer_version: "x",
       p_question_text: "x",
+    }),
+  },
+});
+// Task 5.1: every member reads the counts-only progress summary; outsiders are refused.
+Object.assign(WRITERS, {
+  progress_summary_counts: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_from: "2099-01-01",
+      p_to: "2099-01-07",
     }),
   },
 });
@@ -966,7 +1008,9 @@ describe("no direct writes, for every table and person", () => {
           // 42501: no permission. 55000, for upcoming_coverage_v only: a view that groups rows
           // cannot be written at all, so PostgreSQL refuses before it checks permissions (3.6).
           expect(
-            table === "upcoming_coverage_v" ? ["42501", "55000"] : ["42501"],
+            table === "upcoming_coverage_v" || table.startsWith("progress_")
+              ? ["42501", "55000"]
+              : ["42501"],
             `${persona} ${op} ${table}`,
           ).toContain(r.error?.code);
         }

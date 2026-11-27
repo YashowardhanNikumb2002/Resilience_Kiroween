@@ -202,7 +202,7 @@ Policies call these as `(select auth.uid())` style subqueries so Postgres can ca
 | Shifts (`shifts`, `shift_assignments`) | R, C, E | R, C own | R | Family caregiver insert requires being assigned in the new shift. |
 | Handoffs (`handoffs`, `handoff_items`, `handoff_addenda`, `handoff_reads`, `carried_over_items`, `handoff_profile_notes`) | R, C, mark read, close items, add profile note | R, C, mark read, close items, add profile note | R, C, mark read, close items from own shifts, propose profile note, limited fields | Helper reads only through `read_handoff()`, which applies OI-3 (3.7). Only someone on the shift, an owner or a family caregiver writes a shift's handoff. Writes only through the functions below. |
 | Guidance (`guidance_requests`) | Use | Use | Use | Insert only through `record_guidance_request()`. A user reads their own requests. The owner reads all in the circle. |
-| Progress overview (views) | R | R | R summary only | Helper reads `progress_summary_helper_v` (aggregates, no per-entry notes). |
+| Progress overview (views) | R | R | R summary only | Helper reads `progress_summary_counts()` (aggregates, no per-entry notes, no names or ids). |
 | Accept profile or routine suggestions (`suggestions`) | A | none | none | Through `decide_suggestion()` which requires owner. |
 | Audit log (`audit_log`) | R | none | none | Select policy: `has_role(circle_id, owner)`. |
 | Doctor visits (`doctor_visits`, `follow_ups`), P1 | R, C, E, A | R, C, E, A | R open follow-ups only | Decided (OD-31). A professional helper reads open follow-up items through a column-limited view and never the summary. A P1 clinician account reads and writes only its own entries plus anything the owner shares, and proposes only: it cannot confirm its own proposal, edit the profile, or change a medication reference. |
@@ -659,7 +659,7 @@ All progress views are `security_invoker` views over RLS-protected tables, so a 
 - No incident count or checklist completion is the headline (R8.4). The first tile is "Comfort and participation".
 - No score, stage or "decline" ranking exists in any view or column (R8.5). A higher support level is shown as plain text with the neutral label.
 - The page states "Trends are based on what caregivers recorded. They do not diagnose or explain why something changed." (R8.6, shared constant, approved 2026-11-25).
-- Helpers read `progress_summary_helper_v`: counts only.
+- Helpers read counts only, through `progress_summary_counts(circle_id, from, to)` (5.1). It is a function, not the view `progress_summary_helper_v` first planned, because it counts rows a helper cannot read one by one and every view in `public` runs as the caller. The detailed views (`progress_task_support_v`, `progress_status_counts_v`, `progress_comfort_observations_v`, `progress_handoff_continuity_v`) return rows only to owners and family caregivers.
 - Each tile has an evidence drawer: the list of entries with recorder name, time and link.
 
 ### Trend labels (R8.11, R8.12, OD-32), P1

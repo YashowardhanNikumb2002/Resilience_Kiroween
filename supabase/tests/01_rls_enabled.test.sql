@@ -114,7 +114,8 @@ select is(
         'set_handoff_sharing', 'handoff_prefill', 'save_handoff_draft', 'submit_handoff',
         'add_handoff_addendum', 'mark_handoff_read', 'close_carried_over_item',
         'add_profile_note_from_handoff', 'decide_profile_note', 'shared_circle_ever',
-        'record_guidance_request'
+        'record_guidance_request',
+        'progress_summary_counts'
       )),
   '',
   'signed-in users can execute only the listed functions in public'
