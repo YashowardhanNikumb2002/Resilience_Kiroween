@@ -17,6 +17,10 @@
   --urgentbg: #fdecea;
   --border: #857c93;
 }
+/* A card fill: our surface color with a light purple tint. Text on it keeps 6.6 to 1 or more (primary) and 13 to 1 (ink). */
+@utility surface-tint {
+  background-color: color-mix(in srgb, var(--primary) 8%, var(--surface));
+}
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);

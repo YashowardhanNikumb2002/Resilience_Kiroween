@@ -9,7 +9,7 @@ import { APP_NAME, UI_LABELS } from "@/content/ui-labels";
  */
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-linear-to-b from-primary/15 to-primary/5">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:inline-flex focus:min-h-11 focus:items-center focus:left-2 focus:top-2 focus:z-20 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2"
@@ -17,8 +17,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         {UI_LABELS.skipToContent}
       </a>
       <DemoBanner />
-      <header className="border-b border-border bg-surface px-4 py-3">
-        <p className="text-center text-lg font-semibold text-primary">
+      <header className="border-b border-primary/20 bg-primary/10 px-4 py-3 shadow-sm">
+        <p className="text-center text-lg font-bold tracking-tight text-primary">
           {APP_NAME}
         </p>
       </header>

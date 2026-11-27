@@ -16,11 +16,11 @@ export default async function ComponentsPreview({
   if (process.env.NODE_ENV === "production") notFound();
   const { fail } = await searchParams;
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Component preview</h1>
+    <div className="flex flex-col gap-5">
+      <h1 className="text-2xl font-bold text-primary">Component preview</h1>
       <p>
         <a
-          className="inline-flex min-h-11 items-center underline"
+          className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
           href="?fail=1"
         >
           Make this page fail
