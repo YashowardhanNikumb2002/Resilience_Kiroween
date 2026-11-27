@@ -9,7 +9,8 @@ type IconName =
   | "pattern_noticed"
   | "suggestion"
   | "check"
-  | "alert";
+  | "alert"
+  | "info";
 
 const paths: Record<IconName, string> = {
   tasks:
@@ -29,6 +30,7 @@ const paths: Record<IconName, string> = {
     "M9 18h6M10 21h4M12 3a6 6 0 00-4 10c1 1 1 2 1 3h6c0-1 0-2 1-3a6 6 0 00-4-10z",
   check: "M5 12l4 4 10-10",
   alert: "M12 8v5M12 17h.01M12 3a9 9 0 100 18 9 9 0 000-18z",
+  info: "M12 11v5M12 8h.01M12 3a9 9 0 100 18 9 9 0 000-18z",
 };
 
 /** Soft fill shapes for the "filled" look, drawn behind the outline (used for the active tab). */

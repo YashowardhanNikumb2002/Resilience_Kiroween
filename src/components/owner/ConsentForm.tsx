@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { CONSENT_LABELS } from "@/content/owner-labels";
 import { useOwnerPost } from "./useOwnerPost";
 import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/icons";
 
 type DecisionMaker = keyof typeof CONSENT_LABELS.decisionMaker;
 type Assent = keyof typeof CONSENT_LABELS.assent;
@@ -72,7 +73,10 @@ export function ConsentForm({
   }
 
   const box = "flex min-h-11 items-start gap-3 py-1";
-  const check = "mt-1 h-6 w-6 shrink-0 accent-primary";
+  const check = "mt-0.5 h-6 w-6 shrink-0";
+  // A tappable card per optional choice. The ring turns purple when the box inside is checked.
+  const optionCard =
+    "surface-tint flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-primary/20 p-4 shadow-sm transition duration-200 hover:border-primary/40 has-[:checked]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary";
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
@@ -141,9 +145,11 @@ export function ConsentForm({
         </label>
       </fieldset>
 
-      <fieldset className="flex flex-col gap-1">
-        <legend className="font-medium">{CONSENT_LABELS.optionalLegend}</legend>
-        <label className={box}>
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-2 font-medium">
+          {CONSENT_LABELS.optionalLegend}
+        </legend>
+        <label className={optionCard}>
           <input
             type="checkbox"
             className={check}
@@ -151,20 +157,24 @@ export function ConsentForm({
             aria-describedby="consent-ai-help consent-ai-note"
             onChange={(e) => setV({ ...v, allowAi: e.target.checked })}
           />
-          <span>
-            {CONSENT_LABELS.aiAssistance}
-            <span id="consent-ai-help" className="block text-sm text-muted">
+          <span className="flex min-w-0 flex-col gap-1">
+            <span className="font-semibold">{CONSENT_LABELS.aiAssistance}</span>
+            <span id="consent-ai-help" className="text-sm text-muted">
               {CONSENT_LABELS.aiAssistanceHelp}
             </span>
             <span
               id="consent-ai-note"
-              className="mt-1 block text-sm text-muted"
+              className="mt-2 flex gap-2 rounded-xl border border-primary/20 bg-primary/10 p-3 text-sm text-ink"
             >
-              {CONSENT_LABELS.aiAssistanceChoiceNote}
+              <Icon
+                name="info"
+                className="mt-0.5 size-4 shrink-0 text-primary"
+              />
+              <span>{CONSENT_LABELS.aiAssistanceChoiceNote}</span>
             </span>
           </span>
         </label>
-        <label className={box}>
+        <label className={optionCard}>
           <input
             type="checkbox"
             className={check}
@@ -172,9 +182,9 @@ export function ConsentForm({
             aria-describedby="consent-trends-help"
             onChange={(e) => setV({ ...v, allowTrends: e.target.checked })}
           />
-          <span>
-            {CONSENT_LABELS.trends}
-            <span id="consent-trends-help" className="block text-sm text-muted">
+          <span className="flex min-w-0 flex-col gap-1">
+            <span className="font-semibold">{CONSENT_LABELS.trends}</span>
+            <span id="consent-trends-help" className="text-sm text-muted">
               {CONSENT_LABELS.trendsHelp}
             </span>
           </span>
