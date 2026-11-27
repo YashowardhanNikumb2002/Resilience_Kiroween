@@ -420,6 +420,41 @@ describe("other review points on #45", () => {
   });
 });
 
+describe("a medication task never has a due time (S-4, review on #53)", () => {
+  it("the routine save refuses a time on a medication task, with a clear hint", async () => {
+    const { data, error } = await rpc("owner", "save_routine_template", {
+      p_circle_id: circle.circleId,
+      p_template_id: null,
+      p_expected_version: null,
+      p_name: "With a time",
+      p_is_active: false,
+      p_tasks: [
+        {
+          name: "Evening medication reminder",
+          time_group: "evening",
+          due_time: "20:00",
+          is_medication_related: true,
+        },
+      ],
+    });
+    expect(data).toBeNull();
+    expect(error?.hint).toBe("medication_time_not_allowed");
+  });
+  it("the table refuses it for any writer, including a task later marked as medication", async () => {
+    await expect(
+      db.query(
+        "insert into public.task_definitions (circle_id, template_id, name, time_group, due_time, is_medication_related, source_type, created_by, updated_by) values ($1, $2, 'x', 'morning', '08:00', true, 'caregiver', $3, $3)",
+        [circle.circleId, template.id, h.people.owner.userId],
+      ),
+    ).rejects.toThrow(/no set time/);
+    await expect(
+      db.query(
+        "update public.task_definitions set is_medication_related = true, due_time = '09:00' where template_id = $1 and name = 'Lunch'",
+        [template.id],
+      ),
+    ).rejects.toThrow(/no set time/);
+  });
+});
 describe("routine template: explicit save (R4.14)", () => {
   const save = (persona: Persona, over: Record<string, unknown>) =>
     rpc(persona, "save_routine_template", {
