@@ -22,7 +22,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label={UI_LABELS.mainNavigation}
-      className="glass-bar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 mx-auto max-w-md rounded-3xl border border-surface/70"
+      className="glass-bar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 mx-auto max-w-md rounded-3xl border-2 border-primary/60"
     >
       <ul className="flex p-1">
         {NAV_ITEMS.map((item) => {
