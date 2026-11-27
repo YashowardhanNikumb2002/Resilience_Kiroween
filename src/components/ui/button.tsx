@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { Slot } from "radix-ui";
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-urgent aria-invalid:ring-3 aria-invalid:ring-urgent/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button shadow-md inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-urgent aria-invalid:ring-3 aria-invalid:ring-urgent/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -17,7 +17,7 @@ const buttonVariants = cva(
           "hover:bg-accentbg hover:text-ink aria-expanded:bg-accentbg aria-expanded:text-ink ",
         destructive:
           "bg-urgentbg text-urgent hover:bg-urgentbg/70 focus-visible:border-urgent/40 focus-visible:ring-urgent/20",
-        link: "text-primary underline-offset-4 hover:underline",
+        link: "text-primary shadow-none underline-offset-4 hover:underline",
       },
       size: {
         default:
