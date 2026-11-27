@@ -554,6 +554,17 @@ Object.assign(WRITERS, {
     }),
   },
 });
+// Task 4.3: every caregiver role reads the consent flags and record signals (true or false only).
+Object.assign(WRITERS, {
+  guidance_consent: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+  guidance_record_signals: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+});
 // Task 5.1: every member reads the counts-only progress summary; outsiders are refused.
 Object.assign(WRITERS, {
   progress_summary_counts: {
