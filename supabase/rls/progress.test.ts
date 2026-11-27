@@ -302,21 +302,49 @@ describe("the indicators (R8.1), for owners and family caregivers", () => {
   });
   it("handoff continuity: submitted, read and carried-over items closed", async () => {
     const rows = await read("owner", "progress_handoff_continuity_v");
-    // Dates are the circle's calendar day (America/Chicago), not the UTC day (review on #56).
-    const { rows: tz } = await db.query(
-      "select (submitted_at at time zone 'America/Chicago')::date::text as d from public.handoffs where id = $1",
-      [ids.handoff],
-    );
-    expect(rows.find((r) => r.event === "handoff_submitted")?.event_on).toBe(
-      tz[0].d,
-    );
-    expect(rows.map((r) => [r.event, r.record_id, r.event_on]).sort()).toEqual(
+    expect(rows.map((r) => [r.event, r.record_id]).sort()).toEqual(
       [
-        ["carried_over_closed", ids.carried, expect.any(String)],
-        ["handoff_read", ids.handoff, expect.any(String)],
-        ["handoff_submitted", ids.handoff, expect.any(String)],
+        ["carried_over_closed", ids.carried],
+        ["handoff_read", ids.handoff],
+        ["handoff_submitted", ids.handoff],
       ].sort(),
     );
+  });
+  it("handoff dates are the circle's calendar day, not the UTC day (review on #56 and #61)", async () => {
+    // Fixed instants between 00:00 and 06:00 UTC, when Chicago is still on the day before, so
+    // the test cannot pass by the UTC date happening to match. Rolled back afterwards.
+    await db.query("begin");
+    try {
+      // A submitted handoff is fixed for everyone, so skip the triggers for the backdate only.
+      await db.query("set local session_replication_role = replica");
+      await db.query(
+        "update public.handoffs set submitted_at = '2026-11-26T03:00:00Z' where id = $1",
+        [ids.handoff],
+      );
+      await db.query(
+        "update public.handoff_reads set read_at = '2026-11-26T04:00:00Z' where handoff_id = $1",
+        [ids.handoff],
+      );
+      await db.query(
+        "update public.carried_over_items set closed_at = '2026-11-26T05:00:00Z' where id = $1",
+        [ids.carried],
+      );
+      await db.query("set local session_replication_role = origin");
+      await db.query("select set_config('request.jwt.claims', $1, true)", [
+        JSON.stringify({ sub: h.people.owner.userId, role: "authenticated" }),
+      ]);
+      const { rows } = await db.query(
+        "select event, event_on::text as event_on from public.progress_handoff_continuity_v where circle_id = $1 order by event",
+        [circle.circleId],
+      );
+      expect(rows).toEqual([
+        { event: "carried_over_closed", event_on: "2026-11-25" },
+        { event: "handoff_read", event_on: "2026-11-25" },
+        { event: "handoff_submitted", event_on: "2026-11-25" },
+      ]);
+    } finally {
+      await db.query("rollback");
+    }
   });
 });
 

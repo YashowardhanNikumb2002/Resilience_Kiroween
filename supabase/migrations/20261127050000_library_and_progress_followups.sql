@@ -21,9 +21,12 @@ alter table public.knowledge_sources drop constraint knowledge_sources_not_forum
 alter table public.knowledge_sources add constraint knowledge_sources_not_forum check (
   url_or_citation !~* '(reddit\.com|alzconnected\.org|facebook\.com|quora\.com|twitter\.com|(^|[/.])x\.com|tiktok\.com|instagram\.com|youtube\.com|medium\.com|linkedin\.com|pinterest\.|substack\.com|healthunlocked\.com|tumblr\.com|discord\.(com|gg)|whatsapp\.com|telegram\.(org|me)|(^|[/.])forums?[./]|/forums?(/|$)|/community(/|$)|/groups?(/|$))'
 );
--- A web address must be https; a printed citation (no "://") is fine (review on #55).
+-- A web address must be https; a printed citation is fine (review on #55). Anything that looks like
+-- a link counts as one: "://", a leading "//", or a scheme such as "mailto:" or "javascript:"
+-- (a word and a colon with no space after it; "Bathing: tips" stays a citation). Review on #61.
 alter table public.knowledge_sources add constraint knowledge_sources_https check (
-  url_or_citation !~ '://' or url_or_citation ~* '^https://'
+  not (url_or_citation ~ '://' or url_or_citation ~ '^\s*//' or url_or_citation ~* '^\s*[a-z][a-z0-9+.-]*:\S')
+  or url_or_citation ~* '^https://'
 );
 alter table public.knowledge_sources drop constraint knowledge_sources_approved_complete;
 alter table public.knowledge_sources add constraint knowledge_sources_approved_complete check (
@@ -64,6 +67,11 @@ begin
   return null;
 end;
 $$;
+-- Deleting an option is checked too, so removing the last option of an approved card is refused
+-- (review on #61). The function checks the whole table, so it needs no NEW row.
+drop trigger scenario_card_options_links on public.scenario_card_options;
+create constraint trigger scenario_card_options_links after insert or update or delete on public.scenario_card_options
+  deferrable initially deferred for each row execute function public.library_links_rules();
 
 create or replace function public.record_guidance_request(
   p_circle_id uuid,

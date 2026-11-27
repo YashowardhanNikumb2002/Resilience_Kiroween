@@ -245,12 +245,27 @@ describe("no forum or user content (4.1 done-when, product safety)", () => {
     await expect(
       approvedSource("t41-http", "http://www.alz.org/help-support"),
     ).rejects.toThrow(/knowledge_sources_https/);
-    // A printed citation with no web address is fine.
+    // Anything else that looks like a link counts as one (review on #61).
+    for (const url of [
+      "//www.alz.org/help-support",
+      "mailto:someone@example.org",
+      "javascript:alert(1)",
+    ])
+      await expect(
+        approvedSource(`t41-${randomUUID().slice(0, 8)}`, url),
+        url,
+      ).rejects.toThrow(/knowledge_sources_https/);
+    // A printed citation with no web address is fine, a colon followed by a space too.
     const cite = await approvedSource(
       "t41-cite",
       "Alzheimer's Association. Caregiving guide. 2024.",
     );
     expect(cite.rows).toHaveLength(1);
+    const titled = await approvedSource(
+      "t41-cite-colon",
+      "Bathing: a caregiver guide. Alzheimer's Association, 2024.",
+    );
+    expect(titled.rows).toHaveLength(1);
   });
   it("an approved source needs its review date; an approved card needs an option, except the no-match card", async () => {
     await expect(
@@ -295,6 +310,18 @@ describe("cards and their sources stay in step (design: scenario_card_options tr
         [ids.card, ids.source],
       ),
     ).rejects.toThrow(/position/);
+  });
+  it("deleting the last option of an approved card is refused (review on #61)", async () => {
+    const { rows } = await db.query(
+      "select o.card_id, count(*)::int as n from public.scenario_card_options o join public.scenario_cards c on c.id = o.card_id where c.id = $1 group by o.card_id",
+      [ids.card],
+    );
+    expect(rows[0].n).toBe(1);
+    await expect(
+      db.query("delete from public.scenario_card_options where card_id = $1", [
+        ids.card,
+      ]),
+    ).rejects.toThrow(/at least one option/);
   });
   it("an approved card cannot use a draft source", async () => {
     await expect(
