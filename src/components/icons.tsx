@@ -11,11 +11,13 @@ type IconName =
   | "alert";
 
 const paths: Record<IconName, string> = {
-  today: "M4 5h16v14H4zM4 9h16M8 3v4M16 3v4",
-  tasks: "M5 6h2M5 12h2M5 18h2M10 6h9M10 12h9M10 18h9",
-  shift: "M12 4a8 8 0 100 16 8 8 0 000-16zM12 8v4l3 2",
-  progress: "M4 19V5M4 19h16M8 15v-4M12 15V8M16 15v-6",
-  more: "M5 12h.01M12 12h.01M19 12h.01",
+  today:
+    "M7.5 3.5v3M16.5 3.5v3M5 6h14a1 1 0 011 1v12a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1zM4 10.5h16M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01",
+  tasks:
+    "M10 6.5h10M10 12h10M10 17.5h10M3.5 6.5l1.2 1.2 2.3-2.4M3.5 12l1.2 1.2 2.3-2.4M3.5 17.5l1.2 1.2 2.3-2.4",
+  shift: "M12 3.5a8.5 8.5 0 100 17 8.5 8.5 0 000-17zM12 7.5V12l3 1.8",
+  progress: "M4 12h3v8H4zM10.5 5h3v15h-3zM17 15h3v5h-3z",
+  more: "M5.5 10.6a1.4 1.4 0 110 2.8 1.4 1.4 0 010-2.8zM12 10.6a1.4 1.4 0 110 2.8 1.4 1.4 0 010-2.8zM18.5 10.6a1.4 1.4 0 110 2.8 1.4 1.4 0 010-2.8z",
   warning: "M12 3l10 18H2zM12 10v5M12 18h.01",
   recorded: "M6 4h12v16H6zM9 9h6M9 13h6",
   pattern_noticed: "M4 16l5-5 4 4 7-8",
@@ -25,12 +27,24 @@ const paths: Record<IconName, string> = {
   alert: "M12 8v5M12 17h.01M12 3a9 9 0 100 18 9 9 0 000-18z",
 };
 
+/** Soft fill shapes for the "filled" look, drawn behind the outline (used for the active tab). */
+const fills: Partial<Record<IconName, string>> = {
+  today: "M5 6h14a1 1 0 011 1v3.5H4V7a1 1 0 011-1z",
+  shift: "M12 3.5a8.5 8.5 0 100 17 8.5 8.5 0 000-17z",
+  progress: "M4 12h3v8H4zM10.5 5h3v15h-3zM17 15h3v5h-3z",
+  more: "M5.5 10.6a1.4 1.4 0 110 2.8 1.4 1.4 0 010-2.8zM12 10.6a1.4 1.4 0 110 2.8 1.4 1.4 0 010-2.8zM18.5 10.6a1.4 1.4 0 110 2.8 1.4 1.4 0 010-2.8z",
+};
 export function Icon({
   name,
   className,
+  filled = false,
+  strokeWidth = 2,
 }: {
   name: IconName;
   className?: string;
+  /** Adds a soft fill behind the outline, for the active tab. */
+  filled?: boolean;
+  strokeWidth?: number;
 }) {
   return (
     <svg
@@ -41,11 +55,19 @@ export function Icon({
       height="20"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
     >
+      {filled && fills[name] ? (
+        <path
+          d={fills[name]}
+          fill="currentColor"
+          fillOpacity={0.3}
+          stroke="none"
+        />
+      ) : null}
       <path d={paths[name]} />
     </svg>
   );

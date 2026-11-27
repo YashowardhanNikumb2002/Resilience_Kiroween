@@ -85,7 +85,12 @@ function Sliding() {
               onClick={() => setA(i)}
               className={`${tab} w-full ${i === a ? "font-bold text-onprimary underline" : "text-ink"}`}
             >
-              <Icon name={it.icon} className="size-7" />
+              <Icon
+                name={it.icon}
+                filled={i === a}
+                strokeWidth={1.75}
+                className="size-7"
+              />
               <span>{it.label}</span>
             </button>
           </li>

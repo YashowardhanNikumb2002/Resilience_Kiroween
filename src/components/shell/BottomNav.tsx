@@ -45,6 +45,8 @@ export function BottomNav() {
               >
                 <Icon
                   name={item.icon}
+                  filled={current}
+                  strokeWidth={1.75}
                   className={`size-7 transition-transform duration-300 ${current ? "scale-110" : ""}`}
                 />
                 <span className="max-w-full truncate">{item.label}</span>
