@@ -1,0 +1,138 @@
+-- Seed v2, part 1 (J1 plan, Fri Nov 27): reset_demo() also seeds the daily routine, so the Today
+-- and Tasks screens (2.3) have real rows. Everything else in the function is unchanged (task 1.10).
+-- The routine is placeholder content from Kiro until Nishita's persona (7.1) lands.
+--
+-- Push order on the hosted project: after #50 (20261126231000), because `supabase db push`
+-- refuses a migration older than the last one applied.
+create or replace function public.reset_demo(p_seed jsonb, p_user_ids jsonb)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_name text := p_seed -> 'circle' ->> 'name';
+  v_key text := p_seed -> 'circle' ->> 'key';
+  v_circle uuid;
+  v_person uuid;
+  v_owner uuid := (p_user_ids ->> 'owner')::uuid;
+  v_member jsonb;
+  v_field jsonb;
+  v_instr jsonb;
+  v_template uuid;
+  v_task jsonb;
+  v_order integer := 0;
+begin
+  if v_name is null or v_key is null or v_owner is null then
+    raise exception 'The seed needs a circle name, a circle key and an owner.' using errcode = '22023';
+  end if;
+
+  -- 1. Remove the old demo circle. Memberships, invitations, consents, the profile and care
+  --    instructions go with it. Audit and history entries stay (see header).
+  delete from public.care_circles where demo_key = v_key and is_demo;
+
+  -- 2. The circle and its members.
+  insert into public.care_circles (name, demo_key, time_zone, created_by)
+    values (v_name, v_key, p_seed -> 'circle' ->> 'time_zone', v_owner)
+    returning id into v_circle;
+
+  for v_member in select * from jsonb_array_elements(p_seed -> 'members') loop
+    insert into public.user_profiles (id, display_name)
+      values ((p_user_ids ->> (v_member ->> 'key'))::uuid, v_member ->> 'display_name')
+      on conflict (id) do update set display_name = excluded.display_name;
+    insert into public.memberships (circle_id, user_id, role, can_verify_medication, invited_by)
+      values (
+        v_circle,
+        (p_user_ids ->> (v_member ->> 'key'))::uuid,
+        (v_member ->> 'role')::public.circle_role,
+        (v_member ->> 'role') in ('owner', 'family_caregiver'),
+        case when v_member ->> 'role' = 'owner' then null else v_owner end
+      );
+  end loop;
+
+  -- 3. Consent, recorded by the owner. AI assistance stays off unless the seed says otherwise.
+  insert into public.consents (
+    circle_id, given_by, created_by, source_type, decision_maker_type, assent_status, consent_date,
+    purpose_care_coordination, purpose_personalized_guidance, allow_ai_assistance,
+    allow_deidentified_trends
+  ) values (
+    v_circle,
+    (p_user_ids ->> (p_seed -> 'consent' ->> 'given_by'))::uuid,
+    v_owner,
+    'seed',
+    (p_seed -> 'consent' ->> 'decision_maker_type')::public.decision_maker_type,
+    (p_seed -> 'consent' ->> 'assent_status')::public.assent_status,
+    current_date,
+    (p_seed -> 'consent' ->> 'purpose_care_coordination')::boolean,
+    (p_seed -> 'consent' ->> 'purpose_personalized_guidance')::boolean,
+    coalesce((p_seed -> 'consent' ->> 'allow_ai_assistance')::boolean, false),
+    coalesce((p_seed -> 'consent' ->> 'allow_deidentified_trends')::boolean, false)
+  );
+
+  -- 4. The person and their profile.
+  insert into public.person_profiles (circle_id, preferred_name, created_by, source_type)
+    values (v_circle, p_seed -> 'person' ->> 'preferred_name', v_owner, 'seed')
+    returning id into v_person;
+
+  for v_field in select * from jsonb_array_elements(p_seed -> 'profile_fields') loop
+    insert into public.profile_fields (
+      person_id, circle_id, "group", field_key, value_text, helper_visible, usable_for_guidance,
+      review_status, created_by, source_type
+    ) values (
+      v_person, v_circle,
+      (v_field ->> 'group')::public.profile_group,
+      v_field ->> 'field_key',
+      v_field ->> 'value_text',
+      (v_field ->> 'helper_visible')::boolean,
+      coalesce((v_field ->> 'usable_for_guidance')::boolean, false),
+      'confirmed', v_owner, 'seed'
+    );
+  end loop;
+
+  -- 5. Care instructions, confirmed by the owner. This is the only way the medication schedule
+  --    reference gets in during P0 (OD-35).
+  for v_instr in select * from jsonb_array_elements(p_seed -> 'clinician_instructions') loop
+    insert into public.clinician_instructions (
+      circle_id, kind, title, details, recommended_by, recommended_on,
+      confirmed_by, confirmed_at, created_by, source_type
+    ) values (
+      v_circle,
+      (v_instr ->> 'kind')::public.instruction_kind,
+      v_instr ->> 'title',
+      v_instr ->> 'details',
+      v_instr ->> 'recommended_by',
+      (v_instr ->> 'recommended_on')::date,
+      v_owner, now(), v_owner, 'seed'
+    );
+  end loop;
+
+  -- 6. The daily routine (seed v2, part 1). One active template and its tasks, written as the
+  --    owner. The template insert writes one `routine_template_saved` audit entry. A medication
+  --    task is a reminder only: its name never holds a dose or a time to give it (S-4).
+  if p_seed ? 'routine' then
+    insert into public.routine_templates (circle_id, name, is_active, created_by, source_type)
+      values (v_circle, p_seed -> 'routine' ->> 'name', true, v_owner, 'seed')
+      returning id into v_template;
+    for v_task in select * from jsonb_array_elements(p_seed -> 'routine' -> 'tasks') loop
+      v_order := v_order + 1;
+      insert into public.task_definitions (
+        circle_id, template_id, name, time_group, due_time, is_medication_related, category,
+        sort_order, created_by, source_type
+      ) values (
+        v_circle, v_template,
+        v_task ->> 'name',
+        (v_task ->> 'time_group')::public.task_time_group,
+        (v_task ->> 'due_time')::time,
+        coalesce((v_task ->> 'is_medication_related')::boolean, false),
+        coalesce(v_task ->> 'category', 'other')::public.task_category,
+        v_order, v_owner, 'seed'
+      );
+    end loop;
+  end if;
+  -- 7. One marker, so the log shows where this demo state starts.
+  perform public.write_audit(v_circle, 'demo_seeded', 'care_circles', v_circle,
+    jsonb_build_object('seed_version', (p_seed ->> 'seed_version')::int), null);
+  return v_circle;
+end;
+$$;
+
