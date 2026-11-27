@@ -1,0 +1,5 @@
+### 2026-11-26 · Suchith · Owner sign-up tested end to end (PR #40)
+- Kiro ran a Playwright script (kept outside the repo, at 360 px) against the local dev server and Supabase: empty and mismatched submits, a real owner sign-up landing on onboarding, the onboarding guard, a duplicate email and signing in again. 19 checks passed, and the database rows (profile, circle, owner role, browser time zone, `circle_created` audit entry) were checked by query.
+- Merging the latest #39 found a regression: the owner migration replaced the sign-up hook with an older body and dropped Yash's invite email check. A database test caught it, and Kiro rebuilt the hook from the current version plus the owner branch.
+- The browser run also found a doubled demo banner and nested main element on `/sign-up` (the base branch had already fixed the other pages), and a hydration error that turned out to be the dev server compiling a newer `TextField` from the base branch. The bottom navigation is now hidden on `/sign-up` too.
+- Not tested: the hosted project, and the error shown when Supabase is unreachable.

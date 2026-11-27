@@ -7,11 +7,12 @@ import { NavPill } from "@/components/shell/NavPill";
 import { NAV_ITEMS, UI_LABELS } from "@/content/ui-labels";
 
 /**
- * Screens without the navigation: sign-in and invite (not signed in yet) and onboarding
+ * Screens without the navigation: sign-in, sign-up and invite (not signed in yet) and onboarding
  * (not finished yet). On these screens every item would only send the person back.
  */
 const NO_NAV_SCREENS = [
   /^\/sign-in(\/|$)/,
+  /^\/sign-up(\/|$)/,
   /^\/invite(\/|$)/,
   /^\/onboarding(\/|$)/,
 ];

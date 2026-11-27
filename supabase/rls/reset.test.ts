@@ -67,7 +67,7 @@ beforeAll(async () => {
     DEMO_RESET_ALLOWED_HOSTS: new URL(stack.apiUrl).host,
   };
   for (const m of seed.members)
-    env[m.password_env] = randomBytes(18).toString("base64url");
+    env[m.password_env] = `${randomBytes(18).toString("base64url")}aA1!`;
 });
 
 afterAll(async () => {

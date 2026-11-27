@@ -1,0 +1,5 @@
+### 2026-11-26 · Suchith · Owner sign-up wired to Supabase (OD-40, branch feat/task-1.4b-owner-signup)
+- Kiro flagged before building that wiring needs a change to Yash's invite-only hook (OD-39) and a new `create_circle()`, which together reopen owner sign-up that OD-28 had ruled out. Suchith chose to build it on its own branch for review.
+- Produced migration `20261126010000_owner_signup.sql` (hook passes `signup_kind = 'owner'`; `create_circle()` makes the circle and owner membership in one transaction, one per account, with a `circle_created` audit entry), `supabase/rls/owner-signup.test.ts` (9 tests) and the form wiring (sign up, create circle, then after-sign-in).
+- The run found an existing break: the new password rule (symbol required) made the harness's random test passwords fail, so every database test failed to create its users. Kiro added `testPassword()` to the harness. All 186 database tests then passed.
+- A planted fault (a `create_circle()` without its checks) failed 3 of the new tests. The full flow was not clicked through in a browser.

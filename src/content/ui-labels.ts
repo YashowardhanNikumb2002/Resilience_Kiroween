@@ -116,6 +116,39 @@ export const INVITE_LABELS = {
 } as const;
 
 /**
+ * Owner sign-up wording (task 1.4b, OD-40, P1, proposed). Drafts. Nishita approves the wording.
+ * The screen is not wired to an account or circle yet.
+ */
+export const OWNER_SIGNUP_LABELS = {
+  heading: "Start a care circle",
+  intro:
+    "Create an owner account. You will set up a care circle and invite the people who help.",
+  fictionalNotice:
+    "This is a demo. Use made-up names and details only. Do not enter real health information.",
+  firstNameLabel: "First name",
+  firstNameHelp: "Your name is shown to people in your care circle.",
+  firstNameRequired: "Enter your first name.",
+  lastNameLabel: "Last name",
+  lastNameRequired: "Enter your last name.",
+  confirmPasswordLabel: "Confirm password",
+  confirmPasswordRequired: "Enter your password again.",
+  passwordsDoNotMatch: "The two passwords do not match. Type them again.",
+  createButton: "Create owner account",
+  working: "Please wait",
+  defaultCircleName: "My care circle",
+  signUpFailed:
+    "We could not create your account. Check what you typed and try again.",
+  emailTaken:
+    "We could not create your account with that email. Sign in if you already have an account.",
+  circleNotCreated:
+    "Your account was created, but your care circle was not. Sign in to try again.",
+  needsEmailConfirmation:
+    "Your account was created. Open the sign-in page to continue.",
+  haveAccount: "Already have an account?",
+  signInLink: "Sign in",
+} as const;
+
+/**
  * Onboarding parts, in order (R1.2). `key` matches the database enum `onboarding_part`.
  * Titles follow RD 4.2. The full text of each part is task 1.7 (Nishita writes it).
  */
