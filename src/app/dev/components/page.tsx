@@ -41,6 +41,18 @@ export default async function ComponentsPreview({
       </div>
       <ErrorState referenceId="A1B2C3D4" />
       <AccessDenied />
+      <section className="flex flex-col gap-2">
+        <h2 className="text-xl font-bold text-primary">Checkboxes</h2>
+        <label className="flex min-h-11 items-center gap-3">
+          <input type="checkbox" defaultChecked /> Checked
+        </label>
+        <label className="flex min-h-11 items-center gap-3">
+          <input type="checkbox" /> Not checked
+        </label>
+        <label className="flex min-h-11 items-center gap-3">
+          <input type="checkbox" disabled defaultChecked /> Disabled
+        </label>
+      </section>
       <NavOptionsPreview />
       {fail ? <ThrowOnRender /> : null}
     </div>

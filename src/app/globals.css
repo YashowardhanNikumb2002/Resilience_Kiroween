@@ -76,9 +76,41 @@ body {
     Arial,
     sans-serif;
 }
-input[type="checkbox"],
 input[type="radio"] {
   accent-color: var(--primary);
+}
+/* Round checkbox with a tick, like the checklist in Apple Notes, in our purple.
+   Unchecked: a purple ring. Checked: a solid purple circle with a white tick. */
+input[type="checkbox"] {
+  appearance: none;
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  border: 2px solid var(--primary);
+  border-radius: 9999px;
+  background-color: var(--surface);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    box-shadow 150ms ease-out;
+}
+input[type="checkbox"]:checked {
+  background-color: var(--primary);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 12.5l3.8 3.8 7.2-8'/%3E%3C/svg%3E");
+  box-shadow: 0 2px 6px -1px color-mix(in srgb, var(--primary) 50%, transparent);
+}
+input[type="checkbox"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (forced-colors: active) {
+  input[type="checkbox"] {
+    appearance: auto;
+  }
 }
 :focus-visible {
   outline: 2px solid var(--primary);
