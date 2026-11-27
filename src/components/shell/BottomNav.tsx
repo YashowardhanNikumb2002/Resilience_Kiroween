@@ -22,9 +22,9 @@ export function BottomNav() {
   return (
     <nav
       aria-label={UI_LABELS.mainNavigation}
-      className="surface-tint fixed inset-x-0 bottom-0 z-10 rounded-t-2xl border-t border-primary/30 shadow-[0_-6px_20px_-8px_var(--primary)]"
+      className="surface-tint fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 mx-auto max-w-md rounded-3xl border border-primary/30 shadow-xl shadow-primary/30"
     >
-      <ul className="mx-auto flex max-w-md">
+      <ul className="flex p-1">
         {NAV_ITEMS.map((item) => {
           const current =
             pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -33,10 +33,10 @@ export function BottomNav() {
               <Link
                 href={item.href}
                 aria-current={current ? "page" : undefined}
-                className={`m-1 flex min-h-12 min-w-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-xs transition-colors duration-200 hover:bg-primary/10 ${
+                className={`m-0.5 flex min-h-12 min-w-11 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-xs transition-colors duration-200 ${
                   current
-                    ? "bg-primary/15 font-bold text-primary underline"
-                    : "text-ink"
+                    ? "bg-primary font-bold text-onprimary underline shadow-md"
+                    : "text-ink hover:bg-primary/10"
                 }`}
               >
                 <Icon name={item.icon} />
