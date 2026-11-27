@@ -293,6 +293,15 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
+  // OD-38: good moments follow the ABC rules. The matrix seed has no positive tag, so 0 here;
+  // supabase/rls/good-moments.test.ts covers the helper limit.
+  good_moments_v: {
+    owner: 0,
+    familyCaregiver: 0,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
 };
 // The column that ties each table to the seeded circle (care_circles is the circle itself).
 const CIRCLE_COLUMN = (table: string) =>
@@ -1008,7 +1017,9 @@ describe("no direct writes, for every table and person", () => {
           // 42501: no permission. 55000, for upcoming_coverage_v only: a view that groups rows
           // cannot be written at all, so PostgreSQL refuses before it checks permissions (3.6).
           expect(
-            table === "upcoming_coverage_v" || table.startsWith("progress_")
+            table === "upcoming_coverage_v" ||
+              table === "good_moments_v" ||
+              table.startsWith("progress_")
               ? ["42501", "55000"]
               : ["42501"],
             `${persona} ${op} ${table}`,
