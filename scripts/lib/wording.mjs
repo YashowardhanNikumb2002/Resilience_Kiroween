@@ -86,12 +86,14 @@ export const RULES = [
       // Not about a shift, a visit or a task: "how much time is left in this shift" is fine.
       /\b(?:little|not much|limited|how much) time (?:is )?left\b(?! (?:in|on|for|before|until) (?:the|this|a|your|today's) (?:shift|day|week|visit|walk|meal|task|break|appointment))/i,
       /\bnot (?:long|much longer) (?:left|now)\b/i,
-      /\bhow long (?:he|she|they|the person) (?:has|have|has left|have left)\b/i,
+      // Only about time left to live, not "how long he has slept" (review on #32).
+      /\bhow long (?:he|she|they|the person) (?:has|have) (?:left|got left|to live)\b/i,
       // "near the end" only about a life, not "near the end of the shift".
       /(?<!\b(?:shift|day|week|visit|walk|meal|break|movie|song|show|game|book|list|tour) )\b(?:is|are|'s) near(?:ing)? the end\b(?! of (?:the|this|a|his|her|their) (?:shift|day|week|visit|walk|meal))/i,
       /\bnearing the end\b(?! of (?:the|this|a) (?:shift|day|week|visit|walk|meal))/i,
       /\bnear the end of (?:life|(?:his|her|their) life)\b/i,
-      /\b(?:end|final|last|terminal)[- ]stage\b/i,
+      // "Final stage of setup" and "the last stage of onboarding" are fine (review on #32).
+      /\b(?:end|terminal)[- ]stage\b/i,
       /\bterminally ill\b/i,
       /\bprognosis\b/i,
     ],

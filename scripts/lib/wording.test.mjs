@@ -77,6 +77,8 @@ describe("rules catch what the steering forbids", () => {
     ["time-left", 'export const t = "There is little time left.";'],
     ["time-left", 'export const t = "How much time is left for him?";'],
     ["time-left", 'export const t = "He is near the end.";'],
+    ["time-left", 'export const t = "How long he has left.";'],
+    ["time-left", 'export const t = "She is in the end stage.";'],
     ["time-left", 'export const t = "Ask about the prognosis.";'],
   ];
   it.each(cases)("%s: %s", (rule, source) => {
@@ -94,6 +96,10 @@ describe("rules catch what the steering forbids", () => {
       "Not much time left before the appointment.",
       "The shift is near the end.",
       "The movie is near the end, so we stayed up.",
+      "Record how long he has slept.",
+      "How long the person has been waiting.",
+      "The last stage of onboarding.",
+      "Final stage of setup.",
     ]) {
       expect(
         rulesHit("src/x.ts", `export const t = ${JSON.stringify(ok)};`),

@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R18, OD-1 to OD-40) and `design.md`. Status: DRAFT for team review. Yash asked on 2026-11-23 to move to implementation. Nishita's review items (OD-35 Cuts 3 and 4, OI-14 and others) are tracked on GitHub issue 1, and none of them blocks the first phases.
+Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R18, OD-1 to OD-39) and `design.md`. Status: DRAFT for team review. Yash asked on 2026-11-23 to move to implementation. Nishita's review items (OD-35 Cuts 3 and 4, OI-14 and others) are tracked on GitHub issue 1, and none of them blocks the first phases.
 
 ## How to use this plan
 
@@ -259,7 +259,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R18, OD-1 to OD-40
     - _Requirements: 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 5.11, 5.12, 5.13, 5.14, 14.10, 4.13_
 
   - [ ] 3.8 Add the security-rule tests for phase 3 (Yash) **(required)**
-    - Persona tests for observations, the bar, handoffs, carried-over items and profile notes, including who may close an item and the helper limits.
+    - Persona tests for observations, the bar, handoffs, carried-over items and profile notes, including who may close an item and the helper limits. Also for the two OD-38 database pieces (Yash builds them for 3.10 and 3.12): `good_moments_v` returns a professional helper only their own rows, as `abc_observations` does; `caregiver_checkins` lets each person read, add and delete only their own rows, with no update, and every other role, the owner included, reads nothing (R18.2).
     - Done when: the suite passes in CI.
     - _Requirements: 5.11, 5.12, 14.2, 14.10_
 
