@@ -377,7 +377,7 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 
 #### Plan and tasks
 
-**routine_templates** (P0). `id`, `circle_id`, `name`, `is_active`, provenance. One active template per circle (partial unique index).
+**routine_templates** (P0). `id`, `circle_id`, `name`, `is_active`, `last_saved_at` (2.2: set by every explicit save, so a tasks-only save still bumps the version and is audited), provenance. One active template per circle (partial unique index).
 
 **intake_forms** (P0, R15.1). One row per `(circle_id, section)`. Sections: `identity_connection`, `daily_support`, `hearing_vision`, `stressful_situations`, `strengths_goals`, `care_instructions`. Columns: `answers` (JSON), `status` (`in_progress`, `submitted`, `reviewed`), `version` for optimistic locking, provenance. Autosave updates the row in place. Visible to the owner and family caregivers only. Answers are patient free text and stay out of server logs (P-4). Essentials (R15.7, draft for Yash) are the first four sections: `identity_connection`, `daily_support`, `hearing_vision`, `stressful_situations`. `strengths_goals`, `care_instructions` and availability are Later. A function `intake_essentials_done(circle_id)` is true when the four Essentials sections are `submitted`. Nothing else is gated on Later.
 - **Submit (R15.2).** `submit_intake()` pre-fills `profile_fields` with `review_status = draft_from_intake` and a draft `routine_templates` row with `is_active = false`. The owner reviews both, activates the routine and confirms the fields. Nothing is active or used for guidance before that.
@@ -522,7 +522,7 @@ stateDiagram-v2
 #### Audit
 
 **audit_log** (P0). `id` (identity, ascending), `circle_id` (nullable for sign-in), `actor_id`, `action`, `record_table`, `record_id`, `occurred_at`, `metadata` (JSON of ids and field names, **no free text**).
-- Actions (R2.8): `sign_in`, `member_invited`, `member_removed`, `role_changed`, `consent_changed`, `profile_edited`, `clinician_instruction_edited`, `medication_administration_verified`, `handoff_submitted`, `handoff_read`, `carried_over_closed`, `handoff_profile_note_saved`, `handoff_profile_note_decided`, `guidance_requested`, `suggestion_accepted`, `suggestion_rejected`. Also logged: `invite_accepted`, `routine_template_saved` (R4.14), `doctor_visit_confirmed` (P1).
+- Actions (R2.8): `sign_in`, `member_invited`, `member_removed`, `role_changed`, `consent_changed`, `profile_edited`, `clinician_instruction_edited`, `medication_administration_verified`, `medication_verification_removed` (2.2), `handoff_submitted`, `handoff_read`, `carried_over_closed`, `handoff_profile_note_saved`, `handoff_profile_note_decided`, `guidance_requested`, `suggestion_accepted`, `suggestion_rejected`. Also logged: `invite_accepted`, `routine_template_saved` (R4.14), `doctor_visit_confirmed` (P1).
 - Writers: row triggers on source tables, and the SECURITY DEFINER functions listed above. `authenticated` has no INSERT, UPDATE, DELETE or TRUNCATE right. A BEFORE UPDATE OR DELETE trigger and a TRUNCATE trigger raise an error for every role. There is no exception: the demo reset never deletes audit entries (OI-9, option B, decided by Yash 2026-11-25). It recreates the demo circle under a new id, so old entries belong to a circle that no longer exists and nobody can read them.
 - Select: owner only (`has_role(circle_id, owner)`). Rows with `circle_id is null` (sign-in) are readable by the actor.
 - Index: `(circle_id, occurred_at desc)`, `(circle_id, action)`.
