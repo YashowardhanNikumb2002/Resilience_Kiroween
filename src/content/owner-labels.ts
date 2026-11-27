@@ -93,6 +93,10 @@ export const CONSENT_LABELS = {
   aiAssistance: "Allow AI assistance",
   aiAssistanceHelp:
     "If off, guidance shows general information only and does not use the person's profile.",
+  // Draft added 2026-11-27 at Suchith's request. Neutral on purpose: it says what happens either
+  // way and does not push the owner to turn AI on. Needs Nishita's approval.
+  aiAssistanceChoiceNote:
+    "The app works with this off. Turning it on lets future AI features use the minimum needed details. You can change this at any time.",
   trends: "Allow de-identified trends",
   trendsHelp:
     "Counts with names and details removed, for the project's review.",

@@ -148,13 +148,19 @@ export function ConsentForm({
             type="checkbox"
             className={check}
             checked={v.allowAi}
-            aria-describedby="consent-ai-help"
+            aria-describedby="consent-ai-help consent-ai-note"
             onChange={(e) => setV({ ...v, allowAi: e.target.checked })}
           />
           <span>
             {CONSENT_LABELS.aiAssistance}
             <span id="consent-ai-help" className="block text-sm text-muted">
               {CONSENT_LABELS.aiAssistanceHelp}
+            </span>
+            <span
+              id="consent-ai-note"
+              className="mt-1 block text-sm text-muted"
+            >
+              {CONSENT_LABELS.aiAssistanceChoiceNote}
             </span>
           </span>
         </label>
