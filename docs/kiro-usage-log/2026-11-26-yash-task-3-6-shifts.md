@@ -1,0 +1,4 @@
+### 2026-11-26 · Yash · Task 3.6: shifts and the start panel (database half)
+- Kiro built shifts, assignments, a coverage view and a start panel that lists the previous shift's unfinished items first. A medication task always shows as information, never as a to-do. Until handoffs exist (3.7), the panel works out unfinished items from the previous shift's task entries.
+- Kiro's first draft had `start_shift()` return the panel. Before testing, it noticed that the function runs with the owner's rights, so the panel would have skipped the caller's read rules. It split the two, and a planted fault that ran the panel with owner rights showed a helper a hidden profile field, which confirmed the risk.
+- Each task redefines `can_read_history()` in full, so two open pull requests (3.1 and 3.6) could silently drop each other's rules depending on which migration ran last. Kiro put both sets of rules in 3.6's version so the order doesn't matter.

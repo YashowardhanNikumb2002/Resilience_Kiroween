@@ -116,7 +116,8 @@ describe("rules leave safe wording alone", () => {
       "Needs follow-up",
       "Medication declined",
       "More support used this week",
-      "Possible causes I checked (not a finding)",
+      "Things I checked",
+      "Things to check",
     ];
     for (const text of ok) {
       expect(
