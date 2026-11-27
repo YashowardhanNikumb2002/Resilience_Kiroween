@@ -161,9 +161,9 @@ const READ: Record<string, Record<Persona, Count>> = {
     removedMember: 0,
   },
   circle_bar_buttons: {
-    owner: 1,
-    familyCaregiver: 1,
-    professionalHelper: 1,
+    owner: 8,
+    familyCaregiver: 8,
+    professionalHelper: 8,
     nonMember: 0,
     removedMember: 0,
   },
@@ -495,9 +495,47 @@ Object.assign(WRITERS, {
     args: () => ({ p_note_id: ids.note, p_decision: "bogus" }),
   },
 });
+// Task 3.2: the owner changes the bar and decides its cards; every caregiver role logs.
+Object.assign(WRITERS, {
+  save_bar_buttons: {
+    allowed: ["owner"],
+    args: () => ({ p_circle_id: circle.circleId, p_tag_keys: ["agitation"] }),
+  },
+  suggest_bar_tags: {
+    allowed: ["owner"],
+    args: () => ({ p_circle_id: circle.circleId, p_situation_keys: [] }),
+  },
+  evaluate_bar_flags: {
+    allowed: ["owner"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+  decide_bar_flag: {
+    allowed: ["owner"],
+    args: () => ({ p_flag_id: ids.barFlag, p_decision: "bogus" }),
+  },
+  quick_log_observation: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_client_id: "44444444-4444-4444-8444-444444444444",
+      p_tag_key: "not_a_tag",
+    }),
+  },
+  save_abc_observation: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_client_id: "55555555-5555-4555-8555-555555555555",
+      p_expected_version: null,
+      p_behavior: "",
+    }),
+  },
+});
 // accept_invitation is open to every signed-in person by design: the code is the permission.
 const OPEN_FUNCTIONS = [
   "accept_invitation",
+  // 3.2: the bar's fixed numbers (8 buttons, 3 positive, 4 in 7 days, 30 days). No circle data.
+  "bar_rules",
   "complete_onboarding_part",
   "my_onboarding_complete",
 ];
@@ -505,6 +543,7 @@ const OPEN_ARGS: Record<string, Record<string, unknown>> = {
   accept_invitation: { p_code: "x" },
   complete_onboarding_part: { p_part: "understand_change" },
   my_onboarding_complete: {},
+  bar_rules: {},
 };
 const HELPER_FUNCTIONS = [
   "can_read_handoff",
@@ -655,14 +694,13 @@ beforeAll(async () => {
     "update public.abc_cause_checks set note = 'Fan was on.', version = 1 where id = $1",
     [check],
   );
-  await db.query(
-    "insert into public.circle_bar_buttons (circle_id, tag_key, sort_order) values ($1, 'agitation', 1)",
-    [c],
-  );
-  await db.query(
-    "insert into public.review_flags (circle_id, kind, tag_key, window_days, threshold) values ($1, 'bar_add', 'repeated_questions', 7, 4)",
-    [c],
-  );
+  // Task 3.2: every circle starts with the default bar of eight, so no button is inserted here.
+  ids.barFlag = (
+    await db.query(
+      "insert into public.review_flags (circle_id, kind, tag_key, window_days, threshold) values ($1, 'bar_add', 'medication_declined', 7, 4) returning id",
+      [c],
+    )
+  ).rows[0].id;
   // Task 3.6: one future shift for the owner, edited once so it has a history row.
   const shift = await must("owner", "save_shift", {
     p_circle_id: c,
