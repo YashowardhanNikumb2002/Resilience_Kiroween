@@ -11,13 +11,12 @@ type IconName =
   | "alert";
 
 const paths: Record<IconName, string> = {
-  today:
-    "M7.5 3.5v3M16.5 3.5v3M5 6h14a1 1 0 011 1v12a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1zM4 10.5h16M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01",
   tasks:
     "M10 6.5h10M10 12h10M10 17.5h10M3.5 6.5l1.2 1.2 2.3-2.4M3.5 12l1.2 1.2 2.3-2.4M3.5 17.5l1.2 1.2 2.3-2.4",
   shift: "M12 3.5a8.5 8.5 0 100 17 8.5 8.5 0 000-17zM12 7.5V12l3 1.8",
   progress: "M4 12h3v8H4zM10.5 5h3v15h-3zM17 15h3v5h-3z",
-  more: "M5.5 10.6a1.4 1.4 0 110 2.8 1.4 1.4 0 010-2.8zM12 10.6a1.4 1.4 0 110 2.8 1.4 1.4 0 010-2.8zM18.5 10.6a1.4 1.4 0 110 2.8 1.4 1.4 0 010-2.8z",
+  notes:
+    "M6 3.5h9l3.5 3.5v12.5a1 1 0 01-1 1H6a1 1 0 01-1-1v-15a1 1 0 011-1zM14.5 3.5V7.5h4M8.5 12h7M8.5 16h5",
   warning: "M12 3l10 18H2zM12 10v5M12 18h.01",
   recorded: "M6 4h12v16H6zM9 9h6M9 13h6",
   pattern_noticed: "M4 16l5-5 4 4 7-8",
@@ -29,10 +28,9 @@ const paths: Record<IconName, string> = {
 
 /** Soft fill shapes for the "filled" look, drawn behind the outline (used for the active tab). */
 const fills: Partial<Record<IconName, string>> = {
-  today: "M5 6h14a1 1 0 011 1v3.5H4V7a1 1 0 011-1z",
   shift: "M12 3.5a8.5 8.5 0 100 17 8.5 8.5 0 000-17z",
   progress: "M4 12h3v8H4zM10.5 5h3v15h-3zM17 15h3v5h-3z",
-  more: "M5.5 10.6a1.4 1.4 0 110 2.8 1.4 1.4 0 010-2.8zM12 10.6a1.4 1.4 0 110 2.8 1.4 1.4 0 010-2.8zM18.5 10.6a1.4 1.4 0 110 2.8 1.4 1.4 0 010-2.8z",
+  notes: "M6 3.5h9l3.5 3.5v12.5a1 1 0 01-1 1H6a1 1 0 01-1-1v-15a1 1 0 011-1z",
 };
 export function Icon({
   name,

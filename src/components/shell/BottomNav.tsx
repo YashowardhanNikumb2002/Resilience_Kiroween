@@ -49,7 +49,9 @@ export function BottomNav() {
                   strokeWidth={1.75}
                   className={`size-7 transition-transform duration-300 ${current ? "scale-110" : ""}`}
                 />
-                <span className="max-w-full truncate">{item.label}</span>
+                <span className="max-w-full text-center leading-tight">
+                  {item.label}
+                </span>
               </Link>
             </li>
           );

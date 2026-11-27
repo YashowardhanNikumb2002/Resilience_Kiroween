@@ -8,11 +8,10 @@
 export const APP_NAME = "Project Resilience";
 
 export const NAV_ITEMS = [
-  { href: "/today", label: "Today", icon: "today" },
   { href: "/tasks", label: "Tasks", icon: "tasks" },
-  { href: "/shift", label: "Shift", icon: "shift" },
+  { href: "/shift", label: "Handoff schedule", icon: "shift" },
   { href: "/progress", label: "Progress", icon: "progress" },
-  { href: "/more", label: "More", icon: "more" },
+  { href: "/notes", label: "Notes", icon: "notes" },
 ] as const;
 
 export type NavIcon = (typeof NAV_ITEMS)[number]["icon"];

@@ -164,7 +164,7 @@ function RaisedCenter() {
     >
       <ul className="flex items-end p-1">
         {items.map((it, i) => {
-          const center = i === 2;
+          const center = i === 1;
           return (
             <li key={it.href} className="min-w-0 flex-1">
               <button
