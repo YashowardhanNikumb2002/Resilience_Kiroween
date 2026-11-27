@@ -77,6 +77,48 @@ describe("the library file check (task 4.2)", () => {
       "source a-source: approved, so published_or_reviewed_on is required",
     );
   });
+  it("an approved source needs its terms checked and no drafted fields left (HC-9, review on #62)", () => {
+    for (const note of [
+      "The terms of use are not checked yet.",
+      "Terms NOT yet checked.",
+      "Not checked.",
+    ])
+      expect(
+        problems(lib([approvedSource({ terms_check_note: note })], [])),
+        note,
+      ).toContain(
+        "source a-source: approved, so the publisher's terms must be checked first: terms_check_note still says not checked",
+      );
+    // A draft may say so; that is the point of the note.
+    expect(
+      problems(lib([source({ terms_check_note: "Not checked yet." })], [])),
+    ).toEqual([]);
+    expect(
+      problems(lib([approvedSource({ _drafted: ["limitations"] })], [])),
+    ).toContain(
+      "source a-source: approved, so _drafted must be empty: keep or change each drafted field first",
+    );
+    expect(
+      problems(
+        lib(
+          [approvedSource()],
+          [approvedCard({ _drafted: ["seek_help_text"] })],
+        ),
+      ),
+    ).toContain(
+      "card a-card: approved, so _drafted must be empty: keep or change each drafted field first",
+    );
+    expect(
+      problems(lib([approvedSource({ _drafted: [] })], [approvedCard()])),
+    ).toEqual([]);
+  });
+  it("a paraphrase is a short summary, at most 800 characters", () => {
+    expect(
+      problems(lib([source({ paraphrased_summary: "a ".repeat(401) })], [])),
+    ).toContain(
+      "source a-source: paraphrased_summary is over 800 characters; keep it a short summary in our own words",
+    );
+  });
   it("forums, social sites and plain http are refused; a printed citation is fine", () => {
     for (const url of [
       "https://www.reddit.com/r/x",

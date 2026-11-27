@@ -42,17 +42,22 @@ const copy = () => JSON.parse(JSON.stringify(real)) as Library;
 /** The file with both sources and the two scenario cards approved by Nishita. */
 const approvedCopy = () => {
   const lib = copy();
+  // As if Nishita kept every drafted field and the terms were checked (review on #62).
   for (const s of lib.sources)
     Object.assign(s, {
       status: "approved",
       reviewer: "Nishita",
       approved_on: "2026-11-27",
+      terms_check_note:
+        "Linked and paraphrased in our own words. Terms read (test).",
+      _drafted: [],
     });
   for (const c of lib.scenario_cards)
     Object.assign(c, {
       status: "approved",
       reviewer: "Nishita",
       approved_on: "2026-11-27",
+      _drafted: [],
     });
   return lib;
 };
@@ -209,7 +214,57 @@ describe("the library import (task 4.2)", () => {
     expect(error?.message).toMatch(/knowledge_sources_approved_complete/);
     expect(await snapshot()).toEqual(before);
   });
+  it("an approved source whose terms are not checked is refused, even past the file check (HC-9)", async () => {
+    const before = await snapshot();
+    const lib = approvedCopy();
+    lib.sources[0].terms_check_note =
+      "The alz.org terms of use are not checked yet.";
+    await expect(run(write("terms.json", lib))).rejects.toThrow(
+      /terms must be checked first/,
+    );
+    const { serviceClient } = await import("./harness");
+    const { error } = await serviceClient(h.stack).rpc("import_library", {
+      p_library: lib,
+    });
+    expect(error?.message).toMatch(/knowledge_sources_terms_checked/);
+    // A direct write is refused too.
+    await expect(
+      db.query(
+        "update public.knowledge_sources set terms_check_note = 'Terms not checked.' where status = 'approved'",
+      ),
+    ).rejects.toThrow(/knowledge_sources_terms_checked/);
+    expect(await snapshot()).toEqual(before);
+  });
+  it("the version must be a number, and the audit entry holds counts and the version only", async () => {
+    const { serviceClient } = await import("./harness");
+    const { error } = await serviceClient(h.stack).rpc("import_library", {
+      p_library: { ...real, version: "Nishita's notes" },
+    });
+    expect(error?.hint).toBe("library_invalid");
+    const { rows } = await db.query(
+      "select metadata from public.audit_log where action = 'library_imported'",
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) {
+      expect(Object.keys(r.metadata).sort()).toEqual([
+        "approved_cards",
+        "approved_sources",
+        "cards",
+        "changed",
+        "file_version",
+        "retired",
+        "sources",
+      ]);
+      for (const v of Object.values(r.metadata))
+        expect(typeof v).toBe("number");
+    }
+  });
   it("only the service role can import, and only to an allowed host", async () => {
+    const { anonClient } = await import("./harness");
+    const anon = await anonClient(h.stack).rpc("import_library", {
+      p_library: real,
+    });
+    expect(anon.error).not.toBeNull();
     for (const p of ["owner", "nonMember"] as const) {
       const { error } = await h.people[p].client.rpc("import_library", {
         p_library: real,

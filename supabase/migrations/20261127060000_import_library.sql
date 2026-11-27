@@ -13,7 +13,16 @@
 -- * Every run writes one `library_imported` audit entry with counts and the file version (no
 --   free text), so a change to approved content is never silent (review on #55).
 --
+-- * An approved source must have its publisher's terms checked (HC-9, review on #62): a terms
+--   note that still says "not checked" cannot be approved, whoever writes the row.
+-- * "Approved" and "reviewer" are fields in the file. Nothing here checks that the reviewer is
+--   Nishita; the pull request review is that control (content/library/README.md).
+--
 -- Push to the hosted project after #61 (20261127050000).
+
+alter table public.knowledge_sources add constraint knowledge_sources_terms_checked check (
+  status <> 'approved' or terms_check_note !~* '\mnot\s+(yet\s+)?checked\M'
+);
 
 create function public.import_library(p_library jsonb)
 returns jsonb
@@ -36,9 +45,11 @@ declare
   v_old jsonb;
   v_new jsonb;
 begin
+  -- The version goes into the audit entry, so it must be a number, never text (P-4).
   if jsonb_typeof(p_library) <> 'object' or jsonb_typeof(p_library -> 'sources') <> 'array'
-     or jsonb_typeof(p_library -> 'scenario_cards') <> 'array' then
-    raise exception 'The library file needs "sources" and "scenario_cards" lists.'
+     or jsonb_typeof(p_library -> 'scenario_cards') <> 'array'
+     or coalesce(jsonb_typeof(p_library -> 'version'), '') <> 'number' then
+    raise exception 'The library file needs a version number and "sources" and "scenario_cards" lists.'
       using errcode = '22023', hint = 'library_invalid';
   end if;
 

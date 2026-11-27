@@ -18,7 +18,14 @@ const FORUM =
 const RESTRAINT =
   /\b(restrain|restraint|tie (?:him|her|them)|hold (?:him|her|them) down|lock (?:him|her|them) in)\b/i;
 
+// Same pattern as the database CHECK knowledge_sources_terms_checked (HC-9, review on #62).
+const TERMS_UNCHECKED = /\bnot\s+(?:yet\s+)?checked\b/i;
+// A paraphrase is a short summary in our own words, not a copy of the page (HC-9). The limit is a
+// backstop; the no-copying rule still relies on Nishita's review.
+const MAX_SUMMARY = 800;
 const blank = (v) => typeof v !== "string" || v.trim() === "";
+/** An approved entry may not keep fields Kiro drafted that Nishita has not seen (review on #62). */
+const drafted = (e) => Array.isArray(e?._drafted) && e._drafted.length > 0;
 const isDate = (v) =>
   typeof v === "string" && DATE.test(v) && !Number.isNaN(Date.parse(v));
 
@@ -70,7 +77,22 @@ export function checkLibrary(lib, text) {
         if (blank(s[f])) add(where, `approved, so ${f} is required`);
       for (const f of ["published_or_reviewed_on", "approved_on"])
         if (!isDate(s[f])) add(where, `approved, so ${f} is required`);
+      if (TERMS_UNCHECKED.test(String(s.terms_check_note ?? "")))
+        add(
+          where,
+          "approved, so the publisher's terms must be checked first: terms_check_note still says not checked",
+        );
+      if (drafted(s))
+        add(
+          where,
+          "approved, so _drafted must be empty: keep or change each drafted field first",
+        );
     }
+    if (String(s?.paraphrased_summary ?? "").length > MAX_SUMMARY)
+      add(
+        where,
+        `paraphrased_summary is over ${MAX_SUMMARY} characters; keep it a short summary in our own words`,
+      );
     if (s?.slug) sources.set(s.slug, status);
   }
 
@@ -139,6 +161,11 @@ export function checkLibrary(lib, text) {
         add(where, "approved, so approved_on is required");
       if (c.scenario_key !== "general_safety" && options.length === 0)
         add(where, "approved, so it needs at least one option");
+      if (drafted(c))
+        add(
+          where,
+          "approved, so _drafted must be empty: keep or change each drafted field first",
+        );
     }
   }
 
