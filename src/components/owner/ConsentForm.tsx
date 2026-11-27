@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { CONSENT_LABELS } from "@/content/owner-labels";
 import { useOwnerPost } from "./useOwnerPost";
+import { Button } from "@/components/ui/button";
 
 type DecisionMaker = keyof typeof CONSENT_LABELS.decisionMaker;
 type Assent = keyof typeof CONSENT_LABELS.assent;
@@ -71,7 +72,7 @@ export function ConsentForm({
   }
 
   const box = "flex min-h-11 items-start gap-3 py-1";
-  const check = "mt-1 h-6 w-6 shrink-0";
+  const check = "mt-1 h-6 w-6 shrink-0 accent-primary";
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
@@ -185,7 +186,7 @@ export function ConsentForm({
           value={v.consentDate}
           aria-invalid={problems.date ? true : undefined}
           onChange={(e) => setV({ ...v, consentDate: e.target.value })}
-          className="min-h-11 rounded-lg border border-border bg-surface px-3"
+          className="min-h-11 surface-tint rounded-xl border-2 border-primary/30 shadow-sm focus-visible:border-primary px-3"
         />
         {problems.date && (
           <p className="text-sm text-urgent">{problems.date}</p>
@@ -198,13 +199,9 @@ export function ConsentForm({
         </p>
       )}
       <p role="status">{saved ? CONSENT_LABELS.saved : null}</p>
-      <button
-        type="submit"
-        disabled={busy}
-        className="min-h-11 rounded-lg bg-primary px-4 font-medium text-onprimary disabled:opacity-60"
-      >
+      <Button type="submit" disabled={busy}>
         {busy ? CONSENT_LABELS.saving : CONSENT_LABELS.save}
-      </button>
+      </Button>
     </form>
   );
 }

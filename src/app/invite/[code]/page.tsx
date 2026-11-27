@@ -47,7 +47,9 @@ export default async function InvitePage({
   return (
     <>
       <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold">{INVITE_LABELS.heading}</h1>
+        <h1 className="text-2xl font-bold text-primary">
+          {INVITE_LABELS.heading}
+        </h1>
         <p>{INVITE_LABELS.intro}</p>
         <InviteForm code={code} />
       </div>

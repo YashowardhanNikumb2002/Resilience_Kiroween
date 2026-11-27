@@ -11,6 +11,7 @@ import {
   validateNewPassword,
   validatePassword,
 } from "./validate";
+import { Button } from "@/components/ui/button";
 
 type Mode = "create" | "signIn";
 type Errors = {
@@ -220,30 +221,30 @@ export function InviteForm({ code }: { code: string }) {
         />
       )}
       {message && (
-        <p role="alert" className="rounded-lg bg-urgentbg p-3 text-urgent">
+        <p
+          role="alert"
+          className="rounded-2xl border border-urgent/40 bg-urgentbg p-4 text-urgent shadow-sm"
+        >
           {message}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={busy}
-        className="min-h-11 rounded-lg bg-primary px-4 font-medium text-onprimary disabled:opacity-70"
-      >
+      <Button type="submit" disabled={busy}>
         {busy
           ? INVITE_LABELS.working
           : mode === "create"
             ? INVITE_LABELS.createButton
             : INVITE_LABELS.signInButton}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
+        variant="link"
         onClick={() => switchTo(mode === "create" ? "signIn" : "create")}
-        className="min-h-11 self-center px-3 font-medium underline"
+        className="self-center px-3 underline"
       >
         {mode === "create"
           ? INVITE_LABELS.switchToSignIn
           : INVITE_LABELS.switchToCreate}
-      </button>
+      </Button>
     </form>
   );
 }

@@ -7,6 +7,7 @@ import { INVITE_FORM_LABELS } from "@/content/owner-labels";
 import { LABELS } from "@/content/standard-texts";
 import { RoleSelect } from "./RoleSelect";
 import { useOwnerPost } from "./useOwnerPost";
+import { Button } from "@/components/ui/button";
 
 const ROLES = ["family_caregiver", "professional_helper", "owner"] as const;
 
@@ -48,8 +49,8 @@ export function InviteForm({ circleId }: { circleId: string }) {
 
   if (link) {
     return (
-      <section className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
-        <h2 className="text-lg font-semibold">
+      <section className="flex flex-col gap-3 surface-tint rounded-2xl border border-primary/30 p-5 shadow-sm">
+        <h2 className="text-lg font-semibold text-primary">
           {INVITE_FORM_LABELS.linkHeading}
         </h2>
         <p>{INVITE_FORM_LABELS.linkNote}</p>
@@ -58,31 +59,28 @@ export function InviteForm({ circleId }: { circleId: string }) {
           aria-label={INVITE_FORM_LABELS.linkHeading}
           value={link}
           onFocus={(e) => e.currentTarget.select()}
-          className="min-h-11 w-full rounded-lg border border-border bg-surface px-3 font-mono text-sm"
+          className="min-h-11 w-full surface-tint rounded-xl border-2 border-primary/30 shadow-sm focus-visible:border-primary px-3 font-mono text-sm"
         />
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={copy}
-            className="min-h-11 min-w-11 rounded-lg bg-primary px-4 font-medium text-onprimary"
-          >
+          <Button type="button" onClick={copy}>
             {INVITE_FORM_LABELS.copy}
-          </button>
+          </Button>
           <span role="status" className="text-sm">
             {copyNote}
           </span>
         </div>
-        <button
+        <Button
+          variant="outline"
           type="button"
           onClick={() => {
             setLink(null);
             setEmail("");
             setCopyNote(null);
           }}
-          className="min-h-11 min-w-11 self-start rounded-lg border border-border px-4 font-medium"
+          className="self-start"
         >
           {INVITE_FORM_LABELS.another}
-        </button>
+        </Button>
       </section>
     );
   }
@@ -91,9 +89,11 @@ export function InviteForm({ circleId }: { circleId: string }) {
     <form
       onSubmit={onSubmit}
       noValidate
-      className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
+      className="flex flex-col gap-3 surface-tint rounded-2xl border border-primary/30 p-5 shadow-sm"
     >
-      <h2 className="text-lg font-semibold">{INVITE_FORM_LABELS.heading}</h2>
+      <h2 className="text-lg font-semibold text-primary">
+        {INVITE_FORM_LABELS.heading}
+      </h2>
       <p>{INVITE_FORM_LABELS.intro}</p>
       <TextField
         id="invite-email"
@@ -130,13 +130,9 @@ export function InviteForm({ circleId }: { circleId: string }) {
           {error}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={busy}
-        className="min-h-11 rounded-lg bg-primary px-4 font-medium text-onprimary disabled:opacity-60"
-      >
+      <Button type="submit" disabled={busy}>
         {busy ? INVITE_FORM_LABELS.creating : INVITE_FORM_LABELS.createButton}
-      </button>
+      </Button>
     </form>
   );
 }

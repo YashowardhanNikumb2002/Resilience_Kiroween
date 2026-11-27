@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ONBOARDING_LABELS } from "@/content/ui-labels";
+import { Button } from "@/components/ui/button";
 
 /** Marks one onboarding part done, then goes to the next part, or on when all four are done. */
 export function CompletePartButton({
@@ -35,22 +36,20 @@ export function CompletePartButton({
   return (
     <div className="flex flex-col gap-3">
       {failed && (
-        <p role="alert" className="rounded-lg bg-urgentbg p-3 text-urgent">
+        <p
+          role="alert"
+          className="rounded-2xl border border-urgent/40 bg-urgentbg p-4 text-urgent shadow-sm"
+        >
           {ONBOARDING_LABELS.saveFailed}
         </p>
       )}
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={busy}
-        className="min-h-11 rounded-lg bg-primary px-4 font-medium text-onprimary disabled:opacity-70"
-      >
+      <Button type="button" onClick={onClick} disabled={busy}>
         {busy
           ? ONBOARDING_LABELS.saving
           : alreadyDone
             ? ONBOARDING_LABELS.nextPart
             : ONBOARDING_LABELS.markDone}
-      </button>
+      </Button>
     </div>
   );
 }

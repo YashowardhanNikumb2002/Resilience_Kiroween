@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { OWNER_LABELS } from "@/content/owner-labels";
+import { Button } from "@/components/ui/button";
 
 /** Shown to someone who is not an owner, or when the page could not load. Says nothing more (E-3). */
 export function OwnerNotice({ kind }: { kind: "not_owner" | "error" }) {
   return (
-    <section className="rounded-lg border border-border bg-surface p-4">
-      <h1 className="text-xl font-semibold">
+    <section className="surface-tint rounded-2xl border border-primary/30 p-5 shadow-sm">
+      <h1 className="text-xl font-bold text-primary">
         {kind === "not_owner"
           ? OWNER_LABELS.ownerOnlyHeading
           : OWNER_LABELS.moreHeading}
@@ -15,12 +16,9 @@ export function OwnerNotice({ kind }: { kind: "not_owner" | "error" }) {
           ? OWNER_LABELS.notOwnerBody
           : OWNER_LABELS.loadFailed}
       </p>
-      <Link
-        href="/more"
-        className="mt-4 inline-flex min-h-11 min-w-11 items-center rounded-lg border border-border px-4 font-medium"
-      >
-        {OWNER_LABELS.backToMore}
-      </Link>
+      <Button asChild variant="outline" className="mt-4">
+        <Link href="/more">{OWNER_LABELS.backToMore}</Link>
+      </Button>
     </section>
   );
 }

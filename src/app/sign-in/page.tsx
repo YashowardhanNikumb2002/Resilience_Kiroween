@@ -16,7 +16,9 @@ export default async function SignInPage({
   return (
     <>
       <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold">{AUTH_LABELS.signInHeading}</h1>
+        <h1 className="text-2xl font-bold text-primary">
+          {AUTH_LABELS.signInHeading}
+        </h1>
         <p>{AUTH_LABELS.signInIntro}</p>
         <SignInForm returnTo={returnTo} sessionExpired={expired} />
         <p className="text-sm text-muted">{AUTH_LABELS.invitedNote}</p>

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { RoleSelect } from "@/components/owner/RoleSelect";
 import { useOwnerPost } from "@/components/owner/useOwnerPost";
 import { PROFILE_LABELS, type ProfileGroup } from "@/content/profile-labels";
+import { Button } from "@/components/ui/button";
 
 /** Adds one field to a group. The choices are the fixed list for the group, minus what exists. */
 export function AddField({
@@ -47,16 +48,17 @@ export function AddField({
 
   if (!open) {
     return (
-      <button
+      <Button
+        variant="outline"
         type="button"
         onClick={() => {
           setKey(choices[0].key);
           setOpen(true);
         }}
-        className="min-h-11 min-w-11 self-start rounded-lg border border-border px-4 font-medium"
+        className="self-start"
       >
         {PROFILE_LABELS.add}
-      </button>
+      </Button>
     );
   }
 
@@ -64,7 +66,7 @@ export function AddField({
     <form
       onSubmit={onSubmit}
       noValidate
-      className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3"
+      className="flex flex-col gap-3 surface-tint rounded-2xl border border-primary/30 p-4 shadow-sm"
     >
       <h3 className="font-semibold">{PROFILE_LABELS.addFieldHeading}</h3>
       <div className="flex flex-col gap-1">
@@ -94,7 +96,7 @@ export function AddField({
           rows={4}
           aria-invalid={problem ? true : undefined}
           onChange={(e) => setValue(e.target.value)}
-          className="min-h-24 w-full rounded-lg border border-border bg-surface p-3"
+          className="min-h-24 w-full surface-tint rounded-xl border-2 border-primary/30 shadow-sm focus-visible:border-primary p-3"
         />
         {problem && <p className="text-sm text-urgent">{problem}</p>}
       </div>
@@ -104,20 +106,12 @@ export function AddField({
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button
-          type="submit"
-          disabled={busy}
-          className="min-h-11 min-w-11 rounded-lg bg-primary px-4 font-medium text-onprimary disabled:opacity-60"
-        >
+        <Button type="submit" disabled={busy}>
           {busy ? PROFILE_LABELS.saving : PROFILE_LABELS.save}
-        </button>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="min-h-11 min-w-11 rounded-lg border border-border px-4 font-medium"
-        >
+        </Button>
+        <Button variant="outline" type="button" onClick={() => setOpen(false)}>
           {PROFILE_LABELS.cancel}
-        </button>
+        </Button>
       </div>
     </form>
   );

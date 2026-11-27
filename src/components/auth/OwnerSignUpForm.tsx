@@ -8,6 +8,7 @@ import {
   validateEmail,
   validateNewPassword,
 } from "./validate";
+import { Button } from "@/components/ui/button";
 
 type Errors = {
   firstName?: string | null;
@@ -186,17 +187,16 @@ export function OwnerSignUpForm() {
         error={errors.confirm}
       />
       {message && (
-        <p role="alert" className="rounded-lg bg-urgentbg p-3 text-urgent">
+        <p
+          role="alert"
+          className="rounded-2xl border border-urgent/40 bg-urgentbg p-4 text-urgent shadow-sm"
+        >
           {message}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={busy}
-        className="min-h-11 rounded-lg bg-primary px-4 font-medium text-onprimary disabled:opacity-70"
-      >
+      <Button type="submit" disabled={busy}>
         {busy ? OWNER_SIGNUP_LABELS.working : OWNER_SIGNUP_LABELS.createButton}
-      </button>
+      </Button>
     </form>
   );
 }

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { SIGN_OUT_LABELS } from "@/content/ui-labels";
+import { Button } from "@/components/ui/button";
 
 /**
  * Signs the person out with a POST, then goes to the sign-in page.
@@ -39,24 +40,21 @@ export function SignOutButton({ compact = false }: { compact?: boolean }) {
           className={
             compact
               ? "text-sm text-urgent"
-              : "rounded-lg bg-urgentbg p-3 text-urgent"
+              : "rounded-2xl border border-urgent/40 bg-urgentbg p-4 text-urgent shadow-sm"
           }
         >
           {SIGN_OUT_LABELS.failed}
         </p>
       )}
-      <button
+      <Button
         type="button"
         onClick={onClick}
         disabled={busy}
-        className={
-          compact
-            ? "min-h-11 min-w-11 rounded-lg border border-border bg-surface px-3 text-sm font-medium disabled:opacity-70"
-            : "min-h-11 rounded-lg bg-primary px-4 font-medium text-onprimary disabled:opacity-70"
-        }
+        variant={compact ? "outline" : "default"}
+        className={compact ? "px-3 text-sm" : undefined}
       >
         {busy ? SIGN_OUT_LABELS.working : SIGN_OUT_LABELS.button}
-      </button>
+      </Button>
     </div>
   );
 }

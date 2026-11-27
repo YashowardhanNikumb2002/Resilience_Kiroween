@@ -131,7 +131,7 @@ export default async function ProfilePage() {
     <div className="flex flex-col gap-6">
       <Link
         href="/more"
-        className="inline-flex min-h-11 items-center underline"
+        className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
       >
         {OWNER_LABELS.backToMore}
       </Link>
@@ -158,7 +158,7 @@ export default async function ProfilePage() {
           return (
             <section key={group} className="flex flex-col gap-3">
               <div>
-                <h2 className="text-xl font-semibold">
+                <h2 className="text-xl font-bold text-primary">
                   {PROFILE_GROUP_LABELS[group].title}
                 </h2>
                 <p className="text-sm text-muted">
@@ -190,10 +190,13 @@ export default async function ProfilePage() {
       {profileName && (
         <section
           aria-labelledby="care-instructions"
-          className="flex flex-col gap-3 rounded-lg border-2 border-border p-3"
+          className="flex flex-col gap-3 rounded-2xl border-2 border-primary/60 bg-primary/5 p-4"
         >
           <div>
-            <h2 id="care-instructions" className="text-xl font-semibold">
+            <h2
+              id="care-instructions"
+              className="text-xl font-bold text-primary"
+            >
               {STANDARD_TEXTS.careInstructionsSource.text}
             </h2>
             <p className="text-sm text-muted">{INSTRUCTION_LABELS.intro}</p>
@@ -207,7 +210,7 @@ export default async function ProfilePage() {
                 return (
                   <li
                     key={i.id as string}
-                    className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3"
+                    className="flex flex-col gap-2 surface-tint rounded-2xl border border-primary/30 p-4 shadow-sm"
                   >
                     <p className="text-sm font-medium text-muted">
                       {INSTRUCTION_KIND_LABELS[i.kind as string] ?? ""}

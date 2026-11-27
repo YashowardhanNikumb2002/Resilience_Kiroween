@@ -51,11 +51,13 @@ export default async function AuditPage() {
     <div className="flex flex-col gap-4">
       <Link
         href="/more"
-        className="inline-flex min-h-11 items-center underline"
+        className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
       >
         {OWNER_LABELS.backToMore}
       </Link>
-      <h1 className="text-2xl font-semibold">{AUDIT_LABELS.heading}</h1>
+      <h1 className="text-2xl font-bold text-primary">
+        {AUDIT_LABELS.heading}
+      </h1>
       <p>{AUDIT_LABELS.intro}</p>
       <AuditTable rows={rows} />
     </div>

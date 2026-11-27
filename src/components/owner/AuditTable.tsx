@@ -25,7 +25,7 @@ export function AuditTable({ rows }: { rows: AuditRow[] }) {
         {rows.map((r) => (
           <li
             key={r.id}
-            className="rounded-lg border border-border bg-surface p-3"
+            className="surface-tint rounded-2xl border border-primary/30 p-4 shadow-sm"
           >
             <p className="font-medium">{actionText(r.action)}</p>
             <p className="text-sm text-muted">

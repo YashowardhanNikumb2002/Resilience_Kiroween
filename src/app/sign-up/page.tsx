@@ -13,9 +13,11 @@ export const metadata: Metadata = {
 export default function OwnerSignUpPage() {
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{OWNER_SIGNUP_LABELS.heading}</h1>
+      <h1 className="text-2xl font-bold text-primary">
+        {OWNER_SIGNUP_LABELS.heading}
+      </h1>
       <p>{OWNER_SIGNUP_LABELS.intro}</p>
-      <p className="rounded-lg bg-accentbg p-3 text-accent">
+      <p className="rounded-2xl border border-accent/30 bg-accentbg p-4 text-accent shadow-sm">
         {OWNER_SIGNUP_LABELS.fictionalNotice}
       </p>
       <OwnerSignUpForm />
