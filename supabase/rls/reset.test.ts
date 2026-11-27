@@ -121,7 +121,7 @@ describe("demo reset (task 1.10, R12.1 to R12.3)", () => {
     }
     // The only medication task is a reminder: its name holds no dose or amount (S-4).
     const meds = a.routine.filter((t) => t.is_medication_related);
-    expect(meds.map((t) => t.name)).toEqual(["Morning medicines"]);
+    expect(meds.map((t) => t.name)).toEqual(["Morning medication reminder"]);
     for (const t of a.routine)
       expect(t.name, t.name).not.toMatch(/\d\s*(mg|mcg|ml)|dose|tablet|pill/i);
     expect(a.consent).toEqual([
@@ -191,7 +191,7 @@ describe("demo reset (task 1.10, R12.1 to R12.3)", () => {
 
   it("each demo account signs in, and a helper sees only the helper-visible fields", async () => {
     const helper = seed.members.find(
-      (m: { key: string }) => m.key === "caregiver_b",
+      (m: { key: string }) => m.key === "helper",
     );
     const client = createClient(stack.apiUrl, stack.anonKey, {
       auth: { persistSession: false },

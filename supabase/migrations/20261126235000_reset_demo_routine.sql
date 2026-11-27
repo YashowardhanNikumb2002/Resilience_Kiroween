@@ -1,6 +1,6 @@
 -- Seed v2, part 1 (J1 plan, Fri Nov 27): reset_demo() also seeds the daily routine, so the Today
 -- and Tasks screens (2.3) have real rows. Everything else in the function is unchanged (task 1.10).
--- The routine is placeholder content from Kiro until Nishita's persona (7.1) lands.
+-- The routine comes from Nishita's persona pack v3 (7.1, PR #58), not yet fully approved.
 --
 -- Push order on the hosted project: after #50 (20261126231000), because `supabase db push`
 -- refuses a migration older than the last one applied.

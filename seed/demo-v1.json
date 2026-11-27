@@ -1,7 +1,7 @@
 {
-  "_note": "Fictional demo data (task 1.10). Seed version 2, part 1 adds the daily routine (J1 plan, Nov 27). PLACEHOLDER: drafted by Kiro from the spec's section 4.4 and Hal's profile below, waiting for Nishita's content and approval (OD-7, task 7.1). All names, places and numbers are invented. Only tables that exist so far are seeded; shifts, handoffs and observations come with their tasks.",
+  "_note": "Fictional demo data, seed version 2 (task 1.10, J1 plan). Built from Nishita's persona pack v3 (task 7.1, PR #58, 2026-11-27): the people, the profile, the care instructions and the 10-task routine. All names, places and numbers are invented; phone numbers use the reserved 555-01xx range. Status 'draft' until Nishita approves the pack. Shifts, the week of history and the handoff come with seed v2's second part.",
   "seed_version": 2,
-  "status": "placeholder",
+  "status": "draft",
   "circle": {
     "key": "resilience-demo",
     "name": "Hal's care circle (demo)",
@@ -14,31 +14,31 @@
       "display_name": "Maria",
       "role": "owner",
       "password_env": "DEMO_PASSWORD_OWNER",
-      "about": "Hal's daughter. Owner of the care circle and Caregiver A in the demo journeys."
+      "about": "Hal's daughter, 52. Runs the care circle and the settings. Covers the gaps and is on call at night."
     },
     {
       "key": "caregiver_a",
-      "email": "sam.demo@example.com",
-      "display_name": "Sam",
+      "email": "ruth.demo@example.com",
+      "display_name": "Ruth",
       "role": "family_caregiver",
       "password_env": "DEMO_PASSWORD_CAREGIVER_A",
-      "about": "Hal's son. Family caregiver."
+      "about": "Hal's wife, 77. Caregiver A. Covers daytimes, most days 11:00 AM to 7:00 PM."
     },
     {
       "key": "caregiver_b",
-      "email": "denise.demo@example.com",
-      "display_name": "Denise",
-      "role": "professional_helper",
+      "email": "noah.demo@example.com",
+      "display_name": "Noah",
+      "role": "family_caregiver",
       "password_env": "DEMO_PASSWORD_CAREGIVER_B",
-      "about": "Part-time aide. Caregiver B in the demo journeys."
+      "about": "Hal's grandson, 24. Caregiver B. Covers evenings, most days 7:00 PM to 10:30 PM."
     },
     {
       "key": "helper",
-      "email": "jordan.demo@example.com",
-      "display_name": "Jordan",
+      "email": "denise.demo@example.com",
+      "display_name": "Denise",
       "role": "professional_helper",
       "password_env": "DEMO_PASSWORD_HELPER",
-      "about": "Weekend aide."
+      "about": "Part-time aide, 38. Most days 7:00 AM to 11:00 AM. Sees only helper-visible profile fields."
     }
   ],
   "consent": {
@@ -57,110 +57,180 @@
     {
       "group": "identity_connection",
       "field_key": "what_matters_to_me",
-      "value_text": "I like to be called Hal. Talk to me like the grown man I am. I like having a job to do.",
+      "value_text": "I like having a job to do. Please ask me, don't tell me. I drove a bus for 31 years and I like being on time.",
       "helper_visible": true,
       "usable_for_guidance": true
     },
     {
       "group": "identity_connection",
-      "field_key": "past_work",
-      "value_text": "Drove a city bus for 31 years. Still knows every route by heart.",
+      "field_key": "relationships",
+      "value_text": "Ruth (wife, married 54 years), Maria (daughter), Noah (grandson).",
       "helper_visible": true,
       "usable_for_guidance": false
     },
     {
       "group": "identity_connection",
+      "field_key": "languages",
+      "value_text": "English",
+      "helper_visible": true,
+      "usable_for_guidance": true
+    },
+    {
+      "group": "identity_connection",
       "field_key": "interests",
-      "value_text": "Sorting coins, watering the tomato plants, old songs on the radio.",
+      "value_text": "Buses and old routes, old swing songs, his tomato plants, family photos, Western movies.",
+      "helper_visible": true,
+      "usable_for_guidance": true
+    },
+    {
+      "group": "identity_connection",
+      "field_key": "meaningful_roles",
+      "value_text": "Keeper of the family schedule. Waters the tomatoes every morning.",
       "helper_visible": true,
       "usable_for_guidance": true
     },
     {
       "group": "daily_support",
-      "field_key": "hearing",
-      "value_text": "Hearing aid in the left ear. He often takes it out. Speak on his left side and face him.",
+      "field_key": "routine",
+      "value_text": "Up at 7:00 AM, bed at 9:00 PM. Garden before lunch. Rests after lunch.",
+      "helper_visible": true,
+      "usable_for_guidance": true
+    },
+    {
+      "group": "daily_support",
+      "field_key": "meals",
+      "value_text": "Likes oatmeal at breakfast. Eats best when the plate is set in front of him and someone sits with him. Drinks more when handed a glass.",
+      "helper_visible": true,
+      "usable_for_guidance": true
+    },
+    {
+      "group": "daily_support",
+      "field_key": "mobility",
+      "value_text": "Walks without a cane. Steadier with a hand near his elbow on uneven ground.",
+      "helper_visible": true,
+      "usable_for_guidance": true
+    },
+    {
+      "group": "daily_support",
+      "field_key": "communication",
+      "value_text": "Speak on his right side. Face him. Short sentences, one thing at a time.",
+      "helper_visible": true,
+      "usable_for_guidance": true
+    },
+    {
+      "group": "daily_support",
+      "field_key": "hearing_and_vision",
+      "value_text": "Hears less in his left ear. Hearing aids go in and out, often removed. Reading glasses.",
       "helper_visible": true,
       "usable_for_guidance": true
     },
     {
       "group": "daily_support",
       "field_key": "heat",
-      "value_text": "Gets tired quickly in hot weather. Offer water in the afternoon.",
+      "value_text": "Gets tired and unwell faster in midday heat. Prefers outings before 10:00 AM or after 4:00 PM.",
       "helper_visible": true,
       "usable_for_guidance": true
     },
     {
       "group": "daily_support",
-      "field_key": "daily_rhythm",
-      "value_text": "Wakes at 7:00, lunch at 12:00, rests after lunch, dinner at 5:30, bed at 9:00.",
+      "field_key": "enjoyed_activities",
+      "value_text": "Songs, tomatoes, short walks, family photos, Western movies.",
       "helper_visible": true,
-      "usable_for_guidance": false
+      "usable_for_guidance": true
     },
     {
       "group": "known_context",
-      "field_key": "harder_moments",
-      "value_text": "Early evening is often restless. Being rushed at bath time makes it harder.",
-      "helper_visible": false,
-      "usable_for_guidance": false
+      "field_key": "past_distress",
+      "value_text": "Noisy rooms. Being rushed. Being corrected about the date. Bath time when he is tired.",
+      "helper_visible": true,
+      "usable_for_guidance": true
     },
     {
       "group": "known_context",
-      "field_key": "what_helps",
-      "value_text": "A walk to the corner with a reason, like checking the mailbox. Offering two choices.",
+      "field_key": "late_day_pattern",
+      "value_text": "Restless between 4:00 PM and 6:00 PM.",
+      "helper_visible": true,
+      "usable_for_guidance": true
+    },
+    {
+      "group": "known_context",
+      "field_key": "possible_needs_to_check",
+      "value_text": "Hungry, needs the toilet, hearing aids out, a loud TV.",
+      "helper_visible": true,
+      "usable_for_guidance": true
+    },
+    {
+      "group": "known_context",
+      "field_key": "what_has_helped",
+      "value_text": "An old song. A cup of tea on the porch. Letting him pick between two choices.",
+      "helper_visible": true,
+      "usable_for_guidance": true
+    },
+    {
+      "group": "known_context",
+      "field_key": "dislikes",
+      "value_text": "Being called \"sweetie\". Being talked about as if he is not there.",
       "helper_visible": true,
       "usable_for_guidance": true
     },
     {
       "group": "strengths_goals",
       "field_key": "choices_he_makes",
-      "value_text": "Picks his shirt, his snack and when to water the plants.",
+      "value_text": "Which shirt (between two). Oatmeal or toast. Walk now or after lunch.",
+      "helper_visible": true,
+      "usable_for_guidance": true
+    },
+    {
+      "group": "strengths_goals",
+      "field_key": "tasks_he_enjoys",
+      "value_text": "Looking through the family photo album. Watering tomatoes. Setting the table with a cue.",
       "helper_visible": true,
       "usable_for_guidance": true
     },
     {
       "group": "strengths_goals",
       "field_key": "good_day",
-      "value_text": "A good day has some time outside, a job finished and a song he knows.",
+      "value_text": "\"Tomatoes watered, a walk, a song, and nobody rushing me.\"",
       "helper_visible": true,
-      "usable_for_guidance": false
+      "usable_for_guidance": true
     }
   ],
   "clinician_instructions": [
     {
       "kind": "appointment",
-      "title": "Memory clinic visit",
-      "details": "Every third Tuesday at 10:00 with Dr. Patel's office (fictional).",
+      "title": "Check-up with Dr. Patel",
+      "details": "Dr. Patel's office (fictional), every 3 months. Next visit in three weeks.",
       "recommended_by": "Dr. Patel's office (fictional)",
       "recommended_on": "2026-11-01"
     },
     {
       "kind": "dietary",
-      "title": "Drinks",
-      "details": "Offer water through the day. Soft foods are easier at dinner.",
+      "title": "Meals and drinks",
+      "details": "Soft foods at dinner. Plenty of water through the day.",
       "recommended_by": "Dr. Patel's office (fictional)",
       "recommended_on": "2026-11-01"
     },
     {
       "kind": "care_contact",
-      "title": "Dr. Patel's office (fictional)",
-      "details": "Primary care. Phone 312-555-0142 (fictional number).",
+      "title": "Care contacts (fictional)",
+      "details": "Dr. Patel's office 555-0142. Pharmacy 555-0177. Maria 555-0123.",
       "recommended_by": "Dr. Patel's office (fictional)",
       "recommended_on": "2026-11-01"
     },
     {
       "kind": "medication_schedule_reference",
       "title": "Morning medicines",
-      "details": "Follow the care plan from Dr. Patel's office. For a question about a dose, contact the prescriber or pharmacist.",
+      "details": "See the care team's list (reference only). No names or doses in this demo. For a question about a dose, follow your care plan or contact the prescriber or pharmacist.",
       "recommended_by": "Dr. Patel's office (fictional)",
       "recommended_on": "2026-11-01"
     }
   ],
   "routine": {
     "name": "Hal's daily routine",
-    "_note": "Placeholder routine from Hal's daily rhythm (wakes at 7:00, lunch at 12:00, rests after lunch, dinner at 5:30). The walk and the bath are the tasks journeys J1 and J3 use. The medication task is a reminder only: no dose and no time to give it in its name (S-4); the schedule reference is the care instruction 'Morning medicines'.",
+    "_note": "From Nishita's persona pack v3, section 4. The walk (recommended by Dr. Patel, section 6) and the 4:30 PM bath are the tasks journeys J1 and J3 use. The medication task is a reminder only: no dose and no time to give it in its name (S-4). Usual caregivers: Denise in the morning, Ruth in the afternoon, Noah at bedtime.",
     "tasks": [
       {
-        "name": "Get up and get dressed",
+        "name": "Wake up and wash up",
         "time_group": "morning",
         "due_time": "07:30",
         "category": "personal_care"
@@ -172,41 +242,35 @@
         "category": "meal"
       },
       {
-        "name": "Morning medicines",
+        "name": "Morning medication reminder",
         "time_group": "morning",
         "due_time": "08:30",
         "category": "other",
         "is_medication_related": true
       },
       {
-        "name": "Water the tomato plants",
+        "name": "Garden time",
         "time_group": "morning",
-        "due_time": "09:30",
+        "due_time": "10:00",
         "category": "activity"
       },
       {
-        "name": "Lunch",
+        "name": "Lunch and water",
         "time_group": "afternoon",
         "due_time": "12:00",
         "category": "meal"
       },
       {
-        "name": "Rest after lunch",
-        "time_group": "afternoon",
-        "due_time": "13:00",
-        "category": "rest"
-      },
-      {
-        "name": "Walk to the mailbox",
+        "name": "Walk, 15 minutes",
         "time_group": "afternoon",
         "due_time": "15:00",
         "category": "activity"
       },
       {
-        "name": "Offer a glass of water",
+        "name": "Bath or wash up",
         "time_group": "afternoon",
-        "due_time": "15:30",
-        "category": "other"
+        "due_time": "16:30",
+        "category": "personal_care"
       },
       {
         "name": "Dinner",
@@ -215,15 +279,15 @@
         "category": "meal"
       },
       {
-        "name": "Bath",
+        "name": "Photos and favorite movies",
         "time_group": "evening",
-        "due_time": "19:00",
-        "category": "personal_care"
+        "due_time": "18:15",
+        "category": "activity"
       },
       {
-        "name": "Get ready for bed",
+        "name": "Bedtime routine",
         "time_group": "evening",
-        "due_time": "20:30",
+        "due_time": "21:00",
         "category": "personal_care"
       }
     ]
