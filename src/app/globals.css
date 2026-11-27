@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 /* Day theme tokens (Soft lavender, OD-24). Values must match src/styles/tokens.ts (a unit test checks this).
    Build components on these tokens only, never on raw hex values.
    There is no automatic dark mode: the night view is decided at the Dec 1 checkpoint (OD-35). */
