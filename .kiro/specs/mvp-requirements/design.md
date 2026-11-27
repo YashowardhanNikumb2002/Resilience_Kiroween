@@ -377,7 +377,7 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 
 #### Plan and tasks
 
-**routine_templates** (P0). `id`, `circle_id`, `name`, `is_active`, provenance. One active template per circle (partial unique index).
+**routine_templates** (P0). `id`, `circle_id`, `name`, `is_active`, `last_saved_at` (2.2: set by every explicit save, so a tasks-only save still bumps the version and is audited), provenance. One active template per circle (partial unique index).
 
 **intake_forms** (P0, R15.1). One row per `(circle_id, section)`. Sections: `identity_connection`, `daily_support`, `hearing_vision`, `stressful_situations`, `strengths_goals`, `care_instructions`. Columns: `answers` (JSON), `status` (`in_progress`, `submitted`, `reviewed`), `version` for optimistic locking, provenance. Autosave updates the row in place. Visible to the owner and family caregivers only. Answers are patient free text and stay out of server logs (P-4). Essentials (R15.7, draft for Yash) are the first four sections: `identity_connection`, `daily_support`, `hearing_vision`, `stressful_situations`. `strengths_goals`, `care_instructions` and availability are Later. A function `intake_essentials_done(circle_id)` is true when the four Essentials sections are `submitted`. Nothing else is gated on Later.
 - **Submit (R15.2).** `submit_intake()` pre-fills `profile_fields` with `review_status = draft_from_intake` and a draft `routine_templates` row with `is_active = false`. The owner reviews both, activates the routine and confirms the fields. Nothing is active or used for guidance before that.
@@ -470,7 +470,7 @@ stateDiagram-v2
 - `escalation_shown` (boolean, true when the S-3 notice was displayed at save).
 - Provenance, `version`. Index: `(circle_id, observed_at desc)`, `(task_entry_id)`, `(handoff_id)`.
 
-**behavior_tags** (P0 seed table). `key`, `label`, `polarity` (`concern`, `positive`, `neutral`), `sort_order`. Seeded from R6.4: concern tags (agitation, repeated questions, wandering or exit-seeking, distress during hygiene, sleep or late-day changes, communication frustration, medication-related, changes around meals or preferred activities), plus positive and neutral tags (successful reassurance, enjoyable activity). Read-only to apps. The label for the medication tag is a copy question (gap G10). Proposed 2026-11-25 (R14.18, draft for Yash): add the positive tags `shared_a_laugh` and `felt_close`. The default bar is five concern and three positive tags (`successful_reassurance`, `enjoyable_activity`, `felt_close`). Labels are Nishita's (OI-13).
+**behavior_tags** (P0 seed table). `key`, `polarity` (`concern`, `positive`, `neutral`), `sort_order`, `on_default_bar`. Labels are not a column: they live in `BEHAVIOR_TAGS` in `src/content/standard-texts.ts` (3.1, one home for wording). Seeded from R6.4: concern tags (agitation, repeated questions, wandering or exit-seeking, distress during hygiene, sleep or late-day changes, communication frustration, medication-related, changes around meals or preferred activities), plus positive and neutral tags (successful reassurance, enjoyable activity). Read-only to apps. The label for the medication tag is a copy question (gap G10). Proposed 2026-11-25 (R14.18, draft for Yash): add the positive tags `shared_a_laugh` and `felt_close`. The default bar is five concern and three positive tags (`successful_reassurance`, `enjoyable_activity`, `felt_close`). Labels are Nishita's (OI-13).
 
 **abc_cause_checks** (P0; reviewed by Yash 2026-11-21; added for R6.9 and R14). `id`, `observation_id`, `circle_id`, `area` (`body`, `needs`, `surroundings`, `approach`), `item_key` (from a fixed list in shared constants, or `other`), `note` (optional), provenance.
 - Unique `(observation_id, area, item_key)`. Same RLS pattern as `abc_observations`. No computed cause or function column exists, by design (R6.7, R14.12).
@@ -522,7 +522,7 @@ stateDiagram-v2
 #### Audit
 
 **audit_log** (P0). `id` (identity, ascending), `circle_id` (nullable for sign-in), `actor_id`, `action`, `record_table`, `record_id`, `occurred_at`, `metadata` (JSON of ids and field names, **no free text**).
-- Actions (R2.8): `sign_in`, `member_invited`, `member_removed`, `role_changed`, `consent_changed`, `profile_edited`, `clinician_instruction_edited`, `medication_administration_verified`, `handoff_submitted`, `handoff_read`, `carried_over_closed`, `handoff_profile_note_saved`, `handoff_profile_note_decided`, `guidance_requested`, `suggestion_accepted`, `suggestion_rejected`. Also logged: `invite_accepted`, `routine_template_saved` (R4.14), `doctor_visit_confirmed` (P1).
+- Actions (R2.8): `sign_in`, `member_invited`, `member_removed`, `role_changed`, `consent_changed`, `profile_edited`, `clinician_instruction_edited`, `medication_administration_verified`, `medication_verification_removed` (2.2), `handoff_submitted`, `handoff_read`, `carried_over_closed`, `handoff_profile_note_saved`, `handoff_profile_note_decided`, `guidance_requested`, `suggestion_accepted`, `suggestion_rejected`. Also logged: `invite_accepted`, `routine_template_saved` (R4.14), `doctor_visit_confirmed` (P1).
 - Writers: row triggers on source tables, and the SECURITY DEFINER functions listed above. `authenticated` has no INSERT, UPDATE, DELETE or TRUNCATE right. A BEFORE UPDATE OR DELETE trigger and a TRUNCATE trigger raise an error for every role. There is no exception: the demo reset never deletes audit entries (OI-9, option B, decided by Yash 2026-11-25). It recreates the demo circle under a new id, so old entries belong to a circle that no longer exists and nobody can read them.
 - Select: owner only (`has_role(circle_id, owner)`). Rows with `circle_id is null` (sign-in) are readable by the actor.
 - Index: `(circle_id, occurred_at desc)`, `(circle_id, action)`.
@@ -1162,7 +1162,7 @@ The submission form has the demo URL, the four demo accounts (values only in the
 
 | ID | Item | Owner |
 |---|---|---|
-| OI-1 | Approve red-flag categories, keywords, record rules and the "N days" value | Nishita |
+| OI-1 | Approve red-flag categories, keywords, record rules and the "N days" value. Also (review on #44): the approved urgent escalation line names a sudden change, a fall, new confusion and a medication worry, but not an unsafe exit, which S-3 lists as a red flag. Decide whether to add it | Nishita |
 | OI-2 | Define the baseline for "higher support level" in R8.8 (this design proposes the day before the window) | Nishita |
 | OI-3 | Define which handoff fields and profile fields a professional helper sees (R5.12, matrix) | Nishita, Yash |
 | OI-4 | Closed 2026-11-21 by OD-27: no one must acknowledge. A light "I've read this" tap by whoever starts the next shift blocks nothing, and carried-over items are closed by any caregiver who completes them | Closed |

@@ -1,0 +1,5 @@
+### 2026-11-26 · Yash · Task 2.2: task entry service
+- Kiro built `save_task_entry()`, `save_routine_template()` and `POST /api/tasks/entries`. A retried save with the same `client_id` returns the same entry, including 10 copies sent at once, and of two edits from the same version exactly one wins.
+- While writing the routine save, Kiro noticed that our provenance trigger keeps the version when nothing on the row changes, so a save that only edited the task list would not have bumped the template's version and two editors could overwrite each other. It added a `last_saved_at` column that every save sets.
+- Three planted faults each failed a test. Kiro then checked the route on a running build with a real local session, and moved the hosted `.env.local` aside during the build so nothing could reach the hosted database.
+- Suchith's Kiro review found two blocking points: a verified dose could sit on a declined task, and an edit cleared every field it did not send. Kiro fixed both, planted each bug back to confirm a test failed, and in a second pass gave the refusal a clear hint (`verified_needs_completed`). The suite now has 21 tests.
