@@ -151,6 +151,14 @@ beforeAll(async () => {
   );
   await entry("familyCaregiver", ids.bath, "declined", null);
   await entry("owner", ids.meds, "completed", "independent");
+  // Needs follow-up with a support level: not a completed entry, so not in the support view.
+  await entry(
+    "familyCaregiver",
+    ids.bath,
+    "needs_follow_up",
+    "full_assistance",
+    "2026-11-24",
+  );
   await entry("familyCaregiver", ids.walk, "postponed", null, DAY, ids.shift);
   await entry(
     "professionalHelper",
@@ -249,6 +257,13 @@ describe("the indicators (R8.1), for owners and family caregivers", () => {
     });
     // A declined task has no support level, so it is not in this view (R4.6).
     expect(rows.some((r) => r.task_definition_id === ids.bath)).toBe(false);
+    // Not a completed entry, so not shown, even with a support level (review on #56).
+    expect(
+      rows.some(
+        (r) =>
+          r.task_definition_id === ids.bath && r.entry_date === "2026-11-24",
+      ),
+    ).toBe(false);
     // One row per task and day, never one number across tasks (R4.9).
     expect(rows).toHaveLength(3);
   });
@@ -268,6 +283,12 @@ describe("the indicators (R8.1), for owners and family caregivers", () => {
     expect(n("completed", "professionalHelper", "2026-11-26")).toBe(1);
   });
   it("comfort observations: positive tags and more comfortable outcomes, from every caregiver", async () => {
+    // A family caregiver reads the same rows as the owner (review on #56).
+    const family = await read(
+      "familyCaregiver",
+      "progress_comfort_observations_v",
+    );
+    expect(family).toHaveLength(3);
     const rows = await read("owner", "progress_comfort_observations_v");
     expect(new Set(rows.map((r) => r.observation_id))).toEqual(
       new Set([ids.closeObs, ids.calmedObs, ids.helperGood]),
@@ -281,6 +302,14 @@ describe("the indicators (R8.1), for owners and family caregivers", () => {
   });
   it("handoff continuity: submitted, read and carried-over items closed", async () => {
     const rows = await read("owner", "progress_handoff_continuity_v");
+    // Dates are the circle's calendar day (America/Chicago), not the UTC day (review on #56).
+    const { rows: tz } = await db.query(
+      "select (submitted_at at time zone 'America/Chicago')::date::text as d from public.handoffs where id = $1",
+      [ids.handoff],
+    );
+    expect(rows.find((r) => r.event === "handoff_submitted")?.event_on).toBe(
+      tz[0].d,
+    );
     expect(rows.map((r) => [r.event, r.record_id, r.event_on]).sort()).toEqual(
       [
         ["carried_over_closed", ids.carried, expect.any(String)],
@@ -324,6 +353,7 @@ describe("a helper reads counts only (5.1 done-when, matrix: summary only)", () 
           .filter((r) => r.measure === measure)
           .reduce((a, r) => a + r.entries, 0);
       expect(total("handoffs_submitted"), p).toBe(1);
+      expect(total("handoffs_read"), p).toBe(1);
       expect(total("carried_over_closed"), p).toBe(1);
     }
   });
@@ -346,5 +376,39 @@ describe("a helper reads counts only (5.1 done-when, matrix: summary only)", () 
       p_to: "2026-12-31",
     });
     expect(error?.hint).toBe("period_invalid");
+  });
+});
+
+describe("no leaks across circles (review on #56)", () => {
+  it("a member of another circle reads none of this circle's progress rows", async () => {
+    const other = (
+      await db.query(
+        "insert into public.care_circles (name, time_zone, created_by) values ('Other circle (test)', 'UTC', $1) returning id",
+        [h.people.owner.userId],
+      )
+    ).rows[0].id;
+    try {
+      await db.query(
+        "insert into public.memberships (circle_id, user_id, role, can_verify_medication, invited_by) values ($1, $2, 'owner', true, null)",
+        [other, h.people.nonMember.userId],
+      );
+      for (const view of DETAILED) {
+        const { data } = await h.people.nonMember.client
+          .from(view)
+          .select("circle_id");
+        expect(
+          (data ?? []).filter((r) => r.circle_id === circle.circleId),
+          view,
+        ).toEqual([]);
+      }
+      const { error } = await rpc("nonMember", "progress_summary_counts", {
+        p_circle_id: circle.circleId,
+        p_from: DAY,
+        p_to: DAY,
+      });
+      expect(error?.message).toBe("You don't have access.");
+    } finally {
+      await db.query("delete from public.care_circles where id = $1", [other]);
+    }
   });
 });

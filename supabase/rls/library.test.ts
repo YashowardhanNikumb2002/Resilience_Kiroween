@@ -32,9 +32,9 @@ const approvedSource = (
 ) =>
   db.query(
     `insert into public.knowledge_sources (slug, title, publisher, url_or_citation, paraphrased_summary,
-       applicability, limitations, terms_check_note, reviewer, approved_on, status)
+       applicability, limitations, terms_check_note, reviewer, approved_on, published_or_reviewed_on, status)
      values ($1, 'Test source', 'Test publisher', $2, 'Our own words.', 'Family caregivers at home.',
-       'General information only.', 'Link and paraphrase only.', 'Nishita', '2026-11-26', 'approved')
+       'General information only.', 'Link and paraphrase only.', 'Nishita', '2026-11-26', '2026-11-26', 'approved')
      returning id`,
     [slug, url],
   );
@@ -94,11 +94,16 @@ beforeAll(async () => {
   });
   ids.source = (await approvedSource("t41-approved")).rows[0].id;
   ids.draftSource = (await draftSource("t41-draft")).rows[0].id;
+  ids.otherSource = (await approvedSource("t41-other")).rows[0].id;
+  // A card and its options go in together, as the import (4.2) does: an approved card needs an
+  // option by the end of the transaction.
+  await db.query("begin");
   ids.card = (await card("t41-card", "approved")).rows[0].id;
   await db.query(
     "insert into public.scenario_card_options (card_id, position, option_text, source_id) values ($1, 1, 'Offer a real choice about when to go.', $2)",
     [ids.card, ids.source],
   );
+  await db.query("commit");
   ids.draftCard = (await card("t41-draft-card", "draft")).rows[0].id;
   ids.rule = (
     await db.query(
@@ -146,10 +151,10 @@ describe("only approved entries are readable (4.1 done-when, P-2)", () => {
         .from("knowledge_sources")
         .select("slug")
         .like("slug", "t41-%");
-      expect(
-        sources.data?.map((r) => r.slug),
-        p,
-      ).toEqual(["t41-approved"]);
+      expect(sources.data?.map((r) => r.slug).sort(), p).toEqual([
+        "t41-approved",
+        "t41-other",
+      ]);
       const cards = await c
         .from("scenario_cards")
         .select("slug")
@@ -224,6 +229,48 @@ describe("no forum or user content (4.1 done-when, product safety)", () => {
       "https://www.nia.nih.gov/health/alzheimers-caregiving",
     );
     expect(ok.rows).toHaveLength(1);
+  });
+  it("more forum and social hosts are refused, and a web address must be https (review on #55)", async () => {
+    for (const url of [
+      "https://www.linkedin.com/posts/x",
+      "https://www.pinterest.com/pin/1",
+      "https://someone.substack.com/p/x",
+      "https://healthunlocked.com/carers/posts/1",
+      "https://www.example.org/groups/carers",
+    ])
+      await expect(
+        approvedSource(`t41-${randomUUID().slice(0, 8)}`, url),
+        url,
+      ).rejects.toThrow(/knowledge_sources_not_forum/);
+    await expect(
+      approvedSource("t41-http", "http://www.alz.org/help-support"),
+    ).rejects.toThrow(/knowledge_sources_https/);
+    // A printed citation with no web address is fine.
+    const cite = await approvedSource(
+      "t41-cite",
+      "Alzheimer's Association. Caregiving guide. 2024.",
+    );
+    expect(cite.rows).toHaveLength(1);
+  });
+  it("an approved source needs its review date; an approved card needs an option, except the no-match card", async () => {
+    await expect(
+      db.query(
+        `insert into public.knowledge_sources (slug, title, publisher, url_or_citation, paraphrased_summary,
+           applicability, limitations, terms_check_note, reviewer, approved_on, status)
+         values ('t41-no-date', 'x', 'x', 'https://www.alz.org/x', 'x', 'x', 'x', 'x', 'Nishita', '2026-11-26', 'approved')`,
+      ),
+    ).rejects.toThrow(/knowledge_sources_approved_complete/);
+    await expect(card("t41-empty", "approved")).rejects.toThrow(
+      /at least one option/,
+    );
+    const safety = await db.query(
+      `insert into public.scenario_cards (scenario_key, slug, title, plain_explanation, uncertainty_statement,
+         seek_help_text, status, reviewer, approved_on)
+       values ('general_safety', 't41-general-safety', 'No approved match', 'We have no approved ideas for this yet.',
+         'We cannot know what is going on.', 'If anyone is in danger, call 911.', 'approved', 'Nishita', '2026-11-26')
+       returning id`,
+    );
+    expect(safety.rows).toHaveLength(1);
   });
   it("app roles cannot write the library, so content only comes through the reviewed import", async () => {
     for (const p of ["owner", "familyCaregiver"] as Persona[]) {
@@ -313,6 +360,7 @@ describe("guidance provenance (R7.12, property H)", () => {
         p_matched_card_id: ids.card,
         p_source_ids: [ids.source],
         p_red_flag_rule_ids: [ids.rule],
+        p_output_snapshot: { shown: "card", escalation_first: true },
         p_context_refs: [
           { table: "profile_fields", id: ids.usable, field: "hearing" },
         ],
@@ -383,9 +431,12 @@ describe("guidance provenance (R7.12, property H)", () => {
     expect(await hint({ p_source_ids: [ids.draftSource] })).toBe(
       "source_not_approved",
     );
-    expect(await hint({ p_red_flag_rule_ids: [ids.draftRule] })).toBe(
-      "rule_not_approved",
-    );
+    expect(
+      await hint({
+        p_red_flag_rule_ids: [ids.draftRule],
+        p_output_snapshot: { escalation_first: true },
+      }),
+    ).toBe("rule_not_approved");
     expect(await hint({ p_response_mode: "ai" })).toBe("ai_not_enabled");
     expect(await hint({ p_question_text: "  " })).toBe("question_required");
   });
@@ -407,6 +458,34 @@ describe("guidance provenance (R7.12, property H)", () => {
     expect(
       await hint("owner", { p_context_refs: ref(ids.hidden) }),
     ).toBeUndefined();
+  });
+  it("follow-ups from the review of #55: the approved disclaimer, escalation first, the card's own sources, clear errors", async () => {
+    const hint = async (over: Record<string, unknown>) =>
+      (await rpc("owner", "record_guidance_request", ask(over))).error?.hint;
+    expect(await hint({ p_disclaimer_version: "x" })).toBe(
+      "disclaimer_unknown",
+    );
+    // The standard disclaimer version is recorded as given.
+    const { data: id } = await rpc("owner", "record_guidance_request", ask());
+    const { rows } = await db.query(
+      "select disclaimer_version from public.guidance_requests where id = $1",
+      [id],
+    );
+    expect(rows[0].disclaimer_version).toBe("2026-11-25");
+    expect(await hint({ p_red_flag_rule_ids: [ids.rule] })).toBe(
+      "escalation_not_first",
+    );
+    expect(
+      await hint({
+        p_response_mode: "card",
+        p_matched_card_id: ids.card,
+        p_source_ids: [ids.otherSource],
+      }),
+    ).toBe("source_not_on_card");
+    expect(await hint({ p_output_snapshot: null })).toBe("response_incomplete");
+    expect(await hint({ p_uncertainty_statement: " " })).toBe(
+      "response_incomplete",
+    );
   });
   it("consent is read from the database: once revoked, no personal context and consent_in_effect is false", async () => {
     await db.query(
