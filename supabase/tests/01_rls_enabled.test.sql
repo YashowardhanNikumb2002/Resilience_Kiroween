@@ -109,7 +109,11 @@ select is(
         'save_clinician_instruction',
         'complete_onboarding_part', 'my_onboarding_complete',
         'save_task_entry', 'save_routine_template',
-        'save_shift', 'start_shift', 'shift_start_panel'
+        'save_shift', 'start_shift', 'shift_start_panel',
+        'read_handoff', 'can_read_handoff', 'submitted_handoff_of_shift', 'handoff_helper_sections',
+        'set_handoff_sharing', 'handoff_prefill', 'save_handoff_draft', 'submit_handoff',
+        'add_handoff_addendum', 'mark_handoff_read', 'close_carried_over_item',
+        'add_profile_note_from_handoff', 'decide_profile_note', 'shared_circle_ever'
       )),
   '',
   'signed-in users can execute only the listed functions in public'

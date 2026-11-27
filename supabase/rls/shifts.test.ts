@@ -166,6 +166,7 @@ describe("the start panel (R5.2)", () => {
     expect(data.previous_shift_id).toBe(ids.yesterday);
     expect(data.sections.map((s: { key: string }) => s.key)).toEqual([
       "carried_over",
+      "latest_handoff",
       "follow_ups",
       "profile_updates",
     ]);
@@ -177,19 +178,19 @@ describe("the start panel (R5.2)", () => {
     // To-dos first, then information. Completed tasks do not carry over.
     expect(items.map((i) => [i.task_name, i.kind])).toEqual([
       ["Short walk", "to_do"],
+      ["Morning medicines", "medication_check"],
       ["Bath", "information"],
-      ["Morning medicines", "information"],
     ]);
   });
 
-  it("a medication task never carries over as a to-do (S-4)", async () => {
+  it("a medication task never carries over as a to-do: it is a medication check (S-4, 3.7)", async () => {
     const { data } = await rpc("familyCaregiver", "shift_start_panel", {
       p_shift_id: ids.today,
     });
     const meds = data.sections[0].items.find(
       (i: { task_name: string }) => i.task_name === "Morning medicines",
     );
-    expect(meds.kind).toBe("information");
+    expect(meds.kind).toBe("medication_check");
   });
 
   it("each section follows the caller's read rules: a helper sees no hidden profile field", async () => {
@@ -197,7 +198,7 @@ describe("the start panel (R5.2)", () => {
       const { data } = await rpc(p, "shift_start_panel", {
         p_shift_id: ids.today,
       });
-      return data.sections[2].items
+      return data.sections[3].items
         .map((i: { field_key: string }) => i.field_key)
         .sort();
     };
@@ -226,7 +227,7 @@ describe("follow-ups, after Suchith's review of #47 (R5.2, S-4)", () => {
     const { data } = await rpc("familyCaregiver", "shift_start_panel", {
       p_shift_id: ids.today,
     });
-    const follow = data.sections[1].items as {
+    const follow = data.sections[2].items as {
       task_name: string;
       kind: string;
       task_entry_id: string;
@@ -251,7 +252,7 @@ describe("follow-ups, after Suchith's review of #47 (R5.2, S-4)", () => {
       p_shift_id: ids.today,
     });
     const old = (
-      data.sections[1].items as {
+      data.sections[2].items as {
         task_name: string;
         kind: string;
         entry_date: string;
@@ -271,7 +272,7 @@ describe("follow-ups, after Suchith's review of #47 (R5.2, S-4)", () => {
     const { data } = await rpc("familyCaregiver", "shift_start_panel", {
       p_shift_id: ids.today,
     });
-    const items = data.sections[1].items as {
+    const items = data.sections[2].items as {
       entry_date: string;
       task_entry_id: string;
     }[];

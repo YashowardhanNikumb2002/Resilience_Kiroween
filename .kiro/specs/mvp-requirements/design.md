@@ -200,7 +200,7 @@ Policies call these as `(select auth.uid())` style subqueries so Postgres can ca
 | ABC observations (`abc_observations`, `abc_observation_tags`) | R, C, E | R, C, E | R, C, E own | Same pattern as task entries. |
 | Caregiver check-ins (`caregiver_checkins`, R18) | own only | own only | own only | `select` policy `user_id = auth.uid()`. No role reads another person's rows. |
 | Shifts (`shifts`, `shift_assignments`) | R, C, E | R, C own | R | Family caregiver insert requires being assigned in the new shift. |
-| Handoffs (`handoffs`, `handoff_items`, `handoff_addenda`, `handoff_reads`, `carried_over_items`, `handoff_profile_notes`) | R, C, mark read, close items, add profile note | R, C, mark read, close items, add profile note | R, C, mark read, close items from own shifts, propose profile note, limited fields | Helper reads through `handoffs_helper_v` (see below). Writes only through the functions below. |
+| Handoffs (`handoffs`, `handoff_items`, `handoff_addenda`, `handoff_reads`, `carried_over_items`, `handoff_profile_notes`) | R, C, mark read, close items, add profile note | R, C, mark read, close items, add profile note | R, C, mark read, close items from own shifts, propose profile note, limited fields | Helper reads only through `read_handoff()`, which applies OI-3 (3.7). Only someone on the shift, an owner or a family caregiver writes a shift's handoff. Writes only through the functions below. |
 | Guidance (`guidance_requests`) | Use | Use | Use | Insert only through `record_guidance_request()`. A user reads their own requests. The owner reads all in the circle. |
 | Progress overview (views) | R | R | R summary only | Helper reads `progress_summary_helper_v` (aggregates, no per-entry notes). |
 | Accept profile or routine suggestions (`suggestions`) | A | none | none | Through `decide_suggestion()` which requires owner. |
@@ -218,7 +218,7 @@ Policies call these as `(select auth.uid())` style subqueries so Postgres can ca
 
 **Limited helper visibility (R5.12; gap G5).** RLS filters rows, not columns. Two mechanisms:
 1. Row flag. `profile_fields.helper_visible` (default false for sensitive groups such as past distress situations, set by owner). Helper select policy requires `helper_visible`.
-2. Column-limited views with `security_invoker = true`, so RLS of the base table still applies. `handoffs_helper_v` lists only the fields approved in OI-3. `progress_summary_helper_v` returns status counts and handoff continuity totals, without notes or author names. Direct SELECT on the base `handoffs` table for helpers is blocked by a policy that excludes the `professional_helper` role, so the view is the only path.
+2. Column-limited views with `security_invoker = true`, so RLS of the base table still applies. Handoffs are the exception: helpers read them only through `read_handoff()`, a SECURITY DEFINER function that applies the OI-3 rules (which handoffs, which sections), because those rules depend on the reader's shifts and the owner's sharing settings (3.7). `progress_summary_helper_v` returns status counts and handoff continuity totals, without notes or author names. Direct SELECT on the base `handoffs` table for helpers is blocked by a policy that excludes the `professional_helper` role, so the view is the only path.
 
 **Clinician instructions are protected (R3.5, S-10, S-6).** They live in their own table `clinician_instructions`, apart from `profile_fields`. They are written only by `save_clinician_instruction()` for owners, which sets `confirmed_by = auth.uid()` and `confirmed_at`. There is no INSERT or UPDATE policy on the table itself. `suggestions` has a CHECK that its target is `profile_fields` or `task_definitions`, never `clinician_instructions`. Limit: under a single user JWT, the database cannot tell "AI code" from "app code". The defence is layered: (1) the guidance module gets a restricted data client that allows only the library read and `record_guidance_request()`; (2) a lint rule forbids importing the general data client in `guidance/`; (3) the database requires a confirming owner on every write; (4) property F tests all three.
 
@@ -439,7 +439,7 @@ stateDiagram-v2
 
 **handoff_items** (P0). Frozen copy taken at submit so the handoff shows each task's status and support level as handed over (R5.7). `handoff_id`, `task_definition_id`, `task_name`, `status`, `support_level`, `note`, `source_task_entry_id`. No update or delete after the handoff leaves `draft`.
 
-**handoff_addenda** (P0). `id`, `handoff_id`, `circle_id`, `author_id`, `created_at`, `text`. Insert only. Shown with author and time (R5.11).
+**handoff_addenda** (P0). `id`, `handoff_id`, `circle_id`, `author_id`, `created_at`, `text`. Insert only. Shown with author and time (R5.11), to everyone who may read the handoff, helpers included, whatever the sharing settings (decided 2026-11-26, review on #50).
 
 **carried_over_items** (P0, R5.8, R5.10, OD-27). Created by `submit_handoff()` (SECURITY DEFINER), never by client writes. For each `handoff_items` row of the submitted handoff:
 - Status `postponed`, `not_attempted` or `needs_follow_up` creates an item with `kind = 'todo'` and `state = 'open'`.
@@ -859,7 +859,7 @@ Tests: DB (iterate every table and the helper views; compare the response for ex
 
 Short name: Property C.
 
-For any professional helper, any table or view, and any row in their circle, the system shall expose only the columns and rows allowed by the permission matrix: profile rows only when `helper_visible`, handoffs only through `handoffs_helper_v`, progress only as aggregates, no clinician-instruction writes, no audit rows, no suggestion decisions, and writes to entries only for rows they authored. A helper without `can_verify_medication` cannot insert a verified administration.
+For any professional helper, any table or view, and any row in their circle, the system shall expose only the columns and rows allowed by the permission matrix: profile rows only when `helper_visible`, handoffs only through `read_handoff()` and only those relevant to their shift (OI-3), progress only as aggregates, no clinician-instruction writes, no audit rows, no suggestion decisions, and writes to entries only for rows they authored. A helper without `can_verify_medication` cannot insert a verified administration.
 **Validates: Requirements 5.12, section 1.6, 4.12**
 
 Tests: DB.
@@ -1164,7 +1164,7 @@ The submission form has the demo URL, the four demo accounts (values only in the
 |---|---|---|
 | OI-1 | Approve red-flag categories, keywords, record rules and the "N days" value. Also (review on #44): the approved urgent escalation line names a sudden change, a fall, new confusion and a medication worry, but not an unsafe exit, which S-3 lists as a red flag. Decide whether to add it | Nishita |
 | OI-2 | Define the baseline for "higher support level" in R8.8 (this design proposes the day before the window) | Nishita |
-| OI-3 | Define which handoff fields and profile fields a professional helper sees (R5.12, matrix) | Nishita, Yash |
+| OI-3 | Closed 2026-11-26 (Nishita): a professional helper sees only handoffs relevant to their own shift (one they wrote, one for the shift right before a shift they are on, or one naming them as next caregiver). They always see coverage, next-shift priorities, the task table and carried-over items. Completed care, exceptions, observation highlights, and incidents and response with its ABC summaries are shown only when the owner shares that section; sharing starts off. Safety exception: an ABC record that showed the urgent safety notice always reaches the next caregiver (time, tags, what happened). Built in 3.7 (`read_handoff()`, `circle_handoff_sharing`). Profile fields follow `helper_visible` (1.6). | Closed |
 | OI-4 | Closed 2026-11-21 by OD-27: no one must acknowledge. A light "I've read this" tap by whoever starts the next shift blocks nothing, and carried-over items are closed by any caregiver who completes them | Closed |
 | OI-5 | Closed 2026-11-21 by OD-29 (B+): cards use confirmed, guidance-usable fields. AI needs its own opt-in. | Closed |
 | OI-6 | AI provider, model, region, cost and terms (P1). Bedrock is a candidate, unverified | Yash |

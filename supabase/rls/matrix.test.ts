@@ -95,8 +95,9 @@ const READ: Record<string, Record<Persona, Count>> = {
     removedMember: 0,
   },
   profile_fields: {
-    owner: 2,
-    familyCaregiver: 2,
+    // 3.7 adds one Known context note from a handoff, hidden from helpers.
+    owner: 3,
+    familyCaregiver: 3,
     professionalHelper: 1,
     nonMember: 0,
     removedMember: 0,
@@ -124,9 +125,9 @@ const READ: Record<string, Record<Persona, Count>> = {
     removedMember: 0,
   },
   task_entries: {
-    owner: 1,
-    familyCaregiver: 1,
-    professionalHelper: 1,
+    owner: 2,
+    familyCaregiver: 2,
+    professionalHelper: 2,
     nonMember: 0,
     removedMember: 0,
   },
@@ -195,6 +196,64 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
+  // Task 3.7: helpers read handoffs only through read_handoff(), so the tables give them nothing
+  // except carried-over items and the sharing settings.
+  handoffs: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  handoff_items: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  handoff_observations: {
+    owner: 0,
+    familyCaregiver: 0,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  handoff_addenda: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  handoff_reads: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  handoff_profile_notes: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  carried_over_items: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  circle_handoff_sharing: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
 };
 // The column that ties each table to the seeded circle (care_circles is the circle itself).
 const CIRCLE_COLUMN = (table: string) =>
@@ -217,6 +276,7 @@ const HISTORY: Record<Persona, string[]> = {
     "abc_observations",
     "clinician_instructions",
     "consents",
+    "handoffs",
     "person_profiles",
     "profile_fields",
     "routine_templates",
@@ -374,6 +434,67 @@ Object.assign(WRITERS, {
     args: () => ({ p_shift_id: ids.shift }),
   },
 });
+// Task 3.7: handoffs. The owner wrote the matrix's handoff, so author-only functions allow the
+// owner; reading needs a full view (owner, family) because the helper is not on the next shift.
+Object.assign(WRITERS, {
+  set_handoff_sharing: {
+    allowed: ["owner"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_section: "exceptions",
+      p_shared: false,
+    }),
+  },
+  handoff_helper_sections: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+  handoff_prefill: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_shift_id: ids.shift }),
+  },
+  save_handoff_draft: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_client_id: "22222222-2222-4222-8222-222222222222",
+      p_expected_version: 99,
+      p_shift_id: ids.shift,
+    }),
+  },
+  submit_handoff: {
+    allowed: ["owner"],
+    args: () => ({ p_handoff_id: ids.handoff, p_expected_version: 99 }),
+  },
+  read_handoff: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({ p_handoff_id: ids.handoff }),
+  },
+  mark_handoff_read: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({ p_handoff_id: ids.handoff }),
+  },
+  add_handoff_addendum: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({ p_handoff_id: ids.handoff, p_text: "x" }),
+  },
+  close_carried_over_item: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_item_id: ids.carried, p_how: "bogus" }),
+  },
+  add_profile_note_from_handoff: {
+    allowed: ["owner"],
+    args: () => ({
+      p_handoff_id: ids.handoff,
+      p_group: "daily_support",
+      p_text: "x",
+    }),
+  },
+  decide_profile_note: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({ p_note_id: ids.note, p_decision: "bogus" }),
+  },
+});
 // accept_invitation is open to every signed-in person by design: the code is the permission.
 const OPEN_FUNCTIONS = [
   "accept_invitation",
@@ -386,10 +507,13 @@ const OPEN_ARGS: Record<string, Record<string, unknown>> = {
   my_onboarding_complete: {},
 };
 const HELPER_FUNCTIONS = [
+  "can_read_handoff",
   "can_read_history",
   "has_role",
   "is_member",
+  "shared_circle_ever",
   "shares_circle_with",
+  "submitted_handoff_of_shift",
 ];
 
 beforeAll(async () => {
@@ -560,6 +684,52 @@ beforeAll(async () => {
     p_ends_at: "2099-01-01T16:00:00Z",
     p_label: "Morning shift",
     p_caregiver_ids: [h.people.owner.userId],
+  });
+  // Task 3.7: a postponed entry on the owner's shift, a submitted handoff for it (so one item is
+  // carried over), an addendum, a read, a profile note and one sharing setting.
+  await asOwner(
+    "insert into public.task_entries (circle_id, task_definition_id, entry_date, shift_id, client_id, status, source_type) values ($1, $2, '2099-01-01', $3, gen_random_uuid(), 'postponed', 'caregiver') returning id",
+    [c, task, ids.shift],
+  );
+  const draft = (await must("owner", "save_handoff_draft", {
+    p_circle_id: c,
+    p_client_id: "33333333-3333-4333-8333-333333333333",
+    p_expected_version: null,
+    p_shift_id: ids.shift,
+    p_coverage_caregiver_id: h.people.owner.userId,
+    p_coverage_date: "2099-01-01",
+    p_coverage_start: "2099-01-01T08:00:00Z",
+    p_coverage_end: "2099-01-01T16:00:00Z",
+    p_next_shift_priorities: "Offer the walk after lunch.",
+  })) as { id: string; version: number };
+  ids.handoff = draft.id;
+  await must("owner", "submit_handoff", {
+    p_handoff_id: ids.handoff,
+    p_expected_version: draft.version,
+    p_confirm_nothing_in_exceptions: true,
+  });
+  ids.carried = (
+    await db.query(
+      "select id from public.carried_over_items where handoff_id = $1",
+      [ids.handoff],
+    )
+  ).rows[0].id;
+  await must("owner", "add_handoff_addendum", {
+    p_handoff_id: ids.handoff,
+    p_text: "The walk can wait until 3.",
+  });
+  await must("owner", "mark_handoff_read", { p_handoff_id: ids.handoff });
+  ids.note = (
+    (await must("owner", "add_profile_note_from_handoff", {
+      p_handoff_id: ids.handoff,
+      p_group: "known_context",
+      p_text: "Prefers quiet after lunch.",
+    })) as { id: string }
+  ).id;
+  await must("owner", "set_handoff_sharing", {
+    p_circle_id: c,
+    p_section: "incidents_response",
+    p_shared: false,
   });
   ids.helperMembership = (
     await db.query(
