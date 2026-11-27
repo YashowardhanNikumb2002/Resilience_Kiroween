@@ -16,7 +16,7 @@ export default function ShadcnPreview() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">shadcn/ui spike</h1>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-3">
         <Button>Save</Button>
         <Button variant="outline">Cancel</Button>
         <Button variant="secondary">Later</Button>
