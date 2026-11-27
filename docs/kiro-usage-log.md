@@ -18,14 +18,14 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 | Kiro CLI | Not used yet | |
 | Kiro Web | Not used yet | |
 | Kiro Crew | Not used yet | |
-| Spec-driven development (requirements, design, tasks) | In progress | Requirements and design drafted (design not yet reviewed by the team). Tasks to come. |
+| Spec-driven development (requirements, design, tasks) | Used | Requirements, design and `tasks.md` written and checked; tasks built one at a time from the spec, each with a done-when and a status line. See log. |
 | Vibe coding (for comparison) | Not used yet | Note where we choose vibe over spec, and why. |
 | Steering docs | Used | Four always-on files: usage log, product safety, terminology and copy, tech stack and workflow. All in `.kiro/steering/`. |
-| Agent hooks | Used | Kiro commit guard (task 0.10, fired live and blocked agent commands) and Suchith's usage-log reminder (Stop hook, PR #3). See log. |
+| Agent hooks | Used | Kiro commit guard (task 0.10, fired live and blocked agent commands). Suchith's usage-log reminder (Stop hook) is in PR #3, not merged yet. See log. |
 | Custom agents | Used | `safety-reviewer` (task 0.13), a read-only wording and safety check. Built-in sub-agents were also used. See log. |
 | MCP | Used | Local Supabase MCP server, read-only, kept for schema and policy checks (task 0.14). See log. |
-| Property-based testing | Not used yet | Candidate properties are listed in the log entry of 2026-11-19. |
-| Kiro powers | Used | Supabase Local Development power tried (task 0.15), with its own database server off. Limited value. See log. |
+| Property-based testing | Used | fast-check: properties 2, 9, 12 and 13 (task 1.9), including a model-based test of membership changes. No bug in the current code; planted faults were found; one weak generator was found and fixed. See log. |
+| Kiro powers | Used | Supabase Local Development power tried (task 0.15), then uninstalled on 2026-11-24, because its schema-first advice conflicts with our migration-first design. Limited value. See log. |
 
 ## Log
 
@@ -205,10 +205,3 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 - There were no app tables yet, and task 1.1's done-when depends on this harness, so each task waited on the other. Kiro showed Yash two options. He chose a temporary fixture that exists only during the test run, so 1.1 stays its own task.
 - Kiro built a harness that creates the owner, family caregiver, professional helper, non-member and removed member, signs each in through the real Auth API, and reads keys only from `supabase status`, refusing any URL that is not local. A pgTAP check fails if any table has row-level security off. A new CI job runs both against a local database in the runner.
 - Kiro tested that the tests can fail. A planted table without row-level security failed the pgTAP check, and an open policy made the non-member and removed-member reads fail. It also checked that no test users or tables were left behind.
-
-### 2026-11-23 · Yash · Task 0.10: commit-time secret and personal-data checks, and the first live hook
-- Kiro built a shared check script, a git pre-commit hook, an installer that runs after `npm install`, and a Kiro `PreToolUse` hook (the commit guard). It asked the documentation sub-agent for the hook contract first: the matcher selects the shell tool but not the command text, exit code 2 blocks the call, and the command field name is not documented. It added personal-data rules (real-looking emails, phone numbers, social security numbers) to the secret scan and tested them with planted samples.
-- The Kiro hook fired live in the same session, with no restart: it intercepted Kiro's own shell commands twice. The first block was a false positive: an edit script that only contained the text of a bypass command was treated as a commit. Kiro did not route around the guard. It switched to the file-editing tools, which the shell guard does not cover, and changed the guard to count a commit only when it starts a command. The second block was correct: Kiro had written a real bypass command for a throwaway repository, then removed the flag, which was not needed there.
-- Tests and the real demonstration found four more bugs, three in Kiro's own code. (1) The check for an ignored `.kiro` folder always said "fine" because git skips tracked files unless told otherwise. This also means the same check Kiro ran at the end of task 0.2 was weaker than it looked, so Kiro re-verified it correctly and fixed every place the command is quoted. (2) The guard missed a bypass written with a value-taking git option before the commit word. (3) A leftover line in a test overwrote the scan config with an empty file, so no rules ran. (4) In the real repository the guard let a staged-only fake key through, because the scan it ran reads only unstaged changes; the git hook caught it, and after a fix the guard blocked it too. Kiro also printed a false pass once itself, from a command that errored, and caught it by reading the exit code.
-- The fake secrets in the tests are assembled at run time, so no fake secret is stored in the repository.
-- Not done: Kiro could not check the usage-log reminder half of this task, because that hook is Suchith's and is not merged yet. The task stays unticked.
