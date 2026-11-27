@@ -486,7 +486,7 @@ describe("drafts and submit (R5.4 to R5.6, R5.11, R5.13)", () => {
     expect(await versions("owner")).toEqual([]);
     expect(await versions("familyCaregiver")).toEqual([]);
   });
-  it("a helper taken off the shift can no longer submit its handoff", async () => {
+  it("a helper taken off the shift can no longer submit or edit its handoff", async () => {
     const d = (await must("professionalHelper", "save_handoff_draft", {
       p_circle_id: circle.circleId,
       p_client_id: randomUUID(),
@@ -509,6 +509,20 @@ describe("drafts and submit (R5.4 to R5.6, R5.11, R5.13)", () => {
         p_expected_version: d.version,
       });
       expect(error?.message).toBe("You don't have access.");
+      // Nor edit the draft (re-review on #50).
+      const client = (
+        await db.query("select client_id from public.handoffs where id = $1", [
+          d.id,
+        ])
+      ).rows[0].client_id;
+      const edit = await rpc("professionalHelper", "save_handoff_draft", {
+        p_circle_id: circle.circleId,
+        p_client_id: client,
+        p_expected_version: d.version,
+        p_shift_id: ids.today,
+        p_exceptions: "changed",
+      });
+      expect(edit.error?.message).toBe("You don't have access.");
     } finally {
       await db.query(
         "insert into public.shift_assignments (shift_id, circle_id, user_id) values ($1, $2, $3)",

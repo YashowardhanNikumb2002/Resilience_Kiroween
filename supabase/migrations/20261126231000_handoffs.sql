@@ -478,8 +478,12 @@ begin
     end;
     return jsonb_build_object('id', v_h.id, 'version', v_h.version);
   end if;
-  -- Only the author edits a draft. A retry without a version changes nothing (E-4).
-  if v_h.created_by <> v_user then
+  -- Only the author edits a draft, and only while still on the shift or an owner or family
+  -- caregiver (re-review on #50). A retry without a version changes nothing (E-4).
+  if v_h.created_by <> v_user
+     or not (public.has_role(p_circle_id, array['owner', 'family_caregiver']::public.circle_role[])
+             or exists (select 1 from public.shift_assignments a
+                        where a.shift_id = v_h.shift_id and a.user_id = v_user)) then
     perform public.access_denied('not_member_or_no_handoff');
   end if;
   if p_expected_version is null then

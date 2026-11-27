@@ -200,7 +200,7 @@ Policies call these as `(select auth.uid())` style subqueries so Postgres can ca
 | ABC observations (`abc_observations`, `abc_observation_tags`) | R, C, E | R, C, E | R, C, E own | Same pattern as task entries. |
 | Caregiver check-ins (`caregiver_checkins`, R18) | own only | own only | own only | `select` policy `user_id = auth.uid()`. No role reads another person's rows. |
 | Shifts (`shifts`, `shift_assignments`) | R, C, E | R, C own | R | Family caregiver insert requires being assigned in the new shift. |
-| Handoffs (`handoffs`, `handoff_items`, `handoff_addenda`, `handoff_reads`, `carried_over_items`, `handoff_profile_notes`) | R, C, mark read, close items, add profile note | R, C, mark read, close items, add profile note | R, C, mark read, close items from own shifts, propose profile note, limited fields | Helper reads through `handoffs_helper_v` (see below). Writes only through the functions below. |
+| Handoffs (`handoffs`, `handoff_items`, `handoff_addenda`, `handoff_reads`, `carried_over_items`, `handoff_profile_notes`) | R, C, mark read, close items, add profile note | R, C, mark read, close items, add profile note | R, C, mark read, close items from own shifts, propose profile note, limited fields | Helper reads only through `read_handoff()`, which applies OI-3 (3.7). Only someone on the shift, an owner or a family caregiver writes a shift's handoff. Writes only through the functions below. |
 | Guidance (`guidance_requests`) | Use | Use | Use | Insert only through `record_guidance_request()`. A user reads their own requests. The owner reads all in the circle. |
 | Progress overview (views) | R | R | R summary only | Helper reads `progress_summary_helper_v` (aggregates, no per-entry notes). |
 | Accept profile or routine suggestions (`suggestions`) | A | none | none | Through `decide_suggestion()` which requires owner. |
@@ -859,7 +859,7 @@ Tests: DB (iterate every table and the helper views; compare the response for ex
 
 Short name: Property C.
 
-For any professional helper, any table or view, and any row in their circle, the system shall expose only the columns and rows allowed by the permission matrix: profile rows only when `helper_visible`, handoffs only through `handoffs_helper_v`, progress only as aggregates, no clinician-instruction writes, no audit rows, no suggestion decisions, and writes to entries only for rows they authored. A helper without `can_verify_medication` cannot insert a verified administration.
+For any professional helper, any table or view, and any row in their circle, the system shall expose only the columns and rows allowed by the permission matrix: profile rows only when `helper_visible`, handoffs only through `read_handoff()` and only those relevant to their shift (OI-3), progress only as aggregates, no clinician-instruction writes, no audit rows, no suggestion decisions, and writes to entries only for rows they authored. A helper without `can_verify_medication` cannot insert a verified administration.
 **Validates: Requirements 5.12, section 1.6, 4.12**
 
 Tests: DB.
