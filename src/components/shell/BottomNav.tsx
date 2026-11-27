@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/icons";
+import { NavPill } from "@/components/shell/NavPill";
 import { NAV_ITEMS, UI_LABELS } from "@/content/ui-labels";
 
 /**
@@ -19,27 +20,33 @@ const NO_NAV_SCREENS = [
 export function BottomNav() {
   const pathname = usePathname();
   if (NO_NAV_SCREENS.some((re) => re.test(pathname))) return null;
+  const active = NAV_ITEMS.findIndex(
+    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
+  );
   return (
     <nav
       aria-label={UI_LABELS.mainNavigation}
-      className="glass-bar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 mx-auto max-w-md rounded-3xl border-2 border-primary/60"
+      className="glass-bar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 mx-auto max-w-md rounded-[2rem] border-2 border-primary/60"
     >
-      <ul className="flex p-1">
-        {NAV_ITEMS.map((item) => {
-          const current =
-            pathname === item.href || pathname.startsWith(`${item.href}/`);
+      <NavPill index={active} count={NAV_ITEMS.length} />
+      <ul className="relative flex p-1.5">
+        {NAV_ITEMS.map((item, i) => {
+          const current = i === active;
           return (
-            <li key={item.href} className="min-w-0 flex-1">
+            <li key={item.href} className="relative min-w-0 flex-1">
               <Link
                 href={item.href}
                 aria-current={current ? "page" : undefined}
-                className={`m-0.5 flex min-h-16 min-w-11 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-xs transition-colors duration-200 ${
+                className={`flex min-h-16 min-w-11 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-xs transition-colors duration-300 ${
                   current
-                    ? "bg-primary font-bold text-onprimary underline shadow-md"
+                    ? "font-bold text-onprimary underline"
                     : "text-ink hover:bg-primary/10"
                 }`}
               >
-                <Icon name={item.icon} className="size-7" />
+                <Icon
+                  name={item.icon}
+                  className={`size-7 transition-transform duration-300 ${current ? "scale-110" : ""}`}
+                />
                 <span className="max-w-full truncate">{item.label}</span>
               </Link>
             </li>

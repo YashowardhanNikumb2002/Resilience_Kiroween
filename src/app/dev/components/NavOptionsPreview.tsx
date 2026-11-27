@@ -1,6 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import { Icon } from "@/components/icons";
+import { NavPill } from "@/components/shell/NavPill";
 import { NAV_ITEMS } from "@/content/ui-labels";
 // Dev-only comparison of bottom navigation styles. Nothing here is wired to a route.
 const items = NAV_ITEMS;
@@ -74,12 +75,8 @@ function Sliding() {
       aria-label="Option 2"
       className="glass-bar absolute inset-x-3 bottom-3 rounded-3xl border-2 border-primary/60"
     >
-      <ul className="relative flex p-1">
-        <li
-          aria-hidden="true"
-          className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/5)] rounded-2xl bg-primary shadow-md transition-transform duration-300 ease-out"
-          style={{ transform: `translateX(${a * 100}%)` }}
-        />
+      <NavPill index={a} count={items.length} />
+      <ul className="relative flex p-1.5">
         {items.map((it, i) => (
           <li key={it.href} className="relative min-w-0 flex-1">
             <button
