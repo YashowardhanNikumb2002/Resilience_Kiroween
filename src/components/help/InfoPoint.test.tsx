@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { InfoPoint } from "./InfoPoint";
 
@@ -11,6 +11,7 @@ function setup() {
   render(
     <div>
       <button type="button">Elsewhere</button>
+      <p>Plain page text</p>
       <InfoPoint topic="behaviorBar">Explains the behavior bar.</InfoPoint>
       <input aria-label="Other field" />
     </div>,
@@ -59,7 +60,7 @@ describe("InfoPoint, keyboard only", () => {
     expect(panel().hidden).toBe(false);
     await user.keyboard("{Escape}");
     expect(panel().hidden).toBe(true);
-    expect(document.activeElement).toBe(button);
+    await waitFor(() => expect(document.activeElement).toBe(button));
   });
 
   it("leaves Escape alone while focus is in another field", async () => {
@@ -77,7 +78,7 @@ describe("InfoPoint, keyboard only", () => {
     await user.click(screen.getByText("Explains the behavior bar."));
     await user.keyboard("{Escape}");
     expect(panel().hidden).toBe(true);
-    expect(document.activeElement).toBe(button);
+    await waitFor(() => expect(document.activeElement).toBe(button));
   });
   it("closes with the close button and returns focus to the info button", async () => {
     const { user, button, panel } = setup();
@@ -87,7 +88,7 @@ describe("InfoPoint, keyboard only", () => {
     expect((document.activeElement as HTMLElement).textContent).toBe("Close");
     await user.keyboard("{Enter}");
     expect(panel().hidden).toBe(true);
-    expect(document.activeElement).toBe(button);
+    await waitFor(() => expect(document.activeElement).toBe(button));
   });
 });
 
@@ -119,6 +120,31 @@ describe("InfoPoint, touch", () => {
     expect(panel().hidden).toBe(true);
   });
 
+  it("returns focus to the info button after a tap on page text outside", async () => {
+    const { user, button, panel } = setup();
+    await user.click(button);
+    await user.tab();
+    expect(document.activeElement?.textContent).toBe("Close");
+    await user.pointer([
+      { keys: "[TouchA>]", target: screen.getByText("Plain page text") },
+      { keys: "[/TouchA]" },
+    ]);
+    expect(panel().hidden).toBe(true);
+    await waitFor(() => expect(document.activeElement).toBe(button));
+  });
+  it("keeps focus on another control that was tapped outside", async () => {
+    const { user, button, panel } = setup();
+    await user.click(button);
+    const field = screen.getByLabelText("Other field");
+    await user.pointer([
+      { keys: "[TouchA>]", target: field },
+      { keys: "[/TouchA]" },
+    ]);
+    expect(panel().hidden).toBe(true);
+    // Wait a tick, so a late focus move would show up.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.activeElement).toBe(field);
+  });
   it("stays open when a finger goes down outside and no release follows (a scroll)", async () => {
     const { user, button, panel } = setup();
     await user.click(button);
@@ -160,7 +186,7 @@ describe("InfoPoint, touch", () => {
       { keys: "[/TouchA]" },
     ]);
     expect(panel().hidden).toBe(true);
-    expect(document.activeElement).toBe(button);
+    await waitFor(() => expect(document.activeElement).toBe(button));
   });
 
   it("stays open when the explanation text is tapped", async () => {

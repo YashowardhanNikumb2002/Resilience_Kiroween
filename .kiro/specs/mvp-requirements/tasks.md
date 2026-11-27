@@ -54,6 +54,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Done when: a keyboard-only test and a touch test both pass.
     - _Requirements: 17.5, A-2_
     - Status 2026-11-26: on `main` through #52. #20 merged it into `task-0.6`, which never reached `main` (found 2026-11-26); 15 InfoPoint tests pass. **Unticked** (review on #52) until the open items below are fixed or accepted: in particular item (1), because the design ("focus returns to the button") and the join info icons from #51 depend on it. Suchith fixes it or records it as an accepted difference.
+    - Status 2026-11-27: open item (1) is fixed. After a tap outside, focus now goes back to the button when it would otherwise be lost (on the page itself, or inside the closed explanation). It stays on a control the person tapped, such as a text field. Two new tests (17 pass); the first fails without the fix. **Still open:** (2) the screen-reader test, (3) Nishita's wording, (4) the inline panel. Still unticked until Suchith or Yash decides on (2) to (4).
     - Status 2026-11-24: done on branch `feat/task-0.7-info-point` (stacked on `task-0.6`). 9 jsdom tests pass (keyboard only and touch). **Still open:** (1) after a tap outside, focus stays where the person tapped instead of returning to the button, (2) no screen-reader test, (3) button name and Close label in `ui-labels.ts` are drafts for Nishita, (4) the explanation panel opens inline below the button, not as a floating popover.
 
   - [x] 0.8 Add the safe logger and error handling (Yash)

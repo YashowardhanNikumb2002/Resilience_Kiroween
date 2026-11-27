@@ -13,8 +13,10 @@ import {
  * Opens only on activation (tap, Enter or Space on a native button). It does not open on hover or on
  * bare focus. It stays open until the close button, a tap outside (on release, so a scroll does not close it), or Escape. Escape only counts when
  * focus is on the button, inside the panel or on the page itself, not in another control. Focus returns
- * to the button after the close button or Escape. After a tap outside, focus stays where the person tapped,
- * unless it was inside the explanation, so the tap never steals focus from another control.
+ * to the button after the close button, Escape or a tap outside. After a tap outside, focus stays on the
+ * control the person tapped, such as a text field, so the tap never steals focus from another control.
+ * When the tap lands on something that cannot take focus and focus would be lost (on the page itself, or
+ * inside the explanation that just closed), focus goes back to the button.
  *
  * `topic` is a key of `INFO_POINT_TOPICS` in `src/content/ui-labels.ts`. It names the feature in the
  * button name, for example "More about the behavior bar".
@@ -60,7 +62,21 @@ export function InfoPoint({
       pressedOutside = isOutside(event.target);
     }
     function onPointerUp(event: PointerEvent) {
-      if (pressedOutside && isOutside(event.target)) setOpen(false);
+      if (pressedOutside && isOutside(event.target)) {
+        setOpen(false);
+        // For a touch, the browser moves focus after the pointer is released (with the mouse events
+        // it sends next), so look at focus one tick later, when it has settled.
+        setTimeout(() => {
+          const active = document.activeElement;
+          if (
+            !active ||
+            active === document.body ||
+            panelRef.current?.contains(active)
+          ) {
+            buttonRef.current?.focus();
+          }
+        }, 0);
+      }
       pressedOutside = false;
     }
     function onPointerCancel() {
