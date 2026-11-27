@@ -125,6 +125,13 @@ export const LABELS = {
     declined_help: "Declined help",
     needs_follow_up: "Needs follow-up",
   },
+  // The four checks (R6.9). Keys match the cause_check_area enum. Draft labels from R6.9.
+  causeCheckArea: {
+    body: "Their body",
+    needs: "What they may need",
+    surroundings: "Their surroundings",
+    approach: "How the moment was going",
+  },
   notDoneChoice: {
     tired: "Tired",
     in_pain: "In pain",
@@ -160,7 +167,8 @@ export type CircleRole = keyof typeof LABELS.role;
 export type TrendLabel = keyof typeof LABELS.trend;
 
 /**
- * Behavior tags (R6.4). Tags describe what was observed. They are not diagnoses.
+ * Behavior tags (R6.4, R14.18). Tags describe what was observed. They are not diagnoses.
+ * Keys match public.behavior_tags (task 3.1); a database test checks the two lists agree.
  * The "medication_declined" label is an interim change from "medication refusal"
  * and waits for Nishita's confirmation (design OI-13).
  */
@@ -193,6 +201,9 @@ export const BEHAVIOR_TAGS = {
     polarity: "positive",
   },
   enjoyable_activity: { label: "Enjoyable activity", polarity: "positive" },
+  // R14.18 (OD-38): two more positive tags. Draft labels, Nishita's wording (OI-13).
+  felt_close: { label: "Felt close", polarity: "positive" },
+  shared_a_laugh: { label: "Shared a laugh", polarity: "positive" },
 } as const;
 
 export type BehaviorTagKey = keyof typeof BEHAVIOR_TAGS;
