@@ -40,7 +40,7 @@
       );
       background-color: color-mix(
         in srgb,
-        color-mix(in srgb, var(--primary) 14%, var(--surface)) 20%,
+        color-mix(in srgb, var(--primary) 14%, var(--surface)) 30%,
         transparent
       );
       backdrop-filter: blur(24px) saturate(1.8);
