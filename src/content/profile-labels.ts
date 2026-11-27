@@ -120,7 +120,7 @@ export const PROFILE_LABELS = {
   recordedBy: "by",
   sharingHeading: "Who can use this",
   helperVisible: "Helpers can see this",
-  usableForGuidance: "General guidance may use this",
+  usableForGuidance: "Guidance may use this",
   usableHelp:
     "Used only when the care circle's consent allows personalized guidance.",
   saveSharing: "Save sharing",

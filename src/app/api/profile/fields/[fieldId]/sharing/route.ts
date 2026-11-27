@@ -8,7 +8,7 @@ import {
 } from "@/server/member-api";
 
 // POST /api/profile/fields/[fieldId]/sharing (task 1.6, R3.1). The owner chooses whether helpers
-// can see a field and whether general guidance may use it. set_profile_field_sharing() checks the
+// can see a field and whether guidance may use it. set_profile_field_sharing() checks the
 // owner role and the version. The strict session check asks Supabase Auth.
 export async function POST(
   request: Request,
