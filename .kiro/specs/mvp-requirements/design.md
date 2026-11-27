@@ -1162,7 +1162,7 @@ The submission form has the demo URL, the four demo accounts (values only in the
 
 | ID | Item | Owner |
 |---|---|---|
-| OI-1 | Approve red-flag categories, keywords, record rules and the "N days" value | Nishita |
+| OI-1 | Approve red-flag categories, keywords, record rules and the "N days" value. Also (review on #44): the approved urgent escalation line names a sudden change, a fall, new confusion and a medication worry, but not an unsafe exit, which S-3 lists as a red flag. Decide whether to add it | Nishita |
 | OI-2 | Define the baseline for "higher support level" in R8.8 (this design proposes the day before the window) | Nishita |
 | OI-3 | Define which handoff fields and profile fields a professional helper sees (R5.12, matrix) | Nishita, Yash |
 | OI-4 | Closed 2026-11-21 by OD-27: no one must acknowledge. A light "I've read this" tap by whoever starts the next shift blocks nothing, and carried-over items are closed by any caregiver who completes them | Closed |
