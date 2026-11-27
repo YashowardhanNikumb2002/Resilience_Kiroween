@@ -1,0 +1,5 @@
+### 2026-11-27 · Yash · Task 5.1: the progress views
+- Kiro built the four progress views (support level per task, status counts, comfort observations, handoff continuity) and a counts-only summary for helpers. Every row names who recorded it, and support level stays per task, never one overall number.
+- The design asked for a helper summary view. The project's own pgTAP check (every view runs as the caller) failed on it, because a counts view has to see rows a helper cannot read one by one. Kiro kept the rule and made the summary a function that checks membership and returns only date, measure and count. It recorded the change in the design.
+- A helper can already read task entries, so "counts only" is enforced inside the detailed views too: they return rows only to owners and family caregivers.
+- The schema guard checks every column in `public` for score, stage, decline, severity, rank and risk. Two planted faults (the helper filter removed, a `severity_rank` column added) each failed a test. 425 database tests pass.

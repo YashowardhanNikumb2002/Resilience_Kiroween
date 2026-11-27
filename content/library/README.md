@@ -1,7 +1,5 @@
-# Knowledge library content
+# Knowledge library (placeholder)
 
-This folder holds the approved guidance library as JSON: sources, scenario cards, card options and red-flag rules.
+This folder will hold the approved knowledge-library entries (task 4.1 and 4.2). Each entry holds a link to the source and a paraphrase in our own words, never copied publisher text. Nishita approves each entry before the app may use it (OD-9).
 
-- Each source is **a link plus our own short paraphrase**. Never copy publisher text (HC-9).
-- An entry is only used by the app once Nishita has marked it `approved` (decision OD-9).
-- The import script loads these files with the service role. See `.kiro/specs/mvp-requirements/design.md`.
+Until then there are no entries, and guidance shows the "no approved match" safety information. `library.json` is the empty placeholder that the seed and the import script will read.

@@ -1,0 +1,5 @@
+### 2026-11-26 · Yash · Task 2.1: plan and task tables
+- Kiro built the routine, task and task-entry tables from the design. Task status and support level are separate columns, and the database refuses a support level on a declined task, more than three "What got in the way?" choices, and a verified dose from someone not allowed to verify. Only verified entries appear in the medication view.
+- Before branching, Kiro checked how earlier tasks change shared functions. Each one redefines `can_read_history()` in full, so a branch from `main` would have silently removed 1.6's profile history rules once both merged. Kiro stacked 2.1 on #34 instead and said why, even though the J1 plan says to stop stacking.
+- The 1.8 matrix test failed as soon as the new tables existed, because it checks that every table is covered. Kiro added them with their read counts and history rules.
+- Five planted faults each failed a test. The first test run "passed" with 15 skipped tests, because parallel tool calls ran it before the file existed. Kiro reran it in order.

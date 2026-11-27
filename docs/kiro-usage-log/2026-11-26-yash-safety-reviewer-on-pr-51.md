@@ -1,0 +1,5 @@
+### 2026-11-26 · Yash · The safety-reviewer agent on Nishita's #51 copy
+- Kiro asked the custom `safety-reviewer` agent to check the draft UI text in #51 (join help, the onboarding page, the tour and 43 "thought for today" lines). On the first try it could not read anything: it has read-only file tools and cannot run `git show` on a PR branch. It said so and reported "0 findings, nothing reviewed" rather than guessing.
+- Kiro wrote the text to a plain file and ran the agent again. It found 15 issues, including a tour line implying that every task gets a support level (against the safety rules), "Medicines and safety come first" putting medication into a priority order, and a line hinting at the disease getting worse.
+- Kiro also checked the copy's claims against the code: that people see entries based on their role, that the owner can change roles, and that an invite is locked to one email. All three hold.
+- Lesson: hand the agent files, not git refs. Its findings went to Nishita as suggestions, because she approves the wording.
