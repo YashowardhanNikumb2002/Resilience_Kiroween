@@ -531,11 +531,13 @@ describe("drafts and submit (R5.4 to R5.6, R5.11, R5.13)", () => {
     }
   });
   it("blocks submit without coverage, and asks to confirm empty sections (R5.6)", async () => {
+    // A fresh shift: one submitted handoff per shift (review on #50).
+    const fresh = await shift("2026-11-23", "familyCaregiver");
     const d = (await must("familyCaregiver", "save_handoff_draft", {
       p_circle_id: circle.circleId,
       p_client_id: randomUUID(),
       p_expected_version: null,
-      p_shift_id: ids.older,
+      p_shift_id: fresh,
     })) as { id: string; version: number };
     expect(
       (
@@ -549,7 +551,7 @@ describe("drafts and submit (R5.4 to R5.6, R5.11, R5.13)", () => {
       p_circle_id: circle.circleId,
       p_client_id: randomUUID(),
       p_expected_version: null,
-      p_shift_id: ids.older,
+      p_shift_id: fresh,
       p_coverage_caregiver_id: h.people.familyCaregiver.userId,
       p_coverage_date: "2026-11-25",
       p_coverage_start: "2026-11-25T14:00:00Z",
@@ -575,6 +577,32 @@ describe("drafts and submit (R5.4 to R5.6, R5.11, R5.13)", () => {
     ).toBeNull();
   });
 
+  it("one submitted handoff per shift: a second one is refused (review on #50)", async () => {
+    const d = (await must("familyCaregiver", "save_handoff_draft", {
+      p_circle_id: circle.circleId,
+      p_client_id: randomUUID(),
+      p_expected_version: null,
+      p_shift_id: ids.yesterday,
+      p_coverage_caregiver_id: h.people.familyCaregiver.userId,
+      p_coverage_date: "2026-11-25",
+      p_coverage_start: "2026-11-25T14:00:00Z",
+      p_coverage_end: "2026-11-25T22:00:00Z",
+      p_exceptions: "x",
+      p_next_shift_priorities: "x",
+    })) as { id: string; version: number };
+    const { error } = await rpc("familyCaregiver", "submit_handoff", {
+      p_handoff_id: d.id,
+      p_expected_version: d.version,
+    });
+    expect(error?.hint).toBe("shift_handoff_submitted");
+    // The database backstop holds too.
+    await expect(
+      db.query(
+        "insert into public.handoffs (circle_id, shift_id, client_id, status, submitted_at, created_by, source_type) values ($1, $2, gen_random_uuid(), 'submitted', now(), $3, 'caregiver')",
+        [circle.circleId, ids.yesterday, h.people.familyCaregiver.userId],
+      ),
+    ).rejects.toThrow(/handoffs_one_submitted_per_shift/);
+  });
   it("a submitted handoff cannot be edited, only added to with an addendum (R5.11, done-when)", async () => {
     const { data: row } = await h.people.owner.client
       .from("handoffs")

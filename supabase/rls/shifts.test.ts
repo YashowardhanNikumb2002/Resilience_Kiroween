@@ -303,6 +303,43 @@ describe("shift audit entries and edits after a start (review on #47)", () => {
     expect(await n("shift_started", ids.today)).toBe(1);
   });
 
+  it("the shift_saved entry names who is on the shift and who was taken off, ids only (review on #47)", async () => {
+    const s = await rpc(
+      "owner",
+      "save_shift",
+      shiftArgs({
+        p_shift_date: "2099-03-01",
+        p_starts_at: "2099-03-01T08:00:00Z",
+        p_ends_at: "2099-03-01T16:00:00Z",
+        p_caregiver_ids: [
+          h.people.familyCaregiver.userId,
+          h.people.professionalHelper.userId,
+        ],
+      }),
+    );
+    await rpc(
+      "owner",
+      "save_shift",
+      shiftArgs({
+        p_shift_id: s.data.id,
+        p_expected_version: 1,
+        p_shift_date: "2099-03-01",
+        p_starts_at: "2099-03-01T08:00:00Z",
+        p_ends_at: "2099-03-01T16:00:00Z",
+        p_caregiver_ids: [h.people.familyCaregiver.userId],
+      }),
+    );
+    const { rows } = await db.query(
+      "select metadata from public.audit_log where action = 'shift_saved' and record_id = $1 order by id desc limit 1",
+      [s.data.id],
+    );
+    expect(rows[0].metadata.caregiver_ids).toEqual([
+      h.people.familyCaregiver.userId,
+    ]);
+    expect(rows[0].metadata.removed_ids).toEqual([
+      h.people.professionalHelper.userId,
+    ]);
+  });
   it("the caregiver who started a shift stays on it", async () => {
     const current = (
       await db.query("select version from public.shifts where id = $1", [
