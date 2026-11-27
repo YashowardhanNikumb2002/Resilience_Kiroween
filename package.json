@@ -26,7 +26,9 @@
     "db:test:rls": "vitest run --config vitest.db.config.mjs",
     "demo:reset": "node --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/demo-reset.mjs",
     "library:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/library-import.mjs --check",
-    "library:import": "node --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/library-import.mjs"
+    "library:import": "node --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/library-import.mjs",
+    "prepare": "node scripts/install-git-hooks.mjs",
+    "hooks:install": "node scripts/install-git-hooks.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

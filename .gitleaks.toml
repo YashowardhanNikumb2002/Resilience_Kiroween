@@ -1,5 +1,6 @@
 # Secret scan settings for Project Resilience (task 0.9, requirements HC-10 and HC-12).
-# Runs in CI on every push and pull request, and later as a pre-commit hook (task 0.10).
+# Runs in CI on every push and pull request, and before every commit through the git pre-commit hook
+# (task 0.10, `.githooks/pre-commit`).
 # All data in this repo is fictional. No real secret may ever be committed.
 
 title = "Project Resilience secret scan"
@@ -25,6 +26,42 @@ id = "supabase-service-role-assignment"
 description = "SUPABASE_SERVICE_ROLE_KEY written with a value."
 regex = '''(?i)SUPABASE_SERVICE_ROLE_KEY[ \t]*[:=][ \t]*['"]?[A-Za-z0-9_\-\.]{20,}'''
 keywords = ["supabase_service_role_key"]
+
+# Real-looking personal data in files the app or the demo reads. All demo data must be fictional (R12, P-1).
+# Only src/, seed/ and content/ are checked, so documentation can still talk about these formats.
+# Fictional values that are allowed: example.com/.org/.net, .test, .invalid and .example email addresses,
+# phone numbers in the reserved 555-01xx range, and social security numbers that cannot be real (000, 666, 9xx).
+
+[[rules]]
+id = "pii-email-address"
+description = "A real-looking email address in app, seed or library files. Use an example.com address."
+regex = '''[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}'''
+path = '''(^|/)(src|seed|content)/'''
+keywords = ["@"]
+
+[rules.allowlist]
+description = "Reserved fictional domains"
+regexes = ['''@(?:[A-Za-z0-9\-]+\.)*(?:example\.(?:com|org|net)|[A-Za-z0-9\-]+\.(?:test|invalid|example|localhost)|example|localhost)$''']
+
+[[rules]]
+id = "pii-us-phone-number"
+description = "A real-looking US phone number in app, seed or library files. Use a 555-01xx number."
+regex = '''(?:\+?1[ .\-])?\(?\b\d{3}\)?[ .\-]\d{3}[ .\-]\d{4}\b'''
+path = '''(^|/)(src|seed|content)/'''
+
+[rules.allowlist]
+description = "Reserved fictional 555-01xx numbers"
+regexes = ['''555[ .\-]01\d\d''']
+
+[[rules]]
+id = "pii-us-social-security-number"
+description = "A social security number in app, seed or library files."
+regex = '''\b\d{3}-\d{2}-\d{4}\b'''
+path = '''(^|/)(src|seed|content)/'''
+
+[rules.allowlist]
+description = "Numbers that cannot be real social security numbers"
+regexes = ['''\b(?:000|666|9\d\d)-\d{2}-\d{4}\b''']
 
 [allowlist]
 description = "This file defines the patterns. Build output and installed packages are never committed (they are git-ignored)."
