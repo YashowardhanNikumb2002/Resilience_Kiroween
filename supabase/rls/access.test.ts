@@ -81,7 +81,7 @@ describe("access tables: who reads what (task 1.1)", () => {
     }
   }
 
-  it("user_profiles: active members see each other; outsiders see only themselves", async () => {
+  it("user_profiles: active members see everyone who was ever in their circle; outsiders see only themselves (3.7, review on #22)", async () => {
     const ids = (r: unknown[]) =>
       (r as { id: string }[]).map((x) => x.id).sort();
     const active = [
@@ -91,12 +91,14 @@ describe("access tables: who reads what (task 1.1)", () => {
     ]
       .map((p) => p.userId)
       .sort();
+    // A removed member's name stays readable, so their earlier entries keep their author (R2.5).
+    const everMembers = [...active, h.people.removedMember.userId].sort();
     for (const persona of [
       "owner",
       "familyCaregiver",
       "professionalHelper",
     ] as Persona[]) {
-      expect(ids(await rows(persona, "user_profiles"))).toEqual(active);
+      expect(ids(await rows(persona, "user_profiles"))).toEqual(everMembers);
     }
     for (const persona of ["nonMember", "removedMember"] as Persona[]) {
       expect(ids(await rows(persona, "user_profiles"))).toEqual([

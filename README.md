@@ -106,12 +106,34 @@ npm run db:start    # starts the local Supabase stack (first run pulls images)
 npm run db:reset    # recreates the empty local database from supabase/migrations
 npm run db:test     # runs the database tests in supabase/tests (includes: row-level security on for every table)
 npm run db:test:rls # five-person security-rule tests in supabase/rls, signing in through the real Auth API
+npm run demo:reset  # puts the demo back to its starting state (seed/demo-v1.json); needs .env.local, see below
 npm run db:stop
 ```
+
+**Demo reset.** `npm run demo:reset` reads `.env.local` (copy `.env.example`). It needs `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DEMO_RESET_ALLOWED_HOSTS` (for local: `127.0.0.1:54321`) and the four `DEMO_PASSWORD_*` values, at least 12 characters each. It refuses any host not on the allow-list and never prints passwords. It replaces the demo circle and keeps the audit log as it is. Only Yash runs it against the hosted project.
 
 **Supabase MCP server (optional).** `.kiro/settings/mcp.json` connects Kiro to the local database's MCP server, read-only. It only works while the local stack runs (`npm run db:start`). Otherwise Kiro shows a failed connection for `supabase-local`, which you can ignore. **It must stay on `127.0.0.1` and must never point at the hosted project**: the read-only role skips row-level security and can read every row. If you install the Supabase Local Development power, turn off its own MCP server, because it has no read-only mode (task 0.15).
 
 **Security note.** The Supabase CLI publishes its local services (API 54321, database 54322, Studio 54323, mail 54324) on all network interfaces, and Colima forwards them the same way. The local database uses the default password and Studio has no login. Everything here is fictional demo data, but on an untrusted network run `npm run db:stop` or turn on the macOS firewall.
+
+## Deploying the demo (Yash only)
+
+Hosting is Netlify Personal with Supabase Pro (OD-34). Netlify builds only the `release` branch (`netlify.toml`), so pushing anything else costs nothing.
+
+**Netlify site settings** (once): production branch `release`; deploy previews and branch deploys off; environment variables `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the publishable key), `APP_ENV=demo` and `AWS_LAMBDA_JS_RUNTIME=nodejs24.x` (Netlify's functions run on Node 24; our builds use 26). **Never** put the service-role key in Netlify.
+
+**Database changes** go to the hosted project by hand, after the pull request is merged to `main`:
+
+```bash
+supabase link --project-ref <ref>          # once; asks for the database password
+supabase db push --remote --dry-run        # shows what would be applied
+supabase db push --remote                  # applies the migrations
+supabase test db --remote                  # the same database checks as CI, on the hosted project
+```
+
+**Publishing** a new version: `git push origin main:release`. Do this at the Dec 1 checkpoint and before submission, after the database changes. Each publish costs 15 Netlify credits.
+
+**Health check:** `.github/workflows/health.yml` calls `/api/health` and the home page every day and fails if either stops answering. Set the repository variable `DEMO_URL` to the site address to turn it on. A failure notice goes to whoever last changed the `cron` line, so that person keeps GitHub Actions notifications on. In a public repository GitHub switches scheduled workflows off after 60 days without a commit, so push a small commit before Jan 1, 2027 or re-enable the workflow under Actions if it stops; it must run until Jan 29, 2027. Supabase Pro does not pause, so only the monitoring would stop.
 
 ## Checks that run on every pull request
 
