@@ -115,7 +115,9 @@ select is(
         'add_handoff_addendum', 'mark_handoff_read', 'close_carried_over_item',
         'add_profile_note_from_handoff', 'decide_profile_note', 'shared_circle_ever',
         'bar_rules', 'save_bar_buttons', 'suggest_bar_tags', 'quick_log_observation', 'save_abc_observation',
-        'evaluate_bar_flags', 'decide_bar_flag'
+        'evaluate_bar_flags', 'decide_bar_flag',
+        'record_guidance_request',
+        'progress_summary_counts'
       )),
   '',
   'signed-in users can execute only the listed functions in public'
