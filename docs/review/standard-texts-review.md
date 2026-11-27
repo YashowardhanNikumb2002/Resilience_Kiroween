@@ -8,21 +8,24 @@ Every text starts as **draft**. A text becomes **approved** only after Nishita a
 
 | Key | Text | Source | Status | Reading grade |
 |---|---|---|---|---|
-| `guidanceDisclaimer` | This is general information to support your own judgment. It is not medical advice and does not diagnose. For sudden changes or safety concerns, contact the person's clinician or emergency services. | R7.10, requirements section 8.1 | draft | **9** (above 8) |
-| `escalationNotice` | Sudden change, possible injury, medication concern or immediate danger: contact the clinician or emergency services now. | S-3, R7.9, R14.6 | draft | **16.5** (above 8) |
-| `demoBanner` | Fictional demo data. Not medical advice. | R12.4, R3.6 | draft | short |
-| `tagsNote` | Tags organize notes. They are not diagnoses. | R6.5 | draft | short |
-| `trendNote` | Trends are descriptive and do not show cause and effect. | R8.6, S-11 | draft | 3.7 |
-| `medicationUncertainty` | Follow your care plan or contact the prescriber or pharmacist. | R4.13, R8.1 carried-over medication items, S-4 | draft | 7.2 |
-| `generalGuidanceOnly` | General guidance only | R7.8, OD-29 | draft | short |
-| `notEnoughEntries` | Not enough entries to show a trend | R8.9 | draft | short |
-| `notSavedYet` | Not saved yet | E-4 | draft | short |
-| `judgmentalWordPrompt` | Could you describe what you saw or heard instead? You can still save it as it is. | R6.6 | draft | 0.9 |
-| `fourChecksHeading` | Possible causes I checked (not a finding) | R6.9, R14.5, OD-21 | draft | short |
-| `fourChecksClinicianStep` | A new or sudden change means contacting the person's clinician. | OD-21, literature review V2, design Guidance Design | draft | 7.2 |
-| `careInstructionsSource` | Entered from clinician or care team | R3.5, R13.5 | draft | short |
-| `carriedOverHeading` | Carried over | R5.8, OD-27 | draft | short |
-| `markReadButton` | I've read this | R5.9, OD-27 | draft | short |
+| `guidanceDisclaimer` | This is general information only, not medical advice or diagnoses. You make the care decisions. In an emergency, call 911. | R7.10, requirements section 8.1 | approved | 8 |
+| `escalationEmergency` | In danger or badly hurt? Call 911 now. | S-3, R7.9, R14.6 | approved | short |
+| `escalationUrgent` | Sudden change, a fall, new confusion, or a medication worry? Call the person's clinician right away. | S-3, R7.9, R14.6 | approved | 7.4 |
+| `demoBanner` | Fictional demo data. Not medical advice. | R12.4, R3.6 | approved | short |
+| `tagsNote` | Tags organize notes. They are not diagnoses. | R6.5 | approved | short |
+| `trendNote` | Trends are based on what caregivers recorded. They do not diagnose or explain why something changed. | R8.6, S-11 | approved | 5.2 |
+| `medicationUncertainty` | Follow your care plan or contact the prescriber or pharmacist. | R4.13, R8.1 carried-over medication items, S-4 | approved | 7.2 |
+| `generalGuidanceOnly` | General guidance only | R7.8, OD-29 | approved | short |
+| `notEnoughEntries` | Not enough entries to show a trend | R8.9 | approved | short |
+| `notSavedYet` | Not saved yet | E-4 | approved | short |
+| `judgmentalWordPrompt` | Could you describe what you saw or heard instead? You can still save it as it is. | R6.6 | approved | 0.9 |
+| `fourChecksHeading` | Things to check | R6.9, R14.5, OD-21 | approved | short |
+| `fourChecksSavedLabel` | Things I checked | R6.9, R6.1 | approved | short |
+| `fourChecksHelper` | Ideas that could help. Tick any that fit, or add your own. | R6.9, OD-21 | approved | 0 |
+| `fourChecksClinicianStep` | A new or sudden change means contacting the person's clinician. | OD-21, literature review V2, design Guidance Design | approved | 7.2 |
+| `careInstructionsSource` | Entered from clinician or care team | R3.5, R13.5 | approved | short |
+| `carriedOverHeading` | Carried over | R5.8, OD-27 | approved | short |
+| `markReadButton` | I've read this | R5.9, OD-27 | approved | short |
 
 ## Labels: taskStatus
 

@@ -95,8 +95,9 @@ const READ: Record<string, Record<Persona, Count>> = {
     removedMember: 0,
   },
   profile_fields: {
-    owner: 2,
-    familyCaregiver: 2,
+    // 3.7 adds one Known context note from a handoff, hidden from helpers.
+    owner: 3,
+    familyCaregiver: 3,
     professionalHelper: 1,
     nonMember: 0,
     removedMember: 0,
@@ -124,9 +125,9 @@ const READ: Record<string, Record<Persona, Count>> = {
     removedMember: 0,
   },
   task_entries: {
-    owner: 1,
-    familyCaregiver: 1,
-    professionalHelper: 1,
+    owner: 2,
+    familyCaregiver: 2,
+    professionalHelper: 2,
     nonMember: 0,
     removedMember: 0,
   },
@@ -134,6 +135,161 @@ const READ: Record<string, Record<Persona, Count>> = {
     owner: 1,
     familyCaregiver: 1,
     professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  // Task 3.1: a professional helper reads only their own observations (one of the two).
+  abc_observations: {
+    owner: 2,
+    familyCaregiver: 2,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  abc_observation_tags: {
+    owner: 2,
+    familyCaregiver: 2,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  abc_cause_checks: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  circle_bar_buttons: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  review_flags: {
+    owner: 1,
+    familyCaregiver: 0,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  // Task 3.6: every active member reads shifts, assignments and coverage.
+  shifts: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  shift_assignments: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  upcoming_coverage_v: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  // Task 3.7: helpers read handoffs only through read_handoff(), so the tables give them nothing
+  // except carried-over items and the sharing settings.
+  handoffs: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  handoff_items: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  handoff_observations: {
+    owner: 0,
+    familyCaregiver: 0,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  handoff_addenda: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  handoff_reads: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  handoff_profile_notes: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  carried_over_items: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  circle_handoff_sharing: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  // Task 4.1: a person reads their own guidance requests; the owner reads all in the circle.
+  guidance_requests: {
+    owner: 2,
+    familyCaregiver: 0,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  // Task 5.1: progress detail views for owners and family caregivers; helpers read counts only.
+  // The matrix seed has no completed entry and no positive observation, so two views read 0 here;
+  // supabase/rls/progress.test.ts shows owners and family caregivers reading rows that helpers do not.
+  progress_task_support_v: {
+    owner: 0,
+    familyCaregiver: 0,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  progress_status_counts_v: {
+    owner: 2,
+    familyCaregiver: 2,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  progress_comfort_observations_v: {
+    owner: 0,
+    familyCaregiver: 0,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  progress_handoff_continuity_v: {
+    owner: 2,
+    familyCaregiver: 2,
+    professionalHelper: 0,
     nonMember: 0,
     removedMember: 0,
   },
@@ -147,24 +303,39 @@ const TABLES = [
   ...Object.keys(READ),
   "user_profiles",
   "onboarding_progress",
+  // Reference lists with no circle data (3.1): every signed-in person reads them.
+  "behavior_tags",
+  "bar_tag_hints",
+  // The library (4.1): global, approved rows only, no writes for app roles.
+  "knowledge_sources",
+  "scenario_cards",
+  "scenario_card_options",
+  "red_flag_rules",
 ].sort();
 
 // Which tables' history each person reads (record_versions.table_name).
 const HISTORY: Record<Persona, string[]> = {
   owner: [
+    "abc_cause_checks",
+    "abc_observations",
     "clinician_instructions",
     "consents",
+    "handoffs",
     "person_profiles",
     "profile_fields",
     "routine_templates",
+    "shifts",
     "task_definitions",
     "task_entries",
   ],
   familyCaregiver: [
+    "abc_cause_checks",
+    "abc_observations",
     "clinician_instructions",
     "person_profiles",
     "profile_fields",
     "routine_templates",
+    "shifts",
     "task_definitions",
     "task_entries",
   ],
@@ -172,6 +343,7 @@ const HISTORY: Record<Persona, string[]> = {
     "clinician_instructions",
     "person_profiles",
     "routine_templates",
+    "shifts",
     "task_definitions",
     "task_entries",
   ],
@@ -256,7 +428,143 @@ const WRITERS: Record<
       p_expected_version: 99,
     }),
   },
+  // Task 2.2. Every active member records task entries (a helper edits only their own).
+  save_task_entry: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_client_id: "11111111-1111-4111-8111-111111111111",
+      p_expected_version: 99,
+      p_task_definition_id: ids.task,
+      p_entry_date: "2026-11-26",
+      p_status: "offered",
+    }),
+  },
+  save_routine_template: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_template_id: ids.template,
+      p_expected_version: 99,
+      p_name: "changed",
+      p_is_active: true,
+      p_tasks: [],
+    }),
+  },
 };
+// Task 3.6: shifts. The owner saves any shift (a family caregiver only a new one they are on,
+// tested in shifts.test.ts); starting needs the owner or an assigned caregiver; the panel is
+// open to every member and runs as the caller.
+Object.assign(WRITERS, {
+  save_shift: {
+    allowed: ["owner"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_shift_id: ids.shift,
+      p_expected_version: 99,
+      p_shift_date: "2099-01-01",
+      p_starts_at: "2099-01-01T08:00:00Z",
+      p_ends_at: "2099-01-01T16:00:00Z",
+      p_label: "Morning",
+      p_caregiver_ids: [h.people.owner.userId],
+    }),
+  },
+  start_shift: {
+    allowed: ["owner"],
+    args: () => ({ p_shift_id: ids.shift }),
+  },
+  shift_start_panel: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_shift_id: ids.shift }),
+  },
+});
+// Task 3.7: handoffs. The owner wrote the matrix's handoff, so author-only functions allow the
+// owner; reading needs a full view (owner, family) because the helper is not on the next shift.
+Object.assign(WRITERS, {
+  set_handoff_sharing: {
+    allowed: ["owner"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_section: "exceptions",
+      p_shared: false,
+    }),
+  },
+  handoff_helper_sections: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+  handoff_prefill: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_shift_id: ids.shift }),
+  },
+  save_handoff_draft: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_client_id: "22222222-2222-4222-8222-222222222222",
+      p_expected_version: 99,
+      p_shift_id: ids.shift,
+    }),
+  },
+  submit_handoff: {
+    allowed: ["owner"],
+    args: () => ({ p_handoff_id: ids.handoff, p_expected_version: 99 }),
+  },
+  read_handoff: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({ p_handoff_id: ids.handoff }),
+  },
+  mark_handoff_read: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({ p_handoff_id: ids.handoff }),
+  },
+  add_handoff_addendum: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({ p_handoff_id: ids.handoff, p_text: "x" }),
+  },
+  close_carried_over_item: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_item_id: ids.carried, p_how: "bogus" }),
+  },
+  add_profile_note_from_handoff: {
+    allowed: ["owner"],
+    args: () => ({
+      p_handoff_id: ids.handoff,
+      p_group: "daily_support",
+      p_text: "x",
+    }),
+  },
+  decide_profile_note: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({ p_note_id: ids.note, p_decision: "bogus" }),
+  },
+});
+// Task 4.1: every caregiver role asks for guidance; outsiders are refused.
+Object.assign(WRITERS, {
+  record_guidance_request: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_input_mode: "free_text",
+      p_response_mode: "no_match",
+      p_output_snapshot: {},
+      p_uncertainty_statement: "x",
+      p_disclaimer_version: "x",
+      p_question_text: "x",
+    }),
+  },
+});
+// Task 5.1: every member reads the counts-only progress summary; outsiders are refused.
+Object.assign(WRITERS, {
+  progress_summary_counts: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_from: "2099-01-01",
+      p_to: "2099-01-07",
+    }),
+  },
+});
 // accept_invitation is open to every signed-in person by design: the code is the permission.
 const OPEN_FUNCTIONS = [
   "accept_invitation",
@@ -269,10 +577,13 @@ const OPEN_ARGS: Record<string, Record<string, unknown>> = {
   my_onboarding_complete: {},
 };
 const HELPER_FUNCTIONS = [
+  "can_read_handoff",
   "can_read_history",
   "has_role",
   "is_member",
+  "shared_circle_ever",
   "shares_circle_with",
+  "submitted_handoff_of_shift",
 ];
 
 beforeAll(async () => {
@@ -352,10 +663,12 @@ beforeAll(async () => {
     "insert into public.routine_templates (circle_id, name, is_active, source_type) values ($1, 'Daily routine', true, 'caregiver') returning id",
     [c],
   );
+  ids.template = template;
   const task = await asOwner(
     "insert into public.task_definitions (circle_id, template_id, name, time_group, is_medication_related, source_type) values ($1, $2, 'Morning medicines', 'morning', true, 'caregiver') returning id",
     [c, template],
   );
+  ids.task = task;
   const taskEntry = await asOwner(
     "insert into public.task_entries (circle_id, task_definition_id, entry_date, client_id, status, med_entry_type, source_type) values ($1, $2, '2026-11-26', gen_random_uuid(), 'completed', 'administration_verified', 'caregiver') returning id",
     [c, task],
@@ -372,6 +685,133 @@ beforeAll(async () => {
     "update public.task_entries set context_note = 'Fictional.', version = 1 where id = $1",
     [taskEntry],
   );
+  // Task 3.1 rows (no API writers yet): the owner's form observation with a tag and a check,
+  // and the helper's bar observation with a tag. One edit each gives them a history row.
+  const asPerson = async (persona: Persona, sql: string, params: unknown[]) => {
+    await db.query("begin");
+    await db.query("select set_config('request.jwt.claims', $1, true)", [
+      JSON.stringify({ sub: h.people[persona].userId, role: "authenticated" }),
+    ]);
+    const { rows } = await db.query(sql, params);
+    await db.query("commit");
+    return rows[0]?.id as string;
+  };
+  const formObs = await asPerson(
+    "owner",
+    "insert into public.abc_observations (circle_id, client_id, source, behavior, source_type) values ($1, gen_random_uuid(), 'form', 'Pushed the towel away.', 'caregiver') returning id",
+    [c],
+  );
+  const barObs = await asPerson(
+    "professionalHelper",
+    "insert into public.abc_observations (circle_id, client_id, source, needs_finishing, source_type) values ($1, gen_random_uuid(), 'bar', true, 'caregiver') returning id",
+    [c],
+  );
+  await db.query(
+    "insert into public.abc_observation_tags (abc_id, tag_key, circle_id) values ($1, 'distress_during_hygiene', $3), ($2, 'agitation', $3)",
+    [formObs, barObs, c],
+  );
+  const check = await asPerson(
+    "owner",
+    "insert into public.abc_cause_checks (observation_id, circle_id, area, item_key, source_type) values ($1, $2, 'surroundings', 'too_noisy', 'caregiver') returning id",
+    [formObs, c],
+  );
+  await asPerson(
+    "owner",
+    "update public.abc_observations set consequence = 'Calmer after a towel was warmed.', version = 1 where id = $1",
+    [formObs],
+  );
+  await asPerson(
+    "owner",
+    "update public.abc_cause_checks set note = 'Fan was on.', version = 1 where id = $1",
+    [check],
+  );
+  await db.query(
+    "insert into public.circle_bar_buttons (circle_id, tag_key, sort_order) values ($1, 'agitation', 1)",
+    [c],
+  );
+  await db.query(
+    "insert into public.review_flags (circle_id, kind, tag_key, window_days, threshold) values ($1, 'bar_add', 'repeated_questions', 7, 4)",
+    [c],
+  );
+  // Task 3.6: one future shift for the owner, edited once so it has a history row.
+  const shift = await must("owner", "save_shift", {
+    p_circle_id: c,
+    p_shift_id: null,
+    p_expected_version: null,
+    p_shift_date: "2099-01-01",
+    p_starts_at: "2099-01-01T08:00:00Z",
+    p_ends_at: "2099-01-01T16:00:00Z",
+    p_label: "Morning",
+    p_caregiver_ids: [h.people.owner.userId],
+  });
+  ids.shift = (shift as { id: string }).id;
+  await must("owner", "save_shift", {
+    p_circle_id: c,
+    p_shift_id: ids.shift,
+    p_expected_version: 1,
+    p_shift_date: "2099-01-01",
+    p_starts_at: "2099-01-01T08:00:00Z",
+    p_ends_at: "2099-01-01T16:00:00Z",
+    p_label: "Morning shift",
+    p_caregiver_ids: [h.people.owner.userId],
+  });
+  // Task 3.7: a postponed entry on the owner's shift, a submitted handoff for it (so one item is
+  // carried over), an addendum, a read, a profile note and one sharing setting.
+  await asOwner(
+    "insert into public.task_entries (circle_id, task_definition_id, entry_date, shift_id, client_id, status, source_type) values ($1, $2, '2099-01-01', $3, gen_random_uuid(), 'postponed', 'caregiver') returning id",
+    [c, task, ids.shift],
+  );
+  const draft = (await must("owner", "save_handoff_draft", {
+    p_circle_id: c,
+    p_client_id: "33333333-3333-4333-8333-333333333333",
+    p_expected_version: null,
+    p_shift_id: ids.shift,
+    p_coverage_caregiver_id: h.people.owner.userId,
+    p_coverage_date: "2099-01-01",
+    p_coverage_start: "2099-01-01T08:00:00Z",
+    p_coverage_end: "2099-01-01T16:00:00Z",
+    p_next_shift_priorities: "Offer the walk after lunch.",
+  })) as { id: string; version: number };
+  ids.handoff = draft.id;
+  await must("owner", "submit_handoff", {
+    p_handoff_id: ids.handoff,
+    p_expected_version: draft.version,
+    p_confirm_nothing_in_exceptions: true,
+  });
+  ids.carried = (
+    await db.query(
+      "select id from public.carried_over_items where handoff_id = $1",
+      [ids.handoff],
+    )
+  ).rows[0].id;
+  await must("owner", "add_handoff_addendum", {
+    p_handoff_id: ids.handoff,
+    p_text: "The walk can wait until 3.",
+  });
+  await must("owner", "mark_handoff_read", { p_handoff_id: ids.handoff });
+  ids.note = (
+    (await must("owner", "add_profile_note_from_handoff", {
+      p_handoff_id: ids.handoff,
+      p_group: "known_context",
+      p_text: "Prefers quiet after lunch.",
+    })) as { id: string }
+  ).id;
+  await must("owner", "set_handoff_sharing", {
+    p_circle_id: c,
+    p_section: "incidents_response",
+    p_shared: false,
+  });
+  // Task 4.1: one guidance request each by the owner and the helper ("no approved match").
+  for (const p of ["owner", "professionalHelper"] as Persona[])
+    await must(p, "record_guidance_request", {
+      p_circle_id: c,
+      p_input_mode: "free_text",
+      p_response_mode: "no_match",
+      p_output_snapshot: { shown: "general_safety" },
+      p_uncertainty_statement: "We are not sure what is going on.",
+      p_disclaimer_version: "2026-11-25",
+      p_question_text: "He keeps asking to go out.",
+    });
   ids.helperMembership = (
     await db.query(
       "select id from public.memberships where circle_id = $1 and user_id = $2",
@@ -545,7 +985,19 @@ describe("no direct writes, for every table and person", () => {
             ? ["id", h.people[persona].userId]
             : table === "onboarding_progress"
               ? ["user_id", h.people[persona].userId]
-              : [CIRCLE_COLUMN(table), circle.circleId];
+              : table === "behavior_tags"
+                ? ["key", "agitation"]
+                : table === "bar_tag_hints"
+                  ? ["situation_key", "bath_time"]
+                  : table === "scenario_card_options"
+                    ? ["position", 1]
+                    : [
+                          "knowledge_sources",
+                          "scenario_cards",
+                          "red_flag_rules",
+                        ].includes(table)
+                      ? ["status", "approved"]
+                      : [CIRCLE_COLUMN(table), circle.circleId];
         const ins = await client.from(table).insert({});
         const upd = await client
           .from(table)
@@ -553,7 +1005,14 @@ describe("no direct writes, for every table and person", () => {
           .eq(col, val);
         const del = await client.from(table).delete().eq(col, val);
         for (const [op, r] of Object.entries({ ins, upd, del })) {
-          expect(r.error?.code, `${persona} ${op} ${table}`).toBe("42501");
+          // 42501: no permission. 55000, for upcoming_coverage_v only: a view that groups rows
+          // cannot be written at all, so PostgreSQL refuses before it checks permissions (3.6).
+          expect(
+            table === "upcoming_coverage_v" || table.startsWith("progress_")
+              ? ["42501", "55000"]
+              : ["42501"],
+            `${persona} ${op} ${table}`,
+          ).toContain(r.error?.code);
         }
       }
     }

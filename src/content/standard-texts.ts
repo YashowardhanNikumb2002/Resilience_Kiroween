@@ -3,8 +3,9 @@
  *
  * Rules (design, "Frontend Design: Shared constants"):
  * - Components import these constants. They never write this text inline.
- * - Every text starts as "draft". Nishita approves the wording. Change a status to
- *   "approved" only after she has approved that exact text.
+ * - Every text starts as "draft" (`{ text, source, status: "draft" }`). Nishita approves the
+ *   wording. Use approved() only after she has approved that exact text. All 18 texts below
+ *   were approved on 2026-11-25 (docs/decisions/approved-wording-2026-11-25.md).
  * - Keep wording plain (about 8th grade or lower), kind, and free of diagnosis,
  *   cause claims and promises. Follow .kiro/steering/terminology-and-copy.md.
  * - Use only syntax that Node can run by erasing types (no enums, no imports), so
@@ -20,52 +21,64 @@ export interface StandardText {
   status: TextStatus;
 }
 
-const draft = (text: string, source: string): StandardText => ({
+/** Wording Nishita approved (docs/decisions/approved-wording-2026-11-25.md). */
+const approved = (text: string, source: string): StandardText => ({
   text,
   source,
-  status: "draft",
+  status: "approved",
 });
 
 export const STANDARD_TEXTS = {
-  guidanceDisclaimer: draft(
-    "This is general information to support your own judgment. It is not medical advice and does not diagnose. For sudden changes or safety concerns, contact the person's clinician or emergency services.",
+  guidanceDisclaimer: approved(
+    "This is general information only, not medical advice or diagnoses. You make the care decisions. In an emergency, call 911.",
     "R7.10, requirements section 8.1",
   ),
-  escalationNotice: draft(
-    "Sudden change, possible injury, medication concern or immediate danger: contact the clinician or emergency services now.",
+  // The escalation notice is two lines (Nishita, 2026-11-25). Both show together until the
+  // red-flag rules (OI-1) say which line a rule shows.
+  escalationEmergency: approved(
+    "In danger or badly hurt? Call 911 now.",
     "S-3, R7.9, R14.6",
   ),
-  demoBanner: draft("Fictional demo data. Not medical advice.", "R12.4, R3.6"),
-  tagsNote: draft("Tags organize notes. They are not diagnoses.", "R6.5"),
-  trendNote: draft(
-    "Trends are descriptive and do not show cause and effect.",
+  escalationUrgent: approved(
+    "Sudden change, a fall, new confusion, or a medication worry? Call the person's clinician right away.",
+    "S-3, R7.9, R14.6",
+  ),
+  demoBanner: approved(
+    "Fictional demo data. Not medical advice.",
+    "R12.4, R3.6",
+  ),
+  tagsNote: approved("Tags organize notes. They are not diagnoses.", "R6.5"),
+  trendNote: approved(
+    "Trends are based on what caregivers recorded. They do not diagnose or explain why something changed.",
     "R8.6, S-11",
   ),
-  medicationUncertainty: draft(
+  medicationUncertainty: approved(
     "Follow your care plan or contact the prescriber or pharmacist.",
     "R4.13, R8.1 carried-over medication items, S-4",
   ),
-  generalGuidanceOnly: draft("General guidance only", "R7.8, OD-29"),
-  notEnoughEntries: draft("Not enough entries to show a trend", "R8.9"),
-  notSavedYet: draft("Not saved yet", "E-4"),
-  judgmentalWordPrompt: draft(
+  generalGuidanceOnly: approved("General guidance only", "R7.8, OD-29"),
+  notEnoughEntries: approved("Not enough entries to show a trend", "R8.9"),
+  notSavedYet: approved("Not saved yet", "E-4"),
+  judgmentalWordPrompt: approved(
     "Could you describe what you saw or heard instead? You can still save it as it is.",
     "R6.6",
   ),
-  fourChecksHeading: draft(
-    "Possible causes I checked (not a finding)",
-    "R6.9, R14.5, OD-21",
+  fourChecksHeading: approved("Things to check", "R6.9, R14.5, OD-21"),
+  fourChecksSavedLabel: approved("Things I checked", "R6.9, R6.1"),
+  fourChecksHelper: approved(
+    "Ideas that could help. Tick any that fit, or add your own.",
+    "R6.9, OD-21",
   ),
-  fourChecksClinicianStep: draft(
+  fourChecksClinicianStep: approved(
     "A new or sudden change means contacting the person's clinician.",
     "OD-21, literature review V2, design Guidance Design",
   ),
-  careInstructionsSource: draft(
+  careInstructionsSource: approved(
     "Entered from clinician or care team",
     "R3.5, R13.5",
   ),
-  carriedOverHeading: draft("Carried over", "R5.8, OD-27"),
-  markReadButton: draft("I've read this", "R5.9, OD-27"),
+  carriedOverHeading: approved("Carried over", "R5.8, OD-27"),
+  markReadButton: approved("I've read this", "R5.9, OD-27"),
 } as const satisfies Record<string, StandardText>;
 
 export type StandardTextKey = keyof typeof STANDARD_TEXTS;
@@ -112,6 +125,13 @@ export const LABELS = {
     declined_help: "Declined help",
     needs_follow_up: "Needs follow-up",
   },
+  // The four checks (R6.9). Keys match the cause_check_area enum. Draft labels from R6.9.
+  causeCheckArea: {
+    body: "Their body",
+    needs: "What they may need",
+    surroundings: "Their surroundings",
+    approach: "How the moment was going",
+  },
   notDoneChoice: {
     tired: "Tired",
     in_pain: "In pain",
@@ -147,7 +167,8 @@ export type CircleRole = keyof typeof LABELS.role;
 export type TrendLabel = keyof typeof LABELS.trend;
 
 /**
- * Behavior tags (R6.4). Tags describe what was observed. They are not diagnoses.
+ * Behavior tags (R6.4, R14.18). Tags describe what was observed. They are not diagnoses.
+ * Keys match public.behavior_tags (task 3.1); a database test checks the two lists agree.
  * The "medication_declined" label is an interim change from "medication refusal"
  * and waits for Nishita's confirmation (design OI-13).
  */
@@ -180,6 +201,9 @@ export const BEHAVIOR_TAGS = {
     polarity: "positive",
   },
   enjoyable_activity: { label: "Enjoyable activity", polarity: "positive" },
+  // R14.18 (OD-38): two more positive tags. Draft labels, Nishita's wording (OI-13).
+  felt_close: { label: "Felt close", polarity: "positive" },
+  shared_a_laugh: { label: "Shared a laugh", polarity: "positive" },
 } as const;
 
 export type BehaviorTagKey = keyof typeof BEHAVIOR_TAGS;

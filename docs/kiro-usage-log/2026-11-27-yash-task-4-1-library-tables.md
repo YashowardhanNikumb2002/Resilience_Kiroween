@@ -1,0 +1,5 @@
+### 2026-11-27 · Yash · Task 4.1: the knowledge library and guidance tables
+- Kiro picked 4.1 as the next task that blocks no one: Nishita was still working on the behavior bar and the persona, and the library content (7.4) goes in later through the import (4.2). It built the library tables, the guidance log and `record_guidance_request()` from the design.
+- For "no forum or user content is reachable", Kiro added two locks. A database CHECK refuses sources from forum and social sites. A code guard, modeled on the care-instructions guard, keeps guidance code to the approved library and the profile fields marked for guidance, with no network calls.
+- The function reads consent itself instead of trusting the caller. It refuses context from profile fields that a helper cannot see, and it refuses AI responses until the team chooses a provider (OI-6).
+- 15 database tests and 5 guard tests passed. Kiro then planted three faults (drafts readable, the forum check dropped, the card-source trigger dropped), and each one failed a test.
