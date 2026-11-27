@@ -21,6 +21,36 @@
 @utility surface-tint {
   background-color: color-mix(in srgb, var(--primary) 8%, var(--surface));
 }
+/* Frosted glass bar (bottom navigation). A tinted, see-through fill over a blur, with a bright top edge.
+   It starts as a solid fill, and only becomes see-through where the browser can blur what is behind it
+   and the person has not asked for less transparency. */
+.glass-bar {
+  background-color: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  box-shadow:
+    inset 0 1px 0 var(--surface),
+    0 10px 30px -10px color-mix(in srgb, var(--primary) 50%, transparent);
+}
+@supports (backdrop-filter: blur(1px)) {
+  @media not (prefers-reduced-transparency: reduce) {
+    .glass-bar {
+      background-image: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--surface) 55%, transparent),
+        transparent 65%
+      );
+      background-color: color-mix(
+        in srgb,
+        color-mix(in srgb, var(--primary) 14%, var(--surface)) 62%,
+        transparent
+      );
+      backdrop-filter: blur(22px) saturate(1.8);
+      box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--surface) 90%, transparent),
+        inset 0 -1px 0 color-mix(in srgb, var(--primary) 18%, transparent),
+        0 10px 30px -10px color-mix(in srgb, var(--primary) 50%, transparent);
+    }
+  }
+}
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
