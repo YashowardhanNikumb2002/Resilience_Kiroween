@@ -33,13 +33,13 @@ export function BottomNav() {
               <Link
                 href={item.href}
                 aria-current={current ? "page" : undefined}
-                className={`m-0.5 flex min-h-12 min-w-11 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-xs transition-colors duration-200 ${
+                className={`m-0.5 flex min-h-16 min-w-11 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-xs transition-colors duration-200 ${
                   current
                     ? "bg-primary font-bold text-onprimary underline shadow-md"
                     : "text-ink hover:bg-primary/10"
                 }`}
               >
-                <Icon name={item.icon} />
+                <Icon name={item.icon} className="size-7" />
                 <span className="max-w-full truncate">{item.label}</span>
               </Link>
             </li>
