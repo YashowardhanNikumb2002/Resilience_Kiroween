@@ -320,6 +320,10 @@ const WRITERS: Record<
       p_email: "matrix-invitee@example.test",
     }),
   },
+  cancel_invitation: {
+    allowed: ["owner"],
+    args: () => ({ p_invitation_id: ids.openInvitation }),
+  },
   remove_member: {
     allowed: ["owner"],
     args: () => ({ p_membership_id: ids.helperMembership }),
@@ -506,6 +510,9 @@ const OPEN_ARGS: Record<string, Record<string, unknown>> = {
   complete_onboarding_part: { p_part: "understand_change" },
   my_onboarding_complete: {},
 };
+// invite_is_open is callable by signed-out visitors too: it returns only true or false for a
+// code, which is how the invite page decides to show "Page not found" (task 1.5).
+const PUBLIC_FUNCTIONS = ["invite_is_open"];
 const HELPER_FUNCTIONS = [
   "can_read_handoff",
   "can_read_history",
@@ -737,6 +744,13 @@ beforeAll(async () => {
       [c, h.people.professionalHelper.userId],
     )
   ).rows[0].id;
+  // The one open invite the harness creates (an invite is a read row, so none is added here).
+  ids.openInvitation = (
+    await db.query(
+      "select id from public.invitations where circle_id = $1 and accepted_at is null and cancelled_at is null",
+      [c],
+    )
+  ).rows[0].id;
 }, 60_000);
 
 afterAll(async () => {
@@ -758,7 +772,12 @@ describe("the matrix covers everything in the database", () => {
       "select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', oid, 'execute') order by 1",
     );
     expect(rows.map((r) => r.proname)).toEqual(
-      [...Object.keys(WRITERS), ...OPEN_FUNCTIONS, ...HELPER_FUNCTIONS].sort(),
+      [
+        ...Object.keys(WRITERS),
+        ...OPEN_FUNCTIONS,
+        ...PUBLIC_FUNCTIONS,
+        ...HELPER_FUNCTIONS,
+      ].sort(),
     );
   });
 });

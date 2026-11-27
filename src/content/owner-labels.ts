@@ -1,0 +1,181 @@
+/**
+ * Owner screen wording (task 1.5): members, invites, consent and the activity log.
+ * Drafts. Nishita approves the wording with the standard texts.
+ * The screens never show database messages. The server turns each database refusal into one of
+ * the codes below (src/server/member-api.ts), and the screen shows the wording for that code.
+ */
+export const OWNER_LABELS = {
+  moreHeading: "More",
+  ownerOnlyHeading: "For the owner of the care circle",
+  membersLink: "Members and invites",
+  consentLink: "Consent",
+  auditLink: "Activity log",
+  backToMore: "Back to More",
+  signOutLink: "Sign out",
+  notOwnerBody:
+    "Only the owner of the care circle can open this page. Ask the owner if you need something changed.",
+  loadFailed:
+    "We could not load this page. Try again. If it keeps happening, tell the owner of your care circle.",
+} as const;
+
+export const MEMBER_LABELS = {
+  heading: "Members and invites",
+  membersHeading: "Members",
+  you: "You",
+  joined: "Joined",
+  medicationYes: "Can confirm medication given",
+  medicationNo: "Cannot confirm medication given",
+  roleSelectLabel: "Role",
+  saveRole: "Save role",
+  savingRole: "Saving",
+  roleSaved: "Role saved.",
+  removeButton: "Remove",
+  removeAsk: "Remove this person from the care circle?",
+  removeExplain:
+    "They lose access right away. What they recorded stays in the record with their name.",
+  removeConfirm: "Yes, remove",
+  removeCancel: "Keep in circle",
+  removing: "Removing",
+  removed: "Removed.",
+  openInvitesHeading: "Open invite links",
+  noOpenInvites: "No open invite links.",
+  invitedAs: "Invited as",
+  expires: "Expires",
+  cancelInvite: "Cancel link",
+  cancelingInvite: "Cancelling",
+  cancelInviteName: "Cancel invite link",
+  noMembers: "No other members yet.",
+} as const;
+
+export const INVITE_FORM_LABELS = {
+  heading: "Invite someone",
+  intro:
+    "Make a link for one person. The link works once and stops working after 7 days. You send it yourself. The app does not send email.",
+  emailLabel: "Their email address",
+  emailHelp: "They must use this same address when they create their account.",
+  roleLabel: "Role",
+  roleHelp:
+    "Owners manage members and consent. Family caregivers and professional helpers record care.",
+  createButton: "Create invite link",
+  creating: "Creating",
+  linkHeading: "Invite link",
+  linkNote:
+    "This link is shown once. Copy it now and send it to the person. It stops working after 7 days or after it is used.",
+  copy: "Copy link",
+  copied: "Copied",
+  copyFailed: "Could not copy. Select the link and copy it by hand.",
+  another: "Make another link",
+} as const;
+
+export const CONSENT_LABELS = {
+  heading: "Consent",
+  intro:
+    "This records who agreed to use this app for the person receiving care. Saving adds a new record. The earlier one is kept in the history.",
+  noneYet: "No consent has been recorded yet.",
+  currentHeading: "Current record",
+  decisionMakerLegend: "Who gave consent",
+  decisionMaker: {
+    person: "The person receiving care",
+    legal_decision_maker: "A legal decision maker for the person",
+  },
+  assentLegend: "The person's own response",
+  assentHelp: "Record what happened when the person was asked.",
+  assent: {
+    given: "The person agreed",
+    declined: "The person said no",
+    not_feasible: "It was not possible to ask",
+    not_asked: "The person was not asked",
+  },
+  purposesLegend: "What the care circle may use the record for",
+  purposeCare: "Coordinating care across the care circle",
+  purposeGuidance: "Showing general guidance that uses the person's profile",
+  optionalLegend: "Optional. Off unless you turn them on.",
+  aiAssistance: "Allow AI assistance",
+  aiAssistanceHelp:
+    "If off, guidance shows general information only and does not use the person's profile.",
+  trends: "Allow de-identified trends",
+  trendsHelp:
+    "Counts with names and details removed, for the project's review.",
+  dateLabel: "Date of consent",
+  save: "Save consent",
+  saving: "Saving",
+  saved: "Consent saved.",
+  yes: "Yes",
+  no: "No",
+  recordedOn: "Date of consent",
+  purposesShort: "Care coordination",
+  purposesGuidance: "Personalized guidance",
+  aiShort: "AI assistance",
+  trendsShort: "De-identified trends",
+  chooseOne: "Choose one.",
+  dateRequired: "Enter the date.",
+} as const;
+
+export const AUDIT_LABELS = {
+  heading: "Activity log",
+  intro:
+    "Who changed what, and when, in this care circle. It lists the kind of change, not the text that was written.",
+  empty: "Nothing has been logged yet.",
+  whenColumn: "When",
+  whoColumn: "Who",
+  whatColumn: "What happened",
+  unknownPerson: "A person who is no longer in the care circle",
+  system: "The app",
+  showingLatest: "Showing the latest entries.",
+  actions: {
+    sign_in: "Signed in",
+    member_invited: "Made an invite link",
+    invite_accepted: "Joined the care circle",
+    invite_cancelled: "Cancelled an invite link",
+    member_removed: "Removed a member",
+    role_changed: "Changed a member's role",
+    consent_changed: "Saved consent",
+    profile_edited: "Edited the profile",
+    clinician_instruction_edited: "Edited a care instruction",
+    medication_administration_verified: "Confirmed a medication entry",
+    handoff_submitted: "Sent a handoff",
+    handoff_read: "Read a handoff",
+    carried_over_closed: "Closed a carried-over item",
+    handoff_profile_note_saved: "Saved a handoff note for the profile",
+    handoff_profile_note_decided: "Decided on a handoff note for the profile",
+    guidance_requested: "Asked for guidance",
+    suggestion_accepted: "Accepted a suggestion",
+    suggestion_rejected: "Did not accept a suggestion",
+    routine_template_saved: "Saved the routine",
+    doctor_visit_confirmed: "Confirmed a doctor visit",
+    demo_seeded: "Demo data was reset",
+  },
+  otherAction: "Other change",
+} as const;
+
+/** Wording for each error code that the member and consent routes return. */
+export const OWNER_ERRORS = {
+  ACCESS_DENIED: "You don't have access.",
+  SESSION_EXPIRED:
+    "Your session ended. Sign in again to carry on. What you typed is kept.",
+  AUTH_UNAVAILABLE:
+    "Sign-in is not available right now. Try again in a moment.",
+  EMAIL_INVALID: "Enter an email address like name@example.com.",
+  ROLE_NOT_ALLOWED: "Choose owner, family caregiver or professional helper.",
+  LAST_OWNER:
+    "A care circle needs at least one owner. Make someone else an owner first.",
+  VERSION_CONFLICT:
+    "Someone else saved a change while this page was open. Reload the page to see it, then try again.",
+  CONSENT_DATE_FUTURE: "The date cannot be in the future.",
+  INVITE_NOT_OPEN:
+    "This invite link was already used or cancelled. Reload the page to see the list.",
+  NO_PROFILE: "Add the person's preferred name first, then try again.",
+  RECOMMENDER_MISSING: "Enter who recommended it and the date.",
+  RECOMMENDED_ON_FUTURE: "The date recommended cannot be in the future.",
+  MEDICATION_ENTRY_OFF:
+    "Medication entries cannot be added or changed in this version.",
+  BAD_REQUEST: "Check what you entered and try again.",
+  SAVE_FAILED: "We could not save that. Try again.",
+} as const;
+export type OwnerErrorCode = keyof typeof OWNER_ERRORS;
+
+export function ownerErrorText(code: unknown): string {
+  return typeof code === "string" && code in OWNER_ERRORS
+    ? OWNER_ERRORS[code as OwnerErrorCode]
+    : OWNER_ERRORS.SAVE_FAILED;
+}
