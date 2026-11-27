@@ -22,7 +22,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label={UI_LABELS.mainNavigation}
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-primary/15 bg-surface/90 shadow-[0_-6px_20px_rgb(91_75_138/0.08)] backdrop-blur"
+      className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface"
     >
       <ul className="mx-auto flex max-w-md">
         {NAV_ITEMS.map((item) => {
@@ -33,8 +33,8 @@ export function BottomNav() {
               <Link
                 href={item.href}
                 aria-current={current ? "page" : undefined}
-                className={`mx-0.5 my-1 flex min-h-14 min-w-11 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-[13px] transition-colors ${
-                  current ? "bg-primary/10 font-bold text-primary" : "text-ink"
+                className={`flex min-h-14 min-w-11 flex-col items-center justify-center gap-0.5 px-1 text-xs ${
+                  current ? "font-bold text-primary underline" : "text-ink"
                 }`}
               >
                 <Icon name={item.icon} />

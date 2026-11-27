@@ -8,7 +8,7 @@
     },
     "playwright": {
       "command": "npx",
-      "args": ["@playwright/mcp@latest", "--isolated", "--viewport-size=360x800"],
+      "args": ["@playwright/mcp@0.0.86", "--isolated", "--viewport-size=360x800"],
       "disabled": false,
       "autoApprove": []
     }
