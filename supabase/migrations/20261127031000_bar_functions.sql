@@ -3,8 +3,8 @@
 -- updates"; Suchith's reviews of #46).
 --
 -- * bar_rules(): the numbers in one place. At most 8 buttons and at least 3 positive ones
---   (R14.1, R14.18 and Nishita's persona bar; task 3.2 said 2, so this is the one line to change
---   if she decides otherwise). Add card at 4 logs in 7 days, hide card after 30 days without a
+--   (R14.1, R14.15, R14.18 and Nishita's persona bar; the spec said 2 in places until #59, so
+--   this is the one line to change if she decides otherwise). Add card at 4 logs in 7 days, hide card after 30 days without a
 --   log, a dismissed card stays away for 14 days (R14.16, OD-35: proposals Nishita may change).
 -- * quick_log_observation(): one tap from the bar saves an observation before the "right now"
 --   screen opens (R14.3). Concern tags are "to finish"; positive tags are a Good moment, with an
@@ -204,10 +204,14 @@ begin
   select coalesce(array_agg(tag_key order by sort_order), '{}') into v_before
     from public.circle_bar_buttons where circle_id = p_circle_id;
   perform public.apply_bar(p_circle_id, coalesce(p_tag_keys, '{}'));
-  -- Tag keys are fixed codes, not free text, so they can go in the entry (P-4).
-  perform public.write_audit(p_circle_id, 'bar_buttons_saved', 'care_circles', p_circle_id,
-    jsonb_build_object('tags', to_jsonb(p_tag_keys), 'before', to_jsonb(v_before), 'via', 'settings'));
-  return jsonb_build_object('tags', to_jsonb(p_tag_keys));
+  -- Tag keys are fixed codes, not free text, so they can go in the entry (P-4). Saving the same
+  -- buttons in the same order changes nothing and writes no entry (review on #59).
+  if v_before is distinct from coalesce(p_tag_keys, '{}') then
+    perform public.write_audit(p_circle_id, 'bar_buttons_saved', 'care_circles', p_circle_id,
+      jsonb_build_object('tags', to_jsonb(p_tag_keys), 'before', to_jsonb(v_before), 'via', 'settings'));
+  end if;
+  return jsonb_build_object('tags', to_jsonb(coalesce(p_tag_keys, '{}')),
+                            'changed', v_before is distinct from coalesce(p_tag_keys, '{}'));
 end;
 $$;
 
@@ -306,7 +310,8 @@ begin
     if v_o.created_by <> v_user then
       perform public.access_denied('not_member_or_no_observation');
     end if;
-    return jsonb_build_object('id', v_o.id, 'version', v_o.version, 'needs_finishing', v_o.needs_finishing);
+    return jsonb_build_object('id', v_o.id, 'version', v_o.version, 'needs_finishing', v_o.needs_finishing,
+                              'escalation_shown', v_o.escalation_shown);
   end if;
   -- Only buttons on this circle's bar.
   select b.polarity into v_polarity from public.circle_bar_buttons c
@@ -325,7 +330,8 @@ begin
     p_shift_id, p_task_entry_id, array[p_tag_key], 'caregiver')
   returning * into v_o;
   insert into public.abc_observation_tags (abc_id, tag_key, circle_id) values (v_o.id, p_tag_key, p_circle_id);
-  return jsonb_build_object('id', v_o.id, 'version', v_o.version, 'needs_finishing', v_o.needs_finishing);
+  return jsonb_build_object('id', v_o.id, 'version', v_o.version, 'needs_finishing', v_o.needs_finishing,
+                            'escalation_shown', v_o.escalation_shown);
 end;
 $$;
 
@@ -364,12 +370,17 @@ begin
   if exists (select 1 from unnest(v_tags) x where not exists (select 1 from public.behavior_tags b where b.key = x)) then
     raise exception 'That tag is not on the list.' using errcode = '22023', hint = 'tag_unknown';
   end if;
-  if jsonb_typeof(v_checks) <> 'array' or exists (
-       select 1 from jsonb_array_elements(v_checks) c
-       where jsonb_typeof(c) <> 'object'
-          or c ->> 'area' not in ('body', 'needs', 'surroundings', 'approach')
-          or coalesce(c ->> 'item_key', '') !~ '^[a-z][a-z0-9_]{1,40}$'
-          or length(coalesce(c ->> 'note', '')) > 500) then
+  -- The case keeps jsonb_array_elements away from a value that is not an array (SQL does not
+  -- promise to check the left side of an "or" first).
+  if (case when jsonb_typeof(v_checks) <> 'array' then true
+          else exists (
+            select 1 from jsonb_array_elements(v_checks) c
+             where jsonb_typeof(c) <> 'object'
+                or c ->> 'area' is null
+                or c ->> 'area' not in ('body', 'needs', 'surroundings', 'approach')
+                or coalesce(c ->> 'item_key', '') !~ '^[a-z][a-z0-9_]{1,40}$'
+                or length(coalesce(c ->> 'note', '')) > 500)
+     end) then
     raise exception 'Check the list of things you checked.' using errcode = '22023', hint = 'cause_checks_invalid';
   end if;
   if p_observed_at is not null and p_observed_at > now() + interval '5 minutes' then
@@ -401,7 +412,8 @@ begin
       if v_o.created_by <> v_user then
         perform public.access_denied('not_member_or_no_observation');
       end if;
-      return jsonb_build_object('id', v_o.id, 'version', v_o.version, 'needs_finishing', v_o.needs_finishing);
+      return jsonb_build_object('id', v_o.id, 'version', v_o.version, 'needs_finishing', v_o.needs_finishing,
+                                'escalation_shown', v_o.escalation_shown);
     end if;
     perform public.check_version(p_expected_version, v_o.version);
     -- A form record needs "What happened" (R6.2). A bar record finishes once it has a description;
@@ -413,11 +425,19 @@ begin
       observed_at = coalesce(p_observed_at, v_o.observed_at),
       antecedent = nullif(btrim(p_antecedent), ''),
       behavior = coalesce(btrim(p_behavior), ''),
-      consequence = nullif(btrim(p_consequence), ''),
+      -- "What helped?" stays when the form leaves it out (null); an empty string clears it.
+      consequence = case when p_consequence is null then v_o.consequence
+                         else nullif(btrim(p_consequence), '') end,
       outcome = p_outcome,
       shift_id = p_shift_id,
       task_entry_id = p_task_entry_id,
-      needs_finishing = coalesce(btrim(p_behavior), '') = '',
+      -- With no description, a record is "to finish" unless every tag on it is positive: a good
+      -- moment saved from the bar has no description on purpose and is never unfinished work
+      -- (review on #59). A record with no tags and no description is still "to finish".
+      needs_finishing = coalesce(btrim(p_behavior), '') = ''
+        and (cardinality(v_tags) = 0 or exists (
+              select 1 from unnest(v_tags) x join public.behavior_tags b on b.key = x
+               where b.polarity <> 'positive')),
       source = case when coalesce(btrim(p_behavior), '') <> '' then 'form'::public.abc_source else v_o.source end,
       escalation_shown = v_o.escalation_shown or coalesce(p_safety_answer_yes, false),
       tag_keys = v_tags,
@@ -464,7 +484,10 @@ begin
     perform public.access_denied('not_owner_or_no_circle');
   end if;
   select * into r from public.bar_rules();
-  -- Add: a tag not on the bar logged at least add_count times in add_days.
+  -- Add: a tag not on the bar logged at least add_count times in add_days. The card appears even
+  -- when the bar is full (R14.16; the default bar already has 8 buttons): accepting it then says
+  -- "The bar is full" and the owner swaps a button in settings. "on conflict do nothing": two
+  -- owner tabs opening Today at once both try to insert, and the one-open-card index keeps one.
   insert into public.review_flags (circle_id, kind, tag_key, window_days, threshold, evidence)
   select p_circle_id, 'bar_add', t.tag_key, r.add_days, r.add_count, array_agg(o.id order by o.observed_at)
     from public.abc_observation_tags t
@@ -477,7 +500,8 @@ begin
                        and ((f.dismissed_at is null and f.accepted_at is null)
                             or f.dismissed_at >= now() - make_interval(days => r.snooze_days)))
    group by t.tag_key
-  having count(*) >= r.add_count;
+  having count(*) >= r.add_count
+  on conflict do nothing;
   -- Hide: a button on the bar for at least hide_days with no log in hide_days. A positive button is
   -- not offered for hiding when the bar has only the minimum of positive buttons.
   insert into public.review_flags (circle_id, kind, tag_key, window_days, threshold, evidence)
@@ -496,7 +520,8 @@ begin
      and not exists (select 1 from public.review_flags f
                      where f.circle_id = p_circle_id and f.kind = 'bar_hide' and f.tag_key = c.tag_key
                        and ((f.dismissed_at is null and f.accepted_at is null)
-                            or f.dismissed_at >= now() - make_interval(days => r.snooze_days)));
+                            or f.dismissed_at >= now() - make_interval(days => r.snooze_days)))
+  on conflict do nothing;
   return query
   select * from public.review_flags f
    where f.circle_id = p_circle_id and f.kind in ('bar_add', 'bar_hide')
@@ -517,6 +542,7 @@ declare
   v_f public.review_flags%rowtype;
   v_before text[];
   v_after text[];
+  v_done boolean := false;
 begin
   select * into v_f from public.review_flags where id = p_flag_id and kind in ('bar_add', 'bar_hide') for update;
   if (select auth.uid()) is null or v_f.id is null
@@ -532,21 +558,27 @@ begin
   if p_decision = 'accept' then
     select coalesce(array_agg(tag_key order by sort_order), '{}') into v_before
       from public.circle_bar_buttons where circle_id = v_f.circle_id;
-    v_after := case when v_f.kind = 'bar_add' then v_before || v_f.tag_key
-                    else array_remove(v_before, v_f.tag_key) end;
-    if v_f.kind = 'bar_add' and cardinality(v_after) > (select max_buttons from public.bar_rules()) then
-      raise exception 'The bar is full. Remove a button in settings first.' using errcode = '22023', hint = 'bar_full';
+    -- The owner may already have made this change in settings while the card was open. Then
+    -- accepting changes nothing on the bar and writes no bar_buttons_saved entry (review on #59).
+    v_done := (v_f.kind = 'bar_add' and v_f.tag_key = any (v_before))
+           or (v_f.kind = 'bar_hide' and not (v_f.tag_key = any (v_before)));
+    if not v_done then
+      v_after := case when v_f.kind = 'bar_add' then v_before || v_f.tag_key
+                      else array_remove(v_before, v_f.tag_key) end;
+      if v_f.kind = 'bar_add' and cardinality(v_after) > (select max_buttons from public.bar_rules()) then
+        raise exception 'The bar is full. Remove a button in settings first.' using errcode = '22023', hint = 'bar_full';
+      end if;
+      perform public.apply_bar(v_f.circle_id, v_after);
+      perform public.write_audit(v_f.circle_id, 'bar_buttons_saved', 'care_circles', v_f.circle_id,
+        jsonb_build_object('tags', to_jsonb(v_after), 'before', to_jsonb(v_before), 'via', 'card', 'card_id', v_f.id));
     end if;
-    perform public.apply_bar(v_f.circle_id, v_after);
-    perform public.write_audit(v_f.circle_id, 'bar_buttons_saved', 'care_circles', v_f.circle_id,
-      jsonb_build_object('tags', to_jsonb(v_after), 'before', to_jsonb(v_before), 'via', 'card', 'card_id', v_f.id));
     update public.review_flags set accepted_by = (select auth.uid()), accepted_at = now() where id = v_f.id;
   else
     update public.review_flags set dismissed_by = (select auth.uid()), dismissed_at = now() where id = v_f.id;
   end if;
   perform public.write_audit(v_f.circle_id, 'bar_flag_decided', 'review_flags', v_f.id,
-    jsonb_build_object('kind', v_f.kind, 'tag', v_f.tag_key, 'decision', p_decision));
-  return jsonb_build_object('id', v_f.id, 'decision', p_decision);
+    jsonb_build_object('kind', v_f.kind, 'tag', v_f.tag_key, 'decision', p_decision, 'already_done', v_done));
+  return jsonb_build_object('id', v_f.id, 'decision', p_decision, 'already_done', v_done);
 end;
 $$;
 

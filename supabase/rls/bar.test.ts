@@ -143,6 +143,50 @@ describe("the bar and its limits (R14.1, R14.2, property U)", () => {
     );
     expect(await bar()).toEqual(DEFAULT_BAR);
   });
+  it("saving the same bar again writes no audit entry; a new order does (review on #59)", async () => {
+    const before = await audits("bar_buttons_saved");
+    const same = (await must("owner", "save_bar_buttons", {
+      p_circle_id: circle.circleId,
+      p_tag_keys: DEFAULT_BAR,
+    })) as { changed: boolean };
+    expect(same.changed).toBe(false);
+    expect(await audits("bar_buttons_saved")).toBe(before);
+    const reordered = [...DEFAULT_BAR.slice(1), DEFAULT_BAR[0]];
+    await must("owner", "save_bar_buttons", {
+      p_circle_id: circle.circleId,
+      p_tag_keys: reordered,
+    });
+    expect(await audits("bar_buttons_saved")).toBe(before + 1);
+    await must("owner", "save_bar_buttons", {
+      p_circle_id: circle.circleId,
+      p_tag_keys: DEFAULT_BAR,
+    });
+  });
+  it("a button that stays keeps its created_at when the bar is saved again", async () => {
+    const created = async () =>
+      (
+        await db.query(
+          "select created_at, sort_order from public.circle_bar_buttons where circle_id = $1 and tag_key = 'repeated_questions'",
+          [circle.circleId],
+        )
+      ).rows[0] as { created_at: Date; sort_order: number };
+    const first = await created();
+    const moved = [
+      "repeated_questions",
+      ...DEFAULT_BAR.filter((t) => t !== "repeated_questions"),
+    ];
+    await must("owner", "save_bar_buttons", {
+      p_circle_id: circle.circleId,
+      p_tag_keys: moved,
+    });
+    const second = await created();
+    expect(second.sort_order).toBe(1);
+    expect(second.created_at).toEqual(first.created_at);
+    await must("owner", "save_bar_buttons", {
+      p_circle_id: circle.circleId,
+      p_tag_keys: DEFAULT_BAR,
+    });
+  });
   it("the backstop holds the limits even for a write that skips the function", async () => {
     await expect(
       db.query(
@@ -222,6 +266,8 @@ describe("one tap from the bar (R14.3, R14.11)", () => {
       id: string;
     };
     expect(b.id).toBe(a.id);
+    // Every path returns the same fields, the retry too (review on #59).
+    expect(b).toHaveProperty("escalation_shown", false);
     const other = await rpc("owner", "quick_log_observation", args);
     expect(other.error?.message).toBe("You don't have access.");
   });
@@ -294,6 +340,77 @@ describe("the ABC form writer (R6.1, R6.2, R14.9, review on #46)", () => {
       p_cause_checks: [{ area: "needs", item_key: "hungry" }],
     })) as { needs_finishing: boolean };
     expect(later.needs_finishing).toBe(true);
+  });
+  it("editing a good moment with no description keeps it a good moment and keeps 'What helped?' (review on #59)", async () => {
+    const client = randomUUID();
+    const tap = (await must("familyCaregiver", "quick_log_observation", {
+      p_circle_id: circle.circleId,
+      p_client_id: client,
+      p_tag_key: "felt_close",
+      p_note: "Sang the old song together.",
+    })) as { id: string; version: number };
+    const edited = (await must("familyCaregiver", "save_abc_observation", {
+      p_circle_id: circle.circleId,
+      p_client_id: client,
+      p_expected_version: tap.version,
+      p_behavior: "",
+      p_tag_keys: ["felt_close", "shared_a_laugh"],
+    })) as { version: number; needs_finishing: boolean };
+    expect(edited.needs_finishing).toBe(false);
+    const row = async () =>
+      (
+        await db.query(
+          "select needs_finishing, consequence from public.abc_observations where id = $1",
+          [tap.id],
+        )
+      ).rows[0];
+    expect(await row()).toEqual({
+      needs_finishing: false,
+      consequence: "Sang the old song together.",
+    });
+    // An empty string clears the note on purpose.
+    const cleared = (await must("familyCaregiver", "save_abc_observation", {
+      p_circle_id: circle.circleId,
+      p_client_id: client,
+      p_expected_version: edited.version,
+      p_behavior: "",
+      p_tag_keys: ["felt_close"],
+      p_consequence: "",
+    })) as { version: number };
+    expect(await row()).toEqual({ needs_finishing: false, consequence: null });
+    // Adding a concern tag with no description makes it a record to finish.
+    const concern = (await must("familyCaregiver", "save_abc_observation", {
+      p_circle_id: circle.circleId,
+      p_client_id: client,
+      p_expected_version: cleared.version,
+      p_behavior: "",
+      p_tag_keys: ["felt_close", "agitation"],
+    })) as { needs_finishing: boolean };
+    expect(concern.needs_finishing).toBe(true);
+    // A retry without a version returns every field too.
+    const retry = await must("familyCaregiver", "save_abc_observation", {
+      p_circle_id: circle.circleId,
+      p_client_id: client,
+      p_expected_version: null,
+      p_behavior: "",
+    });
+    expect(retry).toHaveProperty("escalation_shown", false);
+  });
+  it("'Things I checked' needs a list of items that each have an area", async () => {
+    for (const checks of [
+      [{ item_key: "too_noisy" }],
+      { area: "body", item_key: "tired" },
+      [{ area: "kitchen", item_key: "too_noisy" }],
+    ]) {
+      const { error } = await rpc("familyCaregiver", "save_abc_observation", {
+        p_circle_id: circle.circleId,
+        p_client_id: randomUUID(),
+        p_expected_version: null,
+        p_behavior: "Saw it happen.",
+        p_cause_checks: checks,
+      });
+      expect(error?.hint, JSON.stringify(checks)).toBe("cause_checks_invalid");
+    }
   });
   it("a tag change bumps the version, and the history shows the earlier tags (review on #46)", async () => {
     const client = randomUUID();
@@ -550,6 +667,171 @@ describe("Pattern noticed cards for the bar (3.2 done-when, R14.16, property AA)
         p_circle_id: circle.circleId,
       });
       expect(error?.message, p).toBe("You don't have access.");
+    }
+  });
+  it("a dismissed card stays away for 14 days and then comes back", async () => {
+    const dismissed = (
+      await db.query(
+        "select id from public.review_flags where circle_id = $1 and kind = 'bar_hide' and tag_key = 'wandering_or_exit_seeking' and dismissed_at is not null",
+        [circle.circleId],
+      )
+    ).rows[0].id as string;
+    const wandering = async () =>
+      (await flags()).filter((f) => f.tag_key === "wandering_or_exit_seeking");
+    const dismissedDaysAgo = (days: number) =>
+      db.query(
+        "update public.review_flags set dismissed_at = now() - make_interval(days => $2) where id = $1",
+        [dismissed, days],
+      );
+    await dismissedDaysAgo(13);
+    expect(await wandering()).toEqual([]);
+    await dismissedDaysAgo(15);
+    const back = await wandering();
+    expect(back).toHaveLength(1);
+    expect(back[0].id).not.toBe(dismissed);
+  });
+  it("accepting a card for a change already made in settings changes nothing (review on #59)", async () => {
+    const card = (await flags()).find(
+      (f) => f.tag_key === "wandering_or_exit_seeking",
+    )!;
+    const now = (await bar()).map((t) =>
+      t === "wandering_or_exit_seeking" ? "shared_a_laugh" : t,
+    );
+    await must("owner", "save_bar_buttons", {
+      p_circle_id: circle.circleId,
+      p_tag_keys: now,
+    });
+    const saved = await audits("bar_buttons_saved");
+    const decided = await audits("bar_flag_decided");
+    const result = await must("owner", "decide_bar_flag", {
+      p_flag_id: card.id,
+      p_decision: "accept",
+    });
+    expect(result).toMatchObject({ decision: "accept", already_done: true });
+    expect(await bar()).toEqual(now);
+    expect(await audits("bar_buttons_saved")).toBe(saved);
+    expect(await audits("bar_flag_decided")).toBe(decided + 1);
+  });
+  it("on a full bar the add card still appears, and accepting it says the bar is full", async () => {
+    expect(await bar()).toHaveLength(8);
+    for (let i = 0; i < 4; i++)
+      await logged("familyCaregiver", "communication_frustration", i);
+    const card = (await flags()).find(
+      (f) => f.tag_key === "communication_frustration",
+    )!;
+    expect(card.kind).toBe("bar_add");
+    const full = await rpc("owner", "decide_bar_flag", {
+      p_flag_id: card.id,
+      p_decision: "accept",
+    });
+    expect(full.error?.hint).toBe("bar_full");
+    expect(await bar()).toHaveLength(8);
+    await must("owner", "decide_bar_flag", {
+      p_flag_id: card.id,
+      p_decision: "dismiss",
+    });
+  });
+  it("two owner tabs opening Today at once leave one open card per tag", async () => {
+    for (let i = 0; i < 4; i++)
+      await logged("familyCaregiver", "changes_around_meals_or_activities", i);
+    await Promise.all([flags(), flags(), flags()]);
+    const { rows } = await db.query(
+      "select tag_key, count(*)::int as n from public.review_flags where circle_id = $1 and kind in ('bar_add', 'bar_hide') and dismissed_at is null and accepted_at is null group by tag_key having count(*) > 1",
+      [circle.circleId],
+    );
+    expect(rows).toEqual([]);
+  });
+  /** Runs `fn` as the owner inside one transaction, then rolls it back. now() is fixed inside. */
+  async function asOwnerRolledBack(fn: () => Promise<void>) {
+    await db.query("begin");
+    try {
+      await db.query("select set_config('request.jwt.claims', $1, true)", [
+        JSON.stringify({ sub: h.people.owner.userId, role: "authenticated" }),
+      ]);
+      await fn();
+    } finally {
+      await db.query("rollback");
+    }
+  }
+  const hideCards = async () =>
+    (
+      await db.query(
+        "select f.tag_key, b.polarity from public.evaluate_bar_flags($1) f join public.behavior_tags b on b.key = f.tag_key where f.kind = 'bar_hide'",
+        [circle.circleId],
+      )
+    ).rows as { tag_key: string; polarity: string }[];
+  it("at exactly 30 days a log still counts; one second more and the hide card appears", async () => {
+    await asOwnerRolledBack(async () => {
+      await db.query(
+        "update public.circle_bar_buttons set created_at = now() - interval '30 days' where circle_id = $1 and tag_key = 'repeated_questions'",
+        [circle.circleId],
+      );
+      const logAt = (sql: string) =>
+        db.query(
+          `update public.abc_observations set observed_at = ${sql} where circle_id = $1 and 'repeated_questions' = any (tag_keys)`,
+          [circle.circleId],
+        );
+      await logAt("now() - interval '30 days'");
+      expect((await hideCards()).map((c) => c.tag_key)).not.toContain(
+        "repeated_questions",
+      );
+      await logAt("now() - interval '30 days 1 second'");
+      expect((await hideCards()).map((c) => c.tag_key)).toContain(
+        "repeated_questions",
+      );
+    });
+  });
+  it("a positive button is not offered for hiding when the bar has only the minimum of three", async () => {
+    await asOwnerRolledBack(async () => {
+      // Down to three positive buttons, all on the bar for 40 days with no log in 30.
+      await db.query(
+        "delete from public.circle_bar_buttons where circle_id = $1 and tag_key = 'shared_a_laugh'",
+        [circle.circleId],
+      );
+      await db.query(
+        "update public.circle_bar_buttons set created_at = now() - interval '40 days' where circle_id = $1",
+        [circle.circleId],
+      );
+      await db.query(
+        "update public.abc_observations o set observed_at = now() - interval '40 days' where circle_id = $1 and exists (select 1 from unnest(o.tag_keys) x join public.behavior_tags b on b.key = x where b.polarity = 'positive')",
+        [circle.circleId],
+      );
+      expect(
+        (await hideCards()).filter((c) => c.polarity === "positive"),
+      ).toEqual([]);
+      // With a fourth positive button, the old ones may be offered.
+      await db.query(
+        "insert into public.circle_bar_buttons (circle_id, tag_key, sort_order) values ($1, 'shared_a_laugh', 8)",
+        [circle.circleId],
+      );
+      expect(
+        (await hideCards()).filter((c) => c.polarity === "positive").length,
+      ).toBeGreaterThan(0);
+    });
+  });
+  it("bar audit entries hold fixed keys and ids only, no free text (P-4)", async () => {
+    const { rows } = await db.query(
+      "select action, metadata from public.audit_log where circle_id = $1 and action in ('bar_buttons_saved', 'bar_flag_decided')",
+      [circle.circleId],
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    const keys = {
+      bar_buttons_saved: ["before", "card_id", "tags", "via"],
+      bar_flag_decided: ["already_done", "decision", "kind", "tag"],
+    } as Record<string, string[]>;
+    const leaves = (v: unknown): unknown[] =>
+      Array.isArray(v) ? v.flatMap(leaves) : [v];
+    for (const r of rows) {
+      for (const [k, v] of Object.entries(r.metadata as object)) {
+        expect(keys[r.action], `${r.action}.${k}`).toContain(k);
+        for (const leaf of leaves(v))
+          expect(
+            typeof leaf === "boolean" ||
+              /^[a-z][a-z_]*$/.test(String(leaf)) ||
+              /^[0-9a-f-]{36}$/.test(String(leaf)),
+            `${r.action}.${k}: ${String(leaf)}`,
+          ).toBe(true);
+      }
     }
   });
   it("a card can only point at observations in its own circle", async () => {
