@@ -5,6 +5,7 @@ import { ErrorState } from "@/components/resilience/ErrorState";
 import { Disclaimer } from "@/components/safety/Disclaimer";
 import { EscalationNotice } from "@/components/safety/EscalationNotice";
 import { InfoLabel } from "@/components/safety/InfoLabel";
+import { NavOptionsPreview } from "./NavOptionsPreview";
 import { ThrowOnRender } from "./ThrowOnRender";
 
 // Preview of the shell and safety components for task 0.6. Not available in production.
@@ -40,6 +41,7 @@ export default async function ComponentsPreview({
       </div>
       <ErrorState referenceId="A1B2C3D4" />
       <AccessDenied />
+      <NavOptionsPreview />
       {fail ? <ThrowOnRender /> : null}
     </div>
   );
