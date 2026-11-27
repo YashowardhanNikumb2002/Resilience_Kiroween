@@ -10,11 +10,10 @@ const buttonVariants = cva(
       variant: {
         default: "bg-primary text-onprimary hover:bg-primary/90",
         outline:
-          "border-border bg-surface hover:bg-accentbg hover:text-ink aria-expanded:bg-accentbg aria-expanded:text-ink",
+          "border-primary/70 bg-primary/10 text-primary hover:bg-primary/20 aria-expanded:bg-primary/20",
         secondary:
-          "bg-accentbg text-accent hover:bg-accentbg/70 aria-expanded:bg-accentbg aria-expanded:text-accent",
-        ghost:
-          "hover:bg-accentbg hover:text-ink aria-expanded:bg-accentbg aria-expanded:text-ink ",
+          "bg-primary/15 text-primary hover:bg-primary/25 aria-expanded:bg-primary/25",
+        ghost: "text-primary hover:bg-primary/15 aria-expanded:bg-primary/15",
         destructive:
           "bg-urgentbg text-urgent hover:bg-urgentbg/70 focus-visible:border-urgent/40 focus-visible:ring-urgent/20",
         link: "text-primary shadow-none underline-offset-4 hover:translate-y-0 hover:shadow-none hover:underline",
