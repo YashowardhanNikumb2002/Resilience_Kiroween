@@ -23,7 +23,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
 
   - [x] 0.2 Scaffold the app (Yash)
     - Create the Next.js project (App Router, TypeScript, Tailwind) at the repo root. Add ESLint and Prettier. Add `.env.example` with variable names only. Make sure `.gitignore` excludes `.env*` and does **not** list `.kiro`. Add a README with run instructions.
-    - Done when: `npm run dev` serves a page at 360 px, `npm run build` passes, and `git check-ignore .kiro` returns nothing.
+    - Done when: `npm run dev` serves a page at 360 px, `npm run build` passes, and `git check-ignore -q --no-index .kiro` exits with 1.
     - _Requirements: HC-2, HC-3, NFR-1, NFR-6_
 
   - [x] 0.3 Set up the local database (Yash)
@@ -69,6 +69,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
   - [ ] 0.10 Add Kiro hooks and a git pre-commit backup (Yash)
     - Hook 1: scan for secrets and real-looking personal data before a commit (`gitleaks` is installed locally and `.gitleaks.toml` exists from 0.9). Hook 2, the usage-log reminder, was written by Suchith in pull request #3 as a `Stop` hook and checked against Kiro's hook documentation on 2026-11-23, so it is not part of this task once that pull request is merged. Add a plain git pre-commit hook as a backup for hook 1. Record what worked and what did not in `docs/kiro-usage-log.md`.
     - Done when: committing a fake key is blocked, and the usage-log reminder appears when a turn ends without a log entry.
+    - Status 2026-11-23: built and tested, **not ticked yet**. Done: `scripts/hooks/secret-check.sh`, the git pre-commit hook (`.githooks/pre-commit`, installed by `npm install` or `npm run hooks:install`), personal-data rules in `.gitleaks.toml` (real-looking emails, US phone numbers and social security numbers in `src/`, `seed/` and `content/`), the Kiro commit guard (`.kiro/hooks/commit-guard.json`) and 19 tests in `scripts/hooks/hooks.test.mjs`. Verified on this repository: a staged fake key was blocked by the git hook, and after a fix also by the Kiro guard before git ran. The guard fired live in the same session, so the `shell` matcher, exit code 2 and the message back to the agent all work. **Still open:** (1) the usage-log reminder half of "Done when" is Suchith's hook in pull request #3 and cannot be checked until it is merged, (2) with gitleaks missing the hook warns and allows the commit (CI still scans), (3) Nishita's and Suchith's computers have not run it yet, (4) the guard is best effort and a determined bypass is possible. **After Suchith's review:** the HC-3 check (git hook and CI) now covers every tracked `.kiro` file and the main subfolders, because ignoring only `.kiro/settings/` passed the old check (tested with a planted rule). The personal-data rules cover emails, US phone numbers and SSNs in `src/`, `seed/` and `content/`; the allowed-fictional-names part of design item 6 is not built. Suchith and Nishita should run `npm install` and one test commit with gitleaks installed before this merges. Task 0.10 stays unticked until the usage-log reminder hook from #3 is on `main`.
     - _Requirements: HC-7, HC-10_
 
   - [x] 0.11 Build the security-rule test harness (Yash)
@@ -334,7 +335,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - _Requirements: HC-4, R12.3, 12.4, 1.1_
 
   - [ ] 6.6 Prepare the repository for going public (Yash, Team)
-    - Run the secret and fictional-data scan on the working tree and full history. Complete the license decision (OD-18) and add the `LICENSE` file. Follow the public-repo checklist, including the case study summary (OD-19) and the git-history decision (OI-21). Confirm `.kiro/` is committed and `git check-ignore .kiro` returns nothing. Open the repo signed out and follow the README. Do not make the repo public without all three members agreeing.
+    - Run the secret and fictional-data scan on the working tree and full history. Complete the license decision (OD-18) and add the `LICENSE` file. Follow the public-repo checklist, including the case study summary (OD-19) and the git-history decision (OI-21). Confirm `.kiro/` is committed and `git check-ignore -q --no-index .kiro` exits with 1. Open the repo signed out and follow the README. Do not make the repo public without all three members agreeing.
     - Done when: the checklist in `design.md` is complete and the three members have said yes.
     - _Requirements: HC-1, HC-2, HC-3, HC-10, HC-12, P-1, P-2_
 
