@@ -82,9 +82,17 @@ select is(
       and has_function_privilege('anon', p.oid, 'execute')
       -- The health check's ping is the one allowed exception (task 0.12). Matched by its exact
       -- signature, so another function with the same name is not let through (review on #31).
-      and p.oid <> 'public.health_ping()'::regprocedure),
+      and p.oid <> 'public.health_ping()'::regprocedure
+      -- The hosted project has Supabase's own `rls_auto_enable()` for the "automatic RLS"
+      -- setting, which signed-out visitors may execute but cannot call (PostgreSQL refuses
+      -- direct calls to event-trigger functions). Only that one function is skipped, matched by
+      -- name, no arguments and its event_trigger result; it does not exist locally, so a
+      -- regprocedure cast would fail here (reviews on #44).
+      and not (p.proname = 'rls_auto_enable'
+               and pg_get_function_identity_arguments(p.oid) = ''
+               and pg_get_function_result(p.oid) = 'event_trigger')),
   '',
-  'anon cannot execute any function in public except health_ping'
+  'anon cannot execute any function in public except health_ping (and the hosted rls_auto_enable)'
 );
 
 -- Signed-in users may call only the functions on this list (review on PR #22). Add a function
@@ -100,6 +108,7 @@ select is(
         'save_person_profile', 'save_profile_field', 'set_profile_field_sharing',
         'save_clinician_instruction',
         'complete_onboarding_part', 'my_onboarding_complete',
+        'save_task_entry', 'save_routine_template',
         'save_shift', 'start_shift', 'shift_start_panel',
         'read_handoff', 'can_read_handoff', 'submitted_handoff_of_shift', 'handoff_helper_sections',
         'set_handoff_sharing', 'handoff_prefill', 'save_handoff_draft', 'submit_handoff',

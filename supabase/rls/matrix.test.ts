@@ -384,6 +384,29 @@ const WRITERS: Record<
       p_expected_version: 99,
     }),
   },
+  // Task 2.2. Every active member records task entries (a helper edits only their own).
+  save_task_entry: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_client_id: "11111111-1111-4111-8111-111111111111",
+      p_expected_version: 99,
+      p_task_definition_id: ids.task,
+      p_entry_date: "2026-11-26",
+      p_status: "offered",
+    }),
+  },
+  save_routine_template: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_template_id: ids.template,
+      p_expected_version: 99,
+      p_name: "changed",
+      p_is_active: true,
+      p_tasks: [],
+    }),
+  },
 };
 // Task 3.6: shifts. The owner saves any shift (a family caregiver only a new one they are on,
 // tested in shifts.test.ts); starting needs the owner or an assigned caregiver; the panel is
@@ -570,10 +593,12 @@ beforeAll(async () => {
     "insert into public.routine_templates (circle_id, name, is_active, source_type) values ($1, 'Daily routine', true, 'caregiver') returning id",
     [c],
   );
+  ids.template = template;
   const task = await asOwner(
     "insert into public.task_definitions (circle_id, template_id, name, time_group, is_medication_related, source_type) values ($1, $2, 'Morning medicines', 'morning', true, 'caregiver') returning id",
     [c, template],
   );
+  ids.task = task;
   const taskEntry = await asOwner(
     "insert into public.task_entries (circle_id, task_definition_id, entry_date, client_id, status, med_entry_type, source_type) values ($1, $2, '2026-11-26', gen_random_uuid(), 'completed', 'administration_verified', 'caregiver') returning id",
     [c, task],
