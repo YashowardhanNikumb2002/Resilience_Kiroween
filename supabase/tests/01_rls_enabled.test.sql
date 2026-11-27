@@ -108,7 +108,8 @@ select is(
         'save_person_profile', 'save_profile_field', 'set_profile_field_sharing',
         'save_clinician_instruction',
         'complete_onboarding_part', 'my_onboarding_complete',
-        'save_task_entry', 'save_routine_template'
+        'save_task_entry', 'save_routine_template',
+        'save_shift', 'start_shift', 'shift_start_panel'
       )),
   '',
   'signed-in users can execute only the listed functions in public'

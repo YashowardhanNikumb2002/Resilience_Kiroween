@@ -410,7 +410,7 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 
 #### Shifts and handoffs
 
-**shifts** (P0). `id`, `circle_id`, `shift_date`, `starts_at`, `ends_at`, `label`, provenance. CHECK `ends_at > starts_at`.
+**shifts** (P0). `id`, `circle_id`, `shift_date`, `starts_at`, `ends_at`, `label`, `started_at`, `started_by` (3.6: set once by `start_shift()`, which opens two hours before `starts_at` and closes at `ends_at`), provenance. CHECK `ends_at > starts_at`, and at most 24 hours. Audit actions (R2.8): `shift_saved` from `save_shift()`, `shift_started` from `start_shift()`. The start screen reads `shift_start_panel(shift_id)`, which runs as the caller and returns its sections carried-over first (3.6).
 
 **shift_assignments** (P0). `shift_id`, `circle_id`, `user_id`. Unique `(shift_id, user_id)`.
 
