@@ -275,6 +275,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Done when: with no approved match the response says so and shows general safety information, and any red-flag match puts the escalation notice before every suggestion.
     - Blocked before shipping (review on #44): the approved urgent escalation line does not name an unsafe exit, which S-3 lists as a red flag. Nishita decides under OI-1 (`design.md`) before 4.3 and 4.4 ship.
     - From Suchith's review of #55 (fixed in `20261127050000`): `record_guidance_request()` takes the disclaimer version `2026-11-25` only (add a new version in the same PR that changes `guidanceDisclaimer`), refuses a matched red flag unless `output_snapshot.escalation_first` is true, and refuses sources that are not on the matched card. The notice text is `escalationEmergency` and `escalationUrgent` in `src/content/standard-texts.ts`.
+    - Still open (Suchith's approval of #61): the database trusts the caller for `escalation_first` and for whether a red-flag rule matched, and a response with no matched card may cite any approved source. The 4.3 engine is the only caller and sets both from its own rule check. A database-side check would have to run the rules again; decide after J1.
     - _Requirements: 7.1, 7.2, 7.4, 7.6, 7.7, 7.8, 7.9, 7.13, S-3, 7.15, S-7, E-6_
 
   - [ ] 4.4 Build the guidance screens (Suchith)
