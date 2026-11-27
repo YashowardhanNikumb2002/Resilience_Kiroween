@@ -1,0 +1,5 @@
+### 2026-11-27 · Yash · Task 4.2: the library import
+- Nishita's approved sources and cards (#57) unblocked the import. Kiro built a file checker with the same rules as the database, and a service-role-only database function that imports in one transaction, is repeatable, retires instead of deleting, and audits each run.
+- Kiro read both Alzheimer's Association pages before writing the source summaries, so they paraphrase what the pages say. The database needs fields Nishita hasn't seen (summaries, limits, terms notes, seek-help lines), so it drafted them, listed them in each entry, and left every entry as draft for her to approve by seeing it.
+- It tried to read the alz.org terms of use and got a 404. Instead of claiming the terms were checked, it wrote "not checked yet" into each terms note and recorded it as open (HC-9).
+- Kiro started this task with uncommitted files on `main` and noticed before committing, so it moved them to a branch. 15 new tests passed on the first run, and two planted faults (always rewriting, deleting removed cards) each failed a test.

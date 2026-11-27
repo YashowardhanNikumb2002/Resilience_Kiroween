@@ -93,6 +93,8 @@ npm run db:reset    # recreates the empty local database from supabase/migration
 npm run db:test     # runs the database tests in supabase/tests (includes: row-level security on for every table)
 npm run db:test:rls # five-person security-rule tests in supabase/rls, signing in through the real Auth API
 npm run demo:reset  # puts the demo back to its starting state (seed/demo-v1.json); needs .env.local, see below
+npm run library:check   # checks content/library/library.json (also part of npm test)
+npm run library:import  # loads the library into the database; needs .env.local, Yash only
 npm run db:stop
 ```
 
