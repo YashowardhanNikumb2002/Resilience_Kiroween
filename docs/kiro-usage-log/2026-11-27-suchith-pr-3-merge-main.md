@@ -1,0 +1,4 @@
+### 2026-11-27 · Suchith · PR #3: resolved the conflicts with main
+- Kiro merged `main` into `dev-sp` and listed 19 conflict hunks in `design.md` (14), `requirements.md` (3), `tasks.md` (1) and `docs/kiro-usage-log.md` (1). Nothing was resolved by taking one whole side.
+- Hosting, approved wording ("Things I checked"), the done status of tasks 1.8 and 1.9, and the new usage-log table rows came from `main`. Our task, property and phase annotations stayed, with Netlify wording and the `git check-ignore -q --no-index .kiro` check copied from `main` into lines the merge had kept from our side.
+- `npm run log:check`, `npm run scan:wording` and Prettier pass. The database tests were not run. The merge also re-adds task 5.3 (optional property tests), which `main` does not have. Check it against the current phase 5 plan.
