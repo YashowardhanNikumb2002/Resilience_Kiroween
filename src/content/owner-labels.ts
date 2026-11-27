@@ -8,9 +8,9 @@ export const OWNER_LABELS = {
   moreHeading: "More",
   ownerOnlyHeading: "For the owner of the care circle",
   membersLink: "Members and invites",
-  consentLink: "Consent",
+  consentLink: "Settings",
   auditLink: "Activity log",
-  backToMore: "Back to More",
+  backToMore: "Back",
   signOutLink: "Sign out",
   notOwnerBody:
     "Only the owner of the care circle can open this page. Ask the owner if you need something changed.",
@@ -68,7 +68,7 @@ export const INVITE_FORM_LABELS = {
 } as const;
 
 export const CONSENT_LABELS = {
-  heading: "Consent",
+  heading: "Settings",
   intro:
     "This records who agreed to use this app for the person receiving care. Saving adds a new record. The earlier one is kept in the history.",
   noneYet: "No consent has been recorded yet.",

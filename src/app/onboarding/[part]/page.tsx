@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SignedInHeader } from "@/components/auth/SignedInHeader";
 import { CompletePartButton } from "@/components/onboarding/CompletePartButton";
 import { ONBOARDING_LABELS, ONBOARDING_PARTS } from "@/content/ui-labels";
 import { serverClient } from "@/server/supabase";
+import { BackLink } from "@/components/shell/BackLink";
 
 // One onboarding part. The real text is task 1.7 (Nishita writes it), so this shows a placeholder
 // and the button that records the part as done.
@@ -37,9 +37,7 @@ export default async function OnboardingPartPage({
           nextHref={next ? `/onboarding/${next.slug}` : "/onboarding"}
           alreadyDone={alreadyDone}
         />
-        <Link href="/onboarding" className="min-h-11 py-2 text-sm underline">
-          {ONBOARDING_LABELS.backToList}
-        </Link>
+        <BackLink href="/onboarding" label={ONBOARDING_LABELS.backToList} />
       </div>
     </>
   );

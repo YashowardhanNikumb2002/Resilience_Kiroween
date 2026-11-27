@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/shell/BackLink";
 import {
   ConsentForm,
   type ConsentValues,
@@ -48,12 +48,7 @@ export default async function ConsentPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Link
-        href="/more"
-        className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
-      >
-        {OWNER_LABELS.backToMore}
-      </Link>
+      <BackLink href="/more" label={OWNER_LABELS.backToMore} />
       <h1 className="text-3xl font-extrabold tracking-tight text-primary">
         {CONSENT_LABELS.heading}
       </h1>

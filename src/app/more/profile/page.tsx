@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/shell/BackLink";
 import { OwnerNotice } from "@/components/owner/OwnerNotice";
 import { AddField } from "@/components/profile/AddField";
 import { FieldCard, type FieldView } from "@/components/profile/FieldCard";
@@ -129,12 +129,7 @@ export default async function ProfilePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        href="/more"
-        className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
-      >
-        {OWNER_LABELS.backToMore}
-      </Link>
+      <BackLink href="/more" label={OWNER_LABELS.backToMore} />
       <PreferredName
         circleId={circleId}
         name={profileName}
