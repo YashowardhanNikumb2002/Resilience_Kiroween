@@ -322,9 +322,11 @@ begin
         'shared_for_safety', not v_share_ir) order by o.observed_at)
       from public.handoff_observations o
       where o.handoff_id = v_h.id and (v_share_ir or o.escalation_shown)), '[]'::jsonb),
-    'addenda', case when v_full then coalesce((select jsonb_agg(jsonb_build_object(
+    -- Addenda (corrections after submit) reach everyone who may read the handoff, helpers too,
+    -- so a correction is never hidden from the next caregiver (Nishita/Yash, review on #50).
+    'addenda', coalesce((select jsonb_agg(jsonb_build_object(
         'author_id', a.author_id, 'created_at', a.created_at, 'text', a.text) order by a.created_at)
-      from public.handoff_addenda a where a.handoff_id = v_h.id), '[]'::jsonb) end,
+      from public.handoff_addenda a where a.handoff_id = v_h.id), '[]'::jsonb),
     'read_by', case when v_full then coalesce((select jsonb_agg(jsonb_build_object(
         'user_id', r.user_id, 'read_at', r.read_at) order by r.read_at)
       from public.handoff_reads r where r.handoff_id = v_h.id), '[]'::jsonb) end

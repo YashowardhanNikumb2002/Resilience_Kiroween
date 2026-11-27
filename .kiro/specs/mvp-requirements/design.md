@@ -439,7 +439,7 @@ stateDiagram-v2
 
 **handoff_items** (P0). Frozen copy taken at submit so the handoff shows each task's status and support level as handed over (R5.7). `handoff_id`, `task_definition_id`, `task_name`, `status`, `support_level`, `note`, `source_task_entry_id`. No update or delete after the handoff leaves `draft`.
 
-**handoff_addenda** (P0). `id`, `handoff_id`, `circle_id`, `author_id`, `created_at`, `text`. Insert only. Shown with author and time (R5.11).
+**handoff_addenda** (P0). `id`, `handoff_id`, `circle_id`, `author_id`, `created_at`, `text`. Insert only. Shown with author and time (R5.11), to everyone who may read the handoff, helpers included, whatever the sharing settings (decided 2026-11-26, review on #50).
 
 **carried_over_items** (P0, R5.8, R5.10, OD-27). Created by `submit_handoff()` (SECURITY DEFINER), never by client writes. For each `handoff_items` row of the submitted handoff:
 - Status `postponed`, `not_attempted` or `needs_follow_up` creates an item with `kind = 'todo'` and `state = 'open'`.

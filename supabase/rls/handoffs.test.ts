@@ -278,7 +278,6 @@ describe("what a helper sees (OI-3, decided by Nishita 2026-11-26)", () => {
       "exceptions",
       "observation_highlights",
       "incidents_response",
-      "addenda",
       "read_by",
     ])
       expect(view[k], k).toBeNull();
@@ -597,6 +596,13 @@ describe("drafts and submit (R5.4 to R5.6, R5.11, R5.13)", () => {
         text: "The walk is fine after 3 pm too.",
         author_id: h.people.familyCaregiver.userId,
       }),
+    ]); // The helper on the next shift sees the correction too, even with sharing off.
+    const helper = (await must("professionalHelper", "read_handoff", {
+      p_handoff_id: ids.handoff,
+    })) as { view: string; addenda: { text: string }[] };
+    expect(helper.view).toBe("helper");
+    expect(helper.addenda.map((a) => a.text)).toEqual([
+      "The walk is fine after 3 pm too.",
     ]);
   });
 });
