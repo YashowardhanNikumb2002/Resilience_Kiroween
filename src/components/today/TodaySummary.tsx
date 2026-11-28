@@ -1,0 +1,58 @@
+import Link from "next/link";
+import { LABELS } from "@/content/standard-texts";
+import { TASK_LABELS } from "@/content/task-labels";
+import type { DayPlan } from "@/server/today-plan";
+/**
+ * Today's overview (R4.2): how many tasks have an entry, and the tasks marked needs follow-up.
+ * It is a count of entries, never a score or a percentage (R4.9). Recording happens on /tasks.
+ */
+export function TodaySummary({ plan }: { plan: DayPlan }) {
+  const followUps = plan.entries.filter((e) => e.status === "needs_follow_up");
+  const nameById = new Map(plan.tasks.map((t) => [t.id, t.name]));
+  return (
+    <>
+      <section
+        className="card-surface flex flex-col gap-2"
+        aria-labelledby="today-plan-title"
+      >
+        <h2 id="today-plan-title" className="text-2xl font-bold">
+          {TASK_LABELS.planTitle}
+        </h2>
+        <p>
+          {plan.tasks.length === 0
+            ? TASK_LABELS.planEmpty
+            : TASK_LABELS.recordedCount(plan.entries.length, plan.tasks.length)}
+        </p>
+        <p className="text-muted">{TASK_LABELS.fewerTasksLine}</p>
+        <Link
+          href="/tasks"
+          className="btn-primary inline-flex min-h-11 items-center justify-center self-start px-5"
+        >
+          {TASK_LABELS.openTasks}
+        </Link>
+      </section>
+      <section
+        className="card-surface flex flex-col gap-2"
+        aria-labelledby="today-followups-title"
+      >
+        <h2 id="today-followups-title" className="text-2xl font-bold">
+          {TASK_LABELS.followUpsTitle}
+        </h2>
+        {followUps.length === 0 ? (
+          <p>{TASK_LABELS.followUpsEmpty}</p>
+        ) : (
+          <ul className="flex flex-col gap-1">
+            {followUps.map((e) => (
+              <li key={e.id}>
+                <Link href="/tasks" className="font-semibold underline">
+                  {nameById.get(e.taskDefinitionId) ?? ""}
+                </Link>
+                {`: ${LABELS.taskStatus.needs_follow_up}`}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}
