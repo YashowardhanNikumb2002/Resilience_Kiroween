@@ -88,6 +88,30 @@ describe("with no approved rules, the built-in rules still show the urgent notic
         .builtIn,
     ).toContain("Fall or injury");
   });
+  it("a sentence end stops an exception: 'She fell. Asleep now' is still a fall (review on #63)", () => {
+    for (const text of [
+      "She fell. Asleep now, not responding.",
+      "He fell; asleep since.",
+      "She fell\nasleep on the floor",
+    ])
+      expect(evaluateRedFlags(text, {}, NO_RULES).builtIn, text).toContain(
+        "Fall or injury",
+      );
+  });
+  it.each([
+    ["Fall or injury", "He has a head injury from the step."],
+    ["Fall or injury", "I found him on the ground in the hall."],
+    ["Immediate danger", "She is unresponsive."],
+    ["Immediate danger", "I can't wake him."],
+    ["Immediate danger", "Her face is drooping on one side."],
+    ["Medication concern", "I'm worried about an overdose."],
+    ["Unsafe exit", "He has gone missing."],
+    ["Unsafe exit", "She keeps wandering off."],
+    ["Unsafe exit", "He went outside alone at night."],
+    ["New confusion", "She is hallucinating again."],
+  ])("Suchith's second list: %s: %s", (category, text) => {
+    expect(evaluateRedFlags(text, {}, NO_RULES).builtIn).toContain(category);
+  });
   it("ordinary notes do not show it", () => {
     for (const text of [
       "He enjoyed his tea on the porch.",

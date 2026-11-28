@@ -74,6 +74,17 @@ async function loadCards(db: Db): Promise<Card[]> {
   }));
 }
 
+/** The response when nothing can be checked: safety information with the urgent notice first. */
+export function failClosedResponse(): GuidanceResponse {
+  return buildResponse({
+    card: null,
+    fallback: null,
+    redFlags: { matched: [], builtIn: [], failed: true },
+    consentPersonalized: false,
+    fields: [],
+    preferredName: null,
+  });
+}
 /**
  * Runs one guidance request for the signed-in caregiver. If the library or the signals cannot be
  * read, the caller still gets the "no approved match" safety response with the urgent notice
