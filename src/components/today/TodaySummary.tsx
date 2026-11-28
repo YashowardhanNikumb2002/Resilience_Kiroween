@@ -8,7 +8,7 @@ import type { DayPlan } from "@/server/today-plan";
  */
 export function TodaySummary({ plan }: { plan: DayPlan }) {
   const followUps = plan.entries.filter((e) => e.status === "needs_follow_up");
-  const nameById = new Map(plan.tasks.map((t) => [t.id, t.name]));
+  const taskById = new Map(plan.tasks.map((t) => [t.id, t]));
   return (
     <>
       <section
@@ -41,15 +41,28 @@ export function TodaySummary({ plan }: { plan: DayPlan }) {
         {followUps.length === 0 ? (
           <p>{TASK_LABELS.followUpsEmpty}</p>
         ) : (
-          <ul className="flex flex-col gap-1">
-            {followUps.map((e) => (
-              <li key={e.id}>
-                <Link href="/tasks" className="font-semibold underline">
-                  {nameById.get(e.taskDefinitionId) ?? ""}
-                </Link>
-                {`: ${LABELS.taskStatus.needs_follow_up}`}
-              </li>
-            ))}
+          <ul className="flex flex-col gap-3">
+            {followUps.map((e) => {
+              const task = taskById.get(e.taskDefinitionId);
+              return (
+                <li key={e.id}>
+                  <Link
+                    href="/tasks"
+                    className="flex min-h-16 flex-col justify-center gap-1 rounded-2xl border-2 border-primary/30 bg-primary/10 px-4 py-3"
+                  >
+                    <span className="text-xl font-bold">
+                      {task?.name ?? ""}
+                    </span>
+                    <span className="text-base text-muted">
+                      {LABELS.taskStatus.needs_follow_up}
+                      {task?.isMedication
+                        ? ` · ${TASK_LABELS.medicationTask}`
+                        : null}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
