@@ -215,6 +215,23 @@ export async function runGuidance(
   return { ok: true, requestId: requestId as string, response };
 }
 
+/**
+ * Records a response that was shown without running the service, for the route's last-resort
+ * catch (review on #63), so even that path leaves a provenance row (property H). Best effort.
+ */
+export async function recordShown(
+  db: Db,
+  input: GuidanceInput,
+  response: GuidanceResponse,
+): Promise<void> {
+  const text = input.mode === "free_text" ? (input.text ?? "") : "";
+  const now = () => Date.now();
+  try {
+    await record(db, input, text, response, now(), now);
+  } catch {
+    // The database may be what failed.
+  }
+}
 /** Writes the provenance row through record_guidance_request() (R7.12, property H). */
 function record(
   db: Db,

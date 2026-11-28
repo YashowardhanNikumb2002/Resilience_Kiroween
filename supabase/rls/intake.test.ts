@@ -385,6 +385,57 @@ describe("submitting the intake (2.4 done-when, R15.2)", () => {
       [routineId],
     );
     expect(stillOff[0].any_on).toBe(false);
+    // A new task (no id) sent with the draft is refused too: the insert path (#66 follow-up).
+    const newTask = await rpc("familyCaregiver", "save_routine_template", {
+      p_circle_id: circle.circleId,
+      p_template_id: routineId,
+      p_expected_version: tpl[0].version,
+      p_name: "Hal's routine",
+      p_is_active: false,
+      p_tasks: [{ name: "Evening music", time_group: "evening" }],
+    });
+    expect(newTask.error?.hint).toBe("owner_must_activate");
+    // Nothing can be logged against a task of the draft.
+    const logged = await rpc("familyCaregiver", "save_task_entry", {
+      p_circle_id: circle.circleId,
+      p_client_id: randomUUID(),
+      p_expected_version: null,
+      p_task_definition_id: tasks[0].id,
+      p_entry_date: new Date().toISOString().slice(0, 10),
+      p_status: "completed",
+      p_support_level: "independent",
+    });
+    expect(logged.error?.hint).toBe("task_not_active");
+    // An active task from another routine cannot be moved into the draft (#66 follow-up).
+    await db.query("begin");
+    try {
+      await db.query("select set_config('request.jwt.claims', $1, true)", [
+        JSON.stringify({
+          sub: h.people.familyCaregiver.userId,
+          role: "authenticated",
+        }),
+      ]);
+      const other = (
+        await db.query(
+          "insert into public.routine_templates (circle_id, name, is_active, source_type) values ($1, 'Other routine', false, 'caregiver') returning id",
+          [circle.circleId],
+        )
+      ).rows[0].id;
+      const active = (
+        await db.query(
+          "insert into public.task_definitions (circle_id, template_id, name, time_group, is_active, source_type) values ($1, $2, 'Active elsewhere', 'morning', true, 'caregiver') returning id",
+          [circle.circleId, other],
+        )
+      ).rows[0].id;
+      await expect(
+        db.query(
+          "update public.task_definitions set template_id = $2 where id = $1",
+          [active, routineId],
+        ),
+      ).rejects.toThrow(/Only the owner/);
+    } finally {
+      await db.query("rollback");
+    }
     const family = await activate("familyCaregiver");
     expect(family.error?.hint).toBe("owner_must_activate");
     const { rows: still } = await db.query(

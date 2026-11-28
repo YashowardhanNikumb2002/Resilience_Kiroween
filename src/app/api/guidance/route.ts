@@ -1,6 +1,10 @@
 import { requireUser } from "@/server/auth";
 import { parseGuidanceInput } from "@/server/guidance/input";
-import { failClosedResponse, runGuidance } from "@/server/guidance/respond";
+import {
+  failClosedResponse,
+  recordShown,
+  runGuidance,
+} from "@/server/guidance/respond";
 import { safeLog, safeLogError, type ErrorCode } from "@/server/safe-log";
 
 // POST /api/guidance (task 4.3, R7.1 to R7.13). The caregiver describes what is happening, or
@@ -9,9 +13,37 @@ import { safeLog, safeLogError, type ErrorCode } from "@/server/safe-log";
 // in the guidance log under row-level security and never written to server logs (P-4).
 const ROUTE = "/api/guidance" as const;
 const NO_STORE = { "cache-control": "no-store" };
-// The body is a circle id, a mode and at most 2000 characters of text, so 16 KB is plenty. Read as
-// text first, so an oversized body is refused before it is parsed (review on #63).
+// The body is a circle id, a mode and at most 2000 characters of text, so 16 KB is plenty. It is
+// read as a stream and counted in bytes, so a body with no content-length (chunked) is cut off at
+// the limit too, before anything is parsed (Suchith's reviews of #63).
 const MAX_BODY_BYTES = 16_384;
+/** The body as text, or null when it is longer than `max` bytes. */
+async function readLimited(
+  request: Request,
+  max: number,
+): Promise<string | null> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) {
+    bytes.set(c, at);
+    at += c.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
 export async function POST(request: Request): Promise<Response> {
   const started = Date.now();
   const done = (
@@ -39,8 +71,8 @@ export async function POST(request: Request): Promise<Response> {
     return done(422, { status: "error", code: "VALIDATION_FAILED" });
   let body: unknown;
   try {
-    const raw = await request.text();
-    if (raw.length > MAX_BODY_BYTES)
+    const raw = await readLimited(request, MAX_BODY_BYTES);
+    if (raw === null)
       return done(422, { status: "error", code: "VALIDATION_FAILED" });
     body = JSON.parse(raw);
   } catch {
@@ -53,11 +85,14 @@ export async function POST(request: Request): Promise<Response> {
     result = await runGuidance(auth.supabase, input);
   } catch {
     // runGuidance fails closed on its own; this catches anything it did not expect, so the screen
-    // still gets the urgent notice and general safety information (review on #71).
+    // still gets the urgent notice and general safety information (review on #71), and the
+    // response is still recorded if the database takes it (review on #63).
+    const response = failClosedResponse();
+    await recordShown(auth.supabase, input, response);
     return done(503, {
       status: "error",
       code: "GUIDANCE_UNAVAILABLE",
-      response: failClosedResponse(),
+      response,
     });
   }
   if (result.ok)
