@@ -1324,7 +1324,7 @@ Not fixed here (the brief says not to edit `requirements.md`). Each needs a deci
 | G21 | R8.11 | The six areas had no definition, and "steady" had no band. | Resolved 2026-11-21 by OD-32. |
 | G22 | R13.4 | The task created from a confirmed recommendation has no schedule. | The person confirming picks time group, due time and optional dates. |
 | G23 | R15.2 | Nishita's change list had no draft state for pre-filled profile and routine. | `profile_fields.review_status` and an inactive routine until the owner confirms. |
-| G24 | R17.5 | "On tap, keyboard focus or hover" could mean opening on focus. | Read as keyboard activation. Opening on hover or bare focus is not built. Nishita to confirm. |
+| G24 | R17.5 | "On tap, keyboard focus or hover" could mean opening on focus. | Read as keyboard activation. Opening on hover or bare focus is not built. R17.5 now says "on tap, or on Enter or Space", as `InfoPoint` does (Yash's proposal on #74; Nishita approves). |
 | G25 | OD-19 | Moving the full case study out of the tree does not remove it from git history. | Public-repo checklist step 2a and OI-21. |
 | G26 | R16.4 | Photos are mentioned and no storage is defined. | Bundled fictional placeholders only. No upload exists in this build. |
 | G27 | R15.4 | "The caregiver" approves a plan, and the role was not defined. | Resolved 2026-11-21 by OD-33. |
