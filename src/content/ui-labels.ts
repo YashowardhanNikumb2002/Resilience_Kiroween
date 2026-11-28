@@ -10,15 +10,27 @@ export const APP_NAME = "Project Resilience";
 export const BRAND_WORDMARK = "Resilience";
 
 export const NAV_ITEMS = [
+  { href: "/today", label: "Today", icon: "today" },
   { href: "/tasks", label: "Tasks", icon: "tasks" },
   { href: "/shift", label: "Handoffs", icon: "schedule" },
   { href: "/progress", label: "Progress", icon: "progress" },
-  { href: "/notes", label: "Notes", icon: "notes" },
   { href: "/more", label: "More", icon: "more" },
 ] as const;
 
 export type NavIcon = (typeof NAV_ITEMS)[number]["icon"];
 
+/**
+ * Topics for info points (R17.5). The button name is "<prefix> <topic>", for example "More about the care circle".
+ * Add the topic here, not at the call site, so Nishita's review sees every word. Drafts.
+ */
+export const INFO_POINT_TOPICS = {
+  behaviorBar: "the behavior bar",
+  careCircle: "the care circle",
+} as const;
+export type InfoPointTopic = keyof typeof INFO_POINT_TOPICS;
+/** Plain-language explanation of a care circle. Approved by Nishita (decision record, #51). */
+export const CARE_CIRCLE_INFO =
+  "A care circle is the small group of people who help care for one person. When you join, you can see that person's care record, based on your role.";
 export const UI_LABELS = {
   skipToContent: "Skip to main content",
   mainNavigation: "Main navigation",
@@ -32,10 +44,16 @@ export const UI_LABELS = {
   errorNextStep:
     "Try again. If this keeps happening, share the reference with the care circle owner.",
   tryAgain: "Try again",
+  // Info point (task 0.7). Drafts for Nishita. The button name is "<prefix> <topic>" (topics: INFO_POINT_TOPICS).
+  infoPointButtonPrefix: "More about",
+  infoPointClose: "Close",
   accessDeniedHeading: "You can't open this page",
   accessDeniedBody:
     "Your account does not have access to it. Go back to Today, or ask the owner of your care circle.",
   backToToday: "Back to Today",
+  goToToday: "Resilience, go to Today",
+  todayTitle: "Today",
+  todayPlaceholder: "The Today screen is being built. Check back soon.",
   recordedBy: "Recorded by",
   evidenceLink: "See the entries",
   sourceLabel: "Source",
@@ -77,6 +95,12 @@ export const INVITE_LABELS = {
   heading: "Join a care circle",
   intro:
     "The owner of a care circle invited you. Use the email address the owner invited. Create an account to join, or sign in if you already have one.",
+  signedInIntro: "You are signed in as",
+  signedInQuestion: "Join this care circle with this account?",
+  signedInWrongEmail:
+    "The invite must be for this email address. If it is for another address, use a different account.",
+  joinButton: "Join care circle",
+  useOtherAccount: "Use a different account",
   switchToSignIn: "Already have an account? Sign in",
   switchToCreate: "New here? Create an account",
   confirmPasswordLabel: "Confirm password",

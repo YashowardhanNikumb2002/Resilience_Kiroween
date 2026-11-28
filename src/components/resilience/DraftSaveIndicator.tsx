@@ -19,7 +19,7 @@ export function DraftSaveIndicator({ status }: { status: DraftSaveStatus }) {
   return (
     <p
       role="status"
-      className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-0.5 text-sm font-medium shadow-sm ${style}`}
+      className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-0.5 text-base font-medium shadow-sm ${style}`}
     >
       <Icon
         name={

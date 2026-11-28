@@ -49,8 +49,8 @@ export function InviteForm({ circleId }: { circleId: string }) {
 
   if (link) {
     return (
-      <section className="flex flex-col gap-3 surface-tint rounded-2xl border border-primary/30 p-5 shadow-sm">
-        <h2 className="text-2xl font-bold tracking-tight text-primary">
+      <section className="flex flex-col gap-3 card-surface">
+        <h2 className="text-2xl font-bold text-primary">
           {INVITE_FORM_LABELS.linkHeading}
         </h2>
         <p>{INVITE_FORM_LABELS.linkNote}</p>
@@ -59,13 +59,13 @@ export function InviteForm({ circleId }: { circleId: string }) {
           aria-label={INVITE_FORM_LABELS.linkHeading}
           value={link}
           onFocus={(e) => e.currentTarget.select()}
-          className="min-h-11 w-full surface-tint rounded-xl border-2 border-primary/30 shadow-sm focus-visible:border-primary px-3 font-mono text-sm"
+          className="min-h-11 w-full surface-tint rounded-xl border-2 border-primary/30 shadow-sm focus-visible:border-primary px-3 font-mono text-base"
         />
         <div className="flex flex-wrap items-center gap-3">
           <Button type="button" onClick={copy}>
             {INVITE_FORM_LABELS.copy}
           </Button>
-          <span role="status" className="text-sm">
+          <span role="status" className="text-base">
             {copyNote}
           </span>
         </div>
@@ -89,9 +89,9 @@ export function InviteForm({ circleId }: { circleId: string }) {
     <form
       onSubmit={onSubmit}
       noValidate
-      className="flex flex-col gap-3 surface-tint rounded-2xl border border-primary/30 p-5 shadow-sm"
+      className="flex flex-col gap-3 card-surface"
     >
-      <h2 className="text-2xl font-bold tracking-tight text-primary">
+      <h2 className="text-2xl font-bold text-primary">
         {INVITE_FORM_LABELS.heading}
       </h2>
       <p>{INVITE_FORM_LABELS.intro}</p>
@@ -109,7 +109,7 @@ export function InviteForm({ circleId }: { circleId: string }) {
         <label htmlFor="invite-role" className="font-medium">
           {INVITE_FORM_LABELS.roleLabel}
         </label>
-        <span id="invite-role-help" className="text-sm text-muted">
+        <span id="invite-role-help" className="text-base text-muted">
           {INVITE_FORM_LABELS.roleHelp}
         </span>
         <RoleSelect

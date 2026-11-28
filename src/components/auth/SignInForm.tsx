@@ -90,7 +90,7 @@ export function SignInForm({ returnTo, sessionExpired }: Props) {
       <label className="flex flex-col gap-1 font-medium">
         <span>
           {AUTH_LABELS.emailLabel}{" "}
-          <span className="text-sm font-normal text-muted">
+          <span className="text-base font-normal text-muted">
             ({AUTH_LABELS.requiredMark})
           </span>
         </span>
@@ -109,7 +109,7 @@ export function SignInForm({ returnTo, sessionExpired }: Props) {
           className="min-h-11 surface-tint rounded-xl border-2 border-primary/30 shadow-sm focus-visible:border-primary px-3 font-normal"
         />
         {emailError && (
-          <span id="email-error" className="text-sm text-urgent">
+          <span id="email-error" className="text-base text-urgent">
             {emailError}
           </span>
         )}
@@ -117,7 +117,7 @@ export function SignInForm({ returnTo, sessionExpired }: Props) {
       <div className="flex flex-col gap-1">
         <label htmlFor="signin-password" className="font-medium">
           {AUTH_LABELS.passwordLabel}{" "}
-          <span className="text-sm font-normal text-muted">
+          <span className="text-base font-normal text-muted">
             ({AUTH_LABELS.requiredMark})
           </span>
         </label>
@@ -147,13 +147,13 @@ export function SignInForm({ returnTo, sessionExpired }: Props) {
             aria-pressed={showPassword}
             aria-controls="signin-password"
             aria-label={AUTH_LABELS.showPasswordName}
-            className="min-w-16 px-3 text-sm"
+            className="min-w-16 px-3 text-base"
           >
             {showPassword ? AUTH_LABELS.hidePassword : AUTH_LABELS.showPassword}
           </Button>
         </div>
         {passwordError && (
-          <span id="password-error" className="text-sm text-urgent">
+          <span id="password-error" className="text-base text-urgent">
             {passwordError}
           </span>
         )}

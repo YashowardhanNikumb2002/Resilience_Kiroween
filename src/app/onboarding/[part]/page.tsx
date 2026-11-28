@@ -25,18 +25,22 @@ export default async function OnboardingPartPage({
     <>
       <SignedInHeader />
       <div className="flex flex-col gap-4">
-        <p className="text-sm text-muted">
-          {index + 1} / {ONBOARDING_PARTS.length}
-        </p>
-        <h1 className="text-3xl font-extrabold tracking-tight text-primary">
-          {current.title}
-        </h1>
-        <p>{ONBOARDING_LABELS.placeholder}</p>
-        <CompletePartButton
-          slug={current.slug}
-          nextHref={next ? `/onboarding/${next.slug}` : "/onboarding"}
-          alreadyDone={alreadyDone}
-        />
+        <div className="flex flex-col gap-1">
+          <p className="text-base text-muted">
+            {index + 1} / {ONBOARDING_PARTS.length}
+          </p>
+          <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
+            {current.title}
+          </h1>
+        </div>
+        <section className="card-surface flex flex-col gap-4">
+          <p>{ONBOARDING_LABELS.placeholder}</p>
+          <CompletePartButton
+            slug={current.slug}
+            nextHref={next ? `/onboarding/${next.slug}` : "/onboarding"}
+            alreadyDone={alreadyDone}
+          />
+        </section>
         <BackLink href="/onboarding" label={ONBOARDING_LABELS.backToList} />
       </div>
     </>

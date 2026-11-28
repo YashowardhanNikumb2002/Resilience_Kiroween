@@ -98,9 +98,9 @@ export function InstructionForm({
     <form
       onSubmit={onSubmit}
       noValidate
-      className="flex flex-col gap-3 surface-tint rounded-2xl border border-primary/30 p-4 shadow-sm"
+      className="flex flex-col gap-3 card-surface"
     >
-      <h3 className="font-semibold">
+      <h3 className="text-lg font-bold">
         {initial
           ? INSTRUCTION_LABELS.editHeading
           : INSTRUCTION_LABELS.addHeading}
@@ -125,7 +125,7 @@ export function InstructionForm({
           ))}
         </RoleSelect>
         {problems.kind && (
-          <span className="text-sm text-urgent">{problems.kind}</span>
+          <span className="text-base text-urgent">{problems.kind}</span>
         )}
       </div>
       <TextField
@@ -141,7 +141,7 @@ export function InstructionForm({
         <label htmlFor={`${idBase}-details`} className="font-medium">
           {INSTRUCTION_LABELS.detailsLabel}
         </label>
-        <span id={`${idBase}-details-help`} className="text-sm text-muted">
+        <span id={`${idBase}-details-help`} className="text-base text-muted">
           {INSTRUCTION_LABELS.detailsHelp}
         </span>
         <textarea
@@ -155,7 +155,7 @@ export function InstructionForm({
           className="min-h-24 w-full surface-tint rounded-xl border-2 border-primary/30 shadow-sm focus-visible:border-primary p-3"
         />
         {problems.details && (
-          <span className="text-sm text-urgent">{problems.details}</span>
+          <span className="text-base text-urgent">{problems.details}</span>
         )}
       </div>
       <TextField
@@ -181,7 +181,7 @@ export function InstructionForm({
           className="min-h-11 surface-tint rounded-xl border-2 border-primary/30 shadow-sm focus-visible:border-primary px-3"
         />
         {problems.on && (
-          <span className="text-sm text-urgent">{problems.on}</span>
+          <span className="text-base text-urgent">{problems.on}</span>
         )}
       </div>
       {error && (

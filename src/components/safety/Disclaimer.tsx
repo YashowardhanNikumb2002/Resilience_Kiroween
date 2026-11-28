@@ -6,7 +6,7 @@ export function Disclaimer() {
   return (
     <aside
       aria-label={UI_LABELS.disclaimerRegionName}
-      className="rounded-2xl border border-primary/30 bg-primary/10 p-4 text-sm text-ink"
+      className="rounded-2xl border border-primary/30 bg-primary/10 p-4 text-base text-ink"
     >
       <p className="break-words">{STANDARD_TEXTS.guidanceDisclaimer.text}</p>
     </aside>

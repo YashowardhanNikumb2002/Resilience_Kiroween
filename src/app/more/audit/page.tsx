@@ -50,7 +50,7 @@ export default async function AuditPage() {
   return (
     <div className="flex flex-col gap-4">
       <BackLink href="/more" label={OWNER_LABELS.backToMore} />
-      <h1 className="text-3xl font-extrabold tracking-tight text-primary">
+      <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
         {AUDIT_LABELS.heading}
       </h1>
       <p>{AUDIT_LABELS.intro}</p>

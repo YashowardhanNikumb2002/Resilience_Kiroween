@@ -93,8 +93,8 @@ export function FieldCard({
   const textId = `field-${field.id}`;
 
   return (
-    <li className="flex flex-col gap-3 surface-tint rounded-2xl border border-primary/30 p-4 shadow-sm">
-      <h3 className="font-semibold">{label}</h3>
+    <li className="flex flex-col gap-3 card-surface">
+      <h3 className="text-lg font-bold">{label}</h3>
       {editing ? (
         <form onSubmit={saveText} noValidate className="flex flex-col gap-2">
           <label htmlFor={textId} className="sr-only">
@@ -109,7 +109,7 @@ export function FieldCard({
             onChange={(e) => setValue(e.target.value)}
             className="min-h-24 w-full surface-tint rounded-xl border-2 border-primary/30 shadow-sm focus-visible:border-primary p-3"
           />
-          {problem && <p className="text-sm text-urgent">{problem}</p>}
+          {problem && <p className="text-base text-urgent">{problem}</p>}
           {text.error && (
             <p role="alert" className="text-urgent">
               {text.error}
@@ -136,14 +136,14 @@ export function FieldCard({
         <p className="whitespace-pre-wrap break-words">{field.value}</p>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+      <div className="flex flex-wrap items-center gap-2 text-base text-muted">
         <InfoLabel kind="recorded" />
         <span>
           {PROFILE_LABELS.recordedBy} {field.recordedBy}, {field.recordedOn}
         </span>
       </div>
       {!field.confirmed && (
-        <p className="text-sm">{PROFILE_LABELS.draftFromIntake}</p>
+        <p className="text-base">{PROFILE_LABELS.draftFromIntake}</p>
       )}
 
       {canEdit && !editing && (
@@ -160,7 +160,7 @@ export function FieldCard({
 
       {isOwner && (
         <fieldset className="flex flex-col gap-1 rounded-2xl border border-primary/30 bg-primary/5 p-4">
-          <legend className="px-1 text-sm font-medium">
+          <legend className="px-1 text-base font-medium">
             {PROFILE_LABELS.sharingHeading}
           </legend>
           <label className="flex min-h-11 items-start gap-3 py-1">
@@ -184,7 +184,7 @@ export function FieldCard({
               {PROFILE_LABELS.usableForGuidance}
               <span
                 id={`${textId}-usable`}
-                className="block text-sm text-muted"
+                className="block text-base text-muted"
               >
                 {PROFILE_LABELS.usableHelp}
               </span>
@@ -203,7 +203,7 @@ export function FieldCard({
           >
             {share.busy ? PROFILE_LABELS.saving : PROFILE_LABELS.saveSharing}
           </Button>
-          <p role="status" className="text-sm">
+          <p role="status" className="text-base">
             {note}
           </p>
           {share.error && (
@@ -220,11 +220,11 @@ export function FieldCard({
             {PROFILE_LABELS.earlierVersions}
           </summary>
           {field.earlier.length === 0 ? (
-            <p className="text-sm">{PROFILE_LABELS.noEarlierVersions}</p>
+            <p className="text-base">{PROFILE_LABELS.noEarlierVersions}</p>
           ) : (
             <ul className="flex flex-col gap-2">
               {field.earlier.map((v) => (
-                <li key={v.version} className="text-sm">
+                <li key={v.version} className="text-base">
                   <p className="whitespace-pre-wrap break-words">{v.value}</p>
                   <p className="text-muted">
                     {PROFILE_LABELS.earlierBy} {v.by}, {v.on}

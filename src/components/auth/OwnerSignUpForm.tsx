@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState, type FormEvent } from "react";
+import { HOME_PATH } from "@/lib/home";
 import { AUTH_LABELS, OWNER_SIGNUP_LABELS } from "@/content/ui-labels";
 import { browserClient } from "./browserClient";
 import { TextField } from "./TextField";
@@ -119,9 +120,9 @@ export function OwnerSignUpForm() {
       const res = await fetch("/api/auth/after-sign-in", { method: "POST" });
       const body = res.ok
         ? ((await res.json()) as { next?: string })
-        : { next: "/" };
+        : { next: HOME_PATH };
       // Full page load so the proxy and server components see the new cookies.
-      window.location.assign(body.next ?? "/");
+      window.location.assign(body.next ?? HOME_PATH);
     } catch {
       setMessage(AUTH_LABELS.signInUnavailable);
     } finally {

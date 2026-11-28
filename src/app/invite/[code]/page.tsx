@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { InviteForm } from "@/components/auth/InviteForm";
+import { JoinSignedIn } from "@/components/auth/JoinSignedIn";
 import { INVITE_LABELS } from "@/content/ui-labels";
 import { serverClient } from "@/server/supabase";
 
@@ -44,15 +45,31 @@ export default async function InvitePage({
   }
   // Called outside the try, because notFound() works by throwing.
   if (closed) notFound();
+  // Already signed in (the proxy has verified the token): offer to join with this account.
+  let signedInEmail: string | null = null;
+  try {
+    const supabase = await serverClient();
+    const { data } = await supabase.auth.getClaims();
+    const email = data?.claims?.email;
+    if (data?.claims?.sub && typeof email === "string") signedInEmail = email;
+  } catch {
+    // No session information: show the normal form.
+  }
   return (
     <>
-      <div className="flex flex-col gap-4">
-        <h1 className="text-3xl font-extrabold tracking-tight text-primary">
+      <section className="card-surface flex flex-col gap-4">
+        <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
           {INVITE_LABELS.heading}
         </h1>
-        <p>{INVITE_LABELS.intro}</p>
-        <InviteForm code={code} />
-      </div>
+        {signedInEmail ? (
+          <JoinSignedIn code={code} email={signedInEmail} />
+        ) : (
+          <>
+            <p>{INVITE_LABELS.intro}</p>
+            <InviteForm code={code} />
+          </>
+        )}
+      </section>
     </>
   );
 }

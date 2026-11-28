@@ -13,11 +13,8 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <section
-      role="alert"
-      className="surface-tint rounded-2xl border border-primary/30 p-5 shadow-sm"
-    >
-      <h1 className="text-xl font-semibold text-primary">
+    <section role="alert" className="card-surface">
+      <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
         {UI_LABELS.errorHeading}
       </h1>
       <p className="mt-2 break-words">

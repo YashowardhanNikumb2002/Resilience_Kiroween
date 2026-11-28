@@ -66,9 +66,9 @@ export function AddField({
     <form
       onSubmit={onSubmit}
       noValidate
-      className="flex flex-col gap-3 surface-tint rounded-2xl border border-primary/30 p-4 shadow-sm"
+      className="flex flex-col gap-3 card-surface"
     >
-      <h3 className="font-semibold">{PROFILE_LABELS.addFieldHeading}</h3>
+      <h3 className="text-lg font-bold">{PROFILE_LABELS.addFieldHeading}</h3>
       <div className="flex flex-col gap-1">
         <label htmlFor={`add-key-${group}`} className="font-medium">
           {PROFILE_LABELS.addFieldChoose}
@@ -98,7 +98,7 @@ export function AddField({
           onChange={(e) => setValue(e.target.value)}
           className="min-h-24 w-full surface-tint rounded-xl border-2 border-primary/30 shadow-sm focus-visible:border-primary p-3"
         />
-        {problem && <p className="text-sm text-urgent">{problem}</p>}
+        {problem && <p className="text-base text-urgent">{problem}</p>}
       </div>
       {error && (
         <p role="alert" className="text-urgent">

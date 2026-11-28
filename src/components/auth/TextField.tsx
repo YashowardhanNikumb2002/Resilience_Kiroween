@@ -50,12 +50,12 @@ export function TextField({
     <div ref={wrapper} className="flex flex-col gap-1">
       <label htmlFor={id} className="font-medium">
         {label}{" "}
-        <span className="text-sm font-normal text-muted">
+        <span className="text-base font-normal text-muted">
           ({AUTH_LABELS.requiredMark})
         </span>
       </label>
       {help && (
-        <span id={helpId} className="text-sm text-muted">
+        <span id={helpId} className="text-base text-muted">
           {help}
         </span>
       )}
@@ -88,14 +88,14 @@ export function TextField({
             aria-pressed={shown}
             aria-controls={id}
             aria-label={revealName}
-            className="min-w-16 px-3 text-sm"
+            className="min-w-16 px-3 text-base"
           >
             {shown ? AUTH_LABELS.hidePassword : AUTH_LABELS.showPassword}
           </Button>
         )}
       </div>
       {error && (
-        <span id={errorId} className="text-sm text-urgent">
+        <span id={errorId} className="text-base text-urgent">
           {error}
         </span>
       )}

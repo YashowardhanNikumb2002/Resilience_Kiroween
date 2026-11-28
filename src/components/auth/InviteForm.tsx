@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { HOME_PATH } from "@/lib/home";
 import { AUTH_LABELS, INVITE_LABELS } from "@/content/ui-labels";
 import { browserClient } from "./browserClient";
 import { describeSignUpError } from "./signUpError";
@@ -153,8 +154,8 @@ export function InviteForm({ code }: { code: string }) {
       const res = await fetch("/api/auth/after-sign-in", { method: "POST" });
       const body = res.ok
         ? ((await res.json()) as { next?: string })
-        : { next: "/" };
-      window.location.assign(body.next ?? "/");
+        : { next: HOME_PATH };
+      window.location.assign(body.next ?? HOME_PATH);
     } catch {
       setMessage(AUTH_LABELS.signInUnavailable);
     } finally {

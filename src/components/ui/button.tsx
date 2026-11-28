@@ -4,19 +4,21 @@ import { cn } from "@/lib/utils";
 import { Slot } from "radix-ui";
 
 const buttonVariants = cva(
-  "group/button shadow-sm inline-flex shrink-0 items-center justify-center rounded-xl border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md outline-none select-none focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-urgent aria-invalid:ring-3 aria-invalid:ring-urgent/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-sm whitespace-nowrap transition-all duration-200 ease-out hover:-translate-y-0.5 outline-none select-none focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-urgent aria-invalid:ring-3 aria-invalid:ring-urgent/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-primary text-onprimary hover:bg-primary/90",
+        // The shared look from globals.css (task 0.17), the same as the sign-in button.
+        default: "btn-primary",
         outline:
-          "border-primary/70 bg-primary/10 text-primary hover:bg-primary/20 aria-expanded:bg-primary/20",
+          "rounded-xl font-semibold shadow-sm hover:shadow-md border-primary/70 bg-primary/10 text-primary hover:bg-primary/20 aria-expanded:bg-primary/20",
         secondary:
-          "bg-primary/15 text-primary hover:bg-primary/25 aria-expanded:bg-primary/25",
-        ghost: "text-primary hover:bg-primary/15 aria-expanded:bg-primary/15",
+          "rounded-xl font-semibold shadow-sm hover:shadow-md bg-primary/15 text-primary hover:bg-primary/25 aria-expanded:bg-primary/25",
+        ghost:
+          "rounded-xl font-semibold shadow-sm hover:shadow-md text-primary hover:bg-primary/15 aria-expanded:bg-primary/15",
         destructive:
-          "bg-urgentbg text-urgent hover:bg-urgentbg/70 focus-visible:border-urgent/40 focus-visible:ring-urgent/20",
-        link: "text-primary shadow-none underline-offset-4 hover:translate-y-0 hover:shadow-none hover:underline",
+          "rounded-xl font-semibold shadow-sm hover:shadow-md bg-urgentbg text-urgent hover:bg-urgentbg/70 focus-visible:border-urgent/40 focus-visible:ring-urgent/20",
+        link: "font-semibold text-primary shadow-none underline-offset-4 hover:translate-y-0 hover:shadow-none hover:underline",
       },
       size: {
         default:

@@ -76,12 +76,12 @@ export function ConsentForm({
   const check = "mt-0.5 h-6 w-6 shrink-0";
   // A tappable card per optional choice. The ring turns purple when the box inside is checked.
   const optionCard =
-    "surface-tint flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-primary/20 p-4 shadow-sm transition duration-200 hover:border-primary/40 has-[:checked]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary";
+    "flex cursor-pointer items-start gap-3 rounded-3xl border-2 border-primary/20 bg-surface p-4 shadow-card transition duration-200 hover:border-primary/40 has-[:checked]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary";
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       <fieldset className="flex flex-col gap-1">
-        <legend className="text-xl font-bold text-primary">
+        <legend className="text-2xl font-bold text-primary">
           {CONSENT_LABELS.decisionMakerLegend}
         </legend>
         {(Object.keys(CONSENT_LABELS.decisionMaker) as DecisionMaker[]).map(
@@ -99,15 +99,15 @@ export function ConsentForm({
           ),
         )}
         {problems.decisionMaker && (
-          <p className="text-sm text-urgent">{problems.decisionMaker}</p>
+          <p className="text-base text-urgent">{problems.decisionMaker}</p>
         )}
       </fieldset>
 
       <fieldset className="flex flex-col gap-1">
-        <legend className="text-xl font-bold text-primary">
+        <legend className="text-2xl font-bold text-primary">
           {CONSENT_LABELS.assentLegend}
         </legend>
-        <p className="text-sm text-muted">{CONSENT_LABELS.assentHelp}</p>
+        <p className="text-base text-muted">{CONSENT_LABELS.assentHelp}</p>
         {(Object.keys(CONSENT_LABELS.assent) as Assent[]).map((k) => (
           <label key={k} className={box}>
             <input
@@ -121,12 +121,12 @@ export function ConsentForm({
           </label>
         ))}
         {problems.assent && (
-          <p className="text-sm text-urgent">{problems.assent}</p>
+          <p className="text-base text-urgent">{problems.assent}</p>
         )}
       </fieldset>
 
       <fieldset className="flex flex-col gap-1">
-        <legend className="text-xl font-bold text-primary">
+        <legend className="text-2xl font-bold text-primary">
           {CONSENT_LABELS.purposesLegend}
         </legend>
         <label className={box}>
@@ -150,7 +150,7 @@ export function ConsentForm({
       </fieldset>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-2 text-xl font-bold text-primary">
+        <legend className="mb-2 text-2xl font-bold text-primary">
           {CONSENT_LABELS.optionalLegend}
         </legend>
         <label className={optionCard}>
@@ -163,12 +163,12 @@ export function ConsentForm({
           />
           <span className="flex min-w-0 flex-col gap-1">
             <span className="font-semibold">{CONSENT_LABELS.aiAssistance}</span>
-            <span id="consent-ai-help" className="text-sm text-muted">
+            <span id="consent-ai-help" className="text-base text-muted">
               {CONSENT_LABELS.aiAssistanceHelp}
             </span>
             <span
               id="consent-ai-note"
-              className="mt-2 flex gap-2 rounded-xl border border-primary/20 bg-primary/10 p-3 text-sm text-ink"
+              className="mt-2 flex gap-2 rounded-xl border border-primary/20 bg-primary/10 p-3 text-base text-ink"
             >
               <Icon
                 name="info"
@@ -188,7 +188,7 @@ export function ConsentForm({
           />
           <span className="flex min-w-0 flex-col gap-1">
             <span className="font-semibold">{CONSENT_LABELS.trends}</span>
-            <span id="consent-trends-help" className="text-sm text-muted">
+            <span id="consent-trends-help" className="text-base text-muted">
               {CONSENT_LABELS.trendsHelp}
             </span>
           </span>
@@ -209,7 +209,7 @@ export function ConsentForm({
           className="min-h-11 surface-tint rounded-xl border-2 border-primary/30 shadow-sm focus-visible:border-primary px-3"
         />
         {problems.date && (
-          <p className="text-sm text-urgent">{problems.date}</p>
+          <p className="text-base text-urgent">{problems.date}</p>
         )}
       </div>
 

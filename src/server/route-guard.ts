@@ -1,10 +1,12 @@
 import "server-only";
+import { HOME_PATH } from "../lib/home";
 
 /**
  * Who may open which path (task 1.4, R1.1, E-9). Pure, so it can be tested without a server.
  * The proxy (src/proxy.ts) calls it on every request after verifying the session.
  *
- * - Public paths are open to everyone, signed in or not.
+ * - Public paths are open to everyone, signed in or not. The exception is the sign-in and sign-up pages:
+ *   someone who is already signed in is sent on to the home screen (or onboarding).
  * - Signed out: pages go to /sign-in with a `returnTo`, and API calls get 401.
  * - Signed in but orientation not finished: only onboarding, sign-out and the safety
  *   information. Pages go to /onboarding, API calls get 403.
@@ -47,11 +49,20 @@ export function safeReturnTo(value: string | null | undefined): string {
     value.startsWith("//") ||
     value.includes("\\")
   )
-    return "/";
+    return HOME_PATH;
   return value;
 }
 
 export function decideAccess(path: string, who: GuardInput): GuardResult {
+  // A person with a valid session who opens the sign-in or sign-up page goes straight on: to the home
+  // screen, or to onboarding if it is not finished. The proxy only sets `signedIn` after
+  // getClaims() has checked the token, so an expired token shows the sign-in page as usual.
+  if (who.signedIn && /^\/sign-(in|up)(\/|$)/.test(path)) {
+    return {
+      action: "redirect",
+      to: who.onboardingComplete ? HOME_PATH : "/onboarding",
+    };
+  }
   if (matches(path, PUBLIC)) return { action: "next" };
   const isApi = path.startsWith("/api/");
   if (!who.signedIn) {

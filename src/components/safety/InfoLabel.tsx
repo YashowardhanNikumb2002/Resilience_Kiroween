@@ -15,7 +15,7 @@ const styles: Record<InformationLabel, string> = {
 export function InfoLabel({ kind }: { kind: InformationLabel }) {
   return (
     <span
-      className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-0.5 text-sm font-medium shadow-sm ${styles[kind]}`}
+      className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-0.5 text-base font-medium shadow-sm ${styles[kind]}`}
     >
       <Icon name={kind} className="shrink-0" />
       {LABELS.informationLabel[kind]}

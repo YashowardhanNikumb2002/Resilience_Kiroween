@@ -63,7 +63,7 @@ export default async function MembersPage() {
   return (
     <div className="flex flex-col gap-5">
       <BackLink href="/more" label={OWNER_LABELS.backToMore} />
-      <h1 className="text-3xl font-extrabold tracking-tight text-primary">
+      <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
         {MEMBER_LABELS.heading}
       </h1>
       <InviteForm circleId={circleId} />

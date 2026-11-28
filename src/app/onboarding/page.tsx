@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HOME_PATH } from "@/lib/home";
 import { SignedInHeader } from "@/components/auth/SignedInHeader";
 import { ONBOARDING_LABELS, ONBOARDING_PARTS } from "@/content/ui-labels";
 import { serverClient } from "@/server/supabase";
@@ -17,7 +18,7 @@ export default async function OnboardingPage() {
     <>
       <SignedInHeader />
       <div className="flex flex-col gap-4">
-        <h1 className="text-3xl font-extrabold tracking-tight text-primary">
+        <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
           {ONBOARDING_LABELS.heading}
         </h1>
         <p>{ONBOARDING_LABELS.intro}</p>
@@ -25,14 +26,14 @@ export default async function OnboardingPage() {
           {ONBOARDING_PARTS.map((p, i) => (
             <li
               key={p.key}
-              className="flex items-center justify-between gap-3 surface-tint rounded-2xl border border-primary/30 p-4 shadow-sm"
+              className="flex items-center justify-between gap-3 card-surface"
             >
               <span>
                 <span className="font-medium">
                   {i + 1}. {p.title}
                 </span>
                 <br />
-                <span className="text-sm text-muted">
+                <span className="text-base text-muted">
                   {done.has(p.key)
                     ? ONBOARDING_LABELS.partDone
                     : ONBOARDING_LABELS.partNotDone}
@@ -48,7 +49,7 @@ export default async function OnboardingPage() {
         </ol>
         {allDone && (
           <Button asChild>
-            <Link href="/">{ONBOARDING_LABELS.continueToApp}</Link>
+            <Link href={HOME_PATH}>{ONBOARDING_LABELS.continueToApp}</Link>
           </Button>
         )}
       </div>

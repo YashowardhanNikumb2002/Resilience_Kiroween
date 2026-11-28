@@ -49,19 +49,21 @@ export default async function ConsentPage() {
   return (
     <div className="flex flex-col gap-4">
       <BackLink href="/more" label={OWNER_LABELS.backToMore} />
-      <h1 className="text-3xl font-extrabold tracking-tight text-primary">
-        {CONSENT_LABELS.heading}
-      </h1>
-      <p>{CONSENT_LABELS.intro}</p>
-      {!data && <p className="font-medium">{CONSENT_LABELS.noneYet}</p>}
-      <ConsentForm
-        // A new key after a save remounts the form with the saved record and its new version.
-        key={data ? `v${data.version}` : "none"}
-        circleId={circleId}
-        version={data ? (data.version as number) : null}
-        initial={initial}
-        today={today}
-      />
+      <section className="card-surface flex flex-col gap-4">
+        <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
+          {CONSENT_LABELS.heading}
+        </h1>
+        <p>{CONSENT_LABELS.intro}</p>
+        {!data && <p className="font-medium">{CONSENT_LABELS.noneYet}</p>}
+        <ConsentForm
+          // A new key after a save remounts the form with the saved record and its new version.
+          key={data ? `v${data.version}` : "none"}
+          circleId={circleId}
+          version={data ? (data.version as number) : null}
+          initial={initial}
+          today={today}
+        />
+      </section>
     </div>
   );
 }

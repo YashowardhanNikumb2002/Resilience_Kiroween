@@ -88,7 +88,7 @@ export function PreferredName({
 
   if (name === null) {
     return canCreate ? (
-      <section className="flex flex-col gap-3 surface-tint rounded-2xl border border-primary/30 p-5 shadow-sm">
+      <section className="flex flex-col gap-3 card-surface">
         <p>{PROFILE_LABELS.noProfileOwner}</p>
         {form(PROFILE_LABELS.createProfile)}
       </section>
@@ -99,8 +99,10 @@ export function PreferredName({
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm text-muted">{PROFILE_LABELS.introFor}</p>
-      <h1 className="text-3xl font-bold text-primary">{name}</h1>
+      <p className="text-base text-muted">{PROFILE_LABELS.introFor}</p>
+      <h1 className="text-[1.75rem] font-bold leading-tight text-primary">
+        {name}
+      </h1>
       {canEdit &&
         (editing ? (
           form(PROFILE_LABELS.saveName)

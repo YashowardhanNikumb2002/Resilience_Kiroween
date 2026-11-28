@@ -153,10 +153,10 @@ export default async function ProfilePage() {
           return (
             <section key={group} className="flex flex-col gap-3">
               <div>
-                <h2 className="text-2xl font-bold tracking-tight text-primary">
+                <h2 className="text-2xl font-bold text-primary">
                   {PROFILE_GROUP_LABELS[group].title}
                 </h2>
-                <p className="text-sm text-muted">
+                <p className="text-base text-muted">
                   {PROFILE_GROUP_LABELS[group].help}
                 </p>
               </div>
@@ -190,11 +190,11 @@ export default async function ProfilePage() {
           <div>
             <h2
               id="care-instructions"
-              className="text-2xl font-bold tracking-tight text-primary"
+              className="text-2xl font-bold text-primary"
             >
               {STANDARD_TEXTS.careInstructionsSource.text}
             </h2>
-            <p className="text-sm text-muted">{INSTRUCTION_LABELS.intro}</p>
+            <p className="text-base text-muted">{INSTRUCTION_LABELS.intro}</p>
           </div>
           {(instructions.data ?? []).length === 0 ? (
             <p>{INSTRUCTION_LABELS.none}</p>
@@ -205,12 +205,12 @@ export default async function ProfilePage() {
                 return (
                   <li
                     key={i.id as string}
-                    className="flex flex-col gap-2 surface-tint rounded-2xl border border-primary/30 p-4 shadow-sm"
+                    className="flex flex-col gap-2 card-surface"
                   >
-                    <p className="text-sm font-medium text-muted">
+                    <p className="text-base font-medium text-muted">
                       {INSTRUCTION_KIND_LABELS[i.kind as string] ?? ""}
                     </p>
-                    <h3 className="font-semibold">{i.title as string}</h3>
+                    <h3 className="text-lg font-bold">{i.title as string}</h3>
                     <p className="whitespace-pre-wrap break-words">
                       {i.details as string}
                     </p>
@@ -219,7 +219,7 @@ export default async function ProfilePage() {
                         {STANDARD_TEXTS.medicationUncertainty.text}
                       </p>
                     )}
-                    <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                    <div className="flex flex-wrap items-center gap-2 text-base text-muted">
                       <InfoLabel kind="recorded" />
                       <span>
                         {INSTRUCTION_LABELS.recommendedBy}{" "}
@@ -231,7 +231,7 @@ export default async function ProfilePage() {
                     </div>
                     {isOwner &&
                       (isMedication ? (
-                        <p className="text-sm">
+                        <p className="text-base">
                           {INSTRUCTION_LABELS.medicationNote}
                         </p>
                       ) : (

@@ -45,7 +45,7 @@ function Member({ m }: { m: MemberRow }) {
   }
 
   return (
-    <li className="flex flex-col gap-3 surface-tint rounded-2xl border border-primary/30 p-4 shadow-sm">
+    <li className="flex flex-col gap-3 card-surface">
       <div>
         <p className="font-medium">
           {m.name}
@@ -56,7 +56,7 @@ function Member({ m }: { m: MemberRow }) {
             </span>
           )}
         </p>
-        <p className="text-sm text-muted">
+        <p className="text-base text-muted">
           {LABELS.role[m.role]}. {MEMBER_LABELS.joined} {m.joinedOn}.{" "}
           {m.canVerifyMedication
             ? MEMBER_LABELS.medicationYes
@@ -66,7 +66,7 @@ function Member({ m }: { m: MemberRow }) {
       </div>
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex min-w-48 flex-1 flex-col gap-1">
-          <label htmlFor={`role-${m.id}`} className="text-sm font-medium">
+          <label htmlFor={`role-${m.id}`} className="text-base font-medium">
             {MEMBER_LABELS.roleSelectLabel}
           </label>
           <RoleSelect
@@ -106,7 +106,7 @@ function Member({ m }: { m: MemberRow }) {
           className="flex flex-col gap-2 rounded-2xl border border-primary/30 bg-primary/5 p-4"
         >
           <p className="font-medium">{MEMBER_LABELS.removeAsk}</p>
-          <p className="text-sm">{MEMBER_LABELS.removeExplain}</p>
+          <p className="text-base">{MEMBER_LABELS.removeExplain}</p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" onClick={remove} disabled={busy}>
               {busy ? MEMBER_LABELS.removing : MEMBER_LABELS.removeConfirm}
@@ -121,7 +121,7 @@ function Member({ m }: { m: MemberRow }) {
           </div>
         </div>
       )}
-      <p role="status" className="text-sm">
+      <p role="status" className="text-base">
         {note}
       </p>
       {error && (
@@ -142,7 +142,7 @@ function OpenInviteRow({ invite }: { invite: OpenInvite }) {
     }
   }
   return (
-    <li className="flex flex-col gap-2 surface-tint rounded-2xl border border-primary/30 p-4 shadow-sm">
+    <li className="flex flex-col gap-2 card-surface">
       <p>
         {MEMBER_LABELS.invitedAs} {LABELS.role[invite.role]}.{" "}
         {MEMBER_LABELS.expires} {invite.expiresOn}.
@@ -177,7 +177,7 @@ export function MemberList({
   return (
     <div className="flex flex-col gap-4">
       <section className="flex flex-col gap-3">
-        <h2 className="text-2xl font-bold tracking-tight text-primary">
+        <h2 className="text-2xl font-bold text-primary">
           {MEMBER_LABELS.membersHeading}
         </h2>
         {members.length === 0 ? (
@@ -191,7 +191,7 @@ export function MemberList({
         )}
       </section>
       <section className="flex flex-col gap-2">
-        <h2 className="text-2xl font-bold tracking-tight text-primary">
+        <h2 className="text-2xl font-bold text-primary">
           {MEMBER_LABELS.openInvitesHeading}
         </h2>
         {openInvites.length === 0 ? (

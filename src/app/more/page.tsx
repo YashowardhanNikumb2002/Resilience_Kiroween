@@ -4,7 +4,7 @@ import { PROFILE_LABELS } from "@/content/profile-labels";
 import { loadOwnerCircle } from "@/server/owner-circle";
 
 const link =
-  "surface-tint flex min-h-14 items-center rounded-2xl border border-primary/30 px-5 font-semibold text-ink shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md";
+  "card-surface flex min-h-14 items-center font-semibold text-ink transition duration-200 hover:-translate-y-0.5";
 
 // The More menu (task 1.5). Owner links show only for an owner. Hiding a link is a convenience:
 // each owner page and the database check the role again.
@@ -12,7 +12,7 @@ export default async function MorePage() {
   const owner = await loadOwnerCircle();
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-3xl font-extrabold tracking-tight text-primary">
+      <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
         {OWNER_LABELS.moreHeading}
       </h1>
       <Link href="/more/profile" className={link}>
@@ -20,7 +20,7 @@ export default async function MorePage() {
       </Link>
       {owner.status === "ok" && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-2xl font-bold tracking-tight text-primary">
+          <h2 className="text-2xl font-bold text-primary">
             {OWNER_LABELS.ownerOnlyHeading}
           </h2>
           <Link href="/more/members" className={link}>

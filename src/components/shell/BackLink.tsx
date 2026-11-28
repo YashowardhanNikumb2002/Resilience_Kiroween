@@ -8,7 +8,7 @@ export function BackLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className="group inline-flex min-h-11 items-center gap-1 self-start rounded-full border border-primary/25 bg-primary/10 py-1 pr-4 pl-2 text-sm font-semibold text-primary shadow-sm transition duration-200 hover:border-primary/50 hover:bg-primary/15 hover:shadow-md"
+      className="group inline-flex min-h-11 items-center gap-1 self-start rounded-full border border-primary/25 bg-primary/10 py-1 pr-4 pl-2 text-base font-semibold text-primary shadow-sm transition duration-200 hover:border-primary/50 hover:bg-primary/15 hover:shadow-md"
     >
       <Icon
         name="back"

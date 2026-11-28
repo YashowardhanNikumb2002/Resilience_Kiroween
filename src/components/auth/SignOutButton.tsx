@@ -39,7 +39,7 @@ export function SignOutButton({ compact = false }: { compact?: boolean }) {
           role="alert"
           className={
             compact
-              ? "text-sm text-urgent"
+              ? "text-base text-urgent"
               : "rounded-2xl border border-urgent/40 bg-urgentbg p-4 text-urgent shadow-sm"
           }
         >
@@ -51,7 +51,7 @@ export function SignOutButton({ compact = false }: { compact?: boolean }) {
         onClick={onClick}
         disabled={busy}
         variant={compact ? "outline" : "default"}
-        className={compact ? "px-3 text-sm" : undefined}
+        className={compact ? "px-3 text-base" : undefined}
       >
         {busy ? SIGN_OUT_LABELS.working : SIGN_OUT_LABELS.button}
       </Button>

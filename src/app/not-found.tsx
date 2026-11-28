@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 // page calls notFound()). It says nothing about why, so it does not show whether a code exists.
 export default function NotFound() {
   return (
-    <section className="flex flex-col gap-3 surface-tint rounded-2xl border border-primary/30 p-5 shadow-sm">
-      <h1 className="text-xl font-bold text-primary">
+    <section className="flex flex-col gap-3 card-surface">
+      <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
         {NOT_FOUND_LABELS.heading}
       </h1>
       <p>{NOT_FOUND_LABELS.body}</p>
