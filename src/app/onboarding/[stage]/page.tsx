@@ -1,0 +1,145 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { SignedInHeader } from "@/components/auth/SignedInHeader";
+import { Icon } from "@/components/icons";
+import { CompleteStageButton } from "@/components/onboarding/CompleteStageButton";
+import { Disclaimer } from "@/components/safety/Disclaimer";
+import { BackLink } from "@/components/shell/BackLink";
+import {
+  ONBOARDING_SECTION_PLACEHOLDER,
+  ONBOARDING_SECTION_TEXT,
+  ONBOARDING_STAGES,
+  ONBOARDING_TOUR,
+  STAGE_ONE_INTRO,
+} from "@/content/onboarding";
+import { ONBOARDING_LABELS, ONBOARDING_PARTS } from "@/content/ui-labels";
+import { serverClient } from "@/server/supabase";
+
+// One onboarding step (task 1.7, decision record on #51). Step 1 "Your role" holds Understand
+// change and Support a choice; step 2 "How to use Resilience" holds Notice context, Coordinate care
+// and the tour. Reachable before onboarding is finished (route guard). The section texts are
+// Nishita's and are not written yet, so each section shows a placeholder until they are.
+export default async function OnboardingStagePage({
+  params,
+}: PageProps<"/onboarding/[stage]">) {
+  const { stage: slug } = await params;
+  const index = ONBOARDING_STAGES.findIndex((s) => s.slug === slug);
+  if (index === -1) {
+    // An old link to a single part (for example /onboarding/notice-context) goes to its step.
+    const part = ONBOARDING_PARTS.find((p) => p.slug === slug);
+    const holder = part
+      ? ONBOARDING_STAGES.find((s) =>
+          (s.parts as readonly string[]).includes(part.key),
+        )
+      : undefined;
+    if (holder) redirect(`/onboarding/${holder.slug}`);
+    notFound();
+  }
+  const stage = ONBOARDING_STAGES[index];
+  const next = ONBOARDING_STAGES[index + 1];
+  const parts = stage.parts.map((key) =>
+    ONBOARDING_PARTS.find((p) => p.key === key)!,
+  );
+
+  const supabase = await serverClient();
+  const { data } = await supabase
+    .from("onboarding_progress")
+    .select("part_key");
+  const done = new Set((data ?? []).map((r) => r.part_key as string));
+  const alreadyDone = stage.parts.every((key) => done.has(key));
+
+  const buttonLabel = next
+    ? alreadyDone
+      ? ONBOARDING_LABELS.nextStep
+      : ONBOARDING_LABELS.continueToStep2
+    : ONBOARDING_LABELS.finish;
+
+  return (
+    <>
+      <SignedInHeader />
+      <div className="flex flex-col gap-4">
+        <BackLink href="/onboarding" label={ONBOARDING_LABELS.backToList} />
+        <div className="flex flex-col gap-1">
+          <p className="text-base text-muted">
+            {ONBOARDING_LABELS.stepOf(stage.step, ONBOARDING_STAGES.length)}
+          </p>
+          <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
+            {stage.title}
+          </h1>
+        </div>
+
+        {stage.step === 1 && (
+          <section className="card-surface">
+            <p>{STAGE_ONE_INTRO}</p>
+          </section>
+        )}
+
+        {parts.map((p) => {
+          const text = ONBOARDING_SECTION_TEXT[p.key];
+          return (
+            <section
+              key={p.key}
+              aria-labelledby={`section-${p.slug}`}
+              className="card-surface flex flex-col gap-3"
+            >
+              <h2
+                id={`section-${p.slug}`}
+                className="text-2xl font-bold text-primary"
+              >
+                {p.title}
+              </h2>
+              {text ? (
+                text.map((para, i) => <p key={i}>{para}</p>)
+              ) : (
+                <p className="text-muted">{ONBOARDING_SECTION_PLACEHOLDER}</p>
+              )}
+            </section>
+          );
+        })}
+
+        {stage.step === 2 && (
+          <section
+            aria-labelledby="tour-heading"
+            className="flex flex-col gap-3"
+          >
+            <h2 id="tour-heading" className="text-2xl font-bold text-primary">
+              {ONBOARDING_TOUR.heading}
+            </h2>
+            <ol className="flex flex-col gap-3">
+              {ONBOARDING_TOUR.cards.map((card) => (
+                <li key={card.title} className="card-surface flex gap-4">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"
+                  >
+                    <Icon name={card.icon} className="size-7" />
+                  </span>
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <h3 className="text-lg font-bold">{card.title}</h3>
+                    <p>{card.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        <Disclaimer />
+
+        <CompleteStageButton
+          partSlugs={parts.map((p) => p.slug)}
+          nextHref={next ? `/onboarding/${next.slug}` : "/onboarding"}
+          last={!next}
+          label={buttonLabel}
+        />
+
+        <Link
+          href="/safety"
+          className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
+        >
+          {ONBOARDING_LABELS.safetyLink}
+        </Link>
+      </div>
+    </>
+  );
+}

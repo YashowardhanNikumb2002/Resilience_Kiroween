@@ -1,0 +1,4 @@
+### 2026-11-27 · Suchith · Task 1.7 screens built ahead of the spec update
+- Chose to build the two-step onboarding screens before Yash's spec PR, working from the approved decision record on #51. The reason: the layout is decided and the four saved parts do not change, so only Nishita's text is missing. Kiro kept every word in `src/content/onboarding.ts` and shows a clear placeholder where her text goes.
+- Before writing code, Kiro listed what 1.7 needs and what blocks it (Nishita's text, the spec PR, one unsettled tour card). It also found that no page linked to the safety information, so both steps now link to it.
+- Kiro checked the whole flow in Playwright MCP with a throwaway account: new user to Today, replay from the More menu, and an old part link going to its step. Kiro then deleted the account.

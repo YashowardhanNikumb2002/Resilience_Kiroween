@@ -1,19 +1,23 @@
 import Link from "next/link";
 import { HOME_PATH } from "@/lib/home";
 import { SignedInHeader } from "@/components/auth/SignedInHeader";
-import { ONBOARDING_LABELS, ONBOARDING_PARTS } from "@/content/ui-labels";
+import { ONBOARDING_STAGES } from "@/content/onboarding";
+import { ONBOARDING_LABELS } from "@/content/ui-labels";
 import { serverClient } from "@/server/supabase";
 import { Button } from "@/components/ui/button";
 
-// The four parts in order (R1.2). Reachable before onboarding is finished. The page reads only the
-// signed-in person's own progress (row-level security), and can be reopened any time (R1.6).
+// The two onboarding steps in order (task 1.7). Reachable before onboarding is finished. The page
+// reads only the signed-in person's own progress (row-level security), and can be reopened any time
+// (R1.6). A step counts as done when both of its parts are done.
 export default async function OnboardingPage() {
   const supabase = await serverClient();
   const { data } = await supabase
     .from("onboarding_progress")
     .select("part_key");
   const done = new Set((data ?? []).map((r) => r.part_key as string));
-  const allDone = ONBOARDING_PARTS.every((p) => done.has(p.key));
+  const stageDone = (parts: readonly string[]) =>
+    parts.every((key) => done.has(key));
+  const allDone = ONBOARDING_STAGES.every((s) => stageDone(s.parts));
   return (
     <>
       <SignedInHeader />
@@ -23,24 +27,26 @@ export default async function OnboardingPage() {
         </h1>
         <p>{ONBOARDING_LABELS.intro}</p>
         <ol className="flex flex-col gap-3">
-          {ONBOARDING_PARTS.map((p, i) => (
+          {ONBOARDING_STAGES.map((s) => (
             <li
-              key={p.key}
+              key={s.slug}
               className="flex items-center justify-between gap-3 card-surface"
             >
               <span>
-                <span className="font-medium">
-                  {i + 1}. {p.title}
+                <span className="text-base text-muted">
+                  {ONBOARDING_LABELS.stepOf(s.step, ONBOARDING_STAGES.length)}
                 </span>
                 <br />
+                <span className="font-medium">{s.title}</span>
+                <br />
                 <span className="text-base text-muted">
-                  {done.has(p.key)
+                  {stageDone(s.parts)
                     ? ONBOARDING_LABELS.partDone
                     : ONBOARDING_LABELS.partNotDone}
                 </span>
               </span>
               <Button asChild variant="outline" className="px-3">
-                <Link href={`/onboarding/${p.slug}`}>
+                <Link href={`/onboarding/${s.slug}`}>
                   {ONBOARDING_LABELS.openPart}
                 </Link>
               </Button>
