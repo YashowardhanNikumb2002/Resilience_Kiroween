@@ -2,10 +2,6 @@
 
 Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35) and `design.md`. Status: DRAFT for team review. Yash asked on 2026-11-23 to move to implementation. Nishita's review items (OD-35 Cuts 3 and 4, OI-14 and others) are tracked on GitHub issue 1, and none of them blocks the first phases.
 
-## Overview
-
-The implementation follows the P0 build order from `design.md`: foundations, access and person, plan and tasks, observations and shifts, guidance cards, progress, then release and submission. Each phase ends with something testable. P0 must work end to end (journey J1) before any P1 or P2 work starts. The stack is Next.js (App Router), TypeScript, Tailwind CSS, Supabase (Postgres, Auth, RLS) and Vercel. Authorization is enforced at the data layer with Row Level Security. The design defines 27 correctness properties (letters A to Z and AA) that property-based tests validate.
-
 ## How to use this plan
 
 - Work **one task at a time**. Do not build anything outside the task you are on. A task is done only when its "Done when" check passes.
@@ -295,9 +291,9 @@ The implementation follows the P0 build order from `design.md`: foundations, acc
     - _Requirements: 7.11, 14.8, 6.7_
 
   - [ ] 4.6 Add tests for guidance (Yash) **(required)**
-    - Tests that no response appears without an approved source, that the escalation notice comes first, that every request leaves a provenance row, that no patient text reaches the logs, and that the guidance module cannot write to `clinician_instructions` or `clinician_recommendations` (**Property 6 (F)**).
+    - Tests that no response appears without an approved source, that the escalation notice comes first, that every request leaves a provenance row, and that no patient text reaches the logs.
     - Done when: the suite passes in CI.
-    - _Requirements: 7.3, 7.4, 7.9, 7.12, P-4, NFR-9, 3.5, S-10_
+    - _Requirements: 7.3, 7.4, 7.9, 7.12, P-4, NFR-9_
 
   - [ ]* 4.7 Write property tests for guidance (Yash)
     - Properties 5 (E), 8 (H) and 11 (K) from the design. Property E: guidance is grounded. Property H: every guidance request leaves provenance. Property K: escalation comes first.
@@ -315,10 +311,6 @@ The implementation follows the P0 build order from `design.md`: foundations, acc
     - ProgressTile, EvidenceDrawer (each figure links to the entries and who recorded them), NotEnoughEntries, the trend note, and a first tile "Comfort and participation". Items are labeled Recorded.
     - Done when: a period with too little data shows "Not enough entries to show a trend" and fills nothing in.
     - _Requirements: 8.1, 8.2, 8.3, 8.6, 8.9, S-11_
-
-  - [ ]* 5.3 Write property tests for progress and patterns (Yash)
-    - Properties 10 (J), 14 (N) and 23 (W) from the design. Property J: the pattern rule fires exactly at its threshold (at least `threshold` of the last `window` recorded days, not with fewer than `window + 1` days). Property N: no judgment or score output in any task, ABC or progress model. Property W: trend labels are descriptive, honest about data, use a rate comparison with the `steady` band, and produce no score, stage or ranking. Also a DB schema test that no progress view has a column whose name contains `score`, `stage`, `decline`, `severity_rank` or `risk`.
-    - _Requirements: 8.5, 8.8, 8.9, 8.11, S-2_
 
 - [ ] 6. Checkpoint, release and submission (Dec 1 to Dec 3)
 
@@ -393,56 +385,3 @@ The implementation follows the P0 build order from `design.md`: foundations, acc
 ## Not started until P0 works end to end
 
 Do not start these before journey J1 passes: live AI guidance over the approved library (provider not decided, OI-6), suggested day or week plans (R15.3, R15.4), handoff preparation and the "Who is with me next" card (R16), trend labels (R8.11, R8.12) and support-level pattern cards (R8.8), profile suggestions from patterns (R3.7), doctor-visit notes (R9), the clinician login (R13.9), caregiver entry of medication references (R13), caregiver self-report (R8.10), the optional episode timer (R14.13), and the forum preview (R10). Wearables (R11) are on the roadmap and are not built.
-
-## Notes
-
-- Tasks marked with `*` are optional property tests and can be skipped for a faster MVP. The required tests (1.8, 1.9, 2.6, 3.8, 4.6) are never cut, even under fallback pressure.
-- Each task references specific requirements for traceability (NFR-12).
-- Checkpoints (6.1) ensure incremental validation.
-- Property tests validate universal correctness properties from the design document's Correctness Properties section (Properties 1 to 27, letters A to Z and AA). Each property test names its property letter and the requirement IDs it checks.
-- Security-rule tests (persona-based RLS tests) are required and never cut. Property-based tests complement them by testing pure logic with fast-check.
-- The fallback cut order is: [F1] night view, [F2] live bar cards, [F3] "choices offered" tile and helper view polish, [F4] R13 caregiver entry down to seed only.
-- Never cut: security-rule tests, the escalation notice, the two OD-2 scenarios, seed and reset, scenario-card guidance.
-- Phase 7 (content and decisions) and phase 8 (bonus prizes) are [human] tasks that Kiro does not execute. They are included for completeness and team planning.
-- The dependency graph below assumes tasks 0.1, 0.2, 0.3 and 0.9 are complete. Task 0.4 is built and waits for Nishita's wording, so it stays in the graph. Wave 0 starts from the remaining foundation tasks.
-
-## Task Dependency Graph
-
-```json
-{
-  "waves": [
-    { "id": 0, "tasks": ["0.4", "0.5", "0.8", "0.15"] },
-    { "id": 1, "tasks": ["0.6", "0.10", "0.11", "0.14"] },
-    { "id": 2, "tasks": ["0.7", "0.12", "0.13"] },
-    { "id": 3, "tasks": ["1.1"] },
-    { "id": 4, "tasks": ["1.2", "1.3"] },
-    { "id": 5, "tasks": ["1.4", "1.5", "1.6"] },
-    { "id": 6, "tasks": ["1.7"] },
-    { "id": 7, "tasks": ["1.8", "1.9", "1.10"] },
-    { "id": 8, "tasks": ["2.1"] },
-    { "id": 9, "tasks": ["2.2", "2.3", "2.5"] },
-    { "id": 10, "tasks": ["2.4"] },
-    { "id": 11, "tasks": ["2.6", "2.7"] },
-    { "id": 12, "tasks": ["3.1"] },
-    { "id": 13, "tasks": ["3.2", "3.4"] },
-    { "id": 14, "tasks": ["3.3", "3.5", "3.6"] },
-    { "id": 15, "tasks": ["3.7"] },
-    { "id": 16, "tasks": ["3.8", "3.9"] },
-    { "id": 17, "tasks": ["4.1"] },
-    { "id": 18, "tasks": ["4.2", "4.3"] },
-    { "id": 19, "tasks": ["4.4", "4.5"] },
-    { "id": 20, "tasks": ["4.6", "4.7"] },
-    { "id": 21, "tasks": ["5.1"] },
-    { "id": 22, "tasks": ["5.2", "5.3"] },
-    { "id": 23, "tasks": ["6.1"] },
-    { "id": 24, "tasks": ["6.2", "6.3"] },
-    { "id": 25, "tasks": ["6.4"] },
-    { "id": 26, "tasks": ["6.5"] },
-    { "id": 27, "tasks": ["6.6", "6.7"] },
-    { "id": 28, "tasks": ["6.8", "6.9"] },
-    { "id": 29, "tasks": ["7.1", "7.2", "7.3", "7.4", "7.5"] },
-    { "id": 30, "tasks": ["7.6", "7.7", "7.8"] },
-    { "id": 31, "tasks": ["8.1", "8.2", "8.3", "8.4", "8.5", "8.6"] }
-  ]
-}
-```

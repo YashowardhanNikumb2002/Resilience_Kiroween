@@ -1,6 +1,6 @@
 # Design Document
 
-Project Resilience, MVP design. Spec: `mvp-requirements`. Requirements source: `requirements.md` in this folder (R1 to R17, NFR-*, S-*, A-*, P-*, E-*, HC-*, journeys J1 to J7, OD-1 to OD-35). Status: DRAFT, refreshed 2026-11-23. `tasks.md` exists with a dependency graph (32 waves, 72 leaf tasks) and property-test annotations; implementation has started (tasks 0.1, 0.2, 0.3 and 0.9 are complete; 0.4 is built and waits for Nishita's wording). Table and column names below are design names, not final migrations.
+Project Resilience, MVP design. Spec: `mvp-requirements`. Requirements source: `requirements.md` in this folder (R1 to R17, NFR-*, S-*, A-*, P-*, E-*, HC-*, journeys J1 to J7, OD-1 to OD-26). Status: DRAFT for team review. No code, schema file or `tasks.md` exists yet. Table and column names below are design names, not final migrations.
 
 Reading guide: sections 1 to 8 are the design. Section 9 (Correctness Properties) and section 11 (Testing Strategy) are the test basis. Section 17 maps every requirement to a design element. Open items are in section 16 and gaps found in `requirements.md` are in section 18.
 
@@ -27,7 +27,7 @@ Decided by the team on 2026-11-19: Next.js (App Router), TypeScript, Tailwind CS
 | NFR-1, NFR-13: mobile web | Tailwind, responsive layout, web manifest. |
 | Short window (about 13 days remain as of 2026-11-21) | One repo, one language, managed auth and database, no servers to run. |
 
-The steering file `.kiro/steering/tech-stack-and-workflow.md` records the stack as decided (gap G1, resolved 2026-11-19).
+The steering file `.kiro/steering/tech-stack-and-workflow.md` still says "proposed, not decided". It needs updating once this design is approved (gap G1).
 
 ### Scope tiers (RD §15.1, requirements section 6)
 
@@ -853,7 +853,6 @@ Format: "For any ..., the system shall ...". Each property lists requirement IDs
 Short name: Property A.
 
 For any task entry and any sequence of edits to `status` and `support_level`, the system shall store them as separate fields, shall change only the field that was edited, shall reject any row where `support_level` is not null and `status` is not `completed` or `needs_follow_up`, shall accept those two statuses with a null support level (not recorded), and shall accept only the five support-level values and six status values.
-
 **Validates: Requirements 4.3, 4.4, 4.5, 4.6, 4.7**
 
 Tests: DB (CHECK, enums), PBT (form model: choosing a non-completed status clears and hides the support level, editing one field leaves the other unchanged).
@@ -863,7 +862,6 @@ Tests: DB (CHECK, enums), PBT (form model: choosing a non-completed status clear
 Short name: Property B.
 
 For any table that holds circle data, any row, and any user who is not an active member of that row's circle (never a member, or removed), the system shall return zero rows for reads, shall affect zero rows for writes, and shall return a response that is identical for existing and non-existing ids.
-
 **Validates: Requirements 2.2, 2.3, 2.5, E-3**
 
 Tests: DB (iterate every table and the helper views; compare the response for existing and random ids; remove a member and re-query in the same session). PBT drives the choice of table, record and persona.
@@ -880,7 +878,6 @@ Tests: DB.
 ### Property 4: Work carries forward, reading blocks nothing, submitted handoffs are frozen
 Short name: Property D.
 For any submitted handoff, every item whose status is `postponed`, `not_attempted` or `needs_follow_up` shall appear exactly once as an open to-do on the next shift's start screen until it is completed or closed with who and when. A `declined` item shall appear only as information and never as a to-do. A medication-related item shall never appear as a to-do to do later, and shall show the care-plan message. The "I've read this" tap shall record who and when and shall never block, allow or deny any other action. Closing shall be allowed to any caregiver who completes the item, to the owner with a reason, and to a helper only for items from shifts they were assigned to. For any handoff whose status is not `draft`, the system shall reject any change to its content, items and coverage and shall accept corrections only as addenda with author and time.
-
 **Validates: Requirements 5.8, 5.9, 5.10, 5.11, 5.14, 4.13, S-4**
 Tests: DB (submit handoffs with each status mix and check the created items, close items as each persona, try updates and deletes on submitted rows, check that no policy depends on `handoff_reads`), PBT (sequences of actions in a state-machine model of handoffs and carried-over items).
 
@@ -889,7 +886,6 @@ Tests: DB (submit handoffs with each status mix and check the created items, clo
 Short name: Property E.
 
 For any situation text and any state of the library, the system shall return either a response in which every option cites an `approved` source, or the `general_safety` response. It shall never read rows whose status is not `approved`, never read `preview_*` or any user-generated table, and shall return the same response for the same normalized text and library version. For any scenario card, the system shall show at most three options.
-
 **Validates: Requirements 7.2, 7.3, 7.4, 7.5**
 
 Tests: PBT (random text, random library with mixed statuses), DB (select policy and retrieval function only see approved rows), static test (guidance module does not import forum code).
@@ -899,7 +895,6 @@ Tests: PBT (random text, random library with mixed statuses), DB (select policy 
 Short name: Property F.
 
 For any code path in the guidance, suggestion and pattern modules, the system shall not insert into or update `clinician_instructions`, and shall not change `profile_fields` or `task_definitions` unless an owner confirmed it, with `confirmed_by`, `confirmed_at` and an audit entry in the same transaction. For any suggestion, accepting it shall record the proposal id and confirming user, and rejecting or ignoring it shall change nothing.
-
 **Validates: Requirements 3.5, 3.7, 3.8, 13.7, 15.5, 15.6, S-6, S-10**
 
 Tests: DB (write attempts as each role, no direct policy, `decide_suggestion` as non-owner fails, CHECK on suggestion target), unit (restricted data client exposes only allowed operations), lint (import boundary).
@@ -909,7 +904,6 @@ Tests: DB (write attempts as each role, no direct policy, `decide_suggestion` as
 Short name: Property G.
 
 For any set of medication-related entries, the system shall count a dose as administered only for `administration_verified` entries made by a member allowed to verify. For any `scheduled_reminder` entry, including a dismissed one, and any `willingness_observation`, the administered count shall not change.
-
 **Validates: Requirements 4.12, S-4**
 
 Tests: DB (view `medication_administrations`, insert policy), PBT (random entry mixes, compare view count to model).
@@ -919,7 +913,6 @@ Tests: DB (view `medication_administrations`, insert policy), PBT (random entry 
 Short name: Property H.
 
 For any guidance request that returns a response (card, AI, fallback or no match), the system shall store exactly one `guidance_requests` row with time, user, question, sources, patient records used, output shown and uncertainty statement, plus one audit entry.
-
 **Validates: Requirements 7.12, NFR-9, 2.8**
 
 Tests: DB, E2E (including provider failure and no match).
@@ -929,7 +922,6 @@ Tests: DB, E2E (including provider failure and no match).
 Short name: Property I.
 
 For any role, including the table owner outside reset, the system shall reject UPDATE, DELETE and TRUNCATE on `audit_log` and shall reject direct INSERT by app roles. For any audited action in R2.8, the system shall write one entry with actor, action, record and time, and no free-text content.
-
 **Validates: Requirements 2.8, 2.9, NFR-8**
 
 Tests: DB.
@@ -939,7 +931,6 @@ Tests: DB.
 Short name: Property J.
 
 For any sequence of recorded daily support levels and any window and threshold, the system shall fire the pattern if and only if at least `threshold` of the last `window` recorded days have a level higher than the reference day, shall not fire with fewer than `window + 1` recorded days, and shall show "Not enough entries to show a trend" in that case.
-
 **Validates: Requirements 8.8, 8.9, OD-14**
 
 Tests: PBT (compare to a simple model, boundary at 2, 3, 4 of 5).
@@ -949,7 +940,6 @@ Tests: PBT (compare to a simple model, boundary at 2, 3, 4 of 5).
 Short name: Property K.
 
 For any situation text, record state and library, when at least one red-flag rule matches or rule evaluation fails, the system shall place the escalation notice before every suggestion and tip in the rendered response (including the "right now" screen, where a yes to the safety check counts as a match) and in the accessibility order, and shall render it even if the library or model call fails.
-
 **Validates: Requirements 7.9, 14.5, 14.6, 14.7, S-3, E-7, 6.10**
 
 Tests: PBT (random texts with and without trigger phrases, response assembly order), E2E (J4, simulated server failure).
@@ -959,7 +949,6 @@ Tests: PBT (random texts with and without trigger phrases, response assembly ord
 Short name: Property L.
 
 For any request, error or guidance call carrying patient free text or names, the system shall write no such text to server logs, error reports or response headers.
-
 **Validates: Requirements P-4, E-8**
 
 Tests: PBT or unit with sentinel strings through `safeLog` and the error boundary. Manual check of platform logs.
@@ -969,7 +958,6 @@ Tests: PBT or unit with sentinel strings through `safeLog` and the error boundar
 Short name: Property M.
 
 For any member removal, the system shall deny that user's next request to the circle's data and shall keep their earlier entries attributed to them.
-
 **Validates: Requirements 2.5**
 
 Tests: DB.
@@ -979,7 +967,6 @@ Tests: DB.
 Short name: Property N.
 
 For any task, ABC or progress screen model, the system shall produce no field named or labelled as a risk score, disease stage, independence score or decline ranking, and system-provided labels shall not contain the banned words list.
-
 **Validates: Requirements 3.2, 4.9, 4.10, 8.5, S-2**
 
 Tests: unit (constants and view columns checked against the banned list), PBT (label rendering over all enum values).
@@ -989,7 +976,6 @@ Tests: unit (constants and view columns checked against the banned list), PBT (l
 Short name: Property O.
 
 For any draft, the system shall reject submit when coverage is empty, and shall require explicit confirmation when exceptions or next-shift priorities are empty.
-
 **Validates: Requirements 5.6**
 
 Tests: PBT (random field subsets), DB.
@@ -999,7 +985,6 @@ Tests: PBT (random field subsets), DB.
 Short name: Property P.
 
 For any write with a `client_id`, repeating it any number of times shall leave exactly one row. For any two edits with the same `expected_version`, exactly one shall succeed.
-
 **Validates: Requirements E-4, E-5, NFR-5**
 
 Tests: DB, PBT.
@@ -1010,125 +995,80 @@ Layer summary: **DB-level required** for A (CHECK), B, C, D (ack and immutabilit
 ### Property 17: Only confirmed recommendations reach the plan
 Short name: Property Q.
 For any clinician recommendation, the system shall show it in the active daily plan or in Care instructions only when its status is `confirmed`. It shall let only the owner confirm a `medication_schedule_reference`, shall create no dose, timing or missed-dose logic from it, and shall accept no write to it from guidance, suggestion or plan-suggestion code. A `proposed` or `declined` item shall never appear in the active plan. Test layer: DB and PBT.
-
 **Validates: Requirements 13.1, 13.3, 13.4, 13.5, 13.7, 13.8, S-4, S-10**
 
 ### Property 18: Plan suggestions wait for approval
 Short name: Property R.
 For any plan suggestion whose status is not `approved`, no `task_definitions` row with `origin = 'plan_suggestion'` shall exist for it. Approval shall be possible only through `approve_plan_suggestion()` by the owner, or by a family caregiver only when the owner is marked away or 24 hours have passed without an owner decision (OD-33), shall write an audit entry, and shall create only dated rows that leave the routine template unchanged. Suggestion content shall contain no medication language and shall target no `is_medication_related` task. Test layer: DB and PBT.
-
 **Validates: Requirements 15.3, 15.4, 15.5, 15.6, S-4, S-6**
 
 ### Property 19: Intake output is inactive until confirmed
 Short name: Property S.
 For any intake submission, every pre-filled profile field shall have `review_status = draft_from_intake` and the pre-filled routine shall have `is_active = false` until the owner confirms. A field in draft shall never appear in the "Context used" list or in any input to guidance. Medication schedule references from the intake shall appear only as `proposed` recommendations. Test layer: DB and PBT.
-
 **Validates: Requirements 15.1, 15.2, 13.3, 13.5, S-6**
 
 ### Property 20: A bar tap is saved first and never blocks a handoff
 Short name: Property T.
 For any behavior-bar tap, the system shall save the observation (with tag, time, caregiver, shift and current task) before the "right now" screen opens. A `bar` observation may have an empty `behavior`, and a `form` observation shall not. A concern tap shall set `needs_finishing`, a positive tap shall not. For any handoff, observations with `needs_finishing` shall be listed and shall never block submission. Test layer: DB, PBT and E2E.
-
 **Validates: Requirements 14.3, 14.4, 14.10, 14.11, 6.2**
 
 ### Property 21: Bar configuration stays inside its limits
 Short name: Property U.
 For any input to `save_bar_buttons`, the saved set shall hold at most eight buttons and at least two positive ones. Only the owner shall be able to save, every save shall write an audit entry, and a direct write to the table shall be denied. Test layer: DB and PBT.
-
 **Validates: Requirements 14.1, 14.2**
 
 ### Property 22: "What got in the way" belongs only to tasks that were not completed
 Short name: Property V.
 For any task entry, the system shall accept `not_done_choices` only when the status is `declined`, `postponed`, `not_attempted` or `needs_follow_up`, shall accept at most three values from the defined list, and shall never infer a cause from them. Test layer: DB and PBT.
-
 **Validates: Requirements 4.15, 6.7**
 
 ### Property 23: Trend labels are descriptive and honest about data
 Short name: Property W.
 For any two periods of recorded entries, the trend function shall return "Not enough entries" when either period is below the minimum, shall use a rate comparison with the defined `steady` band, shall not read `support_level`, and shall never produce a score, stage or ranking. No progress view shall have a column whose name contains `score`, `stage`, `decline`, `severity_rank` or `risk`. Test layer: PBT and a DB schema test.
-
 **Validates: Requirements 8.5, 8.9, 8.11**
 
 ### Property 24: Every allowed color pair meets the contrast minimum
 Short name: Property X.
 For every allowed token pair in both the day and night themes, the contrast ratio shall be at least 4.5 to 1 for text and at least 3 to 1 for borders, the focus ring and controls. Test layer: unit test over the token file.
-
 **Validates: Requirements 17.2, 17.4, A-3**
 
 ### Property 25: Onboarding guards the flow and not the data
 Short name: Property Y.
 For any signed-in owner, family caregiver or professional helper without all four onboarding parts complete, every route except onboarding, sign-out and the safety information shall redirect to onboarding. Database access shall not depend on onboarding state. Test layer: E2E and unit test.
-
 **Validates: Requirements 1.1, E-7**
 
 ### Property 26: The handoff reminder appears only in its window
 Short name: Property Z.
 For any time `now`, shift end `ends_at`, lead `lead_minutes` and task status, the reminder shall be visible exactly when the status is `pending` and `ends_at - lead_minutes <= now < ends_at`. A `pending` task shall never block handoff submission, and the next-caregiver card shall show no email address. Test layer: PBT.
-
 **Validates: Requirements 16.2, 16.3, 16.4, 16.5**
 
 
 ### Property 27: The bar changes only when the owner says so
 Short name: Property AA.
 For any bar suggestion, whether it comes from the intake or from live entries, the saved bar shall stay unchanged until the owner confirms, and every confirmation shall write an audit entry. A `bar_add` card shall exist exactly when a tag not on the bar has at least the add threshold of observations in the window, and a `bar_hide` card exactly when a tag on the bar has none in the hide window. Hiding a button shall delete no observation, and the ABC form shall still list every tag. The suggestions shall use only the intake answers and recorded observations, never the profile or condition. Card text shall never state that the person improved. Test layer: DB and PBT.
-
 **Validates: Requirements 14.1, 14.2, 14.14, 14.15, 14.16, S-6**
 
 ---
 
 ## Testing Strategy
 
-`tasks.md` turns this section into specific tasks with owners and "Done when" checks. The property-test tasks are annotated with their design property number and letter.
+No tests are written in this task. This section is the plan for `tasks.md`.
 
-**1. RLS and database tests (local Supabase).** A test harness creates one circle with five personas: owner, family caregiver, professional helper, non-member, removed member. Each test signs in as a persona through the real auth API (so RLS runs with a real JWT) and runs operations against every table and helper view. Includes: matrix cases from section 1.6, E-3 same-response check, removal in mid-session, CHECK and trigger cases (support-level rule, handoff immutability, carry-forward and close permissions, audit append-only, version checks), function permissions, and `service role` absent from app code (grep check). Scripts for the harness use the service role only to prepare data. **Tasks: 0.11, 1.8, 2.6, 3.8, 4.6.**
+**1. RLS and database tests (local Supabase).** A test harness creates one circle with five personas: owner, family caregiver, professional helper, non-member, removed member. Each test signs in as a persona through the real auth API (so RLS runs with a real JWT) and runs operations against every table and helper view. Includes: matrix cases from section 1.6, E-3 same-response check, removal in mid-session, CHECK and trigger cases (support-level rule, handoff immutability, carry-forward and close permissions, audit append-only, version checks), function permissions, and `service role` absent from app code (grep check). Scripts for the harness use the service role only to prepare data.
 
-**2. Property-based tests.** fast-check on pure code: status and support rules (form model), pattern rule, red-flag evaluator, scenario matcher, response ordering, AI output validator, safe logger, label and banned-word checks, handoff state machine model. Each test names the property letter and requirement IDs in its title for traceability (NFR-12). The properties from the 2026-11-19 usage-log entry are all covered by A, B, D, E and F. **Tasks: 0.5 (Property X), 1.9 (B, I, L, M), 2.7 (A, G, P, Q, S, V), 3.9 (D, O, T, U, AA), 4.7 (E, H, K), 5.3 (J, N, W).**
+**2. Property-based tests.** fast-check on pure code: status and support rules (form model), pattern rule, red-flag evaluator, scenario matcher, response ordering, AI output validator, safe logger, label and banned-word checks, handoff state machine model. Each test names the property letter and requirement IDs in its title for traceability (NFR-12). The properties from the 2026-11-19 usage-log entry are all covered by A, B, D, E and F.
 
-**Property-to-task mapping:**
+**3. End-to-end tests (Playwright suggested).** Journeys J1, J2 and J7 as scripted flows at a 360 px viewport. They are written as clear step lists so they double as the demo-video script (HC-5): same accounts, same seeded data, same order. Also J3, J4, J5 (access denied and draft survives a network drop) and J6. Tests run against the seeded demo state and call `demo:reset` first.
 
-| Property | Letter | Task | Layer |
-|---|---|---|---|
-| 1 Status and support independent | A | 2.7 | DB, PBT |
-| 2 Outsiders read nothing | B | 1.9 | DB, PBT |
-| 3 Helpers inside matrix | C | 1.8 | DB |
-| 4 Work carries forward | D | 3.9 | DB, PBT |
-| 5 Guidance grounded | E | 4.7 | PBT |
-| 6 Software cannot change instructions | F | 1.8, 4.6 | DB, lint |
-| 7 Only verified entries count | G | 2.7 | DB, PBT |
-| 8 Every request leaves provenance | H | 4.7 | DB, E2E |
-| 9 Audit log append-only | I | 1.9 | DB |
-| 10 Pattern rule at threshold | J | 5.3 | PBT |
-| 11 Escalation comes first | K | 4.7 | PBT, E2E |
-| 12 No patient identifiers in logs | L | 1.9 | PBT/unit |
-| 13 Removal immediate | M | 1.9 | DB |
-| 14 No judgment or score | N | 5.3 | unit, PBT |
-| 15 Handoff submit rules | O | 3.9 | PBT, DB |
-| 16 Idempotent saves | P | 2.7 | DB, PBT |
-| 17 Only confirmed recs reach plan | Q | 2.7 | DB, PBT |
-| 18 Plan suggestions wait for approval | R | P1 | DB, PBT |
-| 19 Intake output inactive until confirmed | S | 2.7 | DB, PBT |
-| 20 Bar tap saved first | T | 3.9 | DB, PBT, E2E |
-| 21 Bar config stays inside limits | U | 3.9 | DB, PBT |
-| 22 "What got in the way" only for not-completed | V | 2.7 | DB, PBT |
-| 23 Trend labels descriptive | W | 5.3 | PBT, DB schema |
-| 24 Color pairs meet contrast | X | 0.5 | unit |
-| 25 Onboarding guards flow not data | Y | 1.8 | E2E, unit |
-| 26 Handoff reminder in window | Z | P1 | PBT |
-| 27 Bar changes only when owner says | AA | 3.9 | DB, PBT |
+**4. Accessibility.** axe checks on every P0 screen inside the end-to-end run, at 360 px and at 200% zoom. Automated check that interactive elements are at least 44 by 44 px. Manual keyboard and screen-reader pass on J1 by Suchith. Contrast tokens checked once. Night view: a contrast unit test over the token file (see Theme section), plus a manual legibility check of the night view with older caregivers in a dim room before it is described as accessible. A reduced-motion check.
 
-Required security-rule tests (never cut): 1.8, 1.9, 2.6, 3.8, 4.6. Optional property tests (tagged `*` in `tasks.md`): 2.7, 3.9, 4.7, 5.3.
+**5. Content checks.** CI script scans library text, cards, shared constants and seed for banned wording (diagnosis, medication advice, deception, outcome claims, judgmental labels) and for the three required labels. Nishita reviews the corpus of test phrases for the red-flag and AI validator lists.
 
-**3. End-to-end tests (Playwright suggested).** Journeys J1, J2 and J7 as scripted flows at a 360 px viewport. They are written as clear step lists so they double as the demo-video script (HC-5): same accounts, same seeded data, same order. Also J3, J4, J5 (access denied and draft survives a network drop) and J6. Tests run against the seeded demo state and call `demo:reset` first. **Task: 6.4.**
+**6. Secret and fictional-data scan (HC-10, HC-12).** Before each commit (pre-commit hook) and before the repo goes public: secret scanner over the working tree and git history, `.env*` ignore check, check that `.kiro/` is not ignored (`git check-ignore -q --no-index .kiro` exits with 1, HC-3), a list of allowed fictional names, and a search for realistic identifiers (emails outside `example.*`, phone, address, ID patterns). Result recorded in a pre-submission checklist run before Dec 4, 2026 2:00 pm PT.
 
-**4. Accessibility.** axe checks on every P0 screen inside the end-to-end run, at 360 px and at 200% zoom. Automated check that interactive elements are at least 44 by 44 px. Manual keyboard and screen-reader pass on J1 by Suchith. Contrast tokens checked once. Night view: a contrast unit test over the token file (see Theme section), plus a manual legibility check of the night view with older caregivers in a dim room before it is described as accessible. A reduced-motion check. **Task: 6.3, with the day contrast test in 0.5.**
+**7. Non-functional checks.** Mid-range phone profile and 4G throttling on the five main screens (NFR-4), a 360 px layout check (NFR-1), Safari iOS and Chrome Android smoke run (NFR-13).
 
-**5. Content checks.** CI script scans library text, cards, shared constants and seed for banned wording (diagnosis, medication advice, deception, outcome claims, judgmental labels) and for the three required labels. Nishita reviews the corpus of test phrases for the red-flag and AI validator lists. **Task: 0.9 (CI), 0.13 (safety-reviewer agent).**
-
-**6. Secret and fictional-data scan (HC-10, HC-12).** Before each commit (pre-commit hook) and before the repo goes public: secret scanner over the working tree and git history, `.env*` ignore check, check that `.kiro/` is not ignored (`git check-ignore -q --no-index .kiro` exits with 1, HC-3), a list of allowed fictional names, and a search for realistic identifiers (emails outside `example.*`, phone, address, ID patterns). Result recorded in a pre-submission checklist run before Dec 4, 2026 2:00 pm PT. **Tasks: 0.9 (CI), 0.10 (hooks), 6.6 (pre-submission).**
-
-**7. Non-functional checks.** Mid-range phone profile and 4G throttling on the five main screens (NFR-4), a 360 px layout check (NFR-1), Safari iOS and Chrome Android smoke run (NFR-13). **Task: 6.3.**
-
-**8. Mapping.** Every acceptance criterion maps to a test or a scripted manual check (NFR-12). The mapping table is maintained in `tasks.md` through the requirement references on each task.
+**8. Mapping.** Every acceptance criterion maps to a test or a scripted manual check (NFR-12). The mapping table is created in `tasks.md`, not here.
 
 ---
 
@@ -1188,20 +1128,20 @@ The submission form has the demo URL, the four demo accounts (values only in the
 
 ## Kiro Usage Plan (HC-7, Technological Implementation criterion)
 
-Status is recorded in `docs/kiro-usage-log.md` as each item is used, including failures and non-use. The coverage checklist there tracks each topic. Items below reference the `tasks.md` task that implements them.
+**Everything in this section is planned, not done.** Status is recorded in `docs/kiro-usage-log.md` as each item is used, including failures and non-use.
 
-| Item | Task | Plan and status | Notes |
-|---|---|---|---|
-| Spec-driven development | — | Requirements, then this design, then `tasks.md`, then one task at a time. In progress: requirements and design drafted, tasks written with a dependency graph and property annotations, implementation started (0.1, 0.2, 0.3 and 0.9 done). Record where vibe coding was used instead, and why. | |
-| Steering files | — | Four always-on files in `.kiro/steering/`: usage log, product safety, terminology and copy, tech stack and workflow. All used. | Existing four steering files stay. |
-| Agent hooks | 0.10 | (1) Before a git commit, run the secret and fictional-data scan. (2) When files in `.kiro/` are saved, remind to add a usage-log entry. Add a plain git pre-commit hook as a backup. A Stop hook that reminds about usage-log entries was added 2026-11-23. | Hook triggers and exact matchers are to be tested. If a trigger does not exist for "before commit", use a PreToolUse matcher on shell commands, and a plain git pre-commit hook as the base layer. |
-| Custom agent: safety reviewer | 0.13 | A custom agent that reads `product-safety.md` and `terminology-and-copy.md`, then reviews UI copy, library entries and guidance text and returns a list of violations with file and line. Not yet built. | Nishita still approves final wording. The agent is a check, not an approver. |
-| MCP | 0.14 | A Supabase MCP server pointed at a local project, read-only if possible, to inspect schema and policies while writing RLS. Not yet tested. | **Unverified.** Availability, permissions and what it can touch must be tested and logged. It must never be given the service-role key for the hosted project. |
-| Property-based tests | 1.9, 2.7, 3.9, 4.7, 5.3 | Properties A to Z and AA in the Correctness Properties section, using fast-check. The access property tests (1.9) are required; the rest are optional (`*`). Bugs found are logged. | Required vs. optional split decided 2026-11-23: PBT is a judged Kiro topic, so the access tests are required. |
-| Kiro powers | 0.15 | Evaluate available powers (for example for Supabase or testing) and log whether they helped. Not yet checked. | Unverified. Use only if they fit. |
-| Kiro CLI, Kiro Web, Kiro Crew | 6.9 | Run one small real task in the CLI and one in Kiro Web, read the Crew docs, and log each as used or not used. Not yet done. | HC-7 asks for a paragraph per topic. Crew research on 2026-11-20 (usage log): its file-event hooks do not fire, and its docs do not describe pushing to GitHub. |
-| Bonus prizes (OD-26) | 8.1 to 8.6 | Planned extras after P0 works: a public blog post that mentions Kiroween 2026, a social post that starts with `#KiroweenHackathon26`, and a strong demo video (Best Demo). | **Best Kiro Crew App** needs a separate public GitHub repo for an app built with Kiro Crew. **Best Startup** needs a founder profile and a website. Neither has a plan yet. Best Student Project does not apply. Best Ghost of Kiroween Past depends on whether teammates registered for Kiroween 2025. Do not commit to these until P0 works (risk R-16). |
-| Sub-agents | — | Used for spec restructuring (2026-11-18) and the tasks.md update with dependency graph (2026-11-23). A sub-agent that reported edits that were not in the files was caught by checking `git status`. | Log outcomes. |
+| Item | Plan | Notes |
+|---|---|---|
+| Spec-driven development | Requirements, then this design, then `tasks.md`, then one task at a time. | Already in progress. Record where vibe coding was used instead, and why. |
+| Steering files | Update `tech-stack-and-workflow.md` with the stack decision after approval. Add a steering file for the database and RLS conventions and one for content wording checks. | Existing four steering files stay. |
+| Agent hooks | (1) Before a git commit, run the secret and fictional-data scan. (2) When files in `.kiro/` are saved, remind to add a usage-log entry. (3) Optional: on save of UI copy or library files, run the banned-wording check. | Hook triggers and exact matchers are to be tested. If a trigger does not exist for "before commit", use a PreToolUse matcher on shell commands, and a plain git pre-commit hook as the base layer. |
+| Custom agent: safety reviewer | A custom agent that reads `product-safety.md` and `terminology-and-copy.md`, then reviews UI copy, library entries and guidance text and returns a list of violations with file and line. | Nishita still approves final wording. The agent is a check, not an approver. |
+| MCP | A Supabase MCP server pointed at a local or demo project, read-only if possible, to inspect schema and policies while writing RLS. | **Unverified.** Availability, permissions and what it can touch must be tested and logged. It must never be given the service-role key for the hosted project. |
+| Property-based tests | Properties A to Z in the Correctness Properties section, using fast-check. Bugs found are logged. | |
+| Kiro powers | Evaluate available powers (for example for Supabase or testing) and log whether they helped. | Unverified. Use only if they fit. |
+| Kiro CLI, Kiro Web, Kiro Crew | Record use or non-use honestly. No plan to force use. | HC-7 asks for a paragraph per topic. Crew research on 2026-11-20 (usage log): its file-event hooks do not fire, and its docs do not describe pushing to GitHub. |
+| Bonus prizes (OD-26) | Planned extras after P0 works: a public blog post that mentions Kiroween 2026, a social post that starts with `#KiroweenHackathon26`, and a strong demo video (Best Demo). | **Best Kiro Crew App** needs a separate public GitHub repo for an app built with Kiro Crew. **Best Startup** needs a founder profile and a website. Neither has a plan yet. Best Student Project does not apply. Best Ghost of Kiroween Past does not apply, because no teammate registered for Kiroween 2025. Do not commit to these until P0 works (risk R-16). |
+| Sub-agents | Context gatherer for RLS review, validation agent after P0 phases. | Log outcomes. |
 
 ---
 
@@ -1259,22 +1199,18 @@ Status is recorded in `docs/kiro-usage-log.md` as each item is used, including f
 
 ## Suggested P0 Build Order
 
-This section gives phase-level guidance. The detailed task plan with owners, "Done when" checks, requirement references and a 32-wave dependency graph is in `tasks.md`. Each phase ends with something that can be shown and tested. Dates are proposed targets from `tasks.md`; the deadline is Dec 4, 2026, 2:00 pm PT, and the team plans to submit by the evening of Dec 3.
+Guidance only. Detailed steps and estimates belong to `tasks.md`, which is not created here. Each phase ends with something that can be shown and tested.
 
-Fallback tags from OD-35 are carried into `tasks.md`: **[F1]** night view, **[F2]** live bar cards, **[F3]** "choices offered" tile and helper view polish, **[F4]** R13 caregiver entry down to seed only. **Never cut:** security-rule tests, the escalation notice, the two OD-2 scenarios, seed and reset, scenario-card guidance.
-
-| Phase | Tasks | Dates | Content | Main owner | Support |
-|---|---|---|---|---|---|
-| 0. Foundations | 0.1 to 0.15 | Nov 23 to Nov 25 | Repo, local Supabase, `.env.example`, shared constants (draft wording), day theme tokens, AppShell, DemoBanner, safe logger, CI scans, RLS test harness with five personas, skeleton deploy on Netlify (OD-34, decided 2026-11-25), health checks, safety-reviewer custom agent, MCP test, powers check. Tasks 0.1, 0.2, 0.3 and 0.9 are done; 0.4 is built and waits for Nishita's wording. | Yash | Suchith (shell, tokens), Nishita (constants draft) |
-| 1. Access and person | 1.1 to 1.10 | Nov 24 to Nov 26 | Circles, memberships, invitations, consent, audit triggers, person profile, clinician instructions, version capture, sign-in, onboarding guard, member/invite/consent screens, onboarding flow, security-rule tests, property tests (B, I, L, M), seed v1 and `demo:reset` | Yash | Suchith (profile, members, consent, onboarding screens), Nishita (persona content, onboarding text) |
-| 2. Plan, tasks and intake | 2.1 to 2.7 | Nov 25 to Nov 28 | Routine template, task definitions (with `origin` and dated rows), task entries with the CHECK and "What got in the way", medication entry types, Today and Tasks screens, required onboarding with the route guard, intake form and review (R15), clinician recommendations (R13), security-rule tests, property tests (A, G, P, Q, S, V) | Yash (data) | Suchith (UI), Nishita (onboarding text, task wording, intake questions) |
-| 3. Observations and shifts | 3.1 to 3.9 | Nov 27 to Nov 30 | Behavior bar (owner choice, intake suggestions, live add and hide cards), quick log, "right now" screen with the four checks, "to finish" list, ABC form and tags, judgmental-word prompt, shifts, shift start, handoff draft, submit with carry-forward, read tap, add to profile, addenda, security-rule tests, property tests (D, O, T, U, AA) | Yash (functions, triggers) | Suchith (forms, flows), Nishita (prompts, handoff wording) |
-| 4. Guidance cards | 4.1 to 4.7 | Nov 28 to Nov 30 | Library tables and import, scenario cards for OD-2, matcher, red-flag rules, guidance screen, provenance, outcome link to ABC, security-rule tests, property tests (E, H, K) | Yash (module) | Suchith (screens), Nishita (library entries, red-flag approval, source checks) |
-| 5. Progress | 5.1 to 5.3 | Nov 30 | Views, tiles, evidence drawers, "not enough entries", helper summary view, property tests (J, N, W) and a DB schema test | Yash (views) | Suchith (UI), Nishita (indicator wording) |
-| 6. Checkpoint, release and submission | 6.1 to 6.9 | Dec 1 to Dec 3 | Dec 1 checkpoint, night view (if approved), accessibility pass, J1 to J7 end-to-end tests, demo reset, judge accounts, keep-alive and health jobs, scans, public-repo checklist, demo video, write-ups, try other Kiro apps for the write-up | Team | Yash (ops), Suchith (video, a11y), Nishita (descriptions, theme-fit) |
-| 7. Content and decisions | 7.1 to 7.8 | Rolling, unblocks the build | Persona content, bar lookup table, red-flag keywords, library entries and cards, "choices offered" definition, hosting decision, ownership agreement, literature review PR. These are [human] tasks Kiro does not execute. | Nishita, Yash, Suchith | Team |
-| 8. Bonus prizes | 8.1 to 8.6 | After J1 passes | Blog post, social post, Best Demo review, Best Kiro Crew App (go/no-go at Dec 1 checkpoint), Best Startup, Best Ghost. All [human] and optional. | Team | |
-| After P0 | — | After Dec 3 | P1: plan suggestions (R15.3), handoff preparation (R16), trend labels (R8.11), live AI guidance, doctor-visit notes. Then the forum preview, built last (OD-11). Wearables are on the roadmap and not built (OD-12). | Team | |
+| Phase | Content | Main owner | Support |
+|---|---|---|---|
+| 0. Foundations | Repo, Netlify and Supabase projects, migrations folder, auth, `.env.example`, shared constants file (with draft wording), theme tokens (R17; the night values, switch and boot script come at the Dec 1 checkpoint), AppShell, DemoBanner, safe logger, CI scans, RLS test harness with five personas | Yash | Suchith (shell, tokens) |
+| 1. Access and person | Circles, memberships, invitations, consent, audit triggers, person profile, clinician instructions, version capture, seed v1 and `demo:reset` | Yash | Suchith (profile, members, consent screens), Nishita (persona content) |
+| 2. Plan and tasks | Routine template, task definitions (with `origin` and dated rows), task entries with the CHECK and "What got in the way", medication entry types, Today and Tasks screens, required onboarding with the route guard, intake form and review (R15), clinician recommendations (R13) | Yash (data), Suchith (UI) | Nishita (onboarding text, task wording) |
+| 3. Observations and shifts | Behavior bar (owner choice, intake suggestions, live add and hide cards), quick log, "right now" screen with the four checks, "to finish" list, ABC form and tags, judgmental-word prompt, shifts, shift start, handoff draft, submit with carry-forward, read tap, add to profile, addenda | Yash (functions, triggers), Suchith (forms, flows) | Nishita (prompts, handoff wording) |
+| 4. Guidance cards | Library tables and import, scenario cards for OD-2, matcher, red-flag rules, guidance screen, provenance, outcome link to ABC | Yash (module), Suchith (screens) | Nishita (library entries, red-flag approval, source checks) |
+| 5. Progress | Views, tiles, evidence drawers, "not enough entries", helper summary view | Yash (views), Suchith (UI) | Nishita (indicator wording) |
+| 6. Release readiness | Accessibility pass, J1 to J7 end-to-end tests, demo reset, judge accounts, keep-alive and health jobs, scans, public-repo checklist, demo video, write-ups | Team | Yash (ops), Suchith (video), Nishita (descriptions, theme-fit) |
+| After P0 | P1: plan suggestions (R15.3), handoff preparation (R16), trend labels (R8.11), live AI guidance, doctor-visit notes. Then the forum preview, built last (OD-11). Wearables are on the roadmap and not built (OD-12). | Team | |
 
 Scope decisions (OD-35, 2026-11-23). The team walked through five cut options. Cuts 3 and 4 await Nishita's review.
 
@@ -1354,7 +1290,7 @@ Work split in short:
 | HC-9 | Library stores link and paraphrase, `terms_check_note`, provider check (P1). |
 | HC-12 | Pre-submission scan and checklist. |
 | J1 to J7 | End-to-end tests (Testing Strategy). J1 and J2 are the video script. J6 is the forum preview only, because wearables are not built. J7 is the behavior bar and "right now" path. |
-| OD-1 to OD-35 | Built into the design as decided: OD-1, 3, 4, 6, 8, 10 to 15, 22 to 25. OD-16 resolved in the Overview. OD-13 (required onboarding) in R1. OD-12 (wearables removed) in the P2 row. OD-18 to OD-21 appear in the public-repo checklist and OI-15, OI-21. OD-26 in the Kiro usage plan and risk R-16. OD-27 (handoff carry-forward and read tap) in R5 tables and Property D. OD-28 (seeded circle, invite link) in `invitations` and the seed section. OD-29 (consent and guidance) in `consents` and the guidance context section. OD-30 (support level on completed and needs-follow-up) in the `task_entries` CHECK. OD-31 (doctor-visit visibility and clinician accounts) in `doctor_visits` and `follow_ups`. OD-32 (trend labels, six areas) in Progress and Pattern Design. OD-33 (plan approval) in `plan_suggestions`. OD-34 (hosting) in the Deployment section. OD-35 (scope decisions) in the Suggested P0 Build Order scope table. |
+| OD-1 to OD-26 | Built into the design as decided: OD-1, 3, 4, 6, 8, 10 to 15, 22 to 25. OD-16 resolved in the Overview. OD-13 (required onboarding) in R1. OD-12 (wearables removed) in the P2 row. OD-18 to OD-21 appear in the public-repo checklist and OI-15, OI-21. OD-26 in the Kiro usage plan and risk R-16. |
 
 ---
 
@@ -1399,4 +1335,3 @@ Not fixed here (the brief says not to edit `requirements.md`). Each needs a deci
 - 2026-11-21 (later): Nishita answered the open questions with Yash present (OD-27 to OD-33): handoff carry-forward, seeded circle with invite links, consent and guidance (B+), support level on needs-follow-up, doctor-visit visibility and clinician accounts, trend labels, and plan approval. The design sections above were updated to match, and OI-4, OI-5, OI-7 and OI-17 to OI-20 are closed.
 - 2026-11-21: Yash folded each appendix item into the sections above, one at a time, and reviewed the R13 and R14 draft tables. The appendix was removed. New questions for Nishita are in "Risks and Open Items" (OI-4, OI-5, OI-7, OI-17 to OI-20) and on GitHub issue 1.
 - 2026-11-23: the scope walk-through (OD-35) was applied: full intake and bar customization in P0 with intake suggestions and live add and hide cards, medication entry in P1, night view conditional on a Dec 1 checkpoint, all five progress tiles in P0. The cut-options table was replaced by the decisions table and the agreed fallback order. "Choices offered" was assigned to Nishita (OI-14).
-- 2026-11-23: design refreshed for consistency with the updated `tasks.md` (which now has a 32-wave dependency graph, property-test annotations and phases 7 and 8) and the latest requirements (OD-27 to OD-35). Changes: updated the header status and OD range (to OD-35); removed the resolved G1 steering note; aligned the Suggested P0 Build Order with `tasks.md` phases, dates and task numbers; added a property-to-task mapping table to Testing Strategy; updated the Kiro Usage Plan with task references and current status (hooks used, sub-agents used, others not yet); made the Deployment section host-agnostic since OD-34 is open (chosen direction: Netlify Free with Supabase Pro); updated risk R-2 title; and replaced Vercel-specific references with host-neutral ones throughout.
