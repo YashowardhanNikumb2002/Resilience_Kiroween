@@ -190,7 +190,8 @@ begin
      or not public.has_role(p_circle_id, array['owner', 'family_caregiver']::public.circle_role[]) then
     perform public.access_denied('not_owner_or_family');
   end if;
-  -- A retry with the same client_id returns the same item, only to its author (E-4).
+  -- A retry with the same client_id returns the same item, only to its author (E-4). The screen
+  -- sends a new client_id for each new item: a retry with changed text still returns the first one.
   select * into v_r from public.clinician_recommendations where circle_id = p_circle_id and client_id = p_client_id;
   if v_r.id is not null then
     if v_r.created_by <> v_user then
@@ -227,11 +228,22 @@ begin
   end if;
   -- The trusted-source flag covers only this one insert (as in save_clinician_instruction).
   perform set_config('resilience.trusted_source', 'on', true);
-  insert into public.clinician_recommendations (circle_id, client_id, kind, title, details, clinician_name,
-    recommended_on, source_type)
-  values (p_circle_id, p_client_id, p_kind, btrim(p_title), nullif(btrim(p_details), ''), btrim(p_clinician_name),
-    p_recommended_on, 'clinician_recommendation')
-  returning * into v_r;
+  begin
+    insert into public.clinician_recommendations (circle_id, client_id, kind, title, details, clinician_name,
+      recommended_on, source_type)
+    values (p_circle_id, p_client_id, p_kind, btrim(p_title), nullif(btrim(p_details), ''), btrim(p_clinician_name),
+      p_recommended_on, 'clinician_recommendation')
+    returning * into v_r;
+  exception when unique_violation then
+    -- Two saves with the same client_id at once (review on #69): the other one won, so return it,
+    -- to its author only, as a retry does.
+    perform set_config('resilience.trusted_source', 'off', true);
+    select * into v_r from public.clinician_recommendations where circle_id = p_circle_id and client_id = p_client_id;
+    if v_r.id is null or v_r.created_by <> v_user then
+      perform public.access_denied('not_owner_or_family');
+    end if;
+    return jsonb_build_object('id', v_r.id, 'version', v_r.version, 'status', v_r.status);
+  end;
   perform set_config('resilience.trusted_source', 'off', true);
   perform public.write_audit(p_circle_id, 'clinician_recommendation_added', 'clinician_recommendations', v_r.id,
     jsonb_build_object('kind', v_r.kind));
@@ -286,8 +298,9 @@ begin
      returning * into v_r;
   else
     if v_r.kind = 'medication_schedule_reference' then
-      -- P1 (OD-35): confirming would show it in Care instructions through
-      -- save_clinician_instruction(). Unreachable in P0, because the kind cannot be added.
+      -- Dead code in P0 (review on #69): the kind cannot be added while allow_medication_entry is
+      -- false, so no such row exists to confirm. P1 (OD-35) shows it in Care instructions through
+      -- save_clinician_instruction() here instead.
       raise exception 'Medication references cannot be added in this version.'
         using errcode = '22023', hint = 'medication_entry_off';
     end if;

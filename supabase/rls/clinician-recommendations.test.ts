@@ -118,6 +118,46 @@ describe("adding an item (R13.1, R13.2)", () => {
       expect(error?.message, p).toBe("You don't have access.");
     }
   });
+  it("saves with the same client_id at the same time return one item and no error (review on #69)", async () => {
+    const args = {
+      p_circle_id: circle.circleId,
+      p_client_id: randomUUID(),
+      p_kind: "activity",
+      p_title: "Sing together after lunch",
+      p_details: null,
+      p_clinician_name: "Dr. Rivera (fictional)",
+      p_recommended_on: "2026-11-20",
+    };
+    const results = await Promise.all(
+      [1, 2, 3, 4].map(() =>
+        rpc("owner", "add_clinician_recommendation", args),
+      ),
+    );
+    for (const r of results) expect(r.error).toBeNull();
+    expect(new Set(results.map((r) => (r.data as Rec).id)).size).toBe(1);
+  });
+  it("a removed member can neither add nor read items (review on #69)", async () => {
+    const r = await add("owner", { p_title: "Seen only by members" });
+    const { error } = await rpc(
+      "removedMember",
+      "add_clinician_recommendation",
+      {
+        p_circle_id: circle.circleId,
+        p_client_id: randomUUID(),
+        p_kind: "activity",
+        p_title: "x",
+        p_details: null,
+        p_clinician_name: "Dr. Rivera (fictional)",
+        p_recommended_on: "2026-11-20",
+      },
+    );
+    expect(error?.message).toBe("You don't have access.");
+    const read = await h.people.removedMember.client
+      .from("clinician_recommendations")
+      .select("id")
+      .eq("id", r.id);
+    expect(read.data).toEqual([]);
+  });
   it("stores the clinician, the date and who entered it; the audit entry holds the kind only", async () => {
     const r = await add("familyCaregiver", { p_kind: "exercise" });
     const { rows } = await db.query(

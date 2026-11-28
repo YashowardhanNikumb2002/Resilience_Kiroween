@@ -20,7 +20,9 @@ const RESTRICTED_PATH =
   /(^|[/._-])(guidance|suggestions?|ai|assistant|llm|prompts?)([/._-]|$)/i;
 const MENTION =
   /clinician_instructions|save_clinician_instruction|clinician_recommendations|add_clinician_recommendation|decide_clinician_recommendation/;
-const WRITE_CALL = /save_clinician_instruction/;
+// Review on #69: the recommendation writers too, so a module with an ordinary name is flagged.
+const WRITE_CALL =
+  /save_clinician_instruction|add_clinician_recommendation|decide_clinician_recommendation/;
 const SOURCE = /\.(ts|tsx|js|jsx|mjs|cjs)$/;
 
 export function checkFile(path, text) {
@@ -31,7 +33,7 @@ export function checkFile(path, text) {
     );
   } else if (WRITE_CALL.test(text) && !ALLOWED_WRITERS.includes(path)) {
     problems.push(
-      `${path}: only the files in ALLOWED_WRITERS may call save_clinician_instruction`,
+      `${path}: only the files in ALLOWED_WRITERS may call the care-instruction or recommendation writers`,
     );
   }
   return problems;

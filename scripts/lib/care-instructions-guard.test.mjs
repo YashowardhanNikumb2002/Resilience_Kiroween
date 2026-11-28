@@ -36,12 +36,15 @@ describe("care instructions: no guidance, suggestion or AI write path (task 1.6,
         "src/server/suggestions/plan.ts",
       ])
         expect(checkFile(path, text), `${path}: ${text}`).toHaveLength(1);
-    expect(
-      checkFile(
-        "src/app/plan/page.tsx",
-        'rpc("add_clinician_recommendation", args)',
-      ),
-    ).toEqual([]);
+    // Any other file must be on ALLOWED_WRITERS to call the writers (review on #69).
+    for (const fn of [
+      "add_clinician_recommendation",
+      "decide_clinician_recommendation",
+    ])
+      expect(
+        checkFile("src/app/plan/page.tsx", `rpc("${fn}", args)`),
+        fn,
+      ).toHaveLength(1);
   });
   it("flags a call to the write function from any file not on the allow list", () => {
     expect(
