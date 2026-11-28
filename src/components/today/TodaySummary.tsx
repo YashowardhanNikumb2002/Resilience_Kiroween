@@ -44,6 +44,12 @@ export function TodaySummary({ plan }: { plan: DayPlan }) {
           <ul className="flex flex-col gap-3">
             {followUps.map((e) => {
               const task = taskById.get(e.taskDefinitionId);
+              const choices = e.notDoneChoices.map(
+                (c) =>
+                  LABELS.notDoneChoice[
+                    c as keyof typeof LABELS.notDoneChoice
+                  ] ?? c,
+              );
               return (
                 <li key={e.id}>
                   <Link
@@ -59,6 +65,16 @@ export function TodaySummary({ plan }: { plan: DayPlan }) {
                         ? ` · ${TASK_LABELS.medicationTask}`
                         : null}
                     </span>
+                    {choices.length > 0 ? (
+                      <span className="text-base">
+                        {`${TASK_LABELS.followUpWhy} ${choices.join(", ")}`}
+                      </span>
+                    ) : null}
+                    {e.contextNote ? (
+                      <span className="line-clamp-2 text-base">
+                        {e.contextNote}
+                      </span>
+                    ) : null}
                   </Link>
                 </li>
               );

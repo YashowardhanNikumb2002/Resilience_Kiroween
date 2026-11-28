@@ -10,6 +10,7 @@ export const TASK_LABELS = {
   recordedCount: (done: number, total: number) =>
     `${done} of ${total} tasks recorded today`,
   followUpsTitle: "Open follow-ups",
+  followUpWhy: "What got in the way:",
   followUpsEmpty: "No tasks are marked as needing follow-up.",
   groups: {
     morning: "Morning",
