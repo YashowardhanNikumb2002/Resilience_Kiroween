@@ -15,11 +15,11 @@ export function DraftSaveIndicator({ status }: { status: DraftSaveStatus }) {
   const style =
     status === "not_saved"
       ? "border-border bg-accentbg text-accent"
-      : "border-border bg-surface text-muted";
+      : "border-primary/30 bg-primary/10 text-primary";
   return (
     <p
       role="status"
-      className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm ${style}`}
+      className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-0.5 text-base font-medium shadow-sm ${style}`}
     >
       <Icon
         name={

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useOwnerPost } from "@/components/owner/useOwnerPost";
 import { InfoLabel } from "@/components/safety/InfoLabel";
 import { fieldLabel, PROFILE_LABELS } from "@/content/profile-labels";
+import { Button } from "@/components/ui/button";
 
 export type EarlierVersion = {
   version: number;
@@ -92,8 +93,8 @@ export function FieldCard({
   const textId = `field-${field.id}`;
 
   return (
-    <li className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3">
-      <h3 className="font-semibold">{label}</h3>
+    <li className="flex flex-col gap-3 card-surface">
+      <h3 className="text-lg font-bold">{label}</h3>
       {editing ? (
         <form onSubmit={saveText} noValidate className="flex flex-col gap-2">
           <label htmlFor={textId} className="sr-only">
@@ -106,63 +107,60 @@ export function FieldCard({
             rows={4}
             aria-invalid={problem ? true : undefined}
             onChange={(e) => setValue(e.target.value)}
-            className="min-h-24 w-full rounded-lg border border-border bg-surface p-3"
+            className="min-h-24 w-full surface-tint rounded-xl border-2 border-primary/30 shadow-sm focus-visible:border-primary p-3"
           />
-          {problem && <p className="text-sm text-urgent">{problem}</p>}
+          {problem && <p className="text-base text-urgent">{problem}</p>}
           {text.error && (
             <p role="alert" className="text-urgent">
               {text.error}
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button
-              type="submit"
-              disabled={text.busy}
-              className="min-h-11 min-w-11 rounded-lg bg-primary px-4 font-medium text-onprimary disabled:opacity-60"
-            >
+            <Button type="submit" disabled={text.busy}>
               {text.busy ? PROFILE_LABELS.saving : PROFILE_LABELS.save}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="outline"
               type="button"
               onClick={() => {
                 setEditing(false);
                 setValue(field.value);
                 setProblem(null);
               }}
-              className="min-h-11 min-w-11 rounded-lg border border-border px-4 font-medium"
             >
               {PROFILE_LABELS.cancel}
-            </button>
+            </Button>
           </div>
         </form>
       ) : (
         <p className="whitespace-pre-wrap break-words">{field.value}</p>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+      <div className="flex flex-wrap items-center gap-2 text-base text-muted">
         <InfoLabel kind="recorded" />
         <span>
           {PROFILE_LABELS.recordedBy} {field.recordedBy}, {field.recordedOn}
         </span>
       </div>
       {!field.confirmed && (
-        <p className="text-sm">{PROFILE_LABELS.draftFromIntake}</p>
+        <p className="text-base">{PROFILE_LABELS.draftFromIntake}</p>
       )}
 
       {canEdit && !editing && (
-        <button
+        <Button
+          variant="outline"
           type="button"
           onClick={() => setEditing(true)}
           aria-label={`${PROFILE_LABELS.edit} ${label}`}
-          className="min-h-11 min-w-11 self-start rounded-lg border border-border px-4 font-medium"
+          className="self-start"
         >
           {PROFILE_LABELS.edit}
-        </button>
+        </Button>
       )}
 
       {isOwner && (
-        <fieldset className="flex flex-col gap-1 rounded-lg border border-border p-3">
-          <legend className="px-1 text-sm font-medium">
+        <fieldset className="flex flex-col gap-1 rounded-2xl border border-primary/30 bg-primary/5 p-4">
+          <legend className="px-1 text-base font-medium">
             {PROFILE_LABELS.sharingHeading}
           </legend>
           <label className="flex min-h-11 items-start gap-3 py-1">
@@ -186,13 +184,14 @@ export function FieldCard({
               {PROFILE_LABELS.usableForGuidance}
               <span
                 id={`${textId}-usable`}
-                className="block text-sm text-muted"
+                className="block text-base text-muted"
               >
                 {PROFILE_LABELS.usableHelp}
               </span>
             </span>
           </label>
-          <button
+          <Button
+            variant="outline"
             type="button"
             onClick={saveSharing}
             disabled={
@@ -200,11 +199,11 @@ export function FieldCard({
               (helperVisible === field.helperVisible &&
                 usable === field.usableForGuidance)
             }
-            className="mt-1 min-h-11 min-w-11 self-start rounded-lg border border-border px-4 font-medium disabled:opacity-60"
+            className="mt-1 self-start"
           >
             {share.busy ? PROFILE_LABELS.saving : PROFILE_LABELS.saveSharing}
-          </button>
-          <p role="status" className="text-sm">
+          </Button>
+          <p role="status" className="text-base">
             {note}
           </p>
           {share.error && (
@@ -216,16 +215,16 @@ export function FieldCard({
       )}
 
       {field.earlier !== null && (
-        <details className="rounded-lg border border-border p-3">
+        <details className="rounded-2xl border border-primary/30 bg-primary/5 p-4">
           <summary className="min-h-11 cursor-pointer py-2 font-medium">
             {PROFILE_LABELS.earlierVersions}
           </summary>
           {field.earlier.length === 0 ? (
-            <p className="text-sm">{PROFILE_LABELS.noEarlierVersions}</p>
+            <p className="text-base">{PROFILE_LABELS.noEarlierVersions}</p>
           ) : (
             <ul className="flex flex-col gap-2">
               {field.earlier.map((v) => (
-                <li key={v.version} className="text-sm">
+                <li key={v.version} className="text-base">
                   <p className="whitespace-pre-wrap break-words">{v.value}</p>
                   <p className="text-muted">
                     {PROFILE_LABELS.earlierBy} {v.by}, {v.on}

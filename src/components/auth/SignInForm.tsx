@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { AUTH_LABELS } from "@/content/ui-labels";
 import { browserClient } from "./browserClient";
 import { EMAIL_MAX_LENGTH, validateEmail, validatePassword } from "./validate";
+import { Button } from "@/components/ui/button";
 
 type Props = {
   /** Already checked by the page: a same-site path, or "/". */
@@ -79,14 +80,17 @@ export function SignInForm({ returnTo, sessionExpired }: Props) {
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
       {sessionExpired && (
-        <p role="status" className="rounded-lg bg-accentbg p-3 text-accent">
+        <p
+          role="status"
+          className="rounded-2xl border border-accent/30 bg-accentbg p-4 text-accent shadow-sm"
+        >
           {AUTH_LABELS.sessionExpired}
         </p>
       )}
       <label className="flex flex-col gap-1 font-medium">
         <span>
           {AUTH_LABELS.emailLabel}{" "}
-          <span className="text-sm font-normal text-muted">
+          <span className="text-base font-normal text-muted">
             ({AUTH_LABELS.requiredMark})
           </span>
         </span>
@@ -102,10 +106,10 @@ export function SignInForm({ returnTo, sessionExpired }: Props) {
           value={email}
           maxLength={EMAIL_MAX_LENGTH}
           onChange={(e) => setEmail(e.target.value)}
-          className="min-h-11 rounded-lg border border-border bg-surface px-3 font-normal"
+          className="min-h-11 surface-tint rounded-xl border-2 border-primary/30 shadow-sm focus-visible:border-primary px-3 font-normal"
         />
         {emailError && (
-          <span id="email-error" className="text-sm text-urgent">
+          <span id="email-error" className="text-base text-urgent">
             {emailError}
           </span>
         )}
@@ -113,7 +117,7 @@ export function SignInForm({ returnTo, sessionExpired }: Props) {
       <div className="flex flex-col gap-1">
         <label htmlFor="signin-password" className="font-medium">
           {AUTH_LABELS.passwordLabel}{" "}
-          <span className="text-sm font-normal text-muted">
+          <span className="text-base font-normal text-muted">
             ({AUTH_LABELS.requiredMark})
           </span>
         </label>
@@ -133,28 +137,32 @@ export function SignInForm({ returnTo, sessionExpired }: Props) {
             aria-describedby={passwordError ? "password-error" : undefined}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3"
+            className="min-h-11 min-w-0 flex-1 surface-tint rounded-xl border-2 border-primary/30 shadow-sm focus-visible:border-primary px-3"
           />
           {/* Button text says Show or Hide; aria-pressed tells screen readers the state. */}
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={() => setShowPassword((v) => !v)}
             aria-pressed={showPassword}
             aria-controls="signin-password"
             aria-label={AUTH_LABELS.showPasswordName}
-            className="min-h-11 min-w-16 rounded-lg border border-border bg-surface px-3 text-sm font-medium"
+            className="min-w-16 px-3 text-base"
           >
             {showPassword ? AUTH_LABELS.hidePassword : AUTH_LABELS.showPassword}
-          </button>
+          </Button>
         </div>
         {passwordError && (
-          <span id="password-error" className="text-sm text-urgent">
+          <span id="password-error" className="text-base text-urgent">
             {passwordError}
           </span>
         )}
       </div>
       {message && (
-        <p role="alert" className="rounded-lg bg-urgentbg p-3 text-urgent">
+        <p
+          role="alert"
+          className="rounded-2xl border border-urgent/40 bg-urgentbg p-4 text-urgent shadow-sm"
+        >
           {message}
         </p>
       )}

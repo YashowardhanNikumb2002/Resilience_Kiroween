@@ -776,10 +776,10 @@ Each tile has a minimum entry count (proposed 3 entries in the period, OI-8). Be
 ### Typography and look (decided 2026-11-27)
 Yash, Nishita and Suchith chose the look on a call, from four mockups compared at 360 px (Option A layout with the fonts below). Day theme only. If task 6.2 ships the night view, the gradient, shadows and tints need night values.
 - **Fonts.** Figtree is the text font on every screen. Fraunces italic (weight 600) is used only for the "Resilience" wordmark in the header and never for sentences. No third font. Both load through `next/font/google`, so they are self-hosted at build time and the browser makes no request to Google. Both are listed on Google Fonts under the SIL Open Font License. Confirm the license in task 6.3 before the repo goes public.
-- **Sizes.** Body text is 16 px or larger. Secondary labels are at least 13 px. Page headings are 24 to 28 px, bold.
+- **Sizes.** Body text is 16 px or larger. Page titles are 28 px, section headings 24 px and sub-headings 18 px, all bold. Secondary labels are at least 13 px.
 - **Background.** A soft lavender gradient from the top of the page into `bg`, built from `primary` with `color-mix`, so no new color is added.
 - **Cards and buttons.** `card-surface` (24 px corners, a soft lavender shadow) and `btn-primary` (gradient, 48 px tall, pressed state) are defined once in `src/app/globals.css`. Every screen uses them, so the app looks the same everywhere.
-- **Navigation.** The current tab shows a lavender pill and bold text. It never relies on color alone (R17.4).
+- **Navigation.** Five tabs: Today, Tasks, Shift, Progress and More. The current tab shows a lavender pill and bold text. It never relies on color alone (R17.4). The sign-in, sign-up, invite, onboarding and safety screens have no tab bar.
 - **Motion.** Only short transitions on press and color change. `prefers-reduced-motion` turns them off (see Motion above).
 - **Contrast.** The allowed-pairs test covers `bg` and `surface`. Text on the lavender top of the gradient is not covered yet (open item in task 0.17).
 

@@ -3,43 +3,59 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/icons";
+import { NavPill } from "@/components/shell/NavPill";
 import { NAV_ITEMS, UI_LABELS } from "@/content/ui-labels";
 
 /**
  * Screens without the navigation: sign-in, sign-up and invite (not signed in yet) and onboarding
- * (not finished yet). On these screens every item would only send the person back.
+ * (not finished yet). On these screens every item would only send the person back. The safety page
+ * is open to everyone, signed in or not, and the navigation cannot tell which, so it has its own
+ * Back link and no navigation.
  */
 const NO_NAV_SCREENS = [
   /^\/sign-in(\/|$)/,
   /^\/sign-up(\/|$)/,
   /^\/invite(\/|$)/,
   /^\/onboarding(\/|$)/,
+  /^\/safety(\/|$)/,
 ];
 
 /** Bottom navigation: five items, each at least 44 px tall, with a text label and an icon. */
 export function BottomNav() {
   const pathname = usePathname();
   if (NO_NAV_SCREENS.some((re) => re.test(pathname))) return null;
+  const active = NAV_ITEMS.findIndex(
+    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
+  );
   return (
     <nav
       aria-label={UI_LABELS.mainNavigation}
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface"
+      className="glass-bar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 mx-auto max-w-md rounded-[2rem] border-2 border-primary/60"
     >
-      <ul className="mx-auto flex max-w-md">
-        {NAV_ITEMS.map((item) => {
-          const current =
-            pathname === item.href || pathname.startsWith(`${item.href}/`);
+      <NavPill index={active} count={NAV_ITEMS.length} />
+      <ul className="relative flex p-1.5">
+        {NAV_ITEMS.map((item, i) => {
+          const current = i === active;
           return (
-            <li key={item.href} className="min-w-0 flex-1">
+            <li key={item.href} className="relative min-w-0 flex-1">
               <Link
                 href={item.href}
                 aria-current={current ? "page" : undefined}
-                className={`flex min-h-14 min-w-11 flex-col items-center justify-center gap-0.5 px-1 text-xs ${
-                  current ? "font-bold text-primary underline" : "text-ink"
+                className={`flex min-h-[4.5rem] min-w-11 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 text-xs transition-colors duration-300 ${
+                  current
+                    ? "font-bold text-onprimary underline"
+                    : "text-ink hover:bg-primary/10"
                 }`}
               >
-                <Icon name={item.icon} />
-                <span className="max-w-full truncate">{item.label}</span>
+                <Icon
+                  name={item.icon}
+                  filled={current}
+                  strokeWidth={1.75}
+                  className={`size-9 transition-transform duration-300 ${current ? "scale-110" : ""}`}
+                />
+                <span className="max-w-full text-center leading-tight">
+                  {item.label}
+                </span>
               </Link>
             </li>
           );

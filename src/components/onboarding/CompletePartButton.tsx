@@ -2,17 +2,26 @@
 
 import { useState } from "react";
 import { ONBOARDING_LABELS } from "@/content/ui-labels";
+import { HOME_PATH } from "@/lib/home";
+import { Button } from "@/components/ui/button";
 
-/** Marks one onboarding part done, then goes to the next part, or on when all four are done. */
+/**
+ * Marks one onboarding part done, then goes to the next part. Only the last part goes on to the
+ * home screen, and only when all four parts are then done. Someone reopening the orientation, who
+ * has every part done already, still steps through the parts in order.
+ */
 export function CompletePartButton({
   slug,
   nextHref,
   alreadyDone,
+  last,
 }: {
   slug: string;
-  /** Where to go after saving, unless all four parts are then done. */
+  /** Where to go after saving, unless this is the last part and all four are then done. */
   nextHref: string;
   alreadyDone: boolean;
+  /** True for the last part in the order. */
+  last: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -25,7 +34,9 @@ export function CompletePartButton({
       if (!res.ok) throw new Error("save failed");
       const body = (await res.json()) as { onboardingComplete?: boolean };
       // Full load so the proxy sees the new onboarding state.
-      window.location.assign(body.onboardingComplete ? "/" : nextHref);
+      window.location.assign(
+        last && body.onboardingComplete ? HOME_PATH : nextHref,
+      );
     } catch {
       setFailed(true);
       setBusy(false);
@@ -35,22 +46,20 @@ export function CompletePartButton({
   return (
     <div className="flex flex-col gap-3">
       {failed && (
-        <p role="alert" className="rounded-lg bg-urgentbg p-3 text-urgent">
+        <p
+          role="alert"
+          className="rounded-2xl border border-urgent/40 bg-urgentbg p-4 text-urgent shadow-sm"
+        >
           {ONBOARDING_LABELS.saveFailed}
         </p>
       )}
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={busy}
-        className="min-h-11 rounded-lg bg-primary px-4 font-medium text-onprimary disabled:opacity-70"
-      >
+      <Button type="button" onClick={onClick} disabled={busy}>
         {busy
           ? ONBOARDING_LABELS.saving
           : alreadyDone
             ? ONBOARDING_LABELS.nextPart
             : ONBOARDING_LABELS.markDone}
-      </button>
+      </Button>
     </div>
   );
 }

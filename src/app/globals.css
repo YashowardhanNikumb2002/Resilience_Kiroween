@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 /* Day theme tokens (Soft lavender, OD-24). Values must match src/styles/tokens.ts (a unit test checks this).
    Build components on these tokens only, never on raw hex values.
    There is no automatic dark mode: the night view is decided at the Dec 1 checkpoint (OD-35). */
@@ -14,6 +16,40 @@
   --urgent: #a3231b;
   --urgentbg: #fdecea;
   --border: #857c93;
+}
+/* A card fill: our surface color with a light purple tint. Text on it keeps 6.6 to 1 or more (primary) and 13 to 1 (ink). */
+@utility surface-tint {
+  background-color: color-mix(in srgb, var(--primary) 8%, var(--surface));
+}
+/* Frosted glass bar (bottom navigation). A tinted, see-through fill over a blur, with a bright top edge.
+   It starts as a solid fill, and only becomes see-through where the browser can blur what is behind it
+   and the person has not asked for less transparency. */
+.glass-bar {
+  background-color: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  box-shadow:
+    inset 0 1px 0 var(--surface),
+    0 10px 30px -10px color-mix(in srgb, var(--primary) 50%, transparent);
+}
+@supports (backdrop-filter: blur(1px)) {
+  @media not (prefers-reduced-transparency: reduce) {
+    .glass-bar {
+      background-image: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--surface) 30%, transparent),
+        transparent 65%
+      );
+      background-color: color-mix(
+        in srgb,
+        color-mix(in srgb, var(--primary) 14%, var(--surface)) 30%,
+        transparent
+      );
+      backdrop-filter: blur(24px) saturate(1.8);
+      box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--surface) 90%, transparent),
+        inset 0 -1px 0 color-mix(in srgb, var(--primary) 18%, transparent),
+        0 10px 30px -10px color-mix(in srgb, var(--primary) 50%, transparent);
+    }
+  }
 }
 @theme inline {
   --color-bg: var(--bg);
@@ -52,6 +88,42 @@ body {
     "Helvetica Neue",
     Arial,
     sans-serif;
+}
+input[type="radio"] {
+  accent-color: var(--primary);
+}
+/* Round checkbox with a tick, like the checklist in Apple Notes, in our purple.
+   Unchecked: a purple ring. Checked: a solid purple circle with a white tick. */
+input[type="checkbox"] {
+  appearance: none;
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  border: 2px solid var(--primary);
+  border-radius: 9999px;
+  background-color: var(--surface);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    box-shadow 150ms ease-out;
+}
+input[type="checkbox"]:checked {
+  background-color: var(--primary);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 12.5l3.8 3.8 7.2-8'/%3E%3C/svg%3E");
+  box-shadow: 0 2px 6px -1px color-mix(in srgb, var(--primary) 50%, transparent);
+}
+input[type="checkbox"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (forced-colors: active) {
+  input[type="checkbox"] {
+    appearance: auto;
+  }
 }
 /* Shared looks, so every screen has the same cards and buttons. */
 @utility card-surface {

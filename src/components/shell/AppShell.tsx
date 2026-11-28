@@ -1,11 +1,15 @@
-import type { ReactNode } from "react";
+import Link from "next/link";
+import { Suspense, type ReactNode } from "react";
+import { CircleBadge } from "@/components/shell/CircleBadge";
 import { BottomNav } from "@/components/shell/BottomNav";
 import { DemoBanner } from "@/components/shell/DemoBanner";
 import { BRAND_WORDMARK, UI_LABELS } from "@/content/ui-labels";
+import { HOME_PATH } from "@/lib/home";
 
 /**
  * Page frame: skip link, demo banner, header, main area and bottom navigation.
- * It fetches no data, so the banner and navigation still show if the page inside fails.
+ * It fetches no data itself, so the banner and navigation still show if the page inside fails.
+ * The circle name in the header loads in its own Suspense boundary and shows nothing on any error.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   return (
@@ -19,13 +23,22 @@ export function AppShell({ children }: { children: ReactNode }) {
       <DemoBanner />
       <header className="px-4 pb-1 pt-4">
         <p className="text-center font-brand text-4xl font-semibold italic leading-tight text-primary">
-          {BRAND_WORDMARK}
+          <Link
+            href={HOME_PATH}
+            aria-label={UI_LABELS.goToToday}
+            className="inline-flex min-h-11 items-center rounded-lg px-2"
+          >
+            {BRAND_WORDMARK}
+          </Link>
         </p>
+        <Suspense fallback={null}>
+          <CircleBadge />
+        </Suspense>
       </header>
       <main
         id="main"
         tabIndex={-1}
-        className="mx-auto w-full max-w-md flex-1 px-4 pb-24 pt-4 focus:outline-none"
+        className="mx-auto w-full max-w-md flex-1 px-4 pb-[calc(8rem+env(safe-area-inset-bottom))] pt-4 focus:outline-none"
       >
         {children}
       </main>

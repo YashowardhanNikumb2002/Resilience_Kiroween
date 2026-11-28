@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
+import { BackLink } from "@/components/shell/BackLink";
 import { OwnerNotice } from "@/components/owner/OwnerNotice";
 import { AddField } from "@/components/profile/AddField";
 import { FieldCard, type FieldView } from "@/components/profile/FieldCard";
@@ -132,12 +132,7 @@ export default async function ProfilePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        href="/more"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {OWNER_LABELS.backToMore}
-      </Link>
+      <BackLink href="/more" label={OWNER_LABELS.backToMore} />
       <PreferredName
         circleId={circleId}
         name={profileName}
@@ -161,10 +156,10 @@ export default async function ProfilePage() {
           return (
             <section key={group} className="flex flex-col gap-3">
               <div>
-                <h2 className="text-xl font-semibold">
+                <h2 className="text-2xl font-bold text-primary">
                   {PROFILE_GROUP_LABELS[group].title}
                 </h2>
-                <p className="text-sm text-muted">
+                <p className="text-base text-muted">
                   {PROFILE_GROUP_LABELS[group].help}
                 </p>
               </div>
@@ -193,13 +188,16 @@ export default async function ProfilePage() {
       {profileName && (
         <section
           aria-labelledby="care-instructions"
-          className="flex flex-col gap-3 rounded-lg border-2 border-border p-3"
+          className="flex flex-col gap-3 rounded-2xl border-2 border-primary/60 bg-primary/5 p-4"
         >
           <div>
-            <h2 id="care-instructions" className="text-xl font-semibold">
+            <h2
+              id="care-instructions"
+              className="text-2xl font-bold text-primary"
+            >
               {STANDARD_TEXTS.careInstructionsSource.text}
             </h2>
-            <p className="text-sm text-muted">{INSTRUCTION_LABELS.intro}</p>
+            <p className="text-base text-muted">{INSTRUCTION_LABELS.intro}</p>
           </div>
           {(instructions.data ?? []).length === 0 ? (
             <p>{INSTRUCTION_LABELS.none}</p>
@@ -210,12 +208,12 @@ export default async function ProfilePage() {
                 return (
                   <li
                     key={i.id as string}
-                    className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3"
+                    className="flex flex-col gap-2 card-surface"
                   >
-                    <p className="text-sm font-medium text-muted">
+                    <p className="text-base font-medium text-muted">
                       {INSTRUCTION_KIND_LABELS[i.kind as string] ?? ""}
                     </p>
-                    <h3 className="font-semibold">{i.title as string}</h3>
+                    <h3 className="text-lg font-bold">{i.title as string}</h3>
                     <p className="whitespace-pre-wrap break-words">
                       {i.details as string}
                     </p>
@@ -224,7 +222,7 @@ export default async function ProfilePage() {
                         {STANDARD_TEXTS.medicationUncertainty.text}
                       </p>
                     )}
-                    <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                    <div className="flex flex-wrap items-center gap-2 text-base text-muted">
                       <InfoLabel kind="recorded" />
                       <span>
                         {INSTRUCTION_LABELS.recommendedBy}{" "}
@@ -236,7 +234,7 @@ export default async function ProfilePage() {
                     </div>
                     {isOwner &&
                       (isMedication ? (
-                        <p className="text-sm">
+                        <p className="text-base">
                           {INSTRUCTION_LABELS.medicationNote}
                         </p>
                       ) : (

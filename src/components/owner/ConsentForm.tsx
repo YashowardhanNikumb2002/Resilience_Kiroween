@@ -3,6 +3,8 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { CONSENT_LABELS } from "@/content/owner-labels";
 import { useOwnerPost } from "./useOwnerPost";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/icons";
 
 type DecisionMaker = keyof typeof CONSENT_LABELS.decisionMaker;
 type Assent = keyof typeof CONSENT_LABELS.assent;
@@ -71,12 +73,15 @@ export function ConsentForm({
   }
 
   const box = "flex min-h-11 items-start gap-3 py-1";
-  const check = "mt-1 h-6 w-6 shrink-0";
+  const check = "mt-0.5 h-6 w-6 shrink-0";
+  // A tappable card per optional choice. The ring turns purple when the box inside is checked.
+  const optionCard =
+    "flex cursor-pointer items-start gap-3 rounded-3xl border-2 border-primary/20 bg-surface p-4 shadow-card transition duration-200 hover:border-primary/40 has-[:checked]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary";
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       <fieldset className="flex flex-col gap-1">
-        <legend className="font-medium">
+        <legend className="text-2xl font-bold text-primary">
           {CONSENT_LABELS.decisionMakerLegend}
         </legend>
         {(Object.keys(CONSENT_LABELS.decisionMaker) as DecisionMaker[]).map(
@@ -94,13 +99,15 @@ export function ConsentForm({
           ),
         )}
         {problems.decisionMaker && (
-          <p className="text-sm text-urgent">{problems.decisionMaker}</p>
+          <p className="text-base text-urgent">{problems.decisionMaker}</p>
         )}
       </fieldset>
 
       <fieldset className="flex flex-col gap-1">
-        <legend className="font-medium">{CONSENT_LABELS.assentLegend}</legend>
-        <p className="text-sm text-muted">{CONSENT_LABELS.assentHelp}</p>
+        <legend className="text-2xl font-bold text-primary">
+          {CONSENT_LABELS.assentLegend}
+        </legend>
+        <p className="text-base text-muted">{CONSENT_LABELS.assentHelp}</p>
         {(Object.keys(CONSENT_LABELS.assent) as Assent[]).map((k) => (
           <label key={k} className={box}>
             <input
@@ -114,12 +121,14 @@ export function ConsentForm({
           </label>
         ))}
         {problems.assent && (
-          <p className="text-sm text-urgent">{problems.assent}</p>
+          <p className="text-base text-urgent">{problems.assent}</p>
         )}
       </fieldset>
 
       <fieldset className="flex flex-col gap-1">
-        <legend className="font-medium">{CONSENT_LABELS.purposesLegend}</legend>
+        <legend className="text-2xl font-bold text-primary">
+          {CONSENT_LABELS.purposesLegend}
+        </legend>
         <label className={box}>
           <input
             type="checkbox"
@@ -140,24 +149,36 @@ export function ConsentForm({
         </label>
       </fieldset>
 
-      <fieldset className="flex flex-col gap-1">
-        <legend className="font-medium">{CONSENT_LABELS.optionalLegend}</legend>
-        <label className={box}>
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-2 text-2xl font-bold text-primary">
+          {CONSENT_LABELS.optionalLegend}
+        </legend>
+        <label className={optionCard}>
           <input
             type="checkbox"
             className={check}
             checked={v.allowAi}
-            aria-describedby="consent-ai-help"
+            aria-describedby="consent-ai-help consent-ai-note"
             onChange={(e) => setV({ ...v, allowAi: e.target.checked })}
           />
-          <span>
-            {CONSENT_LABELS.aiAssistance}
-            <span id="consent-ai-help" className="block text-sm text-muted">
+          <span className="flex min-w-0 flex-col gap-1">
+            <span className="font-semibold">{CONSENT_LABELS.aiAssistance}</span>
+            <span id="consent-ai-help" className="text-base text-muted">
               {CONSENT_LABELS.aiAssistanceHelp}
+            </span>
+            <span
+              id="consent-ai-note"
+              className="mt-2 flex gap-2 rounded-xl border border-primary/20 bg-primary/10 p-3 text-base text-ink"
+            >
+              <Icon
+                name="info"
+                className="mt-0.5 size-4 shrink-0 text-primary"
+              />
+              <span>{CONSENT_LABELS.aiAssistanceChoiceNote}</span>
             </span>
           </span>
         </label>
-        <label className={box}>
+        <label className={optionCard}>
           <input
             type="checkbox"
             className={check}
@@ -165,9 +186,9 @@ export function ConsentForm({
             aria-describedby="consent-trends-help"
             onChange={(e) => setV({ ...v, allowTrends: e.target.checked })}
           />
-          <span>
-            {CONSENT_LABELS.trends}
-            <span id="consent-trends-help" className="block text-sm text-muted">
+          <span className="flex min-w-0 flex-col gap-1">
+            <span className="font-semibold">{CONSENT_LABELS.trends}</span>
+            <span id="consent-trends-help" className="text-base text-muted">
               {CONSENT_LABELS.trendsHelp}
             </span>
           </span>
@@ -185,10 +206,10 @@ export function ConsentForm({
           value={v.consentDate}
           aria-invalid={problems.date ? true : undefined}
           onChange={(e) => setV({ ...v, consentDate: e.target.value })}
-          className="min-h-11 rounded-lg border border-border bg-surface px-3"
+          className="min-h-11 surface-tint rounded-xl border-2 border-primary/30 shadow-sm focus-visible:border-primary px-3"
         />
         {problems.date && (
-          <p className="text-sm text-urgent">{problems.date}</p>
+          <p className="text-base text-urgent">{problems.date}</p>
         )}
       </div>
 
@@ -198,13 +219,9 @@ export function ConsentForm({
         </p>
       )}
       <p role="status">{saved ? CONSENT_LABELS.saved : null}</p>
-      <button
-        type="submit"
-        disabled={busy}
-        className="min-h-11 rounded-lg bg-primary px-4 font-medium text-onprimary disabled:opacity-60"
-      >
+      <Button type="submit" disabled={busy}>
         {busy ? CONSENT_LABELS.saving : CONSENT_LABELS.save}
-      </button>
+      </Button>
     </form>
   );
 }

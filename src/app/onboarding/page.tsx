@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { HOME_PATH } from "@/lib/home";
 import { SignedInHeader } from "@/components/auth/SignedInHeader";
 import { ONBOARDING_LABELS, ONBOARDING_PARTS } from "@/content/ui-labels";
 import { serverClient } from "@/server/supabase";
+import { Button } from "@/components/ui/button";
 
 // The four parts in order (R1.2). Reachable before onboarding is finished. The page reads only the
 // signed-in person's own progress (row-level security), and can be reopened any time (R1.6).
@@ -16,41 +18,39 @@ export default async function OnboardingPage() {
     <>
       <SignedInHeader />
       <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold">{ONBOARDING_LABELS.heading}</h1>
+        <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
+          {ONBOARDING_LABELS.heading}
+        </h1>
         <p>{ONBOARDING_LABELS.intro}</p>
         <ol className="flex flex-col gap-3">
           {ONBOARDING_PARTS.map((p, i) => (
             <li
               key={p.key}
-              className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface p-3"
+              className="flex items-center justify-between gap-3 card-surface"
             >
               <span>
                 <span className="font-medium">
                   {i + 1}. {p.title}
                 </span>
                 <br />
-                <span className="text-sm text-muted">
+                <span className="text-base text-muted">
                   {done.has(p.key)
                     ? ONBOARDING_LABELS.partDone
                     : ONBOARDING_LABELS.partNotDone}
                 </span>
               </span>
-              <Link
-                href={`/onboarding/${p.slug}`}
-                className="inline-flex min-h-11 min-w-11 items-center rounded-lg border border-border px-3 font-medium"
-              >
-                {ONBOARDING_LABELS.openPart}
-              </Link>
+              <Button asChild variant="outline" className="px-3">
+                <Link href={`/onboarding/${p.slug}`}>
+                  {ONBOARDING_LABELS.openPart}
+                </Link>
+              </Button>
             </li>
           ))}
         </ol>
         {allDone && (
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 font-medium text-onprimary"
-          >
-            {ONBOARDING_LABELS.continueToApp}
-          </Link>
+          <Button asChild>
+            <Link href={HOME_PATH}>{ONBOARDING_LABELS.continueToApp}</Link>
+          </Button>
         )}
       </div>
     </>

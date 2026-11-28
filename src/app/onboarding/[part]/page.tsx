@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SignedInHeader } from "@/components/auth/SignedInHeader";
 import { CompletePartButton } from "@/components/onboarding/CompletePartButton";
 import { ONBOARDING_LABELS, ONBOARDING_PARTS } from "@/content/ui-labels";
 import { serverClient } from "@/server/supabase";
+import { BackLink } from "@/components/shell/BackLink";
 
 // One onboarding part. The real text is task 1.7 (Nishita writes it), so this shows a placeholder
 // and the button that records the part as done.
@@ -25,19 +25,24 @@ export default async function OnboardingPartPage({
     <>
       <SignedInHeader />
       <div className="flex flex-col gap-4">
-        <p className="text-sm text-muted">
-          {index + 1} / {ONBOARDING_PARTS.length}
-        </p>
-        <h1 className="text-2xl font-semibold">{current.title}</h1>
-        <p>{ONBOARDING_LABELS.placeholder}</p>
-        <CompletePartButton
-          slug={current.slug}
-          nextHref={next ? `/onboarding/${next.slug}` : "/onboarding"}
-          alreadyDone={alreadyDone}
-        />
-        <Link href="/onboarding" className="min-h-11 py-2 text-sm underline">
-          {ONBOARDING_LABELS.backToList}
-        </Link>
+        <div className="flex flex-col gap-1">
+          <p className="text-base text-muted">
+            {index + 1} / {ONBOARDING_PARTS.length}
+          </p>
+          <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
+            {current.title}
+          </h1>
+        </div>
+        <section className="card-surface flex flex-col gap-4">
+          <p>{ONBOARDING_LABELS.placeholder}</p>
+          <CompletePartButton
+            slug={current.slug}
+            nextHref={next ? `/onboarding/${next.slug}` : "/onboarding"}
+            alreadyDone={alreadyDone}
+            last={!next}
+          />
+        </section>
+        <BackLink href="/onboarding" label={ONBOARDING_LABELS.backToList} />
       </div>
     </>
   );

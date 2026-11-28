@@ -23,12 +23,9 @@ export function AuditTable({ rows }: { rows: AuditRow[] }) {
     <>
       <ul className="flex flex-col gap-2">
         {rows.map((r) => (
-          <li
-            key={r.id}
-            className="rounded-lg border border-border bg-surface p-3"
-          >
+          <li key={r.id} className=" card-surface">
             <p className="font-medium">{actionText(r.action)}</p>
-            <p className="text-sm text-muted">
+            <p className="text-base text-muted">
               {AUDIT_LABELS.whoColumn}:{" "}
               {r.isSystem
                 ? AUDIT_LABELS.system
@@ -38,7 +35,7 @@ export function AuditTable({ rows }: { rows: AuditRow[] }) {
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-sm text-muted">{AUDIT_LABELS.showingLatest}</p>
+      <p className="mt-2 text-base text-muted">{AUDIT_LABELS.showingLatest}</p>
     </>
   );
 }

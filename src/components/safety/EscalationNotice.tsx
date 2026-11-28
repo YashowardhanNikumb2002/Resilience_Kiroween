@@ -14,7 +14,7 @@ export function EscalationNotice() {
   return (
     <section
       aria-label={UI_LABELS.escalationRegionName}
-      className="flex gap-3 rounded-lg border-2 border-border bg-urgentbg p-4 text-urgent"
+      className="flex gap-3 rounded-2xl border-2 border-urgent bg-urgentbg p-5 text-urgent shadow-md"
     >
       <Icon name="warning" className="mt-0.5 shrink-0" />
       <div className="min-w-0">

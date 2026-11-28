@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/shell/BackLink";
 import {
   ConsentForm,
   type ConsentValues,
@@ -48,23 +48,22 @@ export default async function ConsentPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Link
-        href="/more"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {OWNER_LABELS.backToMore}
-      </Link>
-      <h1 className="text-2xl font-semibold">{CONSENT_LABELS.heading}</h1>
-      <p>{CONSENT_LABELS.intro}</p>
-      {!data && <p className="font-medium">{CONSENT_LABELS.noneYet}</p>}
-      <ConsentForm
-        // A new key after a save remounts the form with the saved record and its new version.
-        key={data ? `v${data.version}` : "none"}
-        circleId={circleId}
-        version={data ? (data.version as number) : null}
-        initial={initial}
-        today={today}
-      />
+      <BackLink href="/more" label={OWNER_LABELS.backToMore} />
+      <section className="card-surface flex flex-col gap-4">
+        <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
+          {CONSENT_LABELS.heading}
+        </h1>
+        <p>{CONSENT_LABELS.intro}</p>
+        {!data && <p className="font-medium">{CONSENT_LABELS.noneYet}</p>}
+        <ConsentForm
+          // A new key after a save remounts the form with the saved record and its new version.
+          key={data ? `v${data.version}` : "none"}
+          circleId={circleId}
+          version={data ? (data.version as number) : null}
+          initial={initial}
+          today={today}
+        />
+      </section>
     </div>
   );
 }

@@ -12,7 +12,7 @@ export const BRAND_WORDMARK = "Resilience";
 export const NAV_ITEMS = [
   { href: "/today", label: "Today", icon: "today" },
   { href: "/tasks", label: "Tasks", icon: "tasks" },
-  { href: "/shift", label: "Shift", icon: "shift" },
+  { href: "/shift", label: "Shift", icon: "schedule" },
   { href: "/progress", label: "Progress", icon: "progress" },
   { href: "/more", label: "More", icon: "more" },
 ] as const;
@@ -25,9 +25,12 @@ export type NavIcon = (typeof NAV_ITEMS)[number]["icon"];
  */
 export const INFO_POINT_TOPICS = {
   behaviorBar: "the behavior bar",
+  careCircle: "the care circle",
 } as const;
 export type InfoPointTopic = keyof typeof INFO_POINT_TOPICS;
-
+/** Plain-language explanation of a care circle. Approved by Nishita (decision record, #51). */
+export const CARE_CIRCLE_INFO =
+  "A care circle is the small group of people who help care for one person. When you join, you can see that person's care record, based on your role.";
 export const UI_LABELS = {
   skipToContent: "Skip to main content",
   mainNavigation: "Main navigation",
@@ -41,17 +44,22 @@ export const UI_LABELS = {
   errorNextStep:
     "Try again. If this keeps happening, share the reference with the care circle owner.",
   tryAgain: "Try again",
+  // Info point (task 0.7). Drafts for Nishita. The button name is "<prefix> <topic>" (topics: INFO_POINT_TOPICS).
+  infoPointButtonPrefix: "More about",
+  infoPointClose: "Close",
+  // Name of the dialog's close button (read by screen readers). Draft for Nishita.
+  dialogClose: "Close",
   accessDeniedHeading: "You can't open this page",
   accessDeniedBody:
     "Your account does not have access to it. Go back to Today, or ask the owner of your care circle.",
   backToToday: "Back to Today",
+  goToToday: "Resilience, go to Today",
+  todayTitle: "Today",
+  todayPlaceholder: "The Today screen is being built. Check back soon.",
   recordedBy: "Recorded by",
   evidenceLink: "See the entries",
   sourceLabel: "Source",
   uncertaintyLabel: "How sure",
-  // Info point (task 0.7). Drafts for Nishita. The button name is "<prefix> <topic>" (topics: INFO_POINT_TOPICS).
-  infoPointButtonPrefix: "More about",
-  infoPointClose: "Close",
 } as const;
 
 /** Sign-in screen wording (task 1.4). Drafts. Nishita approves the wording with the standard texts. */
@@ -89,6 +97,12 @@ export const INVITE_LABELS = {
   heading: "Join a care circle",
   intro:
     "The owner of a care circle invited you. Use the email address the owner invited. Create an account to join, or sign in if you already have one.",
+  signedInIntro: "You are signed in as",
+  signedInQuestion: "Join this care circle with this account?",
+  signedInWrongEmail:
+    "The invite must be for this email address. If it is for another address, use a different account.",
+  joinButton: "Join care circle",
+  useOtherAccount: "Use a different account",
   switchToSignIn: "Already have an account? Sign in",
   switchToCreate: "New here? Create an account",
   confirmPasswordLabel: "Confirm password",
@@ -203,7 +217,8 @@ export const ONBOARDING_LABELS = {
   saving: "Saving",
   saveFailed: "We could not save that. Try again.",
   allDone: "All four parts are done.",
-  continueToApp: "Continue",
+  // Shown only when all four parts are done (for example after reopening the orientation).
+  continueToApp: "Go to Today",
   nextPart: "Next part",
   backToList: "Back to the four parts",
   notFound: "We could not find that part.",
@@ -227,4 +242,5 @@ export const NOT_FOUND_LABELS = {
   heading: "Page not found",
   body: "We could not find this page. If you were sent an invite link, it may be used, cancelled or out of date. Ask the owner of your care circle for a new one.",
   signIn: "Go to sign in",
+  today: "Go to Today",
 } as const;
