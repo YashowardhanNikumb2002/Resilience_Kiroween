@@ -88,9 +88,9 @@ export const AUTH_LABELS = {
 export const INVITE_LABELS = {
   heading: "Join a care circle",
   intro:
-    "The owner of a care circle invited you. Use the email address the owner invited. Create an account, or choose I have an account if you already have one.",
-  createTab: "Create account",
-  signInTab: "I have an account",
+    "The owner of a care circle invited you. Use the email address the owner invited. Create an account to join, or sign in if you already have one.",
+  switchToSignIn: "Already have an account? Sign in",
+  switchToCreate: "New here? Create an account",
   confirmPasswordLabel: "Confirm password",
   confirmPasswordRequired: "Enter your password again.",
   passwordsDoNotMatch: "The two passwords do not match. Type them again.",
@@ -103,12 +103,32 @@ export const INVITE_LABELS = {
   linkNotWorking:
     "This invite link does not work. Ask the owner of your care circle for a new one.",
   wrongEmailHint: "Check that you used the email address the owner invited.",
-  accountExists: "You already have an account. Choose I have an account.",
+  accountExists:
+    "You already have an account. Use the sign in link below the form.",
   alreadyMember: "You are already in this care circle. Sign in to carry on.",
   signUpFailed:
     "We could not create your account. Check what you typed and try again.",
+  // Sign-up refusals, each with the reason and what to do next (task 1.5 review).
+  weakPasswordLead: "That password is not strong enough.",
+  weakPasswordLength: "Use at least 12 characters.",
+  weakPasswordCharacters:
+    "Add a lowercase letter, an uppercase letter, a number and a symbol such as ! or -.",
+  weakPasswordPwned:
+    "It appears in lists of leaked passwords. Choose a different one.",
+  weakPasswordGeneric:
+    "Use at least 12 characters, with a lowercase letter, an uppercase letter, a number and a symbol.",
+  signUpEmailInvalid:
+    "That email address does not look right. Check it and try again.",
+  signUpTooManyTries:
+    "Too many tries in a short time. Wait a minute, then try again.",
+  signUpClosed:
+    "Creating accounts is turned off right now. Tell the owner of your care circle.",
+  signUpServerDown:
+    "Account creation is not working right now. Try again in a moment. If it keeps happening, tell the owner of your care circle.",
+  signUpNoConnection:
+    "We could not reach the sign-in service. Check your internet connection, then try again. What you typed is kept.",
   needsEmailConfirmation:
-    "Your account was created. Confirm your email, then come back to this invite link and choose I have an account.",
+    "Your account was created. Confirm your email, then come back to this invite link and sign in.",
 } as const;
 
 /**
@@ -163,4 +183,10 @@ export const SIGN_OUT_LABELS = {
 export const SAFETY_LABELS = {
   heading: "Safety information",
   back: "Back",
+} as const;
+/** "Page not found" wording (task 1.5 follow-up). Also shown for an invite link that cannot work. */
+export const NOT_FOUND_LABELS = {
+  heading: "Page not found",
+  body: "We could not find this page. If you were sent an invite link, it may be used, cancelled or out of date. Ask the owner of your care circle for a new one.",
+  signIn: "Go to sign in",
 } as const;
