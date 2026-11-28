@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { SignedInHeader } from "@/components/auth/SignedInHeader";
 import { Icon } from "@/components/icons";
 import { CompleteStageButton } from "@/components/onboarding/CompleteStageButton";
@@ -24,17 +24,9 @@ export default async function OnboardingStagePage({
 }: PageProps<"/onboarding/[stage]">) {
   const { stage: slug } = await params;
   const index = ONBOARDING_STAGES.findIndex((s) => s.slug === slug);
-  if (index === -1) {
-    // An old link to a single part (for example /onboarding/notice-context) goes to its step.
-    const part = ONBOARDING_PARTS.find((p) => p.slug === slug);
-    const holder = part
-      ? ONBOARDING_STAGES.find((s) =>
-          (s.parts as readonly string[]).includes(part.key),
-        )
-      : undefined;
-    if (holder) redirect(`/onboarding/${holder.slug}`);
-    notFound();
-  }
+  // Only the two steps exist. Old links to a single part (for example /onboarding/notice-context)
+  // get "Page not found" like any other unknown address.
+  if (index === -1) notFound();
   const stage = ONBOARDING_STAGES[index];
   const next = ONBOARDING_STAGES[index + 1];
   const parts = stage.parts.map((key) =>
