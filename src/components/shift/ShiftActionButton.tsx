@@ -2,22 +2,27 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { shiftErrorText } from "@/content/shift-labels";
-
+import { usePostShift } from "./postShift";
 /**
- * One action on the shift start screen (task 3.6): start the shift, or mark the handoff read.
- * Posts to its route, then refreshes the page so the server reads fresh data. On a refusal it shows
- * the route's code as plain words, never a database message.
+ * One action on the shift screens (tasks 3.6 and 3.7): start the shift, mark the handoff read,
+ * mark a carried-over item done, or decide a proposed profile note. Posts to its route, then
+ * refreshes the page so the server reads fresh data. On a refusal it shows the route's code as
+ * plain words, never a database message.
  */
+export const SECONDARY_BUTTON =
+  "inline-flex min-h-11 items-center justify-center rounded-2xl border-2 border-primary px-4 font-semibold text-primary disabled:opacity-70";
 export function ShiftActionButton({
   url,
   label,
   busyLabel,
+  body,
   variant = "primary",
   focusId,
 }: {
   url: string;
   label: string;
   busyLabel: string;
+  body?: Record<string, unknown>;
   variant?: "primary" | "secondary";
   /**
    * The element that takes focus after a success, because the refresh removes this button. Give
@@ -26,33 +31,18 @@ export function ShiftActionButton({
   focusId?: string;
 }) {
   const router = useRouter();
+  const postShift = usePostShift();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function onClick() {
     setBusy(true);
     setError(null);
-    try {
-      const res = await fetch(url, { method: "POST" });
-      const data = (await res.json().catch(() => null)) as {
-        status?: string;
-        code?: string;
-      } | null;
-      if (res.status === 401) {
-        router.push(
-          `/sign-in?returnTo=${encodeURIComponent(window.location.pathname)}`,
-        );
-        return;
-      }
-      if (res.ok && data?.status === "ok") {
-        if (focusId) document.getElementById(focusId)?.focus();
-        router.refresh();
-        setBusy(false);
-        return;
-      }
-      setError(shiftErrorText(data?.code));
-    } catch {
-      setError(shiftErrorText("SAVE_FAILED"));
-    }
+    const result = await postShift(url, body);
+    if (result.ok) {
+      if (focusId) document.getElementById(focusId)?.focus();
+      router.refresh();
+    } else if (result.code !== "SIGNED_OUT")
+      setError(shiftErrorText(result.code));
     setBusy(false);
   }
   return (
@@ -67,11 +57,7 @@ export function ShiftActionButton({
         onClick={onClick}
         disabled={busy}
         aria-busy={busy}
-        className={
-          variant === "primary"
-            ? "btn-primary"
-            : "inline-flex min-h-11 items-center justify-center rounded-2xl border-2 border-primary px-4 font-semibold text-primary disabled:opacity-70"
-        }
+        className={variant === "primary" ? "btn-primary" : SECONDARY_BUTTON}
       >
         {busy ? busyLabel : label}
       </button>

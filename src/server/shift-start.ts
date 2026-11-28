@@ -46,6 +46,17 @@ export type Handoff = {
   observation_highlights?: string | null;
   incidents_response?: string | null;
   hidden_sections?: string[] | null;
+  /** True when the author ticked "Nothing to report?" for an empty section (R5.6). */
+  confirmed_nothing_in_priorities?: boolean | null;
+  confirmed_nothing_in_exceptions?: boolean | null;
+  /** Each task's status and support level as handed over (R5.7). */
+  items?: {
+    task_name: string;
+    status: string;
+    support_level: string | null;
+    is_medication_related: boolean;
+    not_done_choices: string[] | null;
+  }[];
   observations?: {
     observed_at: string;
     tag_keys: string[];
@@ -55,6 +66,13 @@ export type Handoff = {
   }[];
   addenda?: { author_id: string; created_at: string; text: string }[];
   read_by?: { user_id: string; read_at: string }[] | null;
+};
+export type ProposedNote = {
+  id: string;
+  group: string;
+  text: string;
+  created_by: string;
+  created_at: string;
 };
 export type Shift = {
   id: string;
@@ -77,12 +95,18 @@ export type ShiftStart =
       canStart: boolean;
       /** The shift opens for starting two hours before it begins (start_shift() checks again). */
       opensAt: string | null;
+      /** On this shift, or an owner or family caregiver (save_handoff_draft() checks again). */
+      canWriteHandoff: boolean;
       carriedOver: PanelItem[];
       handoff: Handoff | null;
       /** True when the caller has marked the shown handoff read (each person reads their own). */
       readByMe: boolean;
       followUps: PanelItem[];
       profileUpdates: ProfileUpdate[];
+      /** The text of profile notes that came from a handoff, as this person may read them. */
+      handoffNoteTexts: Map<string, string>;
+      /** Helpers' proposed profile notes, for an owner or family caregiver to decide (R5.14). */
+      proposedNotes: ProposedNote[];
       names: Map<string, string>;
     };
 
@@ -248,7 +272,31 @@ export async function loadShiftStart(now = Date.now()): Promise<ShiftStart> {
       !(await addItemDetails(supabase, [...carriedOver, ...followUps], handoff))
     )
       return { status: "error" };
+    const family = role === "owner" || role === "family_caregiver";
+    const fromHandoff = profileUpdates
+      .filter((p) => p.from_handoff)
+      .map((p) => p.profile_field_id);
+    const [noteTexts, proposed] = await Promise.all([
+      fromHandoff.length
+        ? supabase
+            .from("profile_fields")
+            .select("id, value_text")
+            .in("id", fromHandoff)
+        : Promise.resolve({ data: [], error: null }),
+      family
+        ? supabase
+            .from("handoff_profile_notes")
+            .select('id, group:"group", text, created_by, created_at')
+            .eq("circle_id", circleId)
+            .eq("status", "proposed")
+            .order("created_at")
+            .limit(20)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+    if (noteTexts.error || proposed.error) return { status: "error" };
+    const proposedNotes = (proposed.data ?? []) as ProposedNote[];
     const names = await namesFor(supabase, [
+      ...proposedNotes.map((n) => n.created_by),
       ...carriedOver.map((c) => c.recorded_by ?? ""),
       handoff?.author_id ?? "",
       ...(handoff?.addenda ?? []).map((a) => a.author_id),
@@ -280,11 +328,19 @@ export async function loadShiftStart(now = Date.now()): Promise<ShiftStart> {
         !shift.started_at && Date.parse(shift.starts_at) - TWO_HOURS > now
           ? new Date(Date.parse(shift.starts_at) - TWO_HOURS).toISOString()
           : null,
+      canWriteHandoff: mine.has(shift.id) || family,
       carriedOver,
       handoff,
       readByMe,
       followUps,
       profileUpdates,
+      handoffNoteTexts: new Map(
+        (noteTexts.data ?? []).map((r) => [
+          r.id as string,
+          (r.value_text as string | null) ?? "",
+        ]),
+      ),
+      proposedNotes,
       names,
     };
   } catch {

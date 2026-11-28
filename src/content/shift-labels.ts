@@ -43,6 +43,7 @@ export const SHIFT_LABELS = {
     incidents_response: "Incidents and what was done",
   },
   nothingWritten: "Nothing written.",
+  nothingToReport: "Nothing to report.",
   hiddenSections:
     "Some parts of this handoff are shared only if the owner turns them on.",
   addenda: "Added later",
@@ -60,6 +61,109 @@ export const SHIFT_LABELS = {
     `And ${n} more. See the profile for everything.`,
   openProfile: "Open the profile",
   someone: "A former member",
+  // Task 3.7 additions to the start screen. Drafts.
+  tasksHeading: "Tasks this shift",
+  writeHandoff: "End of shift: write the handoff",
+  markDone: "Mark done",
+  closeWithReason: "Close without doing it",
+  closeReasonLabel: "Why close it? (a few words)",
+  closeConfirm: "Close it",
+  cancel: "Cancel",
+  closing: "Saving…",
+  notesWaiting: "Profile notes waiting for you",
+  notesWaitingIntro:
+    "A professional helper wrote these in a handoff. Nothing is added to the profile until you confirm.",
+  proposedBy: (name: string, date: string) => `From ${name}, ${date}`,
+  confirmNote: "Add to profile",
+  declineNote: "Do not add",
+} as const;
+
+/** Wording for the end-of-shift handoff screen (task 3.7). Drafts: Nishita approves the final text. */
+export const HANDOFF_LABELS = {
+  title: "End of shift handoff",
+  intro:
+    "We filled this in from what was recorded this shift. Change anything that is not right.",
+  noShift:
+    "There is no shift to hand off right now. You can write a handoff from two hours before your shift starts until 12 hours after it ends.",
+  backToShift: "Back to Shift",
+  coverage: "Coverage",
+  coverageWho: "Who covered this shift",
+  coverageDate: "Date",
+  coverageStart: "Start time",
+  coverageEnd: "End time",
+  nextPerson: "Who works next",
+  notSure: "Not sure",
+  sections: {
+    completed_care: {
+      label: "Care completed",
+      help: "What was done, and how much support was used.",
+    },
+    exceptions: {
+      label: "What did not go as planned",
+      help: "Tasks that were declined, postponed or not attempted. Say what you saw or heard.",
+    },
+    observation_highlights: {
+      label: "Observations",
+      help: "Anything new or worth knowing.",
+    },
+    incidents_response: {
+      label: "Incidents and what was done",
+      help: "Linked to the notes you recorded this shift.",
+    },
+    next_shift_priorities: {
+      label: "Priorities for the next shift",
+      help: "What the next person should do first.",
+    },
+  },
+  nothingToReport: "Nothing to report?",
+  confirmNothing: "Yes, nothing to report here.",
+  toFinish: (n: number) =>
+    n === 1
+      ? "1 note from this shift is still to finish. You can still submit."
+      : `${n} notes from this shift are still to finish. You can still submit.`,
+  helpersSee: "Professional helpers on the next shift see:",
+  helperSectionNames: {
+    coverage: "Coverage",
+    next_shift_priorities: "Priorities",
+    tasks: "Each task's status and support level",
+    carried_over: "Carried-over items",
+    completed_care: "Care completed",
+    exceptions: "What did not go as planned",
+    observation_highlights: "Observations",
+    incidents_response: "Incidents",
+  } as Record<string, string>,
+  keepMine: "Keep my version",
+  useLatest: "Use the latest version",
+  submit: "Submit handoff",
+  submitting: "Submitting…",
+  submitIntro:
+    "After you submit, the handoff cannot be changed. You can still add a note to it.",
+  copyToAddendum: "Add my notes to that handoff",
+  copied: "Your notes were added to the handoff.",
+  submittedTitle: "Handoff submitted",
+  submittedAt: (time: string) => `Submitted at ${time}`,
+  otherSubmitted:
+    "A handoff for this shift was already submitted. Add your notes to it as an addendum.",
+  leftoverDraft:
+    "Your draft for this shift was not submitted. Its text is in the box below, ready to add as a note.",
+  addendumHeading: "Add a note to this handoff",
+  addendumHelp:
+    "Use this for a correction or something you forgot. It shows with your name and the time.",
+  addendumButton: "Add note",
+  addendumSaved: "Note added.",
+  profileHeading: "Add to the profile",
+  profileHelp:
+    "Something the next caregiver should always know, such as what helps or what to avoid. Medication information belongs in Care instructions, entered from the care team.",
+  profileGroup: "Part of the profile",
+  profileText: "Note",
+  profileButton: "Add to profile",
+  profileSaved:
+    "Added to the profile. The next caregiver sees it at shift start.",
+  profileProposed:
+    "Sent to the owner or a family caregiver. It is added to the profile when they confirm it.",
+  saving: "Saving…",
+  tasksHeading: "Tasks this shift",
+  supportLevel: "Support",
 } as const;
 
 /** Error codes from the shift routes, and what the screen says for each. */
@@ -72,6 +176,30 @@ export const SHIFT_ERRORS = {
   SESSION_EXPIRED: "Your session ended. Sign in again to keep going.",
   BAD_REQUEST: "Something was missing. Reload the page and try again.",
   SAVE_FAILED: "That did not save. Check your connection and try again.",
+  // Task 3.7. Drafts.
+  VERSION_CONFLICT:
+    "This was changed in another window. Reload the page to see the latest. Your text is kept on this device.",
+  CAREGIVER_NOT_IN_CIRCLE: "Choose someone who is in the care circle.",
+  COVERAGE_REQUIRED:
+    "Add who covered the shift, the date, and the start and end times.",
+  CONFIRM_NOTHING_IN_EXCEPTIONS:
+    '"What did not go as planned" is empty. Write something, or tick "nothing to report".',
+  CONFIRM_NOTHING_IN_PRIORITIES:
+    '"Priorities for the next shift" is empty. Write something, or tick "nothing to report".',
+  SHIFT_HANDOFF_SUBMITTED:
+    "A handoff for this shift was already submitted. Add your notes to it as an addendum.",
+  HANDOFF_SUBMITTED:
+    "This handoff was already submitted. Add a note to it instead.",
+  HANDOFF_DRAFT: "This handoff is still a draft. Change the draft instead.",
+  ITEM_NOT_OPEN: "Someone already completed or closed this item.",
+  REASON_REQUIRED: "Add a few words about why you are closing it.",
+  TEXT_REQUIRED: "Write something first.",
+  TOO_LONG: "This is too long. Make it shorter and try again.",
+  MEDICATION_IN_NOTE:
+    "Medication information belongs in Care instructions, entered from the care team. Remove it from this note.",
+  NO_PROFILE:
+    "The profile is not set up yet. Ask the owner to add the person's preferred name first.",
+  NOTE_NOT_PROPOSED: "Someone already decided on this note.",
 } as const;
 export type ShiftErrorCode = keyof typeof SHIFT_ERRORS;
 export const shiftErrorText = (code: unknown): string =>

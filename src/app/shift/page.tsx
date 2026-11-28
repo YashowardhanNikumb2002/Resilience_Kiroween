@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { InfoLabel } from "@/components/safety/InfoLabel";
+import { CloseItemControls } from "@/components/shift/CloseItemControls";
+import { formatters, type Fmt } from "@/components/shift/format";
+import { HandoffView } from "@/components/shift/HandoffView";
 import { ShiftActionButton } from "@/components/shift/ShiftActionButton";
 import { ShiftNotice } from "@/components/shift/ShiftNotice";
 import {
@@ -8,11 +11,7 @@ import {
   PROFILE_GROUP_LABELS,
 } from "@/content/profile-labels";
 import { SHIFT_LABELS } from "@/content/shift-labels";
-import {
-  BEHAVIOR_TAGS,
-  LABELS,
-  STANDARD_TEXTS,
-} from "@/content/standard-texts";
+import { LABELS, STANDARD_TEXTS } from "@/content/standard-texts";
 import {
   loadShiftStart,
   type Handoff,
@@ -25,22 +24,6 @@ import {
 // security and read_handoff() decide what shows. Nothing here blocks starting the shift.
 export const dynamic = "force-dynamic";
 
-type Fmt = { date: (iso: string) => string; time: (iso: string) => string };
-const formatters = (timeZone: string): Fmt => ({
-  date: (iso) =>
-    new Date(iso).toLocaleDateString("en-US", {
-      timeZone,
-      weekday: "long",
-      month: "short",
-      day: "numeric",
-    }),
-  time: (iso) =>
-    new Date(iso).toLocaleTimeString("en-US", {
-      timeZone,
-      hour: "numeric",
-      minute: "2-digit",
-    }),
-});
 const FIELD_LABELS = new Map(
   Object.values(PROFILE_FIELD_DEFS)
     .flat()
@@ -55,9 +38,6 @@ const fieldLabel = (key: string) =>
   key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 // Updates from a handoff come first (shift_start_panel orders them so); the list stays short.
 const MAX_PROFILE_UPDATES = 5;
-const tagLabel = (key: string) =>
-  (BEHAVIOR_TAGS as Record<string, { label: string } | undefined>)[key]
-    ?.label ?? key;
 const reasonLabel = (key: string) =>
   (LABELS.notDoneChoice as Record<string, string | undefined>)[key] ?? key;
 const statusLabel = (key: string | undefined) =>
@@ -103,6 +83,9 @@ function ItemCard({
             : SHIFT_LABELS.carriedOn(when)}
         </p>
       )}
+      {item.carried_over_item_id && item.kind !== "information" && (
+        <CloseItemControls itemId={item.carried_over_item_id} />
+      )}
     </li>
   );
 }
@@ -111,107 +94,57 @@ function HandoffCard({
   handoff,
   readByMe,
   names,
-  fmt,
+  timeZone,
 }: {
   handoff: Handoff;
   readByMe: boolean;
   names: Map<string, string>;
-  fmt: Fmt;
+  timeZone: string;
 }) {
-  const nameOf = (id: string) => names.get(id) ?? SHIFT_LABELS.someone;
-  const sections = (
-    Object.keys(SHIFT_LABELS.handoffSections) as (keyof Handoff &
-      keyof typeof SHIFT_LABELS.handoffSections)[]
-  )
-    // A section not shared with this helper is left out, not shown as empty (review on #81).
-    .filter((key) => !(handoff.hidden_sections ?? []).includes(key));
-  const toFinish = (handoff.observations ?? []).filter(
-    (o) => o.needs_finishing,
-  );
   return (
-    <div className="card-surface flex flex-col gap-3">
-      {handoff.submitted_at && (
-        <p className="text-muted">
-          {SHIFT_LABELS.handoffFrom(
-            nameOf(handoff.author_id),
-            `${fmt.date(handoff.submitted_at)}, ${fmt.time(handoff.submitted_at)}`,
+    <HandoffView
+      handoff={handoff}
+      names={names}
+      fmt={formatters(timeZone)}
+      footer={
+        <div id="handoff-read-status" role="status" tabIndex={-1}>
+          {readByMe ? (
+            <p className="font-semibold">{SHIFT_LABELS.youReadThis}</p>
+          ) : (
+            <ShiftActionButton
+              url={`/api/handoffs/${handoff.id}/read`}
+              label={STANDARD_TEXTS.markReadButton.text}
+              busyLabel={SHIFT_LABELS.marking}
+              variant="secondary"
+              focusId="handoff-read-status"
+            />
           )}
-        </p>
-      )}
-      {sections.map((key) => (
-        <div key={key} className="flex flex-col gap-1">
-          <h3 className="font-semibold">{SHIFT_LABELS.handoffSections[key]}</h3>
-          <p className="whitespace-pre-line">
-            {(handoff[key] as string | null) || SHIFT_LABELS.nothingWritten}
-          </p>
         </div>
-      ))}
-      {(handoff.observations ?? []).length > 0 && (
-        <ul className="flex flex-col gap-2">
-          {(handoff.observations ?? []).map((o, i) => (
-            <li key={i} className="rounded-2xl border border-border p-3">
-              <p className="text-sm text-muted">
-                {fmt.time(o.observed_at)}
-                {o.tag_keys.length > 0 &&
-                  ` · ${o.tag_keys.map(tagLabel).join(", ")}`}
-              </p>
-              {o.behavior && <p>{o.behavior}</p>}
-              {o.escalation_shown && (
-                <p className="font-semibold">{SHIFT_LABELS.urgentShown}</p>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {toFinish.length > 0 && (
-        <p className="text-muted">
-          {SHIFT_LABELS.observationsToFinish}: {toFinish.length}
-        </p>
-      )}
-      {(handoff.hidden_sections ?? []).length > 0 && (
-        <p className="text-sm text-muted">{SHIFT_LABELS.hiddenSections}</p>
-      )}
-      {(handoff.addenda ?? []).length > 0 && (
-        <div className="flex flex-col gap-1">
-          <h3 className="font-semibold">{SHIFT_LABELS.addenda}</h3>
-          {(handoff.addenda ?? []).map((a, i) => (
-            <p key={i} className="whitespace-pre-line">
-              <span className="text-muted">
-                {nameOf(a.author_id)}, {fmt.time(a.created_at)}:{" "}
-              </span>
-              {a.text}
-            </p>
-          ))}
-        </div>
-      )}
-      <div id="handoff-read-status" role="status" tabIndex={-1}>
-        {readByMe ? (
-          <p className="font-semibold">{SHIFT_LABELS.youReadThis}</p>
-        ) : (
-          <ShiftActionButton
-            url={`/api/handoffs/${handoff.id}/read`}
-            label={STANDARD_TEXTS.markReadButton.text}
-            busyLabel={SHIFT_LABELS.marking}
-            variant="secondary"
-            focusId="handoff-read-status"
-          />
-        )}
-      </div>
-    </div>
+      }
+    />
   );
 }
 
 function Section({
   title,
+  headingId,
   children,
 }: {
   title: string;
+  /** Takes focus after an action removes the item that had it (WCAG 2.4.3). */
+  headingId?: string;
   children: React.ReactNode;
 }) {
   return (
     <section className="flex flex-col gap-3" aria-label={title}>
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-2xl font-bold text-primary">{title}</h2>
+        <h2
+          id={headingId}
+          tabIndex={headingId ? -1 : undefined}
+          className="text-2xl font-bold text-primary"
+        >
+          {title}
+        </h2>
         <InfoLabel kind="recorded" />
       </div>
       {children}
@@ -264,9 +197,20 @@ export default async function ShiftPage() {
             focusId="shift-status"
           />
         )}
+        {data.canWriteHandoff && (
+          <Link
+            href="/shift/handoff"
+            className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
+          >
+            {SHIFT_LABELS.writeHandoff}
+          </Link>
+        )}
       </header>
 
-      <Section title={STANDARD_TEXTS.carriedOverHeading.text}>
+      <Section
+        title={STANDARD_TEXTS.carriedOverHeading.text}
+        headingId="carried-over-heading"
+      >
         <p className="text-muted">{SHIFT_LABELS.carriedOverIntro}</p>
         {data.carriedOver.length === 0 ? (
           <p>{SHIFT_LABELS.nothingCarriedOver}</p>
@@ -290,7 +234,7 @@ export default async function ShiftPage() {
             handoff={data.handoff}
             readByMe={data.readByMe}
             names={data.names}
-            fmt={fmt}
+            timeZone={data.timeZone}
           />
         ) : (
           <p>{SHIFT_LABELS.noHandoff}</p>
@@ -314,14 +258,27 @@ export default async function ShiftPage() {
         )}
       </Section>
 
-      <Section title={SHIFT_LABELS.profileUpdates}>
+      <Section
+        title={SHIFT_LABELS.profileUpdates}
+        headingId="profile-updates-heading"
+      >
         {data.profileUpdates.length === 0 ? (
           <p>{SHIFT_LABELS.noProfileUpdates}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {data.profileUpdates.slice(0, MAX_PROFILE_UPDATES).map((p) => (
               <li key={p.profile_field_id} className="card-surface">
-                <p className="font-semibold">{fieldLabel(p.field_key)}</p>
+                <p className="font-semibold">
+                  {p.from_handoff
+                    ? SHIFT_LABELS.handoffNoteLabel
+                    : fieldLabel(p.field_key)}
+                </p>
+                {p.from_handoff &&
+                  data.handoffNoteTexts.get(p.profile_field_id) && (
+                    <p className="whitespace-pre-line">
+                      {data.handoffNoteTexts.get(p.profile_field_id)}
+                    </p>
+                  )}
                 <p className="text-sm text-muted">
                   {(
                     PROFILE_GROUP_LABELS as Record<
@@ -351,6 +308,49 @@ export default async function ShiftPage() {
           {SHIFT_LABELS.openProfile}
         </Link>
       </Section>
+
+      {data.proposedNotes.length > 0 && (
+        <Section title={SHIFT_LABELS.notesWaiting}>
+          <p className="text-muted">{SHIFT_LABELS.notesWaitingIntro}</p>
+          <ul className="flex flex-col gap-3">
+            {data.proposedNotes.map((n) => (
+              <li key={n.id} className="card-surface flex flex-col gap-2">
+                <p className="text-sm text-muted">
+                  {(
+                    PROFILE_GROUP_LABELS as Record<
+                      string,
+                      { title: string } | undefined
+                    >
+                  )[n.group]?.title ?? n.group}
+                  {" · "}
+                  {SHIFT_LABELS.proposedBy(
+                    nameOf(n.created_by),
+                    fmt.date(n.created_at),
+                  )}
+                </p>
+                <p className="whitespace-pre-line">{n.text}</p>
+                <div className="flex flex-wrap gap-2">
+                  <ShiftActionButton
+                    url={`/api/handoff-notes/${n.id}/decide`}
+                    body={{ decision: "confirm" }}
+                    label={SHIFT_LABELS.confirmNote}
+                    focusId="profile-updates-heading"
+                    busyLabel={SHIFT_LABELS.closing}
+                  />
+                  <ShiftActionButton
+                    url={`/api/handoff-notes/${n.id}/decide`}
+                    body={{ decision: "decline" }}
+                    label={SHIFT_LABELS.declineNote}
+                    focusId="profile-updates-heading"
+                    busyLabel={SHIFT_LABELS.closing}
+                    variant="secondary"
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
     </div>
   );
 }
