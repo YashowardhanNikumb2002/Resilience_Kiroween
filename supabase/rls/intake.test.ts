@@ -180,6 +180,22 @@ describe("submitting the intake (2.4 done-when, R15.2)", () => {
     await save("owner", "care_instructions", {
       notes: "Morning medicines from Dr. Patel's list.",
     });
+    // Creating the profile is owner-only (1.6), so the first submit is the owner's (review on #66).
+    const family = await rpc("familyCaregiver", "submit_intake", {
+      p_circle_id: circle.circleId,
+    });
+    expect(family.error?.hint).toBe("owner_creates_profile");
+    const { rows: noProfile } = await db.query(
+      "select count(*)::int as n from public.person_profiles where circle_id = $1",
+      [circle.circleId],
+    );
+    expect(noProfile[0].n).toBe(0);
+    const before = (
+      await db.query(
+        "select section, version from public.intake_forms where circle_id = $1",
+        [circle.circleId],
+      )
+    ).rows as { section: string; version: number }[];
     const result = (await must("owner", "submit_intake", {
       p_circle_id: circle.circleId,
     })) as Record<string, number | boolean>;
@@ -188,7 +204,20 @@ describe("submitting the intake (2.4 done-when, R15.2)", () => {
       fields_new: 4,
       routine_tasks: 3,
       essentials_done: true,
+      preferred_name_kept: false,
     });
+    // Each section's version changes once on submit, so an open tab sees one conflict (#66).
+    const after = (
+      await db.query(
+        "select section, version from public.intake_forms where circle_id = $1",
+        [circle.circleId],
+      )
+    ).rows as { section: string; version: number }[];
+    for (const b of before)
+      expect(
+        after.find((a) => a.section === b.section)?.version,
+        b.section,
+      ).toBe(b.version + 1);
     for (const key of [
       "what_matters_to_me",
       "hearing",
@@ -304,21 +333,42 @@ describe("submitting the intake (2.4 done-when, R15.2)", () => {
       "select version from public.routine_templates where id = $1",
       [routineId],
     );
-    await must("owner", "save_routine_template", {
-      p_circle_id: circle.circleId,
-      p_template_id: routineId,
-      p_expected_version: tpl[0].version,
-      p_name: "Hal's routine",
-      p_is_active: true,
-      p_tasks: tasks.map((t) => ({
-        id: t.id,
-        name: t.name,
-        time_group: t.time_group,
-        due_time: t.due_time,
-        is_medication_related: t.is_medication_related,
-        category: t.category,
-      })),
-    });
+    const activate = (p: Persona) =>
+      rpc(p, "save_routine_template", {
+        p_circle_id: circle.circleId,
+        p_template_id: routineId,
+        p_expected_version: tpl[0].version,
+        p_name: "Hal's routine",
+        p_is_active: true,
+        p_tasks: tasks.map((t) => ({
+          id: t.id,
+          name: t.name,
+          time_group: t.time_group,
+          due_time: t.due_time,
+          is_medication_related: t.is_medication_related,
+          category: t.category,
+        })),
+      });
+    const audits = async () =>
+      (
+        await db.query(
+          "select count(*)::int as n from public.audit_log where circle_id = $1 and action = 'routine_template_saved' and record_id = $2",
+          [circle.circleId, routineId],
+        )
+      ).rows[0].n as number;
+    const auditsBefore = await audits();
+    // Only the owner switches on the routine the intake made (R15.2, review on #66).
+    const family = await activate("familyCaregiver");
+    expect(family.error?.hint).toBe("owner_must_activate");
+    const { rows: still } = await db.query(
+      "select is_active from public.routine_templates where id = $1",
+      [routineId],
+    );
+    expect(still[0].is_active).toBe(false);
+    expect(await audits()).toBe(auditsBefore);
+    const owner = await activate("owner");
+    expect(owner.error).toBeNull();
+    expect(await audits()).toBe(auditsBefore + 1);
     const { rows: after } = await db.query(
       "select r.is_active, bool_and(d.is_active) as all_on from public.routine_templates r join public.task_definitions d on d.template_id = r.id where r.id = $1 group by r.is_active",
       [routineId],
@@ -336,13 +386,23 @@ describe("submitting the intake (2.4 done-when, R15.2)", () => {
       fields: { hearing: "Changed in the intake." },
     });
     await save("owner", "identity_connection", {
-      preferred_name: "Hal",
+      preferred_name: "Harold",
       fields: { what_matters_to_me: "I like having a job to do." },
     });
     const r = (await must("owner", "submit_intake", {
       p_circle_id: circle.circleId,
-    })) as Record<string, number>;
-    expect(r).toMatchObject({ fields_kept: 1, fields_updated: 1 });
+    })) as Record<string, number | boolean>;
+    // The confirmed field and the existing preferred name are kept, and the screen is told (#66).
+    expect(r).toMatchObject({
+      fields_kept: 1,
+      fields_updated: 1,
+      preferred_name_kept: true,
+    });
+    const { rows: person } = await db.query(
+      "select preferred_name from public.person_profiles where circle_id = $1",
+      [circle.circleId],
+    );
+    expect(person[0].preferred_name).toBe("Hal");
     expect((await field("hearing")).value_text).toBe(
       "Speak on his right side.",
     );
@@ -356,6 +416,35 @@ describe("submitting the intake (2.4 done-when, R15.2)", () => {
   });
 });
 
+describe("more access checks (review on #66)", () => {
+  it("a helper reads no intake rows directly, even after submit", async () => {
+    const { rows } = await db.query(
+      "select count(*)::int as n from public.intake_forms where circle_id = $1",
+      [circle.circleId],
+    );
+    expect(rows[0].n).toBeGreaterThan(0);
+    const { data, error } = await h.people.professionalHelper.client
+      .from("intake_forms")
+      .select("id, answers");
+    expect(error).toBeNull();
+    expect(data).toEqual([]);
+  });
+  it("confirming fields gives the same refusal for a real and a missing circle (E-3)", async () => {
+    for (const p of [
+      "familyCaregiver",
+      "professionalHelper",
+      "nonMember",
+      "removedMember",
+    ] as Persona[])
+      for (const c of [circle.circleId, randomUUID()]) {
+        const { error } = await rpc(p, "confirm_intake_fields", {
+          p_circle_id: c,
+          p_field_ids: [randomUUID()],
+        });
+        expect(error?.message, p).toBe("You don't have access.");
+      }
+  });
+});
 describe("Essentials and Later (R15.7)", () => {
   it("Essentials is done once the four Essentials sections are submitted", async () => {
     const other = await seedCircle(h);

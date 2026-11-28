@@ -16,13 +16,18 @@
 --     care_instructions: {"notes"?: text}. Stored only. It never writes care instructions
 --       (S-10); 2.5 turns medication references into proposed recommendations (R13.3, R13.5).
 -- * submit_intake(): every section saved since the last submit becomes `submitted`, and the
---   answers become DRAFT profile fields (`draft_from_intake`) and an INACTIVE routine. Nothing
---   is active, shown to helpers or used for guidance until the owner confirms (R15.2, S-6).
+--   answers become DRAFT profile fields (`draft_from_intake`) and an INACTIVE routine. No draft
+--   field is shown to helpers or used for guidance, and nothing can be logged against the draft
+--   routine, until the owner confirms (R15.2, S-6). Members can read the draft routine's task
+--   names (the routine read rule from 2.1 covers inactive routines too).
+--   If the person's profile does not exist yet, only the owner can submit, because creating the
+--   profile is owner-only (save_person_profile, 1.6).
 --   A field that is already confirmed is never overwritten. A medication task gets no due time
 --   (S-4). One `intake_submitted` audit entry, counts only.
 -- * confirm_intake_fields(): the owner confirms draft fields (intake review), with one
 --   `intake_fields_confirmed` entry. The owner activates the routine with save_routine_template()
---   (2.2), which writes `routine_template_saved`.
+--   (2.2), which writes `routine_template_saved`. Only the owner may switch on a routine the
+--   intake made, whoever writes it (trigger routine_templates_intake_owner; review on #66).
 -- * intake_essentials_done(): true when the four Essentials sections are submitted. Nothing is
 --   blocked while Later is open (R15.7).
 -- * caregiver_availability: each member's days, hours and limits. A member reads and edits only
@@ -210,6 +215,8 @@ declare
   v_kept integer := 0;
   v_tasks integer := 0;
   v_name text;
+  v_draft uuid;
+  v_name_kept boolean := false;
 begin
   if v_user is null or not public.has_role(p_circle_id, array['owner', 'family_caregiver']::public.circle_role[]) then
     perform public.access_denied('not_owner_or_family');
@@ -221,6 +228,10 @@ begin
   -- The person's profile, created from the preferred name if it does not exist yet.
   select id into v_person from public.person_profiles where circle_id = p_circle_id;
   if v_person is null then
+    if not public.has_role(p_circle_id, array['owner']::public.circle_role[]) then
+      raise exception 'The owner submits the intake first, which creates the person''s profile.'
+        using errcode = '42501', hint = 'owner_creates_profile';
+    end if;
     select btrim(answers ->> 'preferred_name') into v_name from public.intake_forms
      where circle_id = p_circle_id and section = 'identity_connection';
     if coalesce(v_name, '') = '' then
@@ -229,10 +240,20 @@ begin
     end if;
     insert into public.person_profiles (circle_id, preferred_name, source_type)
       values (p_circle_id, v_name, 'caregiver') returning id into v_person;
+  else
+    -- The profile already has a preferred name, which is changed in the profile screen (1.6), not
+    -- here. Tell the screen when a different name was typed, so it can say it was kept.
+    select coalesce(btrim(f.answers ->> 'preferred_name'), '') <> ''
+           and btrim(f.answers ->> 'preferred_name') is distinct from p.preferred_name
+      into v_name_kept
+      from public.intake_forms f join public.person_profiles p on p.circle_id = f.circle_id
+     where f.circle_id = p_circle_id and f.section = 'identity_connection' and f.status = 'in_progress';
+    v_name_kept := coalesce(v_name_kept, false);
   end if;
   for v_f in select * from public.intake_forms where circle_id = p_circle_id and status = 'in_progress'
              order by section for update loop
     v_sections := v_sections + 1;
+    v_draft := v_f.draft_routine_id;
     -- Profile drafts. A confirmed field is never overwritten; a draft is updated.
     if v_f.section in ('identity_connection', 'daily_support', 'hearing_vision', 'strengths_goals')
        or (v_f.section = 'stressful_situations' and coalesce(btrim(v_f.answers ->> 'other'), '') <> '') then
@@ -294,19 +315,45 @@ begin
           coalesce(v_task ->> 'category', 'other')::public.task_category, v_i, false, 'caregiver');
         v_tasks := v_tasks + 1;
       end loop;
-      update public.intake_forms set draft_routine_id = v_template, version = version where id = v_f.id;
+      v_draft := v_template;
     end if;
-    update public.intake_forms set status = 'submitted', submitted_at = now(), version = version where id = v_f.id;
+    -- One update per section, so its version changes once (an open tab sees one conflict).
+    update public.intake_forms set status = 'submitted', submitted_at = now(), draft_routine_id = v_draft,
+      version = version where id = v_f.id;
   end loop;
   perform public.write_audit(p_circle_id, 'intake_submitted', 'care_circles', p_circle_id,
     jsonb_build_object('sections', v_sections, 'fields_new', v_new, 'fields_updated', v_updated,
                        'fields_kept', v_kept, 'routine_tasks', v_tasks));
   return jsonb_build_object('sections', v_sections, 'fields_new', v_new, 'fields_updated', v_updated,
                             'fields_kept', v_kept, 'routine_tasks', v_tasks,
+                            'preferred_name_kept', v_name_kept,
                             'essentials_done', public.intake_essentials_done(p_circle_id));
 end;
 $$;
 
+-- Only the owner switches on a routine the intake made (R15.2; review on #66). A trigger, so it
+-- holds for save_routine_template() (which also lets family caregivers save routines) and every
+-- other writer. The service role (no signed-in person) is not limited, for the seed.
+create function public.routine_templates_intake_owner()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.is_active and not old.is_active
+     and (select auth.uid()) is not null
+     and exists (select 1 from public.intake_forms f where f.draft_routine_id = new.id)
+     and not public.has_role(new.circle_id, array['owner']::public.circle_role[]) then
+    raise exception 'Only the owner can turn on the routine from the intake.'
+      using errcode = '42501', hint = 'owner_must_activate';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.routine_templates_intake_owner() from public, anon, authenticated;
+create trigger routine_templates_intake_owner before update of is_active on public.routine_templates
+  for each row execute function public.routine_templates_intake_owner();
 -- ---------------------------------------------------------------------------------------------
 -- Intake review: the owner confirms draft fields (R15.2, design "review_status").
 -- ---------------------------------------------------------------------------------------------
