@@ -119,6 +119,30 @@ describe("the library file check (task 4.2)", () => {
       "source a-source: paraphrased_summary is over 800 characters; keep it a short summary in our own words",
     );
   });
+  it("anything that looks like a link must be https, as in the database (#61)", () => {
+    for (const url of [
+      "//www.alz.org/help-support",
+      "mailto:someone@example.org",
+      "javascript:alert(1)",
+    ])
+      expect(
+        problems(lib([source({ url_or_citation: url })], [])),
+        url,
+      ).toContain("source a-source: a web address must start with https://");
+    expect(
+      problems(
+        lib(
+          [
+            source({
+              url_or_citation:
+                "Bathing: a caregiver guide. Alzheimer's Association, 2024.",
+            }),
+          ],
+          [],
+        ),
+      ),
+    ).toEqual([]);
+  });
   it("forums, social sites and plain http are refused; a printed citation is fine", () => {
     for (const url of [
       "https://www.reddit.com/r/x",

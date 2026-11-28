@@ -60,7 +60,13 @@ export function checkLibrary(lib, text) {
     const url = String(s?.url_or_citation ?? "");
     if (FORUM.test(url))
       add(where, "forums and social sites cannot be sources");
-    if (url.includes("://") && !/^https:\/\//i.test(url))
+    // Same rule as the database CHECK knowledge_sources_https (#61): anything that looks like a
+    // link ("://", a leading "//", or a scheme such as "mailto:") must be https.
+    const looksLikeLink =
+      url.includes("://") ||
+      /^\s*\/\//.test(url) ||
+      /^\s*[a-z][a-z0-9+.-]*:\S/i.test(url);
+    if (looksLikeLink && !/^https:\/\//i.test(url))
       add(where, "a web address must start with https://");
     for (const f of ["published_or_reviewed_on", "approved_on"])
       if (s?.[f] != null && !isDate(s[f]))
