@@ -42,23 +42,11 @@
       "uncertainty_statement": "These ideas cannot guarantee they will stay safe. If they are missing, call 911.",
       "seek_help_text": "If they are missing, call 911. If wanting to leave is new or sudden, contact their clinician.",
       "match_keywords": [
-        [
-          "go",
-          "out"
-        ],
-        [
-          "leave"
-        ],
-        [
-          "go",
-          "home"
-        ],
-        [
-          "store"
-        ],
-        [
-          "outside"
-        ]
+        ["go", "out"],
+        ["leave"],
+        ["go", "home"],
+        ["store"],
+        ["outside"]
       ],
       "priority": 10,
       "status": "approved",
@@ -90,21 +78,7 @@
       "plain_explanation": "A bath or another task can feel cold, exposed or rushed. \"Not now\" may be a way of telling you that.",
       "uncertainty_statement": "Not every idea works. That does not mean you did something wrong.",
       "seek_help_text": "If bath time is suddenly much harder, or they seem to be in pain, contact their clinician.",
-      "match_keywords": [
-        [
-          "bath"
-        ],
-        [
-          "wash"
-        ],
-        [
-          "shower"
-        ],
-        [
-          "not",
-          "now"
-        ]
-      ],
+      "match_keywords": [["bath"], ["wash"], ["shower"], ["not", "now"]],
       "priority": 10,
       "status": "approved",
       "options": [
