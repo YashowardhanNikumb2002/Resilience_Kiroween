@@ -1,5 +1,5 @@
 {
-  "_note": "The knowledge library (tasks 4.2 and 7.4). Nishita approved the two sources and the option texts of the two scenario cards on 2026-11-27 (#57). Fields marked in each entry's _drafted list were written by Kiro so the entry can be approved, and Nishita has not seen them yet, so On 2026-11-28 she reviewed every drafted field, kept them all, checked the alz.org terms of use and approved the two sources and the three cards. Draft entries are never shown in the app. Links and paraphrases only; no publisher text is copied (HC-9).",
+  "_note": "The knowledge library (tasks 4.2 and 7.4). Nishita approved the two sources and the option texts of the two scenario cards on 2026-11-27 (#57). Fields marked in each entry's _drafted list were written by Kiro so the entry can be approved, and Nishita has not seen them yet, so every entry stays draft until she approves it by seeing it. Draft entries are never shown in the app. Links and paraphrases only; no publisher text is copied (HC-9).",
   "version": 1,
   "sources": [
     {
@@ -11,11 +11,15 @@
       "paraphrased_summary": "Bath time can feel unsafe, cold or embarrassing to a person living with dementia, and they may push back. The page suggests getting the room and supplies ready first, offering simple choices about when and how, giving the person a part to play, keeping them covered and warm, stopping and trying again later if they are upset, and washing with a cloth between baths.",
       "applicability": "Family caregivers and aides helping with a bath or a wash at home. General ideas, not a care plan for one person.",
       "limitations": "General advice from a caregiver support organization. What works differs from person to person and often takes some trial and error. It does not cover pain, skin problems or falls, which need the care team.",
-      "terms_check_note": "Linked and paraphrased in our own words. No text, images or forum posts copied (HC-9). The page links to an online community, which we do not use. Nishita checked the alz.org terms of use on 2026-11-28.",
-      "status": "approved",
-      "_drafted": [],
-      "reviewer": "Nishita",
-      "approved_on": "2026-11-28"
+      "terms_check_note": "Linked and paraphrased in our own words. No text, images or forum posts copied (HC-9). The page links to an online community, which we do not use. The alz.org terms of use are not checked yet: the team needs to find and read them before approval.",
+      "status": "draft",
+      "_drafted": [
+        "published_or_reviewed_on (the date Nishita read the page)",
+        "paraphrased_summary",
+        "applicability",
+        "limitations",
+        "terms_check_note"
+      ]
     },
     {
       "slug": "alz-wandering",
@@ -26,11 +30,15 @@
       "paraphrased_summary": "Many people living with dementia wander or get lost at some point, and it can be dangerous. The page suggests planned, meaningful things to do at the times the person most often wants to leave, checking basic needs such as the toilet, food and drink, reassurance, and preparing the home and a plan ahead. It says these steps cannot make sure the person stays safe, and that if they are missing and not found within 15 minutes, call 911.",
       "applicability": "Family caregivers and aides at home when the person wants to go out or may leave alone.",
       "limitations": "General advice from a caregiver support organization. It cannot keep anyone safe on its own. Home changes must never lock a person in, and the page says so too.",
-      "terms_check_note": "Linked and paraphrased in our own words. No text, images or forum posts copied (HC-9). Nishita checked the alz.org terms of use on 2026-11-28.",
-      "status": "approved",
-      "_drafted": [],
-      "reviewer": "Nishita",
-      "approved_on": "2026-11-28"
+      "terms_check_note": "Linked and paraphrased in our own words. No text, images or forum posts copied (HC-9). The alz.org terms of use are not checked yet: the team needs to find and read them before approval.",
+      "status": "draft",
+      "_drafted": [
+        "published_or_reviewed_on (the date Nishita read the page)",
+        "paraphrased_summary",
+        "applicability",
+        "limitations",
+        "terms_check_note"
+      ]
     }
   ],
   "scenario_cards": [
@@ -42,26 +50,14 @@
       "uncertainty_statement": "These ideas cannot guarantee they will stay safe. If they are missing, call 911.",
       "seek_help_text": "If they are missing, call 911. If wanting to leave is new or sudden, contact their clinician.",
       "match_keywords": [
-        [
-          "go",
-          "out"
-        ],
-        [
-          "leave"
-        ],
-        [
-          "go",
-          "home"
-        ],
-        [
-          "store"
-        ],
-        [
-          "outside"
-        ]
+        ["go", "out"],
+        ["leave"],
+        ["go", "home"],
+        ["store"],
+        ["outside"]
       ],
       "priority": 10,
-      "status": "approved",
+      "status": "draft",
       "options": [
         {
           "position": 1,
@@ -79,9 +75,7 @@
           "source": "alz-wandering"
         }
       ],
-      "_drafted": [],
-      "reviewer": "Nishita",
-      "approved_on": "2026-11-28"
+      "_drafted": ["plain_explanation", "seek_help_text", "match_keywords"]
     },
     {
       "slug": "a-declined-task",
@@ -90,23 +84,9 @@
       "plain_explanation": "A bath or another task can feel cold, exposed or rushed. \"Not now\" may be a way of telling you that.",
       "uncertainty_statement": "Not every idea works. That does not mean you did something wrong.",
       "seek_help_text": "If bath time is suddenly much harder, or they seem to be in pain, contact their clinician.",
-      "match_keywords": [
-        [
-          "bath"
-        ],
-        [
-          "wash"
-        ],
-        [
-          "shower"
-        ],
-        [
-          "not",
-          "now"
-        ]
-      ],
+      "match_keywords": [["bath"], ["wash"], ["shower"], ["not", "now"]],
       "priority": 10,
-      "status": "approved",
+      "status": "draft",
       "options": [
         {
           "position": 1,
@@ -124,9 +104,12 @@
           "source": "alz-bathing"
         }
       ],
-      "_drafted": [],
-      "reviewer": "Nishita",
-      "approved_on": "2026-11-28"
+      "_drafted": [
+        "plain_explanation",
+        "uncertainty_statement (the approved line from R14.17)",
+        "seek_help_text",
+        "match_keywords"
+      ]
     },
     {
       "slug": "no-approved-match",
@@ -137,11 +120,9 @@
       "seek_help_text": "If anyone is in danger, call 911. For a sudden change, a fall, new confusion or a medication worry, call the person's clinician right away.",
       "match_keywords": [],
       "priority": 0,
-      "status": "approved",
+      "status": "draft",
       "options": [],
-      "_drafted": [],
-      "reviewer": "Nishita",
-      "approved_on": "2026-11-28"
+      "_drafted": ["every field: the card shown when nothing matches (R7.4)"]
     }
   ],
   "red_flag_rules": []
