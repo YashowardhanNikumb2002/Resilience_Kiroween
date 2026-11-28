@@ -13,11 +13,17 @@ export function ShiftActionButton({
   label,
   busyLabel,
   variant = "primary",
+  focusId,
 }: {
   url: string;
   label: string;
   busyLabel: string;
   variant?: "primary" | "secondary";
+  /**
+   * The element that takes focus after a success, because the refresh removes this button. Give
+   * it tabIndex={-1} and role="status", so the new text is also read out (WCAG 2.4.3, 4.1.3).
+   */
+  focusId?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -38,6 +44,7 @@ export function ShiftActionButton({
         return;
       }
       if (res.ok && data?.status === "ok") {
+        if (focusId) document.getElementById(focusId)?.focus();
         router.refresh();
         setBusy(false);
         return;

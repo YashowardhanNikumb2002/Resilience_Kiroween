@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { OwnerNotice } from "@/components/owner/OwnerNotice";
 import { InfoLabel } from "@/components/safety/InfoLabel";
 import { ShiftActionButton } from "@/components/shift/ShiftActionButton";
+import { ShiftNotice } from "@/components/shift/ShiftNotice";
 import {
   PROFILE_FIELD_DEFS,
   PROFILE_GROUP_LABELS,
@@ -47,7 +47,10 @@ const FIELD_LABELS = new Map(
     .map((f) => [f.key, f.label]),
 );
 // A field key with no label yet (for example from the seed) still reads as words.
+// A note added from a handoff is stored as "handoff_note:<id>"; it reads as words.
+const isHandoffNote = (key: string) => key.startsWith("handoff_note:");
 const fieldLabel = (key: string) =>
+  (isHandoffNote(key) ? SHIFT_LABELS.handoffNoteLabel : undefined) ??
   FIELD_LABELS.get(key) ??
   key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 // Updates from a handoff come first (shift_start_panel orders them so); the list stays short.
@@ -62,8 +65,19 @@ const statusLabel = (key: string | undefined) =>
     ? ((LABELS.taskStatus as Record<string, string | undefined>)[key] ?? key)
     : null;
 
-function ItemCard({ item }: { item: PanelItem }) {
+function ItemCard({
+  item,
+  names,
+  fmt,
+}: {
+  item: PanelItem;
+  names: Map<string, string>;
+  fmt: Fmt;
+}) {
   const reasons = (item.reason_choices ?? []).map(reasonLabel);
+  const when = item.recorded_at
+    ? `${fmt.date(item.recorded_at)}, ${fmt.time(item.recorded_at)}`
+    : null;
   return (
     <li className="card-surface flex flex-col gap-1">
       <p className="text-sm font-semibold uppercase tracking-wide text-muted">
@@ -76,8 +90,18 @@ function ItemCard({ item }: { item: PanelItem }) {
           {SHIFT_LABELS.reasons}: {reasons.join(", ")}
         </p>
       )}
-      {item.kind === "medication_check" && (
+      {(item.kind === "medication_check" || item.is_medication_related) && (
         <p>{STANDARD_TEXTS.medicationUncertainty.text}</p>
+      )}
+      {when && (
+        <p className="text-sm text-muted">
+          {item.recorded_by
+            ? SHIFT_LABELS.recordedBy(
+                names.get(item.recorded_by) ?? SHIFT_LABELS.someone,
+                when,
+              )
+            : SHIFT_LABELS.carriedOn(when)}
+        </p>
       )}
     </li>
   );
@@ -98,7 +122,9 @@ function HandoffCard({
   const sections = (
     Object.keys(SHIFT_LABELS.handoffSections) as (keyof Handoff &
       keyof typeof SHIFT_LABELS.handoffSections)[]
-  ).filter((key) => key in handoff && handoff[key] !== undefined);
+  )
+    // A section not shared with this helper is left out, not shown as empty (review on #81).
+    .filter((key) => !(handoff.hidden_sections ?? []).includes(key));
   const toFinish = (handoff.observations ?? []).filter(
     (o) => o.needs_finishing,
   );
@@ -158,16 +184,19 @@ function HandoffCard({
           ))}
         </div>
       )}
-      {readByMe ? (
-        <p className="font-semibold">{SHIFT_LABELS.youReadThis}</p>
-      ) : (
-        <ShiftActionButton
-          url={`/api/handoffs/${handoff.id}/read`}
-          label={STANDARD_TEXTS.markReadButton.text}
-          busyLabel={SHIFT_LABELS.marking}
-          variant="secondary"
-        />
-      )}
+      <div id="handoff-read-status" role="status" tabIndex={-1}>
+        {readByMe ? (
+          <p className="font-semibold">{SHIFT_LABELS.youReadThis}</p>
+        ) : (
+          <ShiftActionButton
+            url={`/api/handoffs/${handoff.id}/read`}
+            label={STANDARD_TEXTS.markReadButton.text}
+            busyLabel={SHIFT_LABELS.marking}
+            variant="secondary"
+            focusId="handoff-read-status"
+          />
+        )}
+      </div>
     </div>
   );
 }
@@ -195,14 +224,14 @@ export default async function ShiftPage() {
   if (data.status === "signed_out")
     redirect(`/sign-in?returnTo=${encodeURIComponent("/shift")}`);
   if (data.status === "error" || data.status === "not_member")
-    return <OwnerNotice kind="error" />;
+    return <ShiftNotice kind={data.status} />;
   if (data.status === "no_shift")
     return (
       <section className="card-surface flex flex-col gap-2">
         <h1 className="text-[1.75rem] font-bold leading-tight text-primary">
           {SHIFT_LABELS.title}
         </h1>
-        <p>{SHIFT_LABELS.noShift}</p>
+        <p>{data.isOwner ? SHIFT_LABELS.noShiftOwner : SHIFT_LABELS.noShift}</p>
       </section>
     );
   const fmt = formatters(data.timeZone);
@@ -221,16 +250,18 @@ export default async function ShiftPage() {
             fmt.time(shift.ends_at),
           )}
         </p>
-        <p className="text-muted">
+        <p id="shift-status" role="status" tabIndex={-1} className="text-muted">
           {shift.started_at
             ? SHIFT_LABELS.startedAt(fmt.time(shift.started_at))
             : SHIFT_LABELS.notStarted}
+          {data.opensAt && ` ${SHIFT_LABELS.opensAt(fmt.time(data.opensAt))}`}
         </p>
         {data.canStart && (
           <ShiftActionButton
             url={`/api/shifts/${shift.id}/start`}
             label={SHIFT_LABELS.startButton}
             busyLabel={SHIFT_LABELS.starting}
+            focusId="shift-status"
           />
         )}
       </header>
@@ -245,6 +276,8 @@ export default async function ShiftPage() {
               <ItemCard
                 key={item.carried_over_item_id ?? item.task_entry_id ?? i}
                 item={item}
+                names={data.names}
+                fmt={fmt}
               />
             ))}
           </ul>
@@ -270,7 +303,12 @@ export default async function ShiftPage() {
         ) : (
           <ul className="flex flex-col gap-3">
             {data.followUps.map((item, i) => (
-              <ItemCard key={item.task_entry_id ?? i} item={item} />
+              <ItemCard
+                key={item.task_entry_id ?? i}
+                item={item}
+                names={data.names}
+                fmt={fmt}
+              />
             ))}
           </ul>
         )}

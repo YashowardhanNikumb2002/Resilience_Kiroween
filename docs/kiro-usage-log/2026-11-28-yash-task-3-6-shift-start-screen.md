@@ -3,3 +3,4 @@
 - Kiro checked it in a browser at 360 px with Playwright MCP against the local seed v2. It created the past shift, Noah's entries and his submitted handoff through the same database functions the app uses. This showed that every seeded profile field counted as a "recent update", so the list now stops at five and links to the profile.
 - Two Playwright clicks hung, and one landed on the bottom navigation. The tab had been reused and scrolled, so the fixed nav covered the button. A fresh session showed both buttons work. Kiro was blocked from reading `.env.local` even for a host name, so it gave the dev server the local values directly.
 - The texts report caught Kiro quoting two approved texts in code comments. It reworded them.
+- After Suchith's review, Kiro fixed nine findings, including a section hidden from helpers that read "Nothing written." Playwright then showed a 10th problem: notes from a handoff were labelled with their raw keys. Kiro fixed that too.

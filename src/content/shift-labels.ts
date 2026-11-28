@@ -7,6 +7,16 @@ export const SHIFT_LABELS = {
   title: "Start of shift",
   noShift:
     "No shift is planned for you right now. The owner of your care circle plans the shifts.",
+  noShiftOwner: "No shift is planned right now.",
+  opensAt: (time: string) => `You can start this shift from ${time}.`,
+  recordedBy: (name: string, when: string) => `Recorded by ${name}, ${when}`,
+  carriedOn: (when: string) => `Carried over ${when}`,
+  errorTitle: "The shift did not load",
+  errorBody: "Check your connection and try again.",
+  tryAgain: "Try again",
+  notMemberTitle: "You are not in a care circle yet",
+  notMemberBody:
+    "Open the invite link the owner of the care circle sent you. If you cannot find it, ask them for a new one.",
   startButton: "Start shift",
   starting: "Starting…",
   startedAt: (time: string) => `Started at ${time}`,
@@ -44,12 +54,12 @@ export const SHIFT_LABELS = {
   noFollowUps: "No open follow-ups.",
   profileUpdates: "Recent profile updates",
   fromHandoff: "From a handoff",
+  handoffNoteLabel: "Note from a handoff",
   noProfileUpdates: "No recent profile updates.",
   moreProfileUpdates: (n: number) =>
     `And ${n} more. See the profile for everything.`,
   openProfile: "Open the profile",
   someone: "A former member",
-  backToToday: "Back to Today",
 } as const;
 
 /** Error codes from the shift routes, and what the screen says for each. */
