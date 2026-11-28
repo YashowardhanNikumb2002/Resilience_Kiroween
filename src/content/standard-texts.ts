@@ -86,6 +86,29 @@ export const STANDARD_TEXTS = {
   ),
   carriedOverHeading: approved("Carried over", "R5.8, OD-27"),
   markReadButton: approved("I've read this", "R5.9, OD-27"),
+  // Task 4.5 (draft until Nishita approves). Neutral on purpose: a tip and what happened next
+  // are shown side by side, never as cause and result (R7.11, R14.8). No "worked", "result" or
+  // "effective" anywhere in this flow.
+  tipTriedButton: {
+    text: "I tried this",
+    source: "R14.8, design right-now screen",
+    status: "draft",
+  },
+  tipTriedLine: {
+    text: "You tried:",
+    source: "R7.11, design Turning guidance into an ABC entry",
+    status: "draft",
+  },
+  recordWhatHappenedButton: {
+    text: "Record what happened",
+    source: "R7.11, design Turning guidance into an ABC entry",
+    status: "draft",
+  },
+  afterTipPrompt: {
+    text: "What did you see or hear afterwards?",
+    source: "R7.11, design Turning guidance into an ABC entry",
+    status: "draft",
+  },
 } as const satisfies Record<string, StandardText>;
 
 export type StandardTextKey = keyof typeof STANDARD_TEXTS;
