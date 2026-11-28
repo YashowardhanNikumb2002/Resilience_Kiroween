@@ -38,7 +38,7 @@ const ids: Record<string, string> = {};
 const TIP = "Some caregivers find it helps to offer a choice about when.";
 const PERSONAL = "Hal likes to hear the plan for the day first.";
 /** A recorded guidance response showing one tip, as `persona`. */
-const respond = (persona: Persona, optionId = ids.option) =>
+const respond = (persona: Persona, optionId = ids.option, text = TIP) =>
   must(persona, "record_guidance_request", {
     p_circle_id: circle.circleId,
     p_input_mode: "scenario_card",
@@ -51,7 +51,7 @@ const respond = (persona: Persona, optionId = ids.option) =>
           label: "Suggestion",
           optionId,
           position: 1,
-          text: TIP,
+          text,
           source: { id: ids.source, title: "Bathing" },
           personal: { text: PERSONAL, label: "Recorded", fieldIds: [] },
         },
@@ -245,7 +245,7 @@ describe("who may link what", () => {
       p_guidance_request_id: request,
       p_guidance_option_id: randomUUID(),
     });
-    expect(other.error?.hint).toBe("tip_not_shown");
+    expect(other.error?.hint).toBe("tip_not_approved");
     const alone = await link("owner", o, {
       p_guidance_request_id: null,
       p_guidance_option_id: ids.option,
@@ -341,6 +341,90 @@ describe("who may link what", () => {
   });
 });
 
+describe("a tip comes only from the approved library (review on #70)", () => {
+  const FORGED = "Tell him the car is broken so he stays home.";
+  it("a forged snapshot text is never copied: the library's text is", async () => {
+    // record_guidance_request stores the snapshot as sent, so anyone could write this.
+    const request = await respond("familyCaregiver", ids.option, FORGED);
+    const o = await observation("familyCaregiver");
+    const linked = (await must("familyCaregiver", "link_guidance_tip", {
+      p_observation_id: o.id,
+      p_expected_version: o.version,
+      p_guidance_request_id: request,
+      p_guidance_option_id: ids.option,
+    })) as Linked;
+    expect(linked.tip_text).toBe(TIP);
+    const { rows } = await db.query(
+      "select tip_text from public.abc_observations where id = $1",
+      [o.id],
+    );
+    expect(rows[0].tip_text).not.toContain("car is broken");
+  });
+  it("an option from another card, or not approved, is refused", async () => {
+    await db.query("begin");
+    const otherCard = (
+      await db.query(
+        `insert into public.scenario_cards (scenario_key, slug, title, plain_explanation, uncertainty_statement,
+           seek_help_text, status, reviewer, approved_on)
+         values ('outing_conflict', 't45-other', 'Other', 'x', 'x', 'x', 'approved', 'Nishita', '2026-11-27') returning id`,
+      )
+    ).rows[0].id;
+    const otherOption = (
+      await db.query(
+        "insert into public.scenario_card_options (card_id, position, option_text, source_id) values ($1, 1, 'Another idea.', $2) returning id",
+        [otherCard, ids.source],
+      )
+    ).rows[0].id;
+    await db.query("commit");
+    try {
+      // The response matched the first card, so the other card's option is not one of its ideas.
+      const request = await respond("owner", otherOption);
+      const o = await observation("owner");
+      const { error } = await link("owner", o, {
+        p_guidance_request_id: request,
+        p_guidance_option_id: otherOption,
+      });
+      expect(error?.hint).toBe("tip_not_approved");
+    } finally {
+      await db.query("delete from public.scenario_cards where id = $1", [
+        otherCard,
+      ]);
+    }
+  });
+  it("for any signed-in writer, a direct write with made-up tip text or someone else's response is refused", async () => {
+    const request = await respond("owner");
+    const o = await observation("familyCaregiver");
+    const asFamily = async (sql: string, params: unknown[]) => {
+      await db.query("begin");
+      try {
+        await db.query("select set_config('request.jwt.claims', $1, true)", [
+          JSON.stringify({
+            sub: h.people.familyCaregiver.userId,
+            role: "authenticated",
+          }),
+        ]);
+        await db.query(sql, params);
+      } finally {
+        await db.query("rollback");
+      }
+    };
+    // Not their response.
+    await expect(
+      asFamily(
+        "update public.abc_observations set guidance_request_id = $2 where id = $1",
+        [o.id, request],
+      ),
+    ).rejects.toThrow(/access/);
+    // Their own response, but text that is not the library's.
+    const mine = await respond("familyCaregiver");
+    await expect(
+      asFamily(
+        "update public.abc_observations set guidance_request_id = $2, guidance_option_id = $3, tip_text = 'Made up.', tip_source_id = $4 where id = $1",
+        [o.id, mine, ids.option, ids.source],
+      ),
+    ).rejects.toThrow(/not an approved idea/);
+  });
+});
 describe("no causal wording, and nothing counts what 'worked' (R7.11, design)", () => {
   it("no view in the database reads the tip link", async () => {
     const { rows } = await db.query(
