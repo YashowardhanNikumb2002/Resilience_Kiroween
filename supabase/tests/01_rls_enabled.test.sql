@@ -122,7 +122,8 @@ select is(
         'progress_summary_counts',
         'guidance_consent', 'guidance_record_signals',
         'save_intake_section', 'submit_intake', 'confirm_intake_fields', 'intake_essentials_done',
-        'save_my_availability'
+        'save_my_availability',
+        'feature_settings', 'add_clinician_recommendation', 'decide_clinician_recommendation'
       )),
   '',
   'signed-in users can execute only the listed functions in public'
