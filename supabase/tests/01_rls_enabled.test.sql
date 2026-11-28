@@ -80,7 +80,7 @@ select is(
      from pg_proc p
     where p.pronamespace = 'public'::regnamespace
       and has_function_privilege('anon', p.oid, 'execute')
-      -- The health check's ping (task 0.12) and the invite page's invite_is_open (task 1.5) are the
+      -- The health check's ping (task 0.12) and the invite page's invite_is_open (task 1.5) are
       -- allowed exceptions. Matched by exact signature, so another function with the same name
       -- is not let through (review on #31).
       and p.oid not in ('public.health_ping()'::regprocedure,
@@ -94,7 +94,7 @@ select is(
                and pg_get_function_identity_arguments(p.oid) = ''
                and pg_get_function_result(p.oid) = 'event_trigger')),
   '',
-  'anon cannot execute any function in public except health_ping, invite_is_open (and the hosted rls_auto_enable)'
+  'anon cannot execute any function in public except health_ping and invite_is_open (and the hosted rls_auto_enable)'
 );
 
 -- Signed-in users may call only the functions on this list (review on PR #22). Add a function
