@@ -8,7 +8,8 @@
 -- it there. The service role (no signed-in person, the seed) is not limited. Once the owner has
 -- activated the routine, family caregivers edit it as any other routine.
 --
--- Dated before Suchith's #48 and #49 (20261127080000), so it does not change their push order.
+-- Dated after #70 (20261128020000) and before #40 (20261128030000). It was 20261127076000 until #48,
+-- #49, #69 and #70 merged first.
 create or replace function public.task_definitions_intake_owner()
 returns trigger
 language plpgsql
