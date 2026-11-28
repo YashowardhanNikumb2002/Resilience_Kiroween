@@ -94,7 +94,7 @@ export type GuidanceResponse = {
   responseMode: "card" | "no_match";
   matchedCardId: string | null;
   redFlagRuleIds: string[];
-  /** Built-in rules that matched (no approved rule of that kind loaded, or the safety answer). */
+  /** Built-in rules that matched (they always apply), and "Safety check" for the safety answer. */
   builtInFlags: string[];
   /** True when the rules could not be evaluated, so the notice is shown to be safe. */
   redFlagCheckFailed: boolean;
@@ -136,14 +136,16 @@ const SIGNALS = [
 ] as const;
 
 /**
- * Built-in rules, used when no approved rule of that kind is loaded (review on #63), so the
- * urgent notice never depends on library content being in place. The categories are the ones
+ * Built-in rules. They always apply, next to any approved rules (review on #63), so the urgent
+ * notice never depends on library content being in place. The categories are the ones
  * Nishita approved under OI-1 (#57), with the phrases from her list. They err toward showing the
- * notice: a false alarm is safer than a missed one. Approved database rules replace them.
+ * notice: a false alarm is safer than a missed one. Approved database rules add to them.
  */
 export const BUILT_IN_KEYWORD_RULES: readonly {
   category: string;
   any: readonly string[];
+  /** Phrases removed from the text before this category is checked ("fell asleep" is not a fall). */
+  except?: readonly string[];
 }[] = [
   {
     category: "Sudden change from baseline",
@@ -166,6 +168,12 @@ export const BUILT_IN_KEYWORD_RULES: readonly {
       "fell",
       "fall",
       "fallen",
+      "banged his head",
+      "banged her head",
+      "banged their head",
+      "bumped his head",
+      "bumped her head",
+      "bumped their head",
       "tripped",
       "slipped",
       "on the floor",
@@ -181,6 +189,7 @@ export const BUILT_IN_KEYWORD_RULES: readonly {
       "hurt herself",
       "limping",
     ],
+    except: ["fell asleep", "fall asleep", "falling asleep", "fallen asleep"],
   },
   {
     category: "New confusion",
@@ -211,6 +220,12 @@ export const BUILT_IN_KEYWORD_RULES: readonly {
       "took twice",
       "took too many",
       // wording-ok: words a caregiver might type, matched to show the urgent notice; never shown as advice
+      "pills twice",
+      // wording-ok: as above
+      "medicine twice",
+      // wording-ok: as above
+      "medication twice",
+      // wording-ok: words a caregiver might type, matched to show the urgent notice; never shown as advice
       "extra pill",
       "wrong pill",
       "wrong medicine",
@@ -224,18 +239,15 @@ export const BUILT_IN_KEYWORD_RULES: readonly {
       "left the house",
       "went out alone",
       "out the door alone",
-      "can't find him",
-      "can't find her",
-      "can't find them",
-      "cannot find him",
-      "cannot find her",
-      "cannot find them",
-      "couldn't find him",
-      "couldn't find her",
-      "couldn't find them",
-      "could not find him",
-      "could not find her",
-      "could not find them",
+      // Any person: "we cannot find Henry". This also matches "can't find my keys", which shows the
+      // notice when it isn't needed; a missed person is worse (review on #63).
+      "can't find",
+      "cannot find",
+      "couldn't find",
+      "could not find",
+      "keeps wandering",
+      "door was open",
+      "door was left open",
       "walked out the door",
       "out the front door",
       "wandered off",
@@ -258,6 +270,7 @@ export const BUILT_IN_KEYWORD_RULES: readonly {
       "won't wake",
       "will not wake",
       "choking",
+      "choked",
       "seizure",
       "face drooping",
       "slurred speech",
@@ -275,6 +288,7 @@ export const BUILT_IN_KEYWORD_RULES: readonly {
       "vomiting",
       "throwing up",
       "very weak",
+      "dizzy",
       "very sleepy",
       "not drinking",
       "hasn't eaten all day",
@@ -299,9 +313,9 @@ export type RedFlagResult = {
 /**
  * Keyword rules: `{ "any": ["had a fall", "fell"] }` matches when any phrase is in the text.
  * Record and answer rules: `{ "signal": "unresolved_tasks" }` matches when that signal is true.
- * Anything else is a broken rule, and a broken rule fails closed. With no approved keyword rule,
- * the built-in keyword rules apply; with no approved record rule, the built-in signals apply. A
- * yes to "Is anyone in danger?" always shows the notice, whatever the rules say (R14.6).
+ * Anything else is a broken rule, and a broken rule fails closed. The built-in keyword rules and
+ * signals always apply as well, so an approved rule only adds coverage. A yes to "Is anyone in
+ * danger?" always shows the notice, whatever the rules say (R14.6).
  */
 export function evaluateRedFlags(
   text: string,
@@ -352,13 +366,19 @@ export function evaluateRedFlags(
       failed = true;
     }
   }
-  if (!list.some((r) => r.kind === "keyword"))
-    for (const r of BUILT_IN_KEYWORD_RULES)
-      if (r.any.some((phrase) => hasPhrase(norm, phrase)))
-        builtIn.push(r.category);
-  if (!list.some((r) => r.kind === "record"))
-    for (const k of BUILT_IN_SIGNALS)
-      if (sig[k] === true) builtIn.push(`signal:${k}`);
+  // The built-in rules always apply, next to the approved ones: an approved rule adds coverage
+  // and never removes any (review on #63: one approved "had a fall" rule used to switch off every
+  // other category).
+  for (const r of BUILT_IN_KEYWORD_RULES) {
+    const text = (r.except ?? []).reduce(
+      (t, phrase) => t.replaceAll(normalize(phrase), " "),
+      norm,
+    );
+    if (r.any.some((phrase) => hasPhrase(text, phrase)))
+      builtIn.push(r.category);
+  }
+  for (const k of BUILT_IN_SIGNALS)
+    if (sig[k] === true) builtIn.push(`signal:${k}`);
   if (sig.safety_yes === true) builtIn.push("Safety check");
   return {
     matched: [...new Set(matched)].sort(),
