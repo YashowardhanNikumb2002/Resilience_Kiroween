@@ -39,7 +39,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
 
   - [x] 0.5 Add the day theme tokens (Suchith)
     - Define the day colour tokens as CSS variables in the Tailwind config, including the `border` token. Build every component on tokens only, never on raw hex values. Add the token file with the list of allowed color pairs.
-    - Done when: a unit test passes for every allowed day pair (text 4.5 to 1, borders and focus 3 to 1).
+    - Done when: a unit test passes for every allowed day pair (text 4.5 to 1, borders and focus 3 to 1), satisfying **Property 24 (X)** from the design.
     - _Requirements: 17.2, 17.3, 17.4, A-3_
     - Status: done in PR #18. The `border` token is still "proposed" in `design.md` and waits for Nishita. The night values come at the Dec 1 checkpoint (OD-35).
 
@@ -159,7 +159,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - _Requirements: 2.2, 2.3, 2.5, 2.9, E-3, P-3_
 
   - [x] 1.9 Write property tests for access (Yash) **(required, because property-based testing is a judged Kiro topic and access rules are where it helps most)**
-    - Properties 2, 9, 12 and 13 from the design, using fast-check where the logic is pure. Log any bug a property test finds in `docs/kiro-usage-log.md`, and log it too if none was found.
+    - Properties 2 (B), 9 (I), 12 (L) and 13 (M) from the design, using fast-check where the logic is pure. Log any bug a property test finds in `docs/kiro-usage-log.md`, and log it too if none was found.
     - Done when: the properties run in CI.
     - Status 2026-11-25: built, in review. fast-check 4.11 (MIT, dev only). **Property 12 (L)** in `src/server/safe-log.property.test.ts` (unit job): for any fields, values and event name, no generated note reaches the log line, every logged value passed its field's rule, and `reportError` logs nothing from any thrown value. **Properties 2 (B), 9 (I) and 13 (M)** in `supabase/rls/properties.test.ts` (database job), as signed-in people through the API: outsiders get the same answer for real and random ids on every table and the one plain refusal from every write function; for any profile text no audit entry contains it and update, delete or truncate never change the log; and a model-based test runs random sequences of joins, role changes, removals and reads and checks every read against a model of who is active. **Result:** no bug found in the current code. Planted faults were each found with a shrunk counterexample (for example `read(removedMember)` when `has_role` ignored removal). One weakness was in the test itself: the first note generator missed a planted path-pattern fault, the same gap Suchith found by hand in #9, so the generator now also makes path, code, event and no-space notes, and it finds both of his findings. CI passed on PR #26 (unit and database jobs), 2026-11-25. **After Suchith's review of #26:** property 9 now expects exactly one `profile_edited` entry when the text changes and none when it repeats (with profile auditing switched off, it fails; the old `<= 1` passed), the model also checks memberships, consents and the circle's audit entries after each step (a planted consents leak to family caregivers failed it), and one title no longer claims the service role. Property 2's by-role gap is covered by the new E-3 test in 1.8.
     - _Requirements: 2.2, 2.5, 2.8, P-4_
@@ -207,7 +207,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - _Requirements: 4.5, 4.6, 4.12, 13.3, 13.7_
 
   - [ ]* 2.7 Write property tests for tasks and recommendations (Yash)
-    - Properties 1, 7, 16, 17, 19 and 22 from the design.
+    - Properties 1 (A), 7 (G), 16 (P), 17 (Q), 19 (S) and 22 (V) from the design. Property A: status and support level are independent. Property G: only verified entries count as administered. Property P: idempotent saves. Property Q: only confirmed recommendations reach the plan. Property S: intake output is inactive until confirmed. Property V: "What got in the way" belongs only to tasks that were not completed.
     - _Requirements: 4.5, 4.6, 4.12, 13.3, 15.2_
 
 - [ ] 3. Observations, behavior bar, shifts and handoffs (Nov 27 to Nov 30)
@@ -260,7 +260,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - _Requirements: 5.11, 5.12, 14.2, 14.10_
 
   - [ ]* 3.9 Write property tests for observations and handoffs (Yash)
-    - Properties 4, 15, 20, 21 and 27 from the design.
+    - Properties 4 (D), 15 (O), 20 (T), 21 (U) and 27 (AA) from the design. Property D: work carries forward, reading blocks nothing, submitted handoffs are frozen. Property O: handoff submit rules. Property T: a bar tap is saved first and never blocks a handoff. Property U: bar configuration stays inside its limits. Property AA: the bar changes only when the owner says so.
     - _Requirements: 5.6, 5.8, 5.9, 14.3, 14.16_
 
 - [ ] 4. Guidance cards (Nov 28 to Nov 30)
@@ -303,7 +303,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - _Requirements: 7.3, 7.4, 7.9, 7.12, P-4, NFR-9_
 
   - [ ]* 4.7 Write property tests for guidance (Yash)
-    - Properties 5, 8 and 11 from the design.
+    - Properties 5 (E), 8 (H) and 11 (K) from the design. Property E: guidance is grounded. Property H: every guidance request leaves provenance. Property K: escalation comes first.
     - _Requirements: 7.3, 7.9, 7.12_
 
 - [ ] 5. Progress (Nov 30)
