@@ -32,6 +32,17 @@ export function InfoPoint({
   const panelId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  // The focus check runs one tick after a tap outside, after the panel has closed, so it must
+  // outlive the closing. It is cleared only when the info point unmounts (review on #52).
+  const focusTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  useEffect(
+    () => () => {
+      if (focusTimer.current !== undefined) clearTimeout(focusTimer.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -66,7 +77,8 @@ export function InfoPoint({
         setOpen(false);
         // For a touch, the browser moves focus after the pointer is released (with the mouse events
         // it sends next), so look at focus one tick later, when it has settled.
-        setTimeout(() => {
+        if (focusTimer.current !== undefined) clearTimeout(focusTimer.current);
+        focusTimer.current = setTimeout(() => {
           const active = document.activeElement;
           if (
             !active ||
