@@ -1,0 +1,5 @@
+### 2026-11-27 · Yash · Task 4.3: the guidance engine
+- Kiro built the matcher, the red-flag evaluator and the response builder as pure functions, as the design's module interface asks. Two fast-check properties cover them: the urgent notice is first whenever a rule matches or cannot be checked (K), and the same input always gives the same response (E).
+- Record-based red flags need records a helper may not read, so the database returns those signals as true or false only. The task's consent-flags function follows the same pattern.
+- The guidance-sources guard from 4.1 checked the new code as it was written: guidance code may call only listed database functions, so adding the two new ones had to be explicit, in this PR.
+- A unit test example shows a known limit Kiro had raised with Nishita: "fell asleep" sets off the fall rule if the phrase list includes "fell". Three planted faults each failed a test. Kiro again started with an uncommitted file on `main` and moved it to a branch before committing.

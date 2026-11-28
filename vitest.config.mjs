@@ -8,6 +8,8 @@ export default defineConfig({
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
       // `server-only` throws outside the Next.js server build, so tests use a no-op stand-in.
+      // Same as "@/*" in tsconfig.json, so app modules that import "@/..." can be tested.
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
       "server-only": fileURLToPath(
         new URL("./scripts/lib/server-only-stub.mjs", import.meta.url),
       ),

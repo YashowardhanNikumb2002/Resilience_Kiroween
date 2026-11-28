@@ -615,6 +615,17 @@ Object.assign(WRITERS, {
     }),
   },
 });
+// Task 4.3: every caregiver role reads the consent flags and record signals (true or false only).
+Object.assign(WRITERS, {
+  guidance_consent: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+  guidance_record_signals: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+});
 // Task 2.4: the intake (owner and family) and each member's own availability.
 Object.assign(WRITERS, {
   save_intake_section: {
