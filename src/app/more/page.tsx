@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { OWNER_LABELS } from "@/content/owner-labels";
+import { PROFILE_LABELS } from "@/content/profile-labels";
 import { loadOwnerCircle } from "@/server/owner-circle";
 
 const link =
@@ -12,6 +13,9 @@ export default async function MorePage() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">{OWNER_LABELS.moreHeading}</h1>
+      <Link href="/more/profile" className={link}>
+        {PROFILE_LABELS.heading}
+      </Link>
       {owner.status === "ok" && (
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">
