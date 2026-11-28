@@ -225,7 +225,7 @@ describe("Property 9 (I): the audit log is append-only and holds no free text (2
             (await db.query("select max(id) as m from public.audit_log"))
               .rows[0].m ?? 0;
           const current = await db.query(
-            "select version, value_text from public.profile_fields where circle_id = $1 and field_key = $2",
+            'select version, value_text, "group" from public.profile_fields where circle_id = $1 and field_key = $2',
             [circle.circleId, `p_${key}`],
           );
           await must("owner", "save_profile_field", {
@@ -240,9 +240,12 @@ describe("Property 9 (I): the audit log is append-only and holds no free text (2
             [before],
           );
           expect(JSON.stringify(rows).toUpperCase()).not.toContain(TOKEN);
-          // A save that changes the text writes exactly one entry; one that repeats the current
-          // text changes nothing and writes none (review on #26).
-          const changed = current.rows[0]?.value_text !== value;
+          // A save that changes the text or the group writes exactly one entry; one that repeats
+          // both changes nothing and writes none (review on #26). The group counts too: fast-check
+          // found a case (seed -327617719) where the same key and text moved to another group.
+          const changed =
+            current.rows[0]?.value_text !== value ||
+            current.rows[0]?.group !== group;
           expect(rows.filter((r) => r.action === "profile_edited").length).toBe(
             changed ? 1 : 0,
           );
