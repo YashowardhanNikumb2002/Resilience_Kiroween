@@ -1,0 +1,6 @@
+### 2026-11-27 · Yash · Playwright MCP and the design system pass
+- Added the Playwright MCP server (`@playwright/mcp`, isolated profile, 360x800 viewport) to the workspace MCP config. Kiro could not write `.kiro/settings/mcp.json` because of a permission rule, so Yash added the entry by hand. The entry was lost once when the branch moved and had to be added again.
+- Kiro used it to screenshot screens at 360 px and to run in-page checks for sideways scrolling, tap targets under 44 px and text contrast. This is the first time Kiro could see the result of a UI change instead of editing blind.
+- Kiro built four throwaway look mockups and a font comparison page, screenshotted them, and opened them in Chrome. Yash, Nishita and Suchith chose the layout and the fonts (Figtree text, Fraunces italic wordmark) on a call. Kiro then applied them and added task 0.17 and a typography section to `design.md`.
+- Playwright caught two problems a code check missed: the dev server kept serving a stale stylesheet after the font change (fixed by clearing `.next`), and the wordmark was rendering in the system font. Full-page screenshots also misplace fixed or sticky bars, so the mockups needed a second capture.
+- Not done yet: the contrast test does not cover text on the gradient, and the bottom navigation is unchecked because its routes do not exist.

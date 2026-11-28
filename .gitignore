@@ -47,3 +47,6 @@ next-env.d.ts
 .idea
 .vscode/*
 !.vscode/extensions.json
+
+# Playwright MCP output (screenshots and page snapshots)
+/.playwright-mcp
