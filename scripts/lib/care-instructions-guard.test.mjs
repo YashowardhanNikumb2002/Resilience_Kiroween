@@ -25,6 +25,24 @@ describe("care instructions: no guidance, suggestion or AI write path (task 1.6,
     }
   });
 
+  it("flags guidance, suggestion and AI code that touches clinician recommendations (2.5, R13.7)", () => {
+    for (const text of [
+      'rpc("add_clinician_recommendation", args)',
+      'rpc("decide_clinician_recommendation", args)',
+      'from("clinician_recommendations").select("*")',
+    ])
+      for (const path of [
+        "src/server/guidance/respond.ts",
+        "src/server/suggestions/plan.ts",
+      ])
+        expect(checkFile(path, text), `${path}: ${text}`).toHaveLength(1);
+    expect(
+      checkFile(
+        "src/app/plan/page.tsx",
+        'rpc("add_clinician_recommendation", args)',
+      ),
+    ).toEqual([]);
+  });
   it("flags a call to the write function from any file not on the allow list", () => {
     expect(
       checkFile(

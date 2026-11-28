@@ -11,6 +11,7 @@
  * forbidden record look the same, that write functions refuse the wrong roles and a missing
  * version, and that removal in the middle of a session ends access to every table.
  */
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import pg from "pg";
 import {
@@ -293,6 +294,14 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
+  // Task 2.5: one proposed and one declined item. A helper reads confirmed items only.
+  clinician_recommendations: {
+    owner: 2,
+    familyCaregiver: 2,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
 };
 // The column that ties each table to the seeded circle (care_circles is the circle itself).
 const CIRCLE_COLUMN = (table: string) =>
@@ -319,6 +328,7 @@ const HISTORY: Record<Persona, string[]> = {
     "abc_cause_checks",
     "abc_observations",
     "clinician_instructions",
+    "clinician_recommendations",
     "consents",
     "handoffs",
     "person_profiles",
@@ -332,6 +342,7 @@ const HISTORY: Record<Persona, string[]> = {
     "abc_cause_checks",
     "abc_observations",
     "clinician_instructions",
+    "clinician_recommendations",
     "person_profiles",
     "profile_fields",
     "routine_templates",
@@ -565,15 +576,40 @@ Object.assign(WRITERS, {
     }),
   },
 });
+// Task 2.5: owners and family caregivers add and decide clinician-recommended items (R13.1, R13.3).
+Object.assign(WRITERS, {
+  add_clinician_recommendation: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_client_id: "00000000-0000-4000-8000-00000000c0de",
+      p_kind: "activity",
+      p_title: "x",
+      p_details: null,
+      p_clinician_name: "Dr. Rivera (fictional)",
+      p_recommended_on: "2099-01-01",
+    }),
+  },
+  decide_clinician_recommendation: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({
+      p_recommendation_id: ids.recommendation,
+      p_decision: "decline",
+      p_expected_version: 99,
+    }),
+  },
+});
 // accept_invitation is open to every signed-in person by design: the code is the permission.
 const OPEN_FUNCTIONS = [
   "accept_invitation",
   "complete_onboarding_part",
+  "feature_settings",
   "my_onboarding_complete",
 ];
 const OPEN_ARGS: Record<string, Record<string, unknown>> = {
   accept_invitation: { p_code: "x" },
   complete_onboarding_part: { p_part: "understand_change" },
+  feature_settings: {},
   my_onboarding_complete: {},
 };
 const HELPER_FUNCTIONS = [
@@ -812,6 +848,36 @@ beforeAll(async () => {
       p_disclaimer_version: "2026-11-25",
       p_question_text: "He keeps asking to go out.",
     });
+  // Task 2.5: one proposed item, and one declined (its history row).
+  ids.recommendation = (
+    (await must("owner", "add_clinician_recommendation", {
+      p_circle_id: c,
+      p_client_id: randomUUID(),
+      p_kind: "exercise",
+      p_title: "Chair exercises",
+      p_details: "Ten minutes, seated.",
+      p_clinician_name: "Dr. Rivera (fictional)",
+      p_recommended_on: "2026-11-20",
+    })) as { id: string }
+  ).id;
+  const declined = (await must(
+    "familyCaregiver",
+    "add_clinician_recommendation",
+    {
+      p_circle_id: c,
+      p_client_id: randomUUID(),
+      p_kind: "respite_session",
+      p_title: "Adult day program visit",
+      p_details: null,
+      p_clinician_name: "Dr. Rivera (fictional)",
+      p_recommended_on: "2026-11-20",
+    },
+  )) as { id: string; version: number };
+  await must("owner", "decide_clinician_recommendation", {
+    p_recommendation_id: declined.id,
+    p_decision: "decline",
+    p_expected_version: declined.version,
+  });
   ids.helperMembership = (
     await db.query(
       "select id from public.memberships where circle_id = $1 and user_id = $2",
@@ -901,6 +967,7 @@ describe("a missing and a forbidden record look the same (E-3)", () => {
     "person_profiles",
     "profile_fields",
     "clinician_instructions",
+    "clinician_recommendations",
   ];
   it("for every table with a uuid id, an outsider's answer is identical for a real and a missing id", async () => {
     const real: Record<string, string> = {};
@@ -931,6 +998,8 @@ describe("a missing and a forbidden record look the same (E-3)", () => {
   it("by role too (R2.3): a helper's answer is identical for a record their role hides and a missing one", async () => {
     const hidden: [string, string][] = [
       ["profile_fields", ids.hiddenField],
+      // A proposed clinician-recommended item (2.5).
+      ["clinician_recommendations", ids.recommendation],
       [
         "consents",
         (

@@ -6,6 +6,8 @@
 // Rule 2: anywhere else in src/, the write function `save_clinician_instruction` may be called
 //         only from the files listed in ALLOWED_WRITERS: the owner's care-instructions screen
 //         and its server code, once they exist. Add a file here only in a reviewed pull request.
+// Rule 1 also covers clinician-recommended items (task 2.5, R13.7): no AI or suggestion feature
+//         may create, edit or confirm one, so that code does not mention the table or its writers.
 //
 // The database is the real lock (only owners, only through the function). This guard keeps an AI
 // or suggestion feature from even trying.
@@ -16,7 +18,8 @@ export const ALLOWED_WRITERS = [];
 
 const RESTRICTED_PATH =
   /(^|[/._-])(guidance|suggestions?|ai|assistant|llm|prompts?)([/._-]|$)/i;
-const MENTION = /clinician_instructions|save_clinician_instruction/;
+const MENTION =
+  /clinician_instructions|save_clinician_instruction|clinician_recommendations|add_clinician_recommendation|decide_clinician_recommendation/;
 const WRITE_CALL = /save_clinician_instruction/;
 const SOURCE = /\.(ts|tsx|js|jsx|mjs|cjs)$/;
 
