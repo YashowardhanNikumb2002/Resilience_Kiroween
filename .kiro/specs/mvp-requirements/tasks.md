@@ -350,6 +350,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
 
   - [ ] 6.6 Prepare the repository for going public (Yash, Team)
     - Run the secret and fictional-data scan on the working tree and full history. Complete the license decision (OD-18) and add the `LICENSE` file. Follow the public-repo checklist, including the case study summary (OD-19) and the git-history decision (OI-21). Confirm `.kiro/` is committed and `git check-ignore -q --no-index .kiro` exits with 1. Open the repo signed out and follow the README. Do not make the repo public without all three members agreeing.
+    - **Commit email (Yash, added 2026-11-27, OI-21):** older commits were made with an old email address. The history is cleaned before the repo goes public.
     - Done when: the checklist in `design.md` is complete and the three members have said yes.
     - _Requirements: HC-1, HC-2, HC-3, HC-10, HC-12, P-1, P-2_
 
