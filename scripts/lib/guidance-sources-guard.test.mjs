@@ -39,6 +39,24 @@ describe("guidance reads only the approved library (task 4.1, R7.5, P-2)", () =>
       checkFile("src/server/ai/prompt.ts", 'const u = "https://example.org";'),
     ).toHaveLength(1);
   });
+  it("allows a literal /api/ path of this app, and nothing wider (task 4.4)", () => {
+    const at = "src/components/guidance/GuidanceFlow.tsx";
+    expect(
+      checkFile(at, 'await fetch("/api/guidance", { method: "POST" })'),
+    ).toEqual([]);
+    expect(checkFile(at, "await fetch(`/api/guidance`)")).toEqual([]);
+    expect(checkFile(at, "await fetch(url)")).toHaveLength(1);
+    expect(checkFile(at, "await fetch(`/api/${route}`)")).toHaveLength(1);
+    expect(checkFile(at, 'await fetch("//evil.example/api/x")')).toHaveLength(
+      1,
+    );
+    expect(
+      checkFile(at, 'await fetch("https://example.org/api/guidance")'),
+    ).toHaveLength(1);
+    expect(
+      checkFile(at, 'await fetch("/api/guidance"); await fetch(other)'),
+    ).toHaveLength(1);
+  });
   it("allows the library, guidance fields and the provenance function", () => {
     expect(
       checkFile(
