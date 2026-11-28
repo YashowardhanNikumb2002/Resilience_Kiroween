@@ -19,6 +19,15 @@ export const NAV_ITEMS = [
 
 export type NavIcon = (typeof NAV_ITEMS)[number]["icon"];
 
+/**
+ * What each info point is about. The button name is "<infoPointButtonPrefix> <topic>".
+ * Add the topic here, not at the call site, so Nishita's review sees every word. Drafts.
+ */
+export const INFO_POINT_TOPICS = {
+  behaviorBar: "the behavior bar",
+} as const;
+export type InfoPointTopic = keyof typeof INFO_POINT_TOPICS;
+
 export const UI_LABELS = {
   skipToContent: "Skip to main content",
   mainNavigation: "Main navigation",
@@ -40,6 +49,9 @@ export const UI_LABELS = {
   evidenceLink: "See the entries",
   sourceLabel: "Source",
   uncertaintyLabel: "How sure",
+  // Info point (task 0.7). Drafts for Nishita. The button name is "<prefix> <topic>" (topics: INFO_POINT_TOPICS).
+  infoPointButtonPrefix: "More about",
+  infoPointClose: "Close",
 } as const;
 
 /** Sign-in screen wording (task 1.4). Drafts. Nishita approves the wording with the standard texts. */

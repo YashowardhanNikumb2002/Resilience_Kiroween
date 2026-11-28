@@ -262,6 +262,22 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
+  // Task 2.4: owners and family caregivers read the intake; helpers see none of it.
+  intake_forms: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  // Task 2.4: each member reads their own availability; the owner reads everyone's.
+  caregiver_availability: {
+    owner: 2,
+    familyCaregiver: 0,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
   // Task 5.1: progress detail views for owners and family caregivers; helpers read counts only.
   // The matrix seed has no completed entry and no positive observation, so two views read 0 here;
   // supabase/rls/progress.test.ts shows owners and family caregivers reading rows that helpers do not.
@@ -289,6 +305,15 @@ const READ: Record<string, Record<Persona, Count>> = {
   progress_handoff_continuity_v: {
     owner: 2,
     familyCaregiver: 2,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  // OD-38: good moments follow the ABC rules. The matrix seed has no positive tag, so 0 here;
+  // supabase/rls/good-moments.test.ts covers the helper limit.
+  good_moments_v: {
+    owner: 0,
+    familyCaregiver: 0,
     professionalHelper: 0,
     nonMember: 0,
     removedMember: 0,
@@ -590,6 +615,39 @@ Object.assign(WRITERS, {
     }),
   },
 });
+// Task 2.4: the intake (owner and family) and each member's own availability.
+Object.assign(WRITERS, {
+  save_intake_section: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_section: "strengths_goals",
+      p_answers: {},
+      p_expected_version: 99,
+    }),
+  },
+  submit_intake: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({ p_circle_id: "00000000-0000-4000-8000-000000000000" }),
+  },
+  confirm_intake_fields: {
+    allowed: ["owner"],
+    args: () => ({ p_circle_id: circle.circleId, p_field_ids: [] }),
+  },
+  intake_essentials_done: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+  save_my_availability: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_days_and_hours: [],
+      p_limits: null,
+      p_expected_version: 99,
+    }),
+  },
+});
 // Task 5.1: every member reads the counts-only progress summary; outsiders are refused.
 Object.assign(WRITERS, {
   progress_summary_counts: {
@@ -839,6 +897,20 @@ beforeAll(async () => {
     p_section: "incidents_response",
     p_shared: false,
   });
+  // Task 2.4: one intake section, and availability for the owner and the helper.
+  await must("owner", "save_intake_section", {
+    p_circle_id: c,
+    p_section: "identity_connection",
+    p_answers: { preferred_name: "Hal" },
+    p_expected_version: null,
+  });
+  for (const p of ["owner", "professionalHelper"] as Persona[])
+    await must(p, "save_my_availability", {
+      p_circle_id: c,
+      p_days_and_hours: [{ days: ["mon"], from: "07:00", to: "11:00" }],
+      p_limits: null,
+      p_expected_version: null,
+    });
   // Task 4.1: one guidance request each by the owner and the helper ("no approved match").
   for (const p of ["owner", "professionalHelper"] as Persona[])
     await must(p, "record_guidance_request", {
@@ -1046,7 +1118,9 @@ describe("no direct writes, for every table and person", () => {
           // 42501: no permission. 55000, for upcoming_coverage_v only: a view that groups rows
           // cannot be written at all, so PostgreSQL refuses before it checks permissions (3.6).
           expect(
-            table === "upcoming_coverage_v" || table.startsWith("progress_")
+            table === "upcoming_coverage_v" ||
+              table === "good_moments_v" ||
+              table.startsWith("progress_")
               ? ["42501", "55000"]
               : ["42501"],
             `${persona} ${op} ${table}`,
