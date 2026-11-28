@@ -263,6 +263,22 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
+  // Task 2.4: owners and family caregivers read the intake; helpers see none of it.
+  intake_forms: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  // Task 2.4: each member reads their own availability; the owner reads everyone's.
+  caregiver_availability: {
+    owner: 2,
+    familyCaregiver: 0,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
   // Task 5.1: progress detail views for owners and family caregivers; helpers read counts only.
   // The matrix seed has no completed entry and no positive observation, so two views read 0 here;
   // supabase/rls/progress.test.ts shows owners and family caregivers reading rows that helpers do not.
@@ -298,6 +314,15 @@ const READ: Record<string, Record<Persona, Count>> = {
   clinician_recommendations: {
     owner: 2,
     familyCaregiver: 2,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  // OD-38: good moments follow the ABC rules. The matrix seed has no positive tag, so 0 here;
+  // supabase/rls/good-moments.test.ts covers the helper limit.
+  good_moments_v: {
+    owner: 0,
+    familyCaregiver: 0,
     professionalHelper: 0,
     nonMember: 0,
     removedMember: 0,
@@ -374,6 +399,10 @@ const WRITERS: Record<
       p_role: "family_caregiver",
       p_email: "matrix-invitee@example.test",
     }),
+  },
+  cancel_invitation: {
+    allowed: ["owner"],
+    args: () => ({ p_invitation_id: ids.openInvitation }),
   },
   remove_member: {
     allowed: ["owner"],
@@ -601,6 +630,50 @@ Object.assign(WRITERS, {
     }),
   },
 });
+// Task 4.3: every caregiver role reads the consent flags and record signals (true or false only).
+Object.assign(WRITERS, {
+  guidance_consent: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+  guidance_record_signals: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+});
+// Task 2.4: the intake (owner and family) and each member's own availability.
+Object.assign(WRITERS, {
+  save_intake_section: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_section: "strengths_goals",
+      p_answers: {},
+      p_expected_version: 99,
+    }),
+  },
+  submit_intake: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({ p_circle_id: "00000000-0000-4000-8000-000000000000" }),
+  },
+  confirm_intake_fields: {
+    allowed: ["owner"],
+    args: () => ({ p_circle_id: circle.circleId, p_field_ids: [] }),
+  },
+  intake_essentials_done: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+  save_my_availability: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_days_and_hours: [],
+      p_limits: null,
+      p_expected_version: 99,
+    }),
+  },
+});
 // Task 5.1: every member reads the counts-only progress summary; outsiders are refused.
 Object.assign(WRITERS, {
   progress_summary_counts: {
@@ -651,6 +724,9 @@ const OPEN_ARGS: Record<string, Record<string, unknown>> = {
   my_onboarding_complete: {},
   bar_rules: {},
 };
+// invite_is_open is callable by signed-out visitors too: it returns only true or false for a
+// code, which is how the invite page decides to show "Page not found" (task 1.5).
+const PUBLIC_FUNCTIONS = ["invite_is_open"];
 const HELPER_FUNCTIONS = [
   "can_read_handoff",
   "can_read_history",
@@ -875,6 +951,20 @@ beforeAll(async () => {
     p_section: "incidents_response",
     p_shared: false,
   });
+  // Task 2.4: one intake section, and availability for the owner and the helper.
+  await must("owner", "save_intake_section", {
+    p_circle_id: c,
+    p_section: "identity_connection",
+    p_answers: { preferred_name: "Hal" },
+    p_expected_version: null,
+  });
+  for (const p of ["owner", "professionalHelper"] as Persona[])
+    await must(p, "save_my_availability", {
+      p_circle_id: c,
+      p_days_and_hours: [{ days: ["mon"], from: "07:00", to: "11:00" }],
+      p_limits: null,
+      p_expected_version: null,
+    });
   // Task 4.1: one guidance request each by the owner and the helper ("no approved match").
   for (const p of ["owner", "professionalHelper"] as Persona[])
     await must(p, "record_guidance_request", {
@@ -922,6 +1012,13 @@ beforeAll(async () => {
       [c, h.people.professionalHelper.userId],
     )
   ).rows[0].id;
+  // The one open invite the harness creates (an invite is a read row, so none is added here).
+  ids.openInvitation = (
+    await db.query(
+      "select id from public.invitations where circle_id = $1 and accepted_at is null and cancelled_at is null",
+      [c],
+    )
+  ).rows[0].id;
 }, 60_000);
 
 afterAll(async () => {
@@ -943,7 +1040,12 @@ describe("the matrix covers everything in the database", () => {
       "select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', oid, 'execute') order by 1",
     );
     expect(rows.map((r) => r.proname)).toEqual(
-      [...Object.keys(WRITERS), ...OPEN_FUNCTIONS, ...HELPER_FUNCTIONS].sort(),
+      [
+        ...Object.keys(WRITERS),
+        ...OPEN_FUNCTIONS,
+        ...PUBLIC_FUNCTIONS,
+        ...HELPER_FUNCTIONS,
+      ].sort(),
     );
   });
 });
@@ -1115,7 +1217,9 @@ describe("no direct writes, for every table and person", () => {
           // 42501: no permission. 55000, for upcoming_coverage_v only: a view that groups rows
           // cannot be written at all, so PostgreSQL refuses before it checks permissions (3.6).
           expect(
-            table === "upcoming_coverage_v" || table.startsWith("progress_")
+            table === "upcoming_coverage_v" ||
+              table === "good_moments_v" ||
+              table.startsWith("progress_")
               ? ["42501", "55000"]
               : ["42501"],
             `${persona} ${op} ${table}`,

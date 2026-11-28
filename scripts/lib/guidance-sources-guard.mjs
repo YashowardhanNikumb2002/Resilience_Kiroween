@@ -25,7 +25,12 @@ export const ALLOWED_TABLES = [
   "person_profiles",
   "guidance_requests",
 ];
-export const ALLOWED_FUNCTIONS = ["record_guidance_request"];
+export const ALLOWED_FUNCTIONS = [
+  "record_guidance_request",
+  // 4.3: true or false only, no record contents.
+  "guidance_consent",
+  "guidance_record_signals",
+];
 
 const RESTRICTED_PATH =
   /(^|[/._-])(guidance|suggestions?|ai|assistant|llm|prompts?)([/._-]|$)/i;

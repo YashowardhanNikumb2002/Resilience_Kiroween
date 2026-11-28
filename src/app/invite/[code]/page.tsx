@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { InviteForm } from "@/components/auth/InviteForm";
 import { INVITE_LABELS } from "@/content/ui-labels";
+import { serverClient } from "@/server/supabase";
 
 // The invite code is in the address, so the browser must not send it on to other sites.
 export const metadata: Metadata = {
@@ -19,18 +21,35 @@ function readCode(code: string): string {
   }
 }
 
-// Public page (see PUBLIC in src/server/route-guard.ts). The page cannot tell whether the code is
-// valid, because only the database hook and accept_invitation() may check it.
+// Public page (see PUBLIC in src/server/route-guard.ts). It asks the database whether the link can
+// still work, through invite_is_open(), which answers only true or false. A link that does not
+// exist, was used or cancelled, has expired or was sent by someone who is no longer an owner gets
+// "Page not found", so the form is never shown for it. If the check itself fails (the database is
+// not reachable), the form still shows: the sign-up hook and accept_invitation() refuse a bad link
+// anyway. The page cannot see whether the email matches, so that stays with them.
 export default async function InvitePage({
   params,
 }: PageProps<"/invite/[code]">) {
-  const { code } = await params;
+  const { code: raw } = await params;
+  const code = readCode(raw);
+  let closed = false;
+  try {
+    const supabase = await serverClient();
+    const { data, error } = await supabase.rpc("invite_is_open", {
+      p_code: code,
+    });
+    closed = !error && data === false;
+  } catch {
+    // Check failed: leave the form showing (see above).
+  }
+  // Called outside the try, because notFound() works by throwing.
+  if (closed) notFound();
   return (
     <>
       <div className="flex flex-col gap-4">
         <h1 className="text-2xl font-semibold">{INVITE_LABELS.heading}</h1>
         <p>{INVITE_LABELS.intro}</p>
-        <InviteForm code={readCode(code)} />
+        <InviteForm code={code} />
       </div>
     </>
   );
