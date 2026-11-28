@@ -8,6 +8,10 @@ import type { OwnerErrorCode } from "@/content/owner-labels";
  * so the screen can show its own wording and never a database message. A missing record and a
  * forbidden one both come back as ACCESS_DENIED (E-3): the SQLSTATE 42501 covers both, and the
  * hint that tells the test cases apart is dropped here on purpose.
+ *
+ * Status codes differ between routes: these routes answer 403 ACCESS_DENIED, and the task entry
+ * route (2.2) answers 404 NOT_FOUND. The screens do not branch on the status, and
+ * `ownerErrorText()` shows the same text for both codes.
  */
 const NO_STORE = { "cache-control": "no-store" };
 

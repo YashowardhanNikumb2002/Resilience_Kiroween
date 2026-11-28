@@ -34,7 +34,7 @@ export const MEMBER_LABELS = {
   removeExplain:
     "They lose access right away. What they recorded stays in the record with their name.",
   removeConfirm: "Yes, remove",
-  removeCancel: "Keep in circle",
+  removeCancel: "Keep in care circle",
   removing: "Removing",
   removed: "Removed.",
   openInvitesHeading: "Open invite links",
@@ -88,14 +88,15 @@ export const CONSENT_LABELS = {
   },
   purposesLegend: "What the care circle may use the record for",
   purposeCare: "Coordinating care across the care circle",
-  purposeGuidance: "Showing general guidance that uses the person's profile",
+  purposeGuidance:
+    "Personalized guidance. Uses only the profile details the owner allows.",
   optionalLegend: "Optional. Off unless you turn them on.",
   aiAssistance: "Allow AI assistance",
   aiAssistanceHelp:
-    "If off, guidance shows general information only and does not use the person's profile.",
-  trends: "Allow de-identified trends",
+    "AI assistance is optional and off until you turn it on. When off, guidance shows general information only.",
+  trends: "Share counts without names",
   trendsHelp:
-    "Counts with names and details removed, for the project's review.",
+    "The project team sees these counts, with names and details removed, for review.",
   dateLabel: "Date of consent",
   save: "Save consent",
   saving: "Saving",
@@ -106,7 +107,7 @@ export const CONSENT_LABELS = {
   purposesShort: "Care coordination",
   purposesGuidance: "Personalized guidance",
   aiShort: "AI assistance",
-  trendsShort: "De-identified trends",
+  trendsShort: "Counts shared without names",
   chooseOne: "Choose one.",
   dateRequired: "Enter the date.",
 } as const;
@@ -114,7 +115,7 @@ export const CONSENT_LABELS = {
 export const AUDIT_LABELS = {
   heading: "Activity log",
   intro:
-    "Who changed what, and when, in this care circle. It lists the kind of change, not the text that was written.",
+    "Who did what, and when, in this care circle. It shows the kind of action, not the text that was written.",
   empty: "Nothing has been logged yet.",
   whenColumn: "When",
   whoColumn: "Who",
@@ -150,9 +151,10 @@ export const AUDIT_LABELS = {
 
 /** Wording for each error code that the member and consent routes return. */
 export const OWNER_ERRORS = {
-  ACCESS_DENIED: "You don't have access.",
+  ACCESS_DENIED:
+    "You don't have access to this. Ask the owner of your care circle.",
   SESSION_EXPIRED:
-    "Your session ended. Sign in again to carry on. What you typed is kept.",
+    "Your session ended. Sign in again to keep going. What you typed is kept.",
   AUTH_UNAVAILABLE:
     "Sign-in is not available right now. Try again in a moment.",
   EMAIL_INVALID: "Enter an email address like name@example.com.",
@@ -161,7 +163,7 @@ export const OWNER_ERRORS = {
     "A care circle needs at least one owner. Make someone else an owner first.",
   VERSION_CONFLICT:
     "Someone else saved a change while this page was open. Reload the page to see it, then try again.",
-  CONSENT_DATE_FUTURE: "The date cannot be in the future.",
+  CONSENT_DATE_FUTURE: "Choose today or an earlier date.",
   INVITE_NOT_OPEN:
     "This invite link was already used or cancelled. Reload the page to see the list.",
   NO_PROFILE: "Add the person's preferred name first, then try again.",
@@ -174,7 +176,13 @@ export const OWNER_ERRORS = {
 } as const;
 export type OwnerErrorCode = keyof typeof OWNER_ERRORS;
 
+/**
+ * The member routes answer a missing or forbidden record with 403 ACCESS_DENIED. The task entry
+ * route (2.2) answers the same case with 404 NOT_FOUND. Both are fine for E-3 (the person cannot
+ * tell the two apart), and the screens show the same text for both.
+ */
 export function ownerErrorText(code: unknown): string {
+  if (code === "NOT_FOUND") return OWNER_ERRORS.ACCESS_DENIED;
   return typeof code === "string" && code in OWNER_ERRORS
     ? OWNER_ERRORS[code as OwnerErrorCode]
     : OWNER_ERRORS.SAVE_FAILED;
