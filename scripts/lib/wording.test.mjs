@@ -74,7 +74,10 @@ describe("rules catch what the steering forbids", () => {
     ["time-left", 'export const t = "He may have months to live.";'],
     ["time-left", 'export const t = "She is nearing the end.";'],
     ["time-left", 'export const t = "End-stage care tips.";'],
-    ["time-left", 'export const t = "Tips for the final stage of Alzheimer\'s.";'],
+    [
+      "time-left",
+      'export const t = "Tips for the final stage of Alzheimer\'s.";',
+    ],
     ["time-left", 'export const t = "She is in the last stages of dementia.";'],
     ["time-left", 'export const t = "Final stage dementia care.";'],
     ["time-left", 'export const t = "There is little time left.";'],
