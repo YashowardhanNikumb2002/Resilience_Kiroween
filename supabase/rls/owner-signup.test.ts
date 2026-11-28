@@ -17,6 +17,15 @@ let h: Harness;
 let db: pg.Client;
 const made: string[] = [];
 const PASSWORD = testPassword();
+// The database switch (owner_signup_settings()) is off in the migration. These tests turn it on
+// for this file and put it back after. Only this file signs up owners, so nothing else sees it.
+async function setOwnerSignup(on: boolean) {
+  await db.query(
+    `create or replace function public.owner_signup_settings()
+     returns table (allow_owner_signup boolean) language sql stable set search_path = ''
+     as $$ select ${on} $$`,
+  );
+}
 const email = (tag: string) =>
   `owner-${tag}-${randomBytes(4).toString("hex")}@example.test`;
 
@@ -35,6 +44,7 @@ beforeAll(async () => {
   h = await createHarness();
   db = new pg.Client({ connectionString: h.stack.dbUrl });
   await db.connect();
+  await setOwnerSignup(true);
 }, 30_000);
 
 afterAll(async () => {
@@ -43,6 +53,7 @@ afterAll(async () => {
     await admin.from("care_circles").delete().in("created_by", made);
   }
   for (const id of made) await admin.auth.admin.deleteUser(id);
+  await setOwnerSignup(false);
   await db?.end();
   await h?.cleanup();
 });
@@ -88,6 +99,47 @@ describe("owner sign-up (OD-40)", () => {
   });
 });
 
+describe("the owner sign-up switch (review on #40)", () => {
+  it("is off in the migration: nothing is open until the team turns it on", async () => {
+    await setOwnerSignup(false);
+    try {
+      const refused = await signUpOwner("off");
+      expect(refused.error?.status).toBe(403);
+      const { rows } = await db.query(
+        "select 1 from auth.users where email = $1",
+        [refused.data.user?.email ?? "none"],
+      );
+      expect(rows).toHaveLength(0);
+    } finally {
+      await setOwnerSignup(true);
+    }
+  });
+  it("create_circle() is refused with its own hint while the switch is off", async () => {
+    const { client, data } = await signUpOwner("late-off");
+    await setOwnerSignup(false);
+    try {
+      const { error } = await client.rpc("create_circle", {
+        p_name: "x",
+        p_time_zone: "UTC",
+      });
+      expect(error?.hint).toBe("owner_signup_off");
+    } finally {
+      await setOwnerSignup(true);
+    }
+    const { rows } = await db.query(
+      "select 1 from public.care_circles where created_by = $1",
+      [data.user!.id],
+    );
+    expect(rows).toHaveLength(0);
+  });
+  it("nobody can read the switch directly", async () => {
+    const { client } = await signUpOwner("peek");
+    const { error } = await client.rpc("owner_signup_settings");
+    expect(error).not.toBeNull();
+    const anon = await anonClient(h.stack).rpc("owner_signup_settings");
+    expect(anon.error).not.toBeNull();
+  });
+});
 describe("create_circle()", () => {
   it("creates the circle, the owner membership and an audit entry in one call", async () => {
     const { client, data } = await signUpOwner("circle");
@@ -134,6 +186,22 @@ describe("create_circle()", () => {
     expect(second.error?.hint).toBe("circle_limit");
   });
 
+  it("two calls at the same moment make one circle, and the rest get circle_limit", async () => {
+    const { client, data } = await signUpOwner("race");
+    const args = { p_name: "Race", p_time_zone: "UTC" };
+    const results = await Promise.all(
+      Array.from({ length: 6 }, () => client.rpc("create_circle", args)),
+    );
+    expect(results.filter((r) => !r.error)).toHaveLength(1);
+    for (const r of results.filter((r) => r.error)) {
+      expect(r.error?.hint).toBe("circle_limit");
+    }
+    const { rows } = await db.query(
+      "select 1 from public.care_circles where created_by = $1",
+      [data.user!.id],
+    );
+    expect(rows).toHaveLength(1);
+  });
   it("refuses an empty or long name and an unknown time zone, and creates nothing", async () => {
     const { client, data } = await signUpOwner("bad");
     const bad = [

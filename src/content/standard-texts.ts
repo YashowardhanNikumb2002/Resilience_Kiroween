@@ -4,8 +4,9 @@
  * Rules (design, "Frontend Design: Shared constants"):
  * - Components import these constants. They never write this text inline.
  * - Every text starts as "draft" (`{ text, source, status: "draft" }`). Nishita approves the
- *   wording. Use approved() only after she has approved that exact text. All 18 texts below
- *   were approved on 2026-11-25 (docs/decisions/approved-wording-2026-11-25.md).
+ *   wording. Use approved() only after she has approved that exact text. 18 texts below
+ *   were approved on 2026-11-25 (docs/decisions/approved-wording-2026-11-25.md); later
+ *   additions stay draft until she approves them.
  * - Keep wording plain (about 8th grade or lower), kind, and free of diagnosis,
  *   cause claims and promises. Follow .kiro/steering/terminology-and-copy.md.
  * - Use only syntax that Node can run by erasing types (no enums, no imports), so
@@ -57,6 +58,12 @@ export const STANDARD_TEXTS = {
     "R4.13, R8.1 carried-over medication items, S-4",
   ),
   generalGuidanceOnly: approved("General guidance only", "R7.8, OD-29"),
+  // Shown when no approved card matches and the "no approved match" card is not approved yet (4.3).
+  noApprovedMatch: {
+    text: "No approved guidance matches this situation yet.",
+    source: "R7.4",
+    status: "draft",
+  },
   notEnoughEntries: approved("Not enough entries to show a trend", "R8.9"),
   notSavedYet: approved("Not saved yet", "E-4"),
   judgmentalWordPrompt: approved(
@@ -79,6 +86,29 @@ export const STANDARD_TEXTS = {
   ),
   carriedOverHeading: approved("Carried over", "R5.8, OD-27"),
   markReadButton: approved("I've read this", "R5.9, OD-27"),
+  // Task 4.5 (draft until Nishita approves). Neutral on purpose: a tip and what happened next
+  // are shown side by side, never as cause and result (R7.11, R14.8). No "worked", "result" or
+  // "effective" anywhere in this flow.
+  tipTriedButton: {
+    text: "I tried this",
+    source: "R14.8, design right-now screen",
+    status: "draft",
+  },
+  tipTriedLine: {
+    text: "You tried:",
+    source: "R7.11, design Turning guidance into an ABC entry",
+    status: "draft",
+  },
+  recordWhatHappenedButton: {
+    text: "Record what happened",
+    source: "R7.11, design Turning guidance into an ABC entry",
+    status: "draft",
+  },
+  afterTipPrompt: {
+    text: "What did you see or hear afterwards?",
+    source: "R7.11, design Turning guidance into an ABC entry",
+    status: "draft",
+  },
 } as const satisfies Record<string, StandardText>;
 
 export type StandardTextKey = keyof typeof STANDARD_TEXTS;

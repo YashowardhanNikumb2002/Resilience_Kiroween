@@ -52,6 +52,13 @@ async function snapshot(circleId: string) {
               to_char(recommended_on, 'YYYY-MM-DD') as recommended_on
          from public.clinician_instructions where circle_id = $1 order by kind, title`,
     ),
+    routine: await one(
+      `select r.name as routine, r.is_active as routine_active, r.source_type as routine_source,
+              d.name, d.time_group, to_char(d.due_time, 'HH24:MI') as due_time, d.category,
+              d.is_medication_related, d.sort_order, d.is_active, d.origin, d.source_type
+         from public.routine_templates r join public.task_definitions d on d.template_id = r.id
+        where r.circle_id = $1 order by d.sort_order`,
+    ),
   };
 }
 
@@ -101,6 +108,24 @@ describe("demo reset (task 1.10, R12.1 to R12.3)", () => {
     );
     expect(a.fields).toHaveLength(seed.profile_fields.length);
     expect(a.instructions).toHaveLength(seed.clinician_instructions.length);
+    // Seed v2, part 1: one active routine with every task, in the seed's order.
+    expect(a.routine.map((t) => t.name)).toEqual(
+      seed.routine.tasks.map((t: { name: string }) => t.name),
+    );
+    expect(new Set(a.routine.map((t) => t.routine))).toEqual(
+      new Set([seed.routine.name]),
+    );
+    for (const t of a.routine) {
+      expect(t.routine_active && t.is_active, t.name).toBe(true);
+      expect(t.source_type, t.name).toBe("seed");
+    }
+    // The only medication task is a reminder: its name holds no dose or amount (S-4).
+    const meds = a.routine.filter((t) => t.is_medication_related);
+    expect(meds.map((t) => t.name)).toEqual(["Morning medication reminder"]);
+    // ...and no time to give it (S-4, review on #53).
+    for (const t of meds) expect(t.due_time, t.name).toBeNull();
+    for (const t of a.routine)
+      expect(t.name, t.name).not.toMatch(/\d\s*(mg|mcg|ml)|dose|tablet|pill/i);
     expect(a.consent).toEqual([
       expect.objectContaining({
         allow_ai_assistance: false,
@@ -116,6 +141,8 @@ describe("demo reset (task 1.10, R12.1 to R12.3)", () => {
       "person_profiles",
       "profile_fields",
       "clinician_instructions",
+      "routine_templates",
+      "task_definitions",
     ]) {
       const { rows } = await db.query(
         `select count(*)::int as n from public.${table} where circle_id = $1`,
@@ -159,11 +186,14 @@ describe("demo reset (task 1.10, R12.1 to R12.3)", () => {
       .not("circle_id", "is", null);
     expect(new Set(data!.map((r) => r.circle_id))).toEqual(new Set([second]));
     expect(data!.filter((r) => r.action === "demo_seeded")).toHaveLength(1);
+    expect(
+      data!.filter((r) => r.action === "routine_template_saved"),
+    ).toHaveLength(1);
   });
 
   it("each demo account signs in, and a helper sees only the helper-visible fields", async () => {
     const helper = seed.members.find(
-      (m: { key: string }) => m.key === "caregiver_b",
+      (m: { key: string }) => m.key === "helper",
     );
     const client = createClient(stack.apiUrl, stack.anonKey, {
       auth: { persistSession: false },
@@ -178,6 +208,9 @@ describe("demo reset (task 1.10, R12.1 to R12.3)", () => {
       (f: { helper_visible: boolean }) => f.helper_visible,
     ).length;
     expect(data).toHaveLength(visible);
+    // Every member reads the routine, so the helper's Today screen has its tasks.
+    const tasks = await client.from("task_definitions").select("name");
+    expect(tasks.data).toHaveLength(seed.routine.tasks.length);
     const meds = await client
       .from("clinician_instructions")
       .select("title, source_note")
@@ -190,6 +223,25 @@ describe("demo reset (task 1.10, R12.1 to R12.3)", () => {
     ]);
   });
 
+  it("reset_demo() gives a medication task no due time even when the seed gives one (S-4, review on #53)", async () => {
+    const { userIds } = await run(env);
+    const withTime = JSON.parse(JSON.stringify(seed));
+    for (const t of withTime.routine.tasks)
+      if (t.is_medication_related) t.due_time = "08:30";
+    const { data: circleId, error } = await serviceClient(stack).rpc(
+      "reset_demo",
+      { p_seed: withTime, p_user_ids: userIds },
+    );
+    expect(error).toBeNull();
+    const { rows } = await db.query(
+      "select due_time from public.task_definitions where circle_id = $1 and is_medication_related",
+      [circleId],
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) expect(r.due_time).toBeNull();
+    // Back to the real seed for the next test.
+    second = (await run(env)).circleId;
+  });
   it("refuses a host that is not on the allow-list, and changes nothing", async () => {
     const before = await snapshot(second);
     await expect(

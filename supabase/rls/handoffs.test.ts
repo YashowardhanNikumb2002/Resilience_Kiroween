@@ -455,6 +455,23 @@ describe("drafts and submit (R5.4 to R5.6, R5.11, R5.13)", () => {
     expect(data).toEqual([]);
   });
 
+  it("a retry with someone else's client_id does not return their draft (review on #54)", async () => {
+    const client = randomUUID();
+    await must("familyCaregiver", "save_handoff_draft", {
+      p_circle_id: circle.circleId,
+      p_client_id: client,
+      p_expected_version: null,
+      p_shift_id: ids.yesterday,
+    });
+    const { data, error } = await rpc("owner", "save_handoff_draft", {
+      p_circle_id: circle.circleId,
+      p_client_id: client,
+      p_expected_version: null,
+      p_shift_id: ids.yesterday,
+    });
+    expect(data).toBeNull();
+    expect(error?.message).toBe("You don't have access.");
+  });
   it("only the author reads a draft's earlier versions (review on #50)", async () => {
     const saved = (await must("professionalHelper", "save_handoff_draft", {
       p_circle_id: circle.circleId,
