@@ -1,8 +1,10 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { HOME_PATH } from "@/lib/home";
 import { AUTH_LABELS, INVITE_LABELS } from "@/content/ui-labels";
 import { browserClient } from "./browserClient";
+import { describeSignUpError } from "./signUpError";
 import { TextField } from "./TextField";
 import {
   EMAIL_MAX_LENGTH,
@@ -10,6 +12,7 @@ import {
   validateNewPassword,
   validatePassword,
 } from "./validate";
+import { Button } from "@/components/ui/button";
 
 type Mode = "create" | "signIn";
 type Errors = {
@@ -95,17 +98,16 @@ export function InviteForm({ code }: { code: string }) {
           options: { data: { invite_code: code, display_name: name.trim() } },
         });
         if (error) {
-          if (error.code === "user_already_exists") {
-            // An earlier try made the account but joining failed. Joining needs "I have an account".
-            setMode("signIn");
-            setMessage(INVITE_LABELS.accountExists);
-          } else if (error.status === 403) {
-            // The hook refuses a missing, used, cancelled or expired code, or another email, with 403.
-            setMessage(
-              `${INVITE_LABELS.linkNotWorking} ${INVITE_LABELS.wrongEmailHint}`,
-            );
+          const failure = describeSignUpError(error);
+          if (failure.switchToSignIn) setMode("signIn");
+          if (failure.field === "password") {
+            setErrors({ password: failure.message });
+            passwordRef.current?.focus();
+          } else if (failure.field === "email") {
+            setErrors({ email: failure.message });
+            emailRef.current?.focus();
           } else {
-            setMessage(INVITE_LABELS.signUpFailed);
+            setMessage(failure.message);
           }
           return;
         }
@@ -152,8 +154,8 @@ export function InviteForm({ code }: { code: string }) {
       const res = await fetch("/api/auth/after-sign-in", { method: "POST" });
       const body = res.ok
         ? ((await res.json()) as { next?: string })
-        : { next: "/" };
-      window.location.assign(body.next ?? "/");
+        : { next: HOME_PATH };
+      window.location.assign(body.next ?? HOME_PATH);
     } catch {
       setMessage(AUTH_LABELS.signInUnavailable);
     } finally {
@@ -161,29 +163,15 @@ export function InviteForm({ code }: { code: string }) {
     }
   }
 
-  const tab = (m: Mode, label: string) => (
-    <button
-      type="button"
-      onClick={() => {
-        setMode(m);
-        setErrors({});
-        setMessage(null);
-      }}
-      aria-pressed={mode === m}
-      className={`min-h-11 flex-1 rounded-lg border border-border px-3 font-medium ${
-        mode === m ? "bg-primary text-onprimary" : "bg-surface"
-      }`}
-    >
-      {label}
-    </button>
-  );
-
+  // One form at a time. The other choice is a plain link below the submit button, so the same
+  // words never appear on a switch and on the button that does the work.
+  const switchTo = (m: Mode) => {
+    setMode(m);
+    setErrors({});
+    setMessage(null);
+  };
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
-      <div className="flex gap-2">
-        {tab("create", INVITE_LABELS.createTab)}
-        {tab("signIn", INVITE_LABELS.signInTab)}
-      </div>
       {mode === "create" && (
         <TextField
           id="display-name"
@@ -234,21 +222,30 @@ export function InviteForm({ code }: { code: string }) {
         />
       )}
       {message && (
-        <p role="alert" className="rounded-lg bg-urgentbg p-3 text-urgent">
+        <p
+          role="alert"
+          className="rounded-2xl border border-urgent/40 bg-urgentbg p-4 text-urgent shadow-sm"
+        >
           {message}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={busy}
-        className="min-h-11 rounded-lg bg-primary px-4 font-medium text-onprimary disabled:opacity-70"
-      >
+      <Button type="submit" disabled={busy}>
         {busy
           ? INVITE_LABELS.working
           : mode === "create"
             ? INVITE_LABELS.createButton
             : INVITE_LABELS.signInButton}
-      </button>
+      </Button>
+      <Button
+        type="button"
+        variant="link"
+        onClick={() => switchTo(mode === "create" ? "signIn" : "create")}
+        className="self-center px-3 underline"
+      >
+        {mode === "create"
+          ? INVITE_LABELS.switchToSignIn
+          : INVITE_LABELS.switchToCreate}
+      </Button>
     </form>
   );
 }

@@ -112,14 +112,14 @@ afterAll(async () => {
 });
 
 describe("the library import (task 4.2)", () => {
-  it("imports the real file as drafts, which nobody can read yet, and writes one audit entry", async () => {
+  it("imports the real file with its approved entries and writes one audit entry", async () => {
     const before = await audits();
     const result = await run();
     expect(result.retired).toBe(0);
     const s = await snapshot();
     expect(s.sources.map((r) => [r.slug, r.status])).toEqual([
-      ["alz-bathing", "draft"],
-      ["alz-wandering", "draft"],
+      ["alz-bathing", "approved"],
+      ["alz-wandering", "approved"],
     ]);
     expect(s.cards.map((r) => r.slug)).toEqual([
       "a-declined-task",
@@ -131,7 +131,11 @@ describe("the library import (task 4.2)", () => {
     const { data } = await h.people.owner.client
       .from("scenario_cards")
       .select("slug");
-    expect(data).toEqual([]);
+    expect(data?.map((r) => r.slug).sort()).toEqual([
+      "a-declined-task",
+      "no-approved-match",
+      "wants-to-go-out",
+    ]);
   });
   it("is repeatable: the same file again changes nothing and keeps every version (done-when)", async () => {
     const before = await snapshot();

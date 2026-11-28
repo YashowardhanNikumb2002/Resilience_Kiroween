@@ -24,7 +24,10 @@ export default async function SignInPage({
         className="card-surface flex flex-col gap-4"
       >
         <div className="flex flex-col gap-1">
-          <h1 id="signin-heading" className="text-2xl font-bold">
+          <h1
+            id="signin-heading"
+            className="text-[1.75rem] leading-tight font-bold"
+          >
             {AUTH_LABELS.signInHeading}
           </h1>
           <p className="text-muted">{AUTH_LABELS.signInIntro}</p>

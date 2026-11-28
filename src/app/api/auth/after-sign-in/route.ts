@@ -1,3 +1,4 @@
+import { HOME_PATH } from "@/lib/home";
 import { requireUser } from "@/server/auth";
 
 // POST /api/auth/after-sign-in (task 1.4). The sign-in screen calls this after a successful
@@ -14,7 +15,7 @@ export async function POST(): Promise<Response> {
     {
       status: "ok",
       onboardingComplete,
-      next: onboardingComplete ? "/" : "/onboarding",
+      next: onboardingComplete ? HOME_PATH : "/onboarding",
     },
     { headers: { "cache-control": "no-store" } },
   );

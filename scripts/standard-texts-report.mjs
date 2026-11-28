@@ -71,7 +71,16 @@ const literalHits = [];
 for (const file of otherFiles) {
   const content = readFileSync(file, "utf8");
   for (const row of rows) {
-    if (content.includes(row.text)) {
+    // A copy is the whole text as a string literal or as JSX text, not a longer sentence that
+    // happens to contain it ("Record what happened when the person was asked." is not a copy of
+    // the button "Record what happened").
+    const asLiteral = ['"', "'", "`"].some((q) =>
+      content.includes(q + row.text + q),
+    );
+    const asJsx = new RegExp(
+      ">\\s*" + row.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*<",
+    ).test(content);
+    if (asLiteral || asJsx) {
       literalHits.push({ file: relative(root, file), key: row.key });
     }
   }

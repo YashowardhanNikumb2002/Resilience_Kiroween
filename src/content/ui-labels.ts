@@ -12,7 +12,7 @@ export const BRAND_WORDMARK = "Resilience";
 export const NAV_ITEMS = [
   { href: "/today", label: "Today", icon: "today" },
   { href: "/tasks", label: "Tasks", icon: "tasks" },
-  { href: "/shift", label: "Shift", icon: "shift" },
+  { href: "/shift", label: "Shift", icon: "schedule" },
   { href: "/progress", label: "Progress", icon: "progress" },
   { href: "/more", label: "More", icon: "more" },
 ] as const;
@@ -25,9 +25,12 @@ export type NavIcon = (typeof NAV_ITEMS)[number]["icon"];
  */
 export const INFO_POINT_TOPICS = {
   behaviorBar: "the behavior bar",
+  careCircle: "the care circle",
 } as const;
 export type InfoPointTopic = keyof typeof INFO_POINT_TOPICS;
-
+/** Plain-language explanation of a care circle. Approved by Nishita (decision record, #51). */
+export const CARE_CIRCLE_INFO =
+  "A care circle is the small group of people who help care for one person. When you join, you can see that person's care record, based on your role.";
 export const UI_LABELS = {
   skipToContent: "Skip to main content",
   mainNavigation: "Main navigation",
@@ -41,17 +44,22 @@ export const UI_LABELS = {
   errorNextStep:
     "Try again. If this keeps happening, share the reference with the care circle owner.",
   tryAgain: "Try again",
+  // Info point (task 0.7). Drafts for Nishita. The button name is "<prefix> <topic>" (topics: INFO_POINT_TOPICS).
+  infoPointButtonPrefix: "More about",
+  infoPointClose: "Close",
+  // Name of the dialog's close button (read by screen readers). Draft for Nishita.
+  dialogClose: "Close",
   accessDeniedHeading: "You can't open this page",
   accessDeniedBody:
     "Your account does not have access to it. Go back to Today, or ask the owner of your care circle.",
   backToToday: "Back to Today",
+  goToToday: "Resilience, go to Today",
+  todayTitle: "Today",
+  todayPlaceholder: "The Today screen is being built. Check back soon.",
   recordedBy: "Recorded by",
   evidenceLink: "See the entries",
   sourceLabel: "Source",
   uncertaintyLabel: "How sure",
-  // Info point (task 0.7). Drafts for Nishita. The button name is "<prefix> <topic>" (topics: INFO_POINT_TOPICS).
-  infoPointButtonPrefix: "More about",
-  infoPointClose: "Close",
 } as const;
 
 /** Sign-in screen wording (task 1.4). Drafts. Nishita approves the wording with the standard texts. */
@@ -88,9 +96,15 @@ export const AUTH_LABELS = {
 export const INVITE_LABELS = {
   heading: "Join a care circle",
   intro:
-    "The owner of a care circle invited you. Use the email address the owner invited. Create an account, or choose I have an account if you already have one.",
-  createTab: "Create account",
-  signInTab: "I have an account",
+    "The owner of a care circle invited you. Use the email address the owner invited. Create an account to join, or sign in if you already have one.",
+  signedInIntro: "You are signed in as",
+  signedInQuestion: "Join this care circle with this account?",
+  signedInWrongEmail:
+    "The invite must be for this email address. If it is for another address, use a different account.",
+  joinButton: "Join care circle",
+  useOtherAccount: "Use a different account",
+  switchToSignIn: "Already have an account? Sign in",
+  switchToCreate: "New here? Create an account",
   confirmPasswordLabel: "Confirm password",
   confirmPasswordRequired: "Enter your password again.",
   passwordsDoNotMatch: "The two passwords do not match. Type them again.",
@@ -103,12 +117,70 @@ export const INVITE_LABELS = {
   linkNotWorking:
     "This invite link does not work. Ask the owner of your care circle for a new one.",
   wrongEmailHint: "Check that you used the email address the owner invited.",
-  accountExists: "You already have an account. Choose I have an account.",
+  accountExists:
+    "You already have an account. Use the sign in link below the form.",
   alreadyMember: "You are already in this care circle. Sign in to carry on.",
   signUpFailed:
     "We could not create your account. Check what you typed and try again.",
+  // Sign-up refusals, each with the reason and what to do next (task 1.5 review).
+  weakPasswordLead: "That password is not strong enough.",
+  weakPasswordLength: "Use at least 12 characters.",
+  weakPasswordCharacters:
+    "Add a lowercase letter, an uppercase letter, a number and a symbol such as ! or -.",
+  weakPasswordPwned:
+    "It appears in lists of leaked passwords. Choose a different one.",
+  weakPasswordGeneric:
+    "Use at least 12 characters, with a lowercase letter, an uppercase letter, a number and a symbol.",
+  signUpEmailInvalid:
+    "That email address does not look right. Check it and try again.",
+  signUpTooManyTries:
+    "Too many tries in a short time. Wait a minute, then try again.",
+  signUpClosed:
+    "Creating accounts is turned off right now. Tell the owner of your care circle.",
+  signUpServerDown:
+    "Account creation is not working right now. Try again in a moment. If it keeps happening, tell the owner of your care circle.",
+  signUpNoConnection:
+    "We could not reach the sign-in service. Check your internet connection, then try again. What you typed is kept.",
   needsEmailConfirmation:
-    "Your account was created. Confirm your email, then come back to this invite link and choose I have an account.",
+    "Your account was created. Confirm your email, then come back to this invite link and sign in.",
+} as const;
+
+/**
+ * Owner sign-up wording (task 1.4b, OD-40, P1, proposed). Drafts. Nishita approves the wording.
+ * The screen is not wired to an account or circle yet.
+ */
+export const OWNER_SIGNUP_LABELS = {
+  heading: "Start a care circle",
+  intro:
+    "Create an owner account. You will set up a care circle and invite the people who help.",
+  fictionalNotice:
+    "This is a demo. Use made-up names and details only. Do not enter real health information.",
+  firstNameLabel: "First name",
+  firstNameHelp: "Your name is shown to people in your care circle.",
+  firstNameRequired: "Enter your first name.",
+  lastNameLabel: "Last name",
+  lastNameRequired: "Enter your last name.",
+  confirmPasswordLabel: "Confirm password",
+  confirmPasswordRequired: "Enter your password again.",
+  passwordsDoNotMatch: "The two passwords do not match. Type them again.",
+  createButton: "Create owner account",
+  working: "Please wait",
+  defaultCircleName: "My care circle",
+  signUpFailed:
+    "We could not create your account. Check what you typed and try again.",
+  emailTaken:
+    "We could not create your account with that email. Sign in if you already have an account.",
+  circleNotCreated:
+    "Your account was created, but your care circle was not. Sign in to try again.",
+  // The account already has a care circle (database hint circle_limit). Draft for Nishita.
+  circleAlreadyExists:
+    "You already started a care circle with this account. Sign in to open it.",
+  // The switch for owner sign-up is off (database hint owner_signup_off). Draft for Nishita.
+  signUpNotOpen: "Starting a care circle is not open yet.",
+  needsEmailConfirmation:
+    "Your account was created. Open the sign-in page to continue.",
+  haveAccount: "Already have an account?",
+  signInLink: "Sign in",
 } as const;
 
 /**
@@ -131,24 +203,26 @@ export const ONBOARDING_PARTS = [
 ] as const;
 export type OnboardingPartKey = (typeof ONBOARDING_PARTS)[number]["key"];
 
-/** Onboarding and sign-out wording (task 1.4). Drafts. Nishita approves the wording. */
+/** Onboarding wording (tasks 1.4 and 1.7). Drafts. Nishita approves the wording. */
 export const ONBOARDING_LABELS = {
   heading: "Welcome",
   intro:
-    "Four short parts to read before you record anything. Open each one and mark it done.",
+    "Two short steps to read before you record anything. You can come back to them at any time.",
+  stepOf: (step: number, total: number) => `Step ${step} of ${total}`,
   partDone: "Done",
   partNotDone: "Not done yet",
   openPart: "Open",
-  placeholder:
-    "The text for this part is being written. You can mark the part done to carry on.",
-  markDone: "Mark this part done",
+  continueToStep2: "Continue to step 2",
+  nextStep: "Next step",
+  finish: "Finish",
   saving: "Saving",
   saveFailed: "We could not save that. Try again.",
-  allDone: "All four parts are done.",
-  continueToApp: "Continue",
-  nextPart: "Next part",
-  backToList: "Back to the four parts",
-  notFound: "We could not find that part.",
+  // Shown only when both steps are done (for example after reopening the orientation).
+  continueToApp: "Go to Today",
+  backToList: "Back to the two steps",
+  safetyLink: "Safety information",
+  replayLink: "Replay orientation",
+  notFound: "We could not find that step.",
 } as const;
 
 export const SIGN_OUT_LABELS = {
@@ -163,4 +237,11 @@ export const SIGN_OUT_LABELS = {
 export const SAFETY_LABELS = {
   heading: "Safety information",
   back: "Back",
+} as const;
+/** "Page not found" wording (task 1.5 follow-up). Also shown for an invite link that cannot work. */
+export const NOT_FOUND_LABELS = {
+  heading: "Page not found",
+  body: "We could not find this page. If you were sent an invite link, it may be used, cancelled or out of date. Ask the owner of your care circle for a new one.",
+  signIn: "Go to sign in",
+  today: "Go to Today",
 } as const;
