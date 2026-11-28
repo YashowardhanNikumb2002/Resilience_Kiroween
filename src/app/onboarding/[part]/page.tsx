@@ -39,6 +39,7 @@ export default async function OnboardingPartPage({
             slug={current.slug}
             nextHref={next ? `/onboarding/${next.slug}` : "/onboarding"}
             alreadyDone={alreadyDone}
+            last={!next}
           />
         </section>
         <BackLink href="/onboarding" label={ONBOARDING_LABELS.backToList} />
