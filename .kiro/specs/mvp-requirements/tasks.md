@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35) and `design.md`. Status: DRAFT for team review. Yash asked on 2026-11-23 to move to implementation. Nishita's review items (OD-35 Cuts 3 and 4, OI-14 and others) are tracked on GitHub issue 1, and none of them blocks the first phases.
+Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R18, OD-1 to OD-41) and `design.md`. Status: DRAFT for team review. Yash asked on 2026-11-23 to move to implementation. Nishita's review items (OD-35 Cuts 3 and 4, OI-14 and others) are tracked on GitHub issue 1, and none of them blocks the first phases.
 
 ## How to use this plan
 
@@ -173,8 +173,8 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - _Requirements: 12.1, 12.2, 12.3, HC-10, NFR-7_
 
   - [ ] 1.11 Add the join info points (Suchith, texts kept by Nishita on #51)
-    - Info points (0.7, `InfoPoint`) on the accept-invitation screen beside "care circle", the role name, what the person writes and the invite link, with the four texts Nishita kept on #51, in `src/content`. The header "care circle" info point is built in #72.
-    - Done when: each of the four shows on the invite screen at 360 px, opens on tap and on Enter or Space, and its text comes from the constants file.
+    - Info points (0.7, `InfoPoint`) on the accept-invitation screen beside "care circle", "Your role" (roles in general: the screen does not know the invite's role, and `invite_is_open` stays true or false), what the person writes and the invite link, with the texts Nishita kept on #51, in `src/content`. They show in both invite states: the signed-out form and the signed-in join screen (`JoinSignedIn`, #72). The header "care circle" info point is built in #72.
+    - Done when: each of the four shows on the invite screen at 360 px, signed out and signed in, opens as R17.5 says (Nishita decides between "on tap, or on Enter or Space" and "on tap, keyboard focus or hover", #74), and its text comes from the constants file.
     - _Requirements: 2.10, 17.5_
 - [ ] 2. Plan, tasks and intake (Nov 25 to Nov 28)
 
@@ -271,7 +271,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - _Requirements: 5.6, 5.8, 5.9, 14.3, 14.16_
 
   - [ ] 3.13 Show the thought for today at shift start (Suchith; P0 by Yash's decision on Nishita's request, #51)
-    - One line from the approved bank (`docs/decisions/thought-bank-draft.md`, 56 lines approved by Nishita 2026-11-27, moved into a constant in `src/content`) below everything R5.2 shows first, never above an escalation notice. Dismiss button. A per-device deck in `localStorage` (ids shown, dismissed shift ids) so no line repeats until all are shown (design `/shift`). No table, no patient data, counts or streaks. Builds on 3.6.
+    - One line from the approved bank (`docs/decisions/thought-bank-draft.md`, 56 lines approved by Nishita 2026-11-27, moved into a constant in `src/content`) below everything R5.2 shows first, never above an escalation notice. Dismiss button. A per-device deck in `localStorage` (ids shown, dismissed shift ids) so no line repeats until all are shown (design `/shift`). No table, no patient data, counts or streaks. Builds on 3.6. Each line in the constant carries its status (draft or approved) like the other standard texts, so `texts:report` and `scan:wording` check them, and only approved lines are drawn. If no approved line is left (an empty or short bank), show nothing. Confirm the final count with Nishita: the decision record says 56 lines approved on 2026-11-27, and earlier drafts on #51 said 43 and 65. Depends on #51 merging, which waits for Nishita.
     - Done when: the thought shows below the R5.2 items and below any escalation notice, can be dismissed for that shift, and a test over the bank shows no repeat until every line was shown.
     - _Requirements: 5.16, 5.17, 5.18_
 - [ ] 4. Guidance cards (Nov 28 to Nov 30)

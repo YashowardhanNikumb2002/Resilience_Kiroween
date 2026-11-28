@@ -1238,7 +1238,7 @@ Work split in short:
 
 | Requirement | Design element |
 |---|---|
-| R1 Onboarding | `onboarding_progress` table (per user, no skip). `/onboarding/[part]`, OnboardingStepper. Required-once guard in server middleware, applied by `/api/auth/after-sign-in`. Escalation notice and care contacts reachable throughout. Text in shared constants. Four-checks teaching text and the fixed clinician step in `FourChecks`. |
+| R1 Onboarding | `onboarding_progress` table (per user, no skip). `/onboarding/[stage]` (two stages, R1.2), OnboardingStepper. Required-once guard in server middleware, applied by `/api/auth/after-sign-in`. Escalation notice and care contacts reachable throughout. Text in shared constants. Four-checks teaching text and the fixed clinician step in `FourChecks`. |
 | R2 Access, consent, audit | Authorization model, `memberships`, `invitations`, `consents`, RLS matrix, `audit_log`, functions list. Owner screens. Properties B, I, M. |
 | R3 Profile | `person_profiles`, `profile_fields`, `clinician_instructions`, `record_versions`, `suggestions` (P1), `profile_fields.review_status`. Properties F, N. Fictional banner from DemoBanner. |
 | R4 Tasks (incl. R4.15) | `routine_templates`, `task_definitions`, `task_entries` (with `not_done_choices`), `medication_administrations` view, constants for labels. Properties A, G, N. |
