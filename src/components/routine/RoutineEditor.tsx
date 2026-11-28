@@ -153,10 +153,15 @@ export function RoutineEditor({
       {rows.map((r, i) => {
         const p = problems[r.key];
         return (
-          <fieldset key={r.key} className="card-surface flex flex-col gap-3">
-            <legend className="px-1 text-lg font-bold">
+          <div
+            key={r.key}
+            role="group"
+            aria-labelledby={`${r.key}-heading`}
+            className="card-surface flex flex-col gap-3"
+          >
+            <h2 id={`${r.key}-heading`} className="text-lg font-bold">
               {L.taskHeading(i + 1)}
-            </legend>
+            </h2>
             <div className="flex flex-col gap-1">
               <label htmlFor={`${r.key}-name`} className="font-medium">
                 {L.name}
@@ -277,7 +282,7 @@ export function RoutineEditor({
             >
               {L.remove}
             </Button>
-          </fieldset>
+          </div>
         );
       })}
       <Button
