@@ -98,13 +98,16 @@ Formerly section 3, user stories and acceptance criteria.
 
 #### Acceptance Criteria
 1. WHEN a user with a caregiver role (owner, family caregiver or professional helper) first enters a care circle, THE SYSTEM SHALL require the orientation to be completed before the first task, ABC or handoff entry. THE user SHALL be able to reopen it at any time. A clinician account (R13.9) sees a short orientation to the app instead.
-2. THE orientation SHALL contain four parts in this order: Understand change, Support a choice, Notice context, Coordinate care (RD §4.2).
+2. THE orientation SHALL have two stages, each holding two of the four parts in this order (RD §4.2; revised on #51, 2026-11-26). Stage 1, "Your role", holds one short paragraph (R1.9), then Understand change and Support a choice. Stage 2, "How to use Resilience", holds Notice context and Coordinate care, then the tour (R1.10).
 3. THE orientation SHALL include one short scenario with a sample ABC observation, one respectful response, an example handoff, and guidance on when to seek professional help.
 4. THE orientation SHALL teach the four checks (their body, what they may need, their surroundings, how the moment was going) as an aid for looking for possible causes. THE SYSTEM SHALL state beside them that they are guesses to test and not findings, and that a sudden change needs medical attention (RD §4.1).
 5. THE orientation SHALL be completable in about five minutes (target: reading time of 5 minutes or less at 200 words per minute, including the scenario).
 6. THE SYSTEM SHALL save progress per user and let the user reopen any part from the main navigation at any time.
 7. THE orientation text SHALL NOT diagnose, prescribe, or promise outcomes, and SHALL display the standard guidance disclaimer (section 8.1).
 8. THE SYSTEM SHALL record completion with a timestamp per user.
+9. Stage 1 SHALL open with one paragraph of at most 80 words saying the app is made to share the load, so the caregiver feels steadier and has more room for time with the person they care for. THE wording is Nishita's (approved 2026-11-26, #51).
+10. Stage 2 SHALL tour the Today screen, the behavior bar, the handoff and the info points as annotated cards (pictures and words only, so nothing in the tour saves a record), and a caregiver SHALL be able to replay it from the menu.
+11. EACH stage SHALL show "Step 1 of 2" or "Step 2 of 2".
 
 ### Requirement 2: Accounts, roles, consent and audit (P0) · RD §16, 17.2
 
@@ -120,6 +123,7 @@ Formerly section 3, user stories and acceptance criteria.
 7. WHERE the separate AI opt-in is not recorded, THE SYSTEM SHALL provide guidance from the knowledge library and approved cards only, and SHALL NOT send any patient record or the caregiver's typed question to any outside service (OD-29).
 8. THE SYSTEM SHALL write an audit entry for: sign-in, invite/remove, role change, consent change, profile edit, clinician-instruction edit, verified medication administration, handoff submit and read, guidance request, and acceptance or rejection of any suggestion.
 9. THE owner SHALL be able to view the audit log. Entries SHALL show actor, action, record, and time, and SHALL NOT be editable through the application.
+10. THE accept-invitation screen SHALL show an info point (R17.5) beside "care circle", the role name, what the person writes, and the invite link, and THE circle name in the app header SHALL show the "care circle" info point, so a person knows what joining means (#51, 2026-11-26). THE texts SHALL live in `src/content` and are the ones Nishita kept on #51. They explain; they are not a legal agreement.
 
 ### Requirement 3: Individualized patient profile (P0) · RD §5, 5.1
 
@@ -178,6 +182,9 @@ Formerly section 3, user stories and acceptance criteria.
 13. THE SYSTEM SHALL keep drafts and not lose them if the user navigates away or the connection drops (see E-4).
 14. WHEN a caregiver ticks "add to profile" on a handoff note, THE SYSTEM SHALL save it as a profile note and show it to the next caregiver at shift start. IF the caregiver is an owner or family caregiver, THEN THE SYSTEM SHALL save it directly as a versioned, audited profile note with source "handoff". IF the caregiver is a professional helper, THEN THE SYSTEM SHALL create a proposal that an owner or family caregiver confirms with one tap. THE SYSTEM SHALL NOT change clinician instructions, medication schedule references or safety thresholds this way (R3.8, S-6). (P1) Profile suggestions from repeated patterns follow R3.7. (OD-27)
 15. THE shift-start screen and the submitted handoff SHALL list "Good moments today" (good moments from the prior shift, R14.11) before the carried-over items. IF there are none, THE SYSTEM SHALL omit the heading and SHALL NOT show an empty list.
+16. WHEN a caregiver starts a shift, THE SYSTEM SHALL show one "Thought for today" below what R5.2 requires to show first, and never above an escalation notice. THE caregiver SHALL be able to dismiss it. (P0, decided by Yash on Nishita's request, #51.)
+17. THE thought SHALL come from a fixed bank approved by Nishita, and SHALL NOT use patient data, counts or streaks. ONLY approved lines SHALL ship.
+18. A thought SHALL NOT repeat for a caregiver on the same device until every line in the bank has been shown there.
 
 ### Requirement 6: ABC observation tracking (P0) · RD §8.1, 8.3
 
@@ -346,6 +353,7 @@ Formerly section 3, user stories and acceptance criteria.
 3. THE palette SHALL be the Soft lavender palette (OD-24, option D). Its color values are in the design appendix.
 4. COLOR SHALL NOT be the only carrier of meaning. Task status, support level, tag polarity and urgency SHALL also use a text label or icon. Red SHALL be reserved for urgent safety notices.
 5. THE SYSTEM SHALL show an info point (an "i" button) beside each main feature. IT SHALL open a short plain-language explanation on tap, keyboard focus or hover, SHALL stay open until dismissed (including with the Escape key), and SHALL NOT rely on hover alone.
+6. (P1, first to cut) THE SYSTEM MAY show the mascot (Nishita's original pumpkin art, #51) beside text the app says to the caregiver. IT SHALL be still, never react to data, never carry meaning on its own (decorative, hidden from screen readers), SHALL NOT appear beside the urgent notice, the "Is anyone in danger?" step, crisis numbers or any screen shown to the person, and a "Show the mascot" switch in the menu SHALL hide it everywhere.
 
 ### Requirement 18: Caregiver check-in and "Support for you" (P0 minimal if the team agrees, otherwise P1) · RD §13
 **User Story:** As a caregiver, I want a private moment at the end of a shift to notice how I am doing and find support, so that I do not carry it alone.

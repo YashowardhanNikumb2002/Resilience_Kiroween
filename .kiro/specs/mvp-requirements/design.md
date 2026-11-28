@@ -707,11 +707,11 @@ Each tile has a minimum entry count (proposed 3 entries in the period, OI-8). Be
 | Route (under `/c/[circleId]` unless noted) | Screen | Req |
 |---|---|---|
 | `/sign-in` (no circle) | Sign in, with demo banner | R2.1 |
-| `/onboarding/[part]` | Four-part orientation, required once, progress saved, reopen anytime from the menu. The escalation notice and the care contacts stay reachable on every orientation screen (E-7) | R1 |
+| `/onboarding/[stage]` | Orientation in two stages (`your-role`, `how-to-use`; R1.2, R1.9 to R1.11, #51), each saving two of the four parts, required once, progress saved, reopen anytime from the menu. The escalation notice and the care contacts stay reachable on every orientation screen (E-7) | R1 |
 | `/today` | Today: plan summary, shift status, carried-over items, recent profile updates, open follow-ups | R4.2, R5.2, R5.8 |
 | `/profile` | Person profile (preferred name first), "What matters to me", separate "Entered from clinician or care team" section, history view | R3 |
 | `/tasks` and `/tasks/[entryId]` | Today's plan grouped Morning, Afternoon, Evening, shift. Entry sheet with status then support level | R4 |
-| `/shift` | Shift start screen (latest handoff, changes, unfinished tasks, follow-ups, relevant profile notes) and in-shift actions | R5.1 to R5.3 |
+| `/shift` | Shift start screen (latest handoff, changes, unfinished tasks, follow-ups, relevant profile notes, then the thought for today) and in-shift actions. Thought for today (R5.16 to R5.18): the approved lines are a constant in `src/content`; the screen keeps a per-device deck in `localStorage` (the ids already shown, plus the dismissed shift ids), picks the next unshown line, and starts a new deck once all are shown. No table, so nothing about it reaches the database (Yash, #51 option a; option b, a per-user order from the shift count, would need a query on every shift) | R5.1 to R5.3, R5.16 to R5.18 |
 | `/abc/new`, `/abc/[id]` | ABC form and detail with links | R6 |
 | `/guidance` | What's happening? (card picker, free text, response, outcome link) | R7 |
 | `/handoff/draft`, `/handoff/[id]` | Draft, submit with checks, view, carried-over list, "I've read this", add to profile, addendum | R5 |

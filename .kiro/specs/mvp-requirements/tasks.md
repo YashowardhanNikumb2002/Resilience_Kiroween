@@ -171,6 +171,10 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Seed version 2, part 1 (2026-11-27, J1 plan): the seed follows Nishita's persona pack v3 (7.1, PR #58): Maria (owner), Ruth (wife, family caregiver A), Noah (grandson, family caregiver B), Denise (professional helper); the profile and care instructions from the pack; and Hal's daily routine, one active template with her 10 tasks (the walk recommended by Dr. Patel and the 4:30 PM bath for J1 and J3; "Morning medication reminder" as a reminder only: no dose, and no due time, which `reset_demo()` also enforces (S-4, review on #53)). Status `draft` until she approves the pack. Migration `20261127040000_reset_demo_routine.sql` (renamed so it sorts after #59; review on #53) redefines `reset_demo()` with this one new step; push it to the hosted project after #59. The reset test checks the routine, the medication task, the `routine_template_saved` entry, and that a helper reads every task. The rest of seed v2 (a week of history, one past handoff, the default bar, the demo sharing settings) follows on Nov 29, once those tables are merged. The file keeps its name `demo-v1.json`. On the hosted project, the old demo accounts (Sam, Jordan) stay as unused logins after the reset; remove them by hand if wanted.
     - _Requirements: 12.1, 12.2, 12.3, HC-10, NFR-7_
 
+  - [ ] 1.11 Add the join info points (Suchith, texts kept by Nishita on #51)
+    - Info points (0.7, `InfoPoint`) on the accept-invitation screen beside "care circle", the role name, what the person writes and the invite link, with the four texts Nishita kept on #51, in `src/content`. The header "care circle" info point is built in #72.
+    - Done when: each of the four shows on the invite screen at 360 px, opens on tap and on Enter or Space, and its text comes from the constants file.
+    - _Requirements: 2.10, 17.5_
 - [ ] 2. Plan, tasks and intake (Nov 25 to Nov 28)
 
   - [x] 2.1 Create the plan and task tables (Yash)
@@ -263,6 +267,10 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Properties 4 (D), 15 (O), 20 (T), 21 (U) and 27 (AA) from the design. Property D: work carries forward, reading blocks nothing, submitted handoffs are frozen. Property O: handoff submit rules. Property T: a bar tap is saved first and never blocks a handoff. Property U: bar configuration stays inside its limits. Property AA: the bar changes only when the owner says so.
     - _Requirements: 5.6, 5.8, 5.9, 14.3, 14.16_
 
+  - [ ] 3.13 Show the thought for today at shift start (Suchith; P0 by Yash's decision on Nishita's request, #51)
+    - One line from the approved bank (`docs/decisions/thought-bank-draft.md`, 56 lines approved by Nishita 2026-11-27, moved into a constant in `src/content`) below everything R5.2 shows first, never above an escalation notice. Dismiss button. A per-device deck in `localStorage` (ids shown, dismissed shift ids) so no line repeats until all are shown (design `/shift`). No table, no patient data, counts or streaks. Builds on 3.6.
+    - Done when: the thought shows below the R5.2 items and below any escalation notice, can be dismissed for that shift, and a test over the bank shows no repeat until every line was shown.
+    - _Requirements: 5.16, 5.17, 5.18_
 - [ ] 4. Guidance cards (Nov 28 to Nov 30)
 
   - [ ] 4.1 Create the library and guidance tables (Yash)
@@ -393,4 +401,4 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
 
 ## Not started until P0 works end to end
 
-Do not start these before journey J1 passes: live AI guidance over the approved library (provider not decided, OI-6), suggested day or week plans (R15.3, R15.4), handoff preparation and the "Who is with me next" card (R16), trend labels (R8.11, R8.12) and support-level pattern cards (R8.8), profile suggestions from patterns (R3.7), doctor-visit notes (R9), the clinician login (R13.9), caregiver entry of medication references (R13), caregiver self-report (R8.10), the optional episode timer (R14.13), and the forum preview (R10). Wearables (R11) are on the roadmap and are not built.
+Do not start these before journey J1 passes: live AI guidance over the approved library (provider not decided, OI-6), suggested day or week plans (R15.3, R15.4), handoff preparation and the "Who is with me next" card (R16), trend labels (R8.11, R8.12) and support-level pattern cards (R8.8), profile suggestions from patterns (R3.7), doctor-visit notes (R9), the clinician login (R13.9), caregiver entry of medication references (R13), caregiver self-report (R8.10), the optional episode timer (R14.13), the mascot (R17.6, first to cut; #51), and the forum preview (R10). Wearables (R11) are on the roadmap and are not built.
