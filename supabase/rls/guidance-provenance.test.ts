@@ -23,6 +23,7 @@ import {
   type SeededCircle,
 } from "./harness";
 import { runGuidance, type GuidanceInput } from "@/server/guidance/respond";
+import { DISCLAIMER_VERSION } from "@/server/guidance/engine";
 
 let h: Harness;
 let circle: SeededCircle;
@@ -144,7 +145,7 @@ describe("no idea without an approved source (R7.3, R7.4)", () => {
       p_input_mode: "free_text",
       p_output_snapshot: { items: [], escalation_first: false },
       p_uncertainty_statement: "Not every idea fits every person.",
-      p_disclaimer_version: "2026-11-25",
+      p_disclaimer_version: DISCLAIMER_VERSION,
       p_question_text: "x",
     };
     const draftSource = await h.people.owner.client.rpc(
@@ -156,7 +157,7 @@ describe("no idea without an approved source (R7.3, R7.4)", () => {
         p_source_ids: [ids.draft],
       },
     );
-    expect(draftSource.error).not.toBeNull();
+    expect(draftSource.error?.hint).toBe("source_not_approved");
     const draftCard = await h.people.owner.client.rpc(
       "record_guidance_request",
       {
@@ -166,7 +167,8 @@ describe("no idea without an approved source (R7.3, R7.4)", () => {
         p_source_ids: [],
       },
     );
-    expect(draftCard.error).not.toBeNull();
+    // With no sources at all, the call reaches the card check and stops there.
+    expect(draftCard.error?.hint).toBe("card_not_approved");
   });
 });
 
@@ -175,6 +177,10 @@ describe("the urgent notice comes first (R7.9, S-3, property K)", () => {
     "She fell in the bath today.",
     "All of a sudden she does not know me, and will not take a bath.",
     "He walked out the front door and we cannot find him.",
+    "We couldn't find her after lunch.",
+    "We could not find them at the shop.",
+    "She walked out the door at night.",
+    "I can't wake him.",
   ];
   it("for every role and both modes, the notice is the first item and no idea comes before it", async () => {
     for (const p of MEMBERS) {
@@ -207,6 +213,16 @@ describe("the urgent notice comes first (R7.9, S-3, property K)", () => {
   });
 });
 
+describe("the broad phrases, both ways (review on #71)", () => {
+  it("'fell asleep' shows no notice; 'can't find my keys' does, which we accept", async () => {
+    const asleep = await run("owner", { text: "He fell asleep in his chair." });
+    expect(asleep.ok && asleep.response.items[0].kind).not.toBe("escalation");
+    // A known false alarm from "can't find" followed by anything (tasks.md, 4.3). A missed person
+    // is worse than an extra notice.
+    const keys = await run("owner", { text: "I can't find my keys." });
+    expect(keys.ok && keys.response.items[0].kind).toBe("escalation");
+  });
+});
 describe("every request leaves one provenance row (R7.12, property H)", () => {
   it("one row and one audit entry per request, on every path, matching what was shown", async () => {
     const paths: [Persona, Partial<GuidanceInput>][] = [
@@ -242,7 +258,7 @@ describe("every request leaves one provenance row (R7.12, property H)", () => {
         matched_card_id: r.response.matchedCardId,
         source_ids: r.response.sourceIds,
         uncertainty_statement: r.response.uncertaintyStatement,
-        disclaimer_version: "2026-11-25",
+        disclaimer_version: DISCLAIMER_VERSION,
         question_text:
           input.mode === "scenario_card"
             ? null
@@ -270,11 +286,13 @@ describe("no patient text outside the guidance log (P-4, NFR-9)", () => {
     const r = await run("familyCaregiver", { text: words });
     expect(r.ok).toBe(true);
     const inAudit = await db.query(
-      "select count(*) from public.audit_log where metadata::text ilike '%Rosalind%' or metadata::text ilike '%husband%'",
+      "select count(*) from public.audit_log where circle_id = $1 and (metadata::text ilike '%Rosalind%' or metadata::text ilike '%husband%')",
+      [circle.circleId],
     );
     expect(Number(inAudit.rows[0].count)).toBe(0);
     const inHistory = await db.query(
-      "select count(*) from public.record_versions where data::text ilike '%Rosalind%'",
+      "select count(*) from public.record_versions where circle_id = $1 and data::text ilike '%Rosalind%'",
+      [circle.circleId],
     );
     expect(Number(inHistory.rows[0].count)).toBe(0);
     const entry = await db.query(

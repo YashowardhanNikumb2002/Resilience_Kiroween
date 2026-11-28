@@ -14,6 +14,7 @@ const auth = vi.hoisted(() => ({ ok: true as boolean }));
 const service = vi.hoisted(() => ({
   result: null as unknown as GuidanceResult,
   calls: [] as unknown[],
+  throws: false,
 }));
 vi.mock("@/server/auth", () => ({
   requireUser: async () =>
@@ -27,9 +28,13 @@ vi.mock("@/server/auth", () => ({
           ),
         },
 }));
-vi.mock("@/server/guidance/respond", () => ({
+vi.mock("@/server/guidance/respond", async (importOriginal) => ({
+  failClosedResponse: (
+    await importOriginal<typeof import("@/server/guidance/respond")>()
+  ).failClosedResponse,
   runGuidance: async (_db: unknown, input: unknown) => {
     service.calls.push(input);
+    if (service.throws) throw new Error(`boom ${SECRET}`);
     return service.result;
   },
 }));
@@ -74,6 +79,7 @@ beforeEach(() => {
   written = [];
   auth.ok = true;
   service.calls = [];
+  service.throws = false;
   for (const stream of [process.stdout, process.stderr])
     vi.spyOn(stream, "write").mockImplementation((chunk: unknown) => {
       written.push(String(chunk));
@@ -91,8 +97,16 @@ const logs = () => written.join("");
 function expectNoPatientText() {
   for (const piece of PIECES) expect(logs(), piece).not.toContain(piece);
   // Only fixed fields reach the log: one JSON line per request, nothing else.
+  // The request line has exactly the fixed fields. Other writes (none expected) are still checked
+  // for patient text above, but are not parsed (review on #71).
   for (const line of written) {
-    const entry = JSON.parse(line) as Record<string, unknown>;
+    let entry: Record<string, unknown>;
+    try {
+      entry = JSON.parse(line) as Record<string, unknown>;
+    } catch {
+      continue;
+    }
+    if (entry.event !== "request_done") continue;
     expect(Object.keys(entry).sort()).toEqual(
       ["code", "event", "latencyMs", "level", "route", "status", "time"].sort(),
     );
@@ -169,6 +183,29 @@ describe("POST /api/guidance keeps patient text out of the server logs (P-4)", (
       expectNoPatientText();
     }
     expect(service.calls).toEqual([]);
+  });
+  it("if the service throws, the caller still gets the urgent notice, and the error text is not logged", async () => {
+    service.throws = true;
+    const res = await post(body);
+    expect(res.status).toBe(503);
+    const json = await res.json();
+    expect(json.code).toBe("GUIDANCE_UNAVAILABLE");
+    expect(json.response.items[0].kind).toBe("escalation");
+    expectNoPatientText();
+  });
+  it("a body that is not JSON, or too large, is refused before it is parsed", async () => {
+    const plain = await POST(
+      new Request("http://localhost/api/guidance", {
+        method: "POST",
+        headers: { "content-type": "text/plain" },
+        body: JSON.stringify(body),
+      }),
+    );
+    expect(plain.status).toBe(422);
+    const big = await post({ ...body, extra: "x".repeat(20_000) });
+    expect(big.status).toBe(422);
+    expect(service.calls).toEqual([]);
+    expectNoPatientText();
   });
   it("signed out: refused before the body is read, nothing logged", async () => {
     auth.ok = false;
