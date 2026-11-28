@@ -5,6 +5,12 @@
       "disabled": false,
       "autoApprove": [],
       "disabledTools": ["get_publishable_keys"]
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["@playwright/mcp@0.0.86", "--isolated", "--viewport-size=360x800"],
+      "disabled": false,
+      "autoApprove": []
     }
   }
 }
