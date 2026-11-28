@@ -172,6 +172,11 @@ export const OWNER_SIGNUP_LABELS = {
     "We could not create your account with that email. Sign in if you already have an account.",
   circleNotCreated:
     "Your account was created, but your care circle was not. Sign in to try again.",
+  // The account already has a care circle (database hint circle_limit). Draft for Nishita.
+  circleAlreadyExists:
+    "You already started a care circle with this account. Sign in to open it.",
+  // The switch for owner sign-up is off (database hint owner_signup_off). Draft for Nishita.
+  signUpNotOpen: "Starting a care circle is not open yet.",
   needsEmailConfirmation:
     "Your account was created. Open the sign-in page to continue.",
   haveAccount: "Already have an account?",

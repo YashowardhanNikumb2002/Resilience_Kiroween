@@ -6,6 +6,8 @@
 // Rule 2: anywhere else in src/, the write function `save_clinician_instruction` may be called
 //         only from the files listed in ALLOWED_WRITERS: the owner's care-instructions screen
 //         and its server code, once they exist. Add a file here only in a reviewed pull request.
+// Rule 1 also covers clinician-recommended items (task 2.5, R13.7): no AI or suggestion feature
+//         may create, edit or confirm one, so that code does not mention the table or its writers.
 //
 // The database is the real lock (only owners, only through the function). This guard keeps an AI
 // or suggestion feature from even trying.
@@ -16,8 +18,11 @@ export const ALLOWED_WRITERS = ["src/app/api/profile/instructions/route.ts"];
 
 const RESTRICTED_PATH =
   /(^|[/._-])(guidance|suggestions?|ai|assistant|llm|prompts?)([/._-]|$)/i;
-const MENTION = /clinician_instructions|save_clinician_instruction/;
-const WRITE_CALL = /save_clinician_instruction/;
+const MENTION =
+  /clinician_instructions|save_clinician_instruction|clinician_recommendations|add_clinician_recommendation|decide_clinician_recommendation/;
+// Review on #69: the recommendation writers too, so a module with an ordinary name is flagged.
+const WRITE_CALL =
+  /save_clinician_instruction|add_clinician_recommendation|decide_clinician_recommendation/;
 const SOURCE = /\.(ts|tsx|js|jsx|mjs|cjs)$/;
 
 export function checkFile(path, text) {
@@ -28,7 +33,7 @@ export function checkFile(path, text) {
     );
   } else if (WRITE_CALL.test(text) && !ALLOWED_WRITERS.includes(path)) {
     problems.push(
-      `${path}: only the files in ALLOWED_WRITERS may call save_clinician_instruction`,
+      `${path}: only the files in ALLOWED_WRITERS may call the care-instruction or recommendation writers`,
     );
   }
   return problems;

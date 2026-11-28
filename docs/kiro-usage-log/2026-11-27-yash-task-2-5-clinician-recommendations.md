@@ -1,0 +1,5 @@
+### 2026-11-27 · Yash · Task 2.5: clinician-recommended items (data half)
+- While waiting for reviews, Kiro built the data half of 2.5 from the design: the table, an add function and a decide function, and a P0 setting that keeps medication references off for every writer, the service role included.
+- It reused what was already there instead of adding new pieces: the medication-word check from the handoffs (so "5 mg" in an activity is refused), the trusted-source flag for the `clinician_recommendation` source type, and the care-instructions guard, which now also keeps AI and suggestion code away from recommendations (R13.7).
+- The design gives the task a label ("Recommended by <clinician>, <date>") but `task_definitions` has no column for it. Kiro left the table alone and recorded the choice: the screen reads the label from the confirmed recommendation, which helpers may read.
+- 16 new tests passed after one fix in the 1.8 matrix (the history list must be sorted). Three planted faults each failed a test: medication entry switched on, helpers reading proposed items, helpers allowed to add.

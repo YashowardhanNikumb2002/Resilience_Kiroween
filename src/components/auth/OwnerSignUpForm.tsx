@@ -114,7 +114,14 @@ export function OwnerSignUpForm() {
         });
       }
       if (made.error) {
-        setMessage(OWNER_SIGNUP_LABELS.circleNotCreated);
+        // The database hints are fixed words, never shown. Anything else gets the general message.
+        setMessage(
+          made.error.hint === "circle_limit"
+            ? OWNER_SIGNUP_LABELS.circleAlreadyExists
+            : made.error.hint === "owner_signup_off"
+              ? OWNER_SIGNUP_LABELS.signUpNotOpen
+              : OWNER_SIGNUP_LABELS.circleNotCreated,
+        );
         return;
       }
       const res = await fetch("/api/auth/after-sign-in", { method: "POST" });
