@@ -168,6 +168,8 @@ export const BUILT_IN_KEYWORD_RULES: readonly {
       "fell",
       "fall",
       "fallen",
+      "head injury",
+      "on the ground",
       "banged his head",
       "banged her head",
       "banged their head",
@@ -196,6 +198,7 @@ export const BUILT_IN_KEYWORD_RULES: readonly {
     any: [
       "new confusion",
       "more confused",
+      "hallucinating",
       "very confused",
       "doesn't recognize",
       "didn't recognize",
@@ -219,6 +222,8 @@ export const BUILT_IN_KEYWORD_RULES: readonly {
       "double dose",
       "took twice",
       "took too many",
+      // wording-ok: a word a caregiver might type, matched to show the urgent notice; never advice
+      "overdose",
       // wording-ok: words a caregiver might type, matched to show the urgent notice; never shown as advice
       "pills twice",
       // wording-ok: as above
@@ -251,6 +256,9 @@ export const BUILT_IN_KEYWORD_RULES: readonly {
       "walked out the door",
       "out the front door",
       "wandered off",
+      "wandering off",
+      "gone missing",
+      "went outside alone",
       "is missing",
       "got lost",
       "lost outside",
@@ -268,11 +276,16 @@ export const BUILT_IN_KEYWORD_RULES: readonly {
       "passed out",
       "fainted",
       "won't wake",
+      "can't wake",
+      "cannot wake",
+      "couldn't wake",
+      "unresponsive",
       "will not wake",
       "choking",
       "choked",
       "seizure",
       "face drooping",
+      "face is drooping",
       "slurred speech",
       "on fire",
       "burned",
@@ -369,11 +382,18 @@ export function evaluateRedFlags(
   // The built-in rules always apply, next to the approved ones: an approved rule adds coverage
   // and never removes any (review on #63: one approved "had a fall" rule used to switch off every
   // other category).
+  // `except` phrases are removed one sentence at a time, so "She fell. Asleep now" is still a
+  // fall: a sentence end (. ! ? ; or a new line) is a hard break (review on #63).
+  const sentences = (text ?? "").split(/[.!?;\n\r]+/).map(normalize);
   for (const r of BUILT_IN_KEYWORD_RULES) {
-    const text = (r.except ?? []).reduce(
-      (t, phrase) => t.replaceAll(normalize(phrase), " "),
-      norm,
-    );
+    const text = sentences
+      .map((sentence) =>
+        (r.except ?? []).reduce(
+          (t, phrase) => t.replaceAll(normalize(phrase), " "),
+          sentence,
+        ),
+      )
+      .join(" ");
     if (r.any.some((phrase) => hasPhrase(text, phrase)))
       builtIn.push(r.category);
   }
