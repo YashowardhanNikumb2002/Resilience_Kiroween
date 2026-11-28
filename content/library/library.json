@@ -1,6 +1,129 @@
 {
-  "_note": "Placeholder (task 1.10). No entries are approved yet. Entries are added in task 4.2 and approved by Nishita (OD-9).",
-  "version": 0,
-  "sources": [],
-  "scenario_cards": []
+  "_note": "The knowledge library (tasks 4.2 and 7.4). Nishita approved the two sources and the option texts of the two scenario cards on 2026-11-27 (#57). Fields marked in each entry's _drafted list were written by Kiro so the entry can be approved, and Nishita has not seen them yet, so every entry stays draft until she approves it by seeing it. Draft entries are never shown in the app. Links and paraphrases only; no publisher text is copied (HC-9).",
+  "version": 1,
+  "sources": [
+    {
+      "slug": "alz-bathing",
+      "title": "Bathing",
+      "publisher": "Alzheimer's Association",
+      "url_or_citation": "https://www.alz.org/help-support/caregiving/daily-care/bathing",
+      "published_or_reviewed_on": "2026-11-26",
+      "paraphrased_summary": "Bath time can feel unsafe, cold or embarrassing to a person living with dementia, and they may push back. The page suggests getting the room and supplies ready first, offering simple choices about when and how, giving the person a part to play, keeping them covered and warm, stopping and trying again later if they are upset, and washing with a cloth between baths.",
+      "applicability": "Family caregivers and aides helping with a bath or a wash at home. General ideas, not a care plan for one person.",
+      "limitations": "General advice from a caregiver support organization. What works differs from person to person and often takes some trial and error. It does not cover pain, skin problems or falls, which need the care team.",
+      "terms_check_note": "Linked and paraphrased in our own words. No text, images or forum posts copied (HC-9). The page links to an online community, which we do not use. The alz.org terms of use are not checked yet: the team needs to find and read them before approval.",
+      "status": "draft",
+      "_drafted": [
+        "published_or_reviewed_on (the date Nishita read the page)",
+        "paraphrased_summary",
+        "applicability",
+        "limitations",
+        "terms_check_note"
+      ]
+    },
+    {
+      "slug": "alz-wandering",
+      "title": "Wandering",
+      "publisher": "Alzheimer's Association",
+      "url_or_citation": "https://www.alz.org/help-support/caregiving/stages-behaviors/wandering",
+      "published_or_reviewed_on": "2026-11-26",
+      "paraphrased_summary": "Many people living with dementia wander or get lost at some point, and it can be dangerous. The page suggests planned, meaningful things to do at the times the person most often wants to leave, checking basic needs such as the toilet, food and drink, reassurance, and preparing the home and a plan ahead. It says these steps cannot make sure the person stays safe, and that if they are missing and not found within 15 minutes, call 911.",
+      "applicability": "Family caregivers and aides at home when the person wants to go out or may leave alone.",
+      "limitations": "General advice from a caregiver support organization. It cannot keep anyone safe on its own. Home changes must never lock a person in, and the page says so too.",
+      "terms_check_note": "Linked and paraphrased in our own words. No text, images or forum posts copied (HC-9). The alz.org terms of use are not checked yet: the team needs to find and read them before approval.",
+      "status": "draft",
+      "_drafted": [
+        "published_or_reviewed_on (the date Nishita read the page)",
+        "paraphrased_summary",
+        "applicability",
+        "limitations",
+        "terms_check_note"
+      ]
+    }
+  ],
+  "scenario_cards": [
+    {
+      "slug": "wants-to-go-out",
+      "scenario_key": "outing_conflict",
+      "title": "Wants to go out",
+      "plain_explanation": "Wanting to go out may be about something that still matters to them, like an errand, a routine or going home.",
+      "uncertainty_statement": "These ideas cannot guarantee they will stay safe. If they are missing, call 911.",
+      "seek_help_text": "If they are missing, call 911. If wanting to leave is new or sudden, contact their clinician.",
+      "match_keywords": [
+        ["go", "out"],
+        ["leave"],
+        ["go", "home"],
+        ["store"],
+        ["outside"]
+      ],
+      "priority": 10,
+      "status": "draft",
+      "options": [
+        {
+          "position": 1,
+          "option_text": "Say back what they want in a calm voice. If it is safe, go together.",
+          "source": "alz-wandering"
+        },
+        {
+          "position": 2,
+          "option_text": "Check the basics first: water, a snack, the toilet.",
+          "source": "alz-wandering"
+        },
+        {
+          "position": 3,
+          "option_text": "If now is not a safe time, do something with a purpose together, and plan the outing for later.",
+          "source": "alz-wandering"
+        }
+      ],
+      "_drafted": ["plain_explanation", "seek_help_text", "match_keywords"]
+    },
+    {
+      "slug": "a-declined-task",
+      "scenario_key": "declined_task",
+      "title": "A declined task",
+      "plain_explanation": "A bath or another task can feel cold, exposed or rushed. \"Not now\" may be a way of telling you that.",
+      "uncertainty_statement": "Not every idea works. That does not mean you did something wrong.",
+      "seek_help_text": "If bath time is suddenly much harder, or they seem to be in pain, contact their clinician.",
+      "match_keywords": [["bath"], ["wash"], ["shower"], ["not", "now"]],
+      "priority": 10,
+      "status": "draft",
+      "options": [
+        {
+          "position": 1,
+          "option_text": "Offer a real choice: now or in 15 minutes, a bath or a wash-up. \"Let's wash up\" can feel easier than \"bath\".",
+          "source": "alz-bathing"
+        },
+        {
+          "position": 2,
+          "option_text": "Get the room ready first (warm room, towels and supplies in reach), and give them a part to play, like holding the washcloth.",
+          "source": "alz-bathing"
+        },
+        {
+          "position": 3,
+          "option_text": "If they still do not want to, stop. Do something calm, like a song, and offer again later. A wash with a cloth in between is fine.",
+          "source": "alz-bathing"
+        }
+      ],
+      "_drafted": [
+        "plain_explanation",
+        "uncertainty_statement (the approved line from R14.17)",
+        "seek_help_text",
+        "match_keywords"
+      ]
+    },
+    {
+      "slug": "no-approved-match",
+      "scenario_key": "general_safety",
+      "title": "No approved ideas for this yet",
+      "plain_explanation": "We do not have approved ideas for this situation yet.",
+      "uncertainty_statement": "We cannot know what is going on from a short description.",
+      "seek_help_text": "If anyone is in danger, call 911. For a sudden change, a fall, new confusion or a medication worry, call the person's clinician right away.",
+      "match_keywords": [],
+      "priority": 0,
+      "status": "draft",
+      "options": [],
+      "_drafted": ["every field: the card shown when nothing matches (R7.4)"]
+    }
+  ],
+  "red_flag_rules": []
 }
