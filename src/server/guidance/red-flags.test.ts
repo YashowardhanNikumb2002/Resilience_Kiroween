@@ -93,6 +93,13 @@ describe("with no approved rules, the built-in rules still show the urgent notic
       "She fell. Asleep now, not responding.",
       "He fell; asleep since.",
       "She fell\nasleep on the floor",
+      "She fell, asleep now",
+      "She fell,asleep now",
+      "She fell - asleep now, not responding",
+      "She fell: asleep now",
+      "She fell (asleep now)",
+      "She fell… asleep",
+      "She fell—asleep",
     ])
       expect(evaluateRedFlags(text, {}, NO_RULES).builtIn, text).toContain(
         "Fall or injury",
@@ -109,6 +116,8 @@ describe("with no approved rules, the built-in rules still show the urgent notic
     ["Unsafe exit", "She keeps wandering off."],
     ["Unsafe exit", "He went outside alone at night."],
     ["New confusion", "She is hallucinating again."],
+    ["Immediate danger", "He is not waking up."],
+    ["Immediate danger", "Her face drooped on one side."],
   ])("Suchith's second list: %s: %s", (category, text) => {
     expect(evaluateRedFlags(text, {}, NO_RULES).builtIn).toContain(category);
   });

@@ -6,6 +6,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: {
     alias: {
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
       // `server-only` throws outside the Next.js server build, so tests use a no-op stand-in.
       // Same as "@/*" in tsconfig.json, so app modules that import "@/..." can be tested.
       "@": fileURLToPath(new URL("./src", import.meta.url)),
