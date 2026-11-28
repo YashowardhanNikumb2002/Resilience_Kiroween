@@ -27,7 +27,7 @@ export const PROFILE_GROUP_LABELS: Record<
   },
   known_context: {
     title: "Known context",
-    help: "Things caregivers have noticed. Helpers see these only if the owner shares them.",
+    help: "Things caregivers have noticed. Professional helpers see these only if the owner shares them.",
   },
   strengths_goals: {
     title: "Strengths and goals",
@@ -59,7 +59,7 @@ export const PROFILE_FIELD_DEFS: Record<
     { key: "heat", label: "Heat and comfort" },
   ],
   known_context: [
-    { key: "harder_moments", label: "Times that are harder for me" },
+    { key: "harder_moments", label: "Times when I need more support" },
     { key: "unmet_needs", label: "Needs to check for" },
     { key: "what_helps", label: "What helps" },
     { key: "dislikes", label: "Things I dislike" },
@@ -94,7 +94,7 @@ export const PROFILE_LABELS = {
   heading: "Profile",
   introFor: "Profile for",
   helperNote:
-    "You see the parts of the profile that the owner shared with helpers.",
+    "You see the parts of the profile that the owner shared with professional helpers.",
   noProfileOwner:
     "Add the person's preferred name to start the profile. Use the name they like to be called.",
   noProfileOther:
@@ -119,7 +119,7 @@ export const PROFILE_LABELS = {
   noFieldsInGroup: "Nothing has been added here yet.",
   recordedBy: "by",
   sharingHeading: "Who can use this",
-  helperVisible: "Helpers can see this",
+  helperVisible: "Professional helpers can see this",
   usableForGuidance: "Guidance may use this",
   usableHelp:
     "Used only when the care circle's consent allows personalized guidance.",
@@ -127,14 +127,14 @@ export const PROFILE_LABELS = {
   earlierVersions: "Earlier versions",
   noEarlierVersions: "No earlier versions.",
   earlierBy: "Saved by",
-  hiddenFromHelpers: "Hidden from helpers",
-  shownToHelpers: "Shown to helpers",
+  hiddenFromHelpers: "Hidden from professional helpers",
+  shownToHelpers: "Shown to professional helpers",
   draftFromIntake: "Draft from intake. Not confirmed yet.",
 } as const;
 
 export const INSTRUCTION_LABELS = {
   intro:
-    "These come from the person's clinician or care team. The app does not change them, and guidance does not use them to make care decisions.",
+    "These come from the person's clinician or care team. The app never changes them on its own, and guidance does not use them to make care decisions.",
   none: "No care instructions have been entered yet.",
   recommendedBy: "Recommended by",
   confirmedBy: "Confirmed in the app by",

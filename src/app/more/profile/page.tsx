@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { OwnerNotice } from "@/components/owner/OwnerNotice";
 import { AddField } from "@/components/profile/AddField";
@@ -25,6 +26,8 @@ type Row = Record<string, unknown>;
 
 export default async function ProfilePage() {
   const me = await loadMyCircle();
+  if (me.status === "signed_out")
+    redirect(`/sign-in?returnTo=${encodeURIComponent("/more/profile")}`);
   if (me.status !== "ok") return <OwnerNotice kind="error" />;
   const { supabase, circleId, role } = me;
   const isOwner = role === "owner";
