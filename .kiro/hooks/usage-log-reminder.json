@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Usage log reminder on stop",
+      "trigger": "Stop",
+      "description": "On Stop, if neither docs/kiro-usage-log.md nor a file in docs/kiro-usage-log/ was updated this turn and no reminder fired recently, ask the agent to add a kiro-usage-log entry per the kiro-usage-log steering. Loop-safe via an mtime + marker gate. Shell helper at .kiro/hooks/scripts/usage-log-reminder.sh.",
+      "action": {
+        "type": "command",
+        "command": "bash .kiro/hooks/scripts/usage-log-reminder.sh",
+        "timeout": 30
+      }
+    }
+  ]
+}
