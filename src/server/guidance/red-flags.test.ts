@@ -54,6 +54,15 @@ describe("with no approved rules, the built-in rules still show the urgent notic
       "Concerning physical symptoms",
     ]);
   });
+  it("every spelling of 'can't find' shows it, for him, her and them (found by 4.6)", () => {
+    for (const text of [
+      "He walked out the front door and we cannot find him.",
+      "We could not find her after lunch.",
+      "I can't find them anywhere.",
+      "She walked out the door at night.",
+    ])
+      expect(notice(text), text).toBe(true);
+  });
   it("ordinary notes do not show it", () => {
     for (const text of [
       "He enjoyed his tea on the porch.",
