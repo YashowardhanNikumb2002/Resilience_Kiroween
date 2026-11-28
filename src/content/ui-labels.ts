@@ -210,7 +210,8 @@ export const ONBOARDING_LABELS = {
   saving: "Saving",
   saveFailed: "We could not save that. Try again.",
   allDone: "All four parts are done.",
-  continueToApp: "Continue",
+  // Shown only when all four parts are done (for example after reopening the orientation).
+  continueToApp: "Go to Today",
   nextPart: "Next part",
   backToList: "Back to the four parts",
   notFound: "We could not find that part.",
