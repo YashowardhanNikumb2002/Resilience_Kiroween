@@ -169,7 +169,13 @@ export const OWNER_ERRORS = {
 } as const;
 export type OwnerErrorCode = keyof typeof OWNER_ERRORS;
 
+/**
+ * The member routes answer a missing or forbidden record with 403 ACCESS_DENIED. The task entry
+ * route (2.2) answers the same case with 404 NOT_FOUND. Both are fine for E-3 (the person cannot
+ * tell the two apart), and the screens show the same text for both.
+ */
 export function ownerErrorText(code: unknown): string {
+  if (code === "NOT_FOUND") return OWNER_ERRORS.ACCESS_DENIED;
   return typeof code === "string" && code in OWNER_ERRORS
     ? OWNER_ERRORS[code as OwnerErrorCode]
     : OWNER_ERRORS.SAVE_FAILED;
