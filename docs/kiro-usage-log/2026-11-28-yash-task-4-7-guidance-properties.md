@@ -1,0 +1,4 @@
+### 2026-11-28 · Yash · Task 4.7: property tests for guidance
+- Kiro wrote properties E (grounded), H (provenance) and K (escalation first) with fast-check, against the real guidance service and a fake database that returns what row-level security would. The fake can also leak an option with an unreadable source and fail any read, so the properties cover the fail-closed paths.
+- All 1,600 generated cases passed on the first run and found no bug, so Kiro planted one fault per property: options without the source filter, the fail-closed path not recorded, and the notice moved after the ideas. Each failed its property.
+- The generated notes use a fixed list of calm words, so a note shows the urgent notice only when a red-flag phrase is put in on purpose. Free text would sometimes contain a real phrase and make K untestable.

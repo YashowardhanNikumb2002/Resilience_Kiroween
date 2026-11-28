@@ -307,6 +307,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
 
   - [ ]* 4.7 Write property tests for guidance (Yash)
     - Properties 5 (E), 8 (H) and 11 (K) from the design. Property E: guidance is grounded. Property H: every guidance request leaves provenance. Property K: escalation comes first.
+    - Status 2026-11-28: **built, in review (Yash), stacked on #71.** `src/server/guidance/guidance.property.test.ts`, fast-check, 1,600 generated cases per run: the real `runGuidance` against a fake database that returns what row-level security would (approved cards, options and readable sources), can leak an option with an unreadable source, and can fail any read. E: every option cites a readable source from one non-safety card, at most three, only the allowed tables are read, and the same normalized text gives the same response. H: exactly one `record_guidance_request` call per response to a member (none for an outsider), matching the items, sources, uncertainty line, question and disclaimer version shown. K: a built-in red-flag phrase anywhere in the note, a yes to the safety check, a record signal or any failure puts the urgent notice first, in the response and the record. Three planted faults (no source filter, the fail-closed path not recorded, the notice moved after the ideas) each failed a property. The database half of each property is in 4.6.
     - _Requirements: 7.3, 7.9, 7.12_
 
 - [ ] 5. Progress (Nov 30)
