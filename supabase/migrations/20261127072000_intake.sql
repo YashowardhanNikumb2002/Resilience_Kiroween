@@ -217,6 +217,7 @@ declare
   v_name text;
   v_draft uuid;
   v_name_kept boolean := false;
+  v_n integer;
 begin
   if v_user is null or not public.has_role(p_circle_id, array['owner', 'family_caregiver']::public.circle_role[]) then
     perform public.access_denied('not_owner_or_family');
@@ -279,7 +280,9 @@ begin
         elsif v_existing.review_status = 'draft_from_intake' then
           update public.profile_fields set "group" = v_group, value_text = btrim(v_val), version = v_existing.version
            where id = v_existing.id and (value_text, "group") is distinct from (btrim(v_val), v_group);
-          v_updated := v_updated + 1;
+          -- Counts only drafts that really changed (review on #66).
+          get diagnostics v_n = row_count;
+          v_updated := v_updated + v_n;
         else
           v_kept := v_kept + 1;
         end if;
@@ -354,6 +357,33 @@ $$;
 revoke all on function public.routine_templates_intake_owner() from public, anon, authenticated;
 create trigger routine_templates_intake_owner before update of is_active on public.routine_templates
   for each row execute function public.routine_templates_intake_owner();
+-- The same rule for the draft's tasks (Suchith's re-review of #66): save_routine_template() switches
+-- on the tasks it is given even when the routine stays off, and save_task_entry() checks only the
+-- task. So inside an intake draft that is not active yet, only the owner switches a task on, by
+-- update or by inserting an active task. Once the owner has activated the routine, family
+-- caregivers edit it as any other routine.
+create function public.task_definitions_intake_owner()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.is_active and (tg_op = 'INSERT' or not old.is_active)
+     and (select auth.uid()) is not null
+     and exists (select 1 from public.intake_forms f
+                   join public.routine_templates r on r.id = f.draft_routine_id
+                  where f.draft_routine_id = new.template_id and not r.is_active)
+     and not public.has_role(new.circle_id, array['owner']::public.circle_role[]) then
+    raise exception 'Only the owner can turn on the routine from the intake.'
+      using errcode = '42501', hint = 'owner_must_activate';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.task_definitions_intake_owner() from public, anon, authenticated;
+create trigger task_definitions_intake_owner before insert or update of is_active on public.task_definitions
+  for each row execute function public.task_definitions_intake_owner();
 -- ---------------------------------------------------------------------------------------------
 -- Intake review: the owner confirms draft fields (R15.2, design "review_status").
 -- ---------------------------------------------------------------------------------------------

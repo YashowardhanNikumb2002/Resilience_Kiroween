@@ -358,6 +358,33 @@ describe("submitting the intake (2.4 done-when, R15.2)", () => {
       ).rows[0].n as number;
     const auditsBefore = await audits();
     // Only the owner switches on the routine the intake made (R15.2, review on #66).
+    // Suchith's re-review of #66: the routine left off (or not given) but the tasks sent along
+    // would switch the tasks on. That is refused too, and nothing can be logged.
+    for (const p_is_active of [false, null]) {
+      const tasksOnly = await rpc("familyCaregiver", "save_routine_template", {
+        p_circle_id: circle.circleId,
+        p_template_id: routineId,
+        p_expected_version: tpl[0].version,
+        p_name: "Hal's routine",
+        p_is_active,
+        p_tasks: tasks.map((t) => ({
+          id: t.id,
+          name: t.name,
+          time_group: t.time_group,
+          due_time: t.due_time,
+          is_medication_related: t.is_medication_related,
+          category: t.category,
+        })),
+      });
+      expect(tasksOnly.error?.hint, String(p_is_active)).toBe(
+        "owner_must_activate",
+      );
+    }
+    const { rows: stillOff } = await db.query(
+      "select bool_or(is_active) as any_on from public.task_definitions where template_id = $1",
+      [routineId],
+    );
+    expect(stillOff[0].any_on).toBe(false);
     const family = await activate("familyCaregiver");
     expect(family.error?.hint).toBe("owner_must_activate");
     const { rows: still } = await db.query(
