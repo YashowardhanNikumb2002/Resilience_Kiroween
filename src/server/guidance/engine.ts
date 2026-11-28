@@ -280,12 +280,14 @@ export const BUILT_IN_KEYWORD_RULES: readonly {
       "cannot wake",
       "couldn't wake",
       "unresponsive",
+      "not waking up",
       "will not wake",
       "choking",
       "choked",
       "seizure",
       "face drooping",
       "face is drooping",
+      "face drooped",
       "slurred speech",
       "on fire",
       "burned",
@@ -382,9 +384,13 @@ export function evaluateRedFlags(
   // The built-in rules always apply, next to the approved ones: an approved rule adds coverage
   // and never removes any (review on #63: one approved "had a fall" rule used to switch off every
   // other category).
-  // `except` phrases are removed one sentence at a time, so "She fell. Asleep now" is still a
-  // fall: a sentence end (. ! ? ; or a new line) is a hard break (review on #63).
-  const sentences = (text ?? "").split(/[.!?;\n\r]+/).map(normalize);
+  // `except` phrases are removed one piece at a time, so "She fell. Asleep now" and "She fell,
+  // asleep now" are still a fall. Any character that is not a letter, a digit, a plain space or an
+  // apostrophe is a hard break: commas, dashes, colons, brackets, ellipses and new lines too
+  // (Suchith's reviews of #63). Red-flag phrases are still matched across the whole note.
+  const sentences = (text ?? "")
+    .split(/[^\p{L}\p{N} '\u2018\u2019\u02bc]+/u)
+    .map(normalize);
   for (const r of BUILT_IN_KEYWORD_RULES) {
     const text = sentences
       .map((sentence) =>

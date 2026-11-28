@@ -17,7 +17,8 @@
 --   Which signals count is decided by the approved red-flag rules (`red_flag_rules`, kind
 --   `record`), not here.
 --
--- Push to the hosted project after #62 (20261127060000).
+-- Push to the hosted project after #68 (20261127074000). Renamed from 20261127070000 when #66
+-- to #68 reached main first, so it still sorts after the last migration on hosted.
 
 create function public.guidance_consent(p_circle_id uuid)
 returns table (personalized_guidance boolean, ai_assistance boolean)
