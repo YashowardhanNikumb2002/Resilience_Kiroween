@@ -440,19 +440,139 @@ describe("a medication task never has a due time (S-4, review on #53)", () => {
     expect(data).toBeNull();
     expect(error?.hint).toBe("medication_time_not_allowed");
   });
-  it("the table refuses it for any writer, including a task later marked as medication", async () => {
-    await expect(
+  // Its own routine, so these tests depend on no other fixture (review on #68).
+  const saveOwn = (
+    tasks: Record<string, unknown>[],
+    id: string | null = null,
+    version: number | null = null,
+  ) =>
+    rpc("owner", "save_routine_template", {
+      p_circle_id: circle.circleId,
+      p_template_id: id,
+      p_expected_version: version,
+      p_name: "Medication time checks",
+      p_is_active: false,
+      p_tasks: tasks,
+    });
+  it("the message says how to fix it", async () => {
+    const { error } = await saveOwn([
+      {
+        name: "Pills",
+        time_group: "morning",
+        due_time: "08:00",
+        is_medication_related: true,
+      },
+    ]);
+    expect(error?.message).toBe(
+      "A medication reminder has no set time. Remove the time, or leave this task as not medication.",
+    );
+  });
+  it("a medication task with no time saves; a task with a time saves when it is not medication", async () => {
+    const { data, error } = await saveOwn([
+      {
+        name: "Morning medication reminder",
+        time_group: "morning",
+        is_medication_related: true,
+      },
+      {
+        name: "Breakfast",
+        time_group: "morning",
+        due_time: "08:00",
+        category: "meal",
+      },
+    ]);
+    expect(error).toBeNull();
+    const { rows } = await db.query(
+      "select name, due_time, is_medication_related from public.task_definitions where template_id = $1 order by sort_order",
+      [(data as { id: string }).id],
+    );
+    expect(rows).toEqual([
+      {
+        name: "Morning medication reminder",
+        due_time: null,
+        is_medication_related: true,
+      },
+      { name: "Breakfast", due_time: "08:00:00", is_medication_related: false },
+    ]);
+  });
+  it("marking a timed task as medication is refused; removing the time first works", async () => {
+    const first = (await saveOwn([
+      { name: "Evening reminder", time_group: "evening", due_time: "20:00" },
+    ])) as { data: { id: string; version: number } };
+    const id = first.data.id;
+    const { rows: t } = await db.query(
+      "select id from public.task_definitions where template_id = $1",
+      [id],
+    );
+    const toggle = await saveOwn(
+      [
+        {
+          id: t[0].id,
+          name: "Evening reminder",
+          time_group: "evening",
+          due_time: "20:00",
+          is_medication_related: true,
+        },
+      ],
+      id,
+      first.data.version,
+    );
+    expect(toggle.error?.hint).toBe("medication_time_not_allowed");
+    const fixed = await saveOwn(
+      [
+        {
+          id: t[0].id,
+          name: "Evening reminder",
+          time_group: "evening",
+          is_medication_related: true,
+        },
+      ],
+      id,
+      first.data.version,
+    );
+    expect(fixed.error).toBeNull();
+    const { rows } = await db.query(
+      "select due_time, is_medication_related from public.task_definitions where id = $1",
+      [t[0].id],
+    );
+    expect(rows[0]).toEqual({ due_time: null, is_medication_related: true });
+  });
+  it("the table refuses it for any writer, and the CHECK holds even without the trigger", async () => {
+    const insert = () =>
       db.query(
         "insert into public.task_definitions (circle_id, template_id, name, time_group, due_time, is_medication_related, source_type, created_by, updated_by) values ($1, $2, 'x', 'morning', '08:00', true, 'caregiver', $3, $3)",
         [circle.circleId, template.id, h.people.owner.userId],
-      ),
-    ).rejects.toThrow(/no set time/);
-    await expect(
-      db.query(
-        "update public.task_definitions set is_medication_related = true, due_time = '09:00' where template_id = $1 and name = 'Lunch'",
-        [template.id],
-      ),
-    ).rejects.toThrow(/no set time/);
+      );
+    await expect(insert()).rejects.toThrow(/no set time/);
+    // Triggers off for this one transaction: the NOT VALID CHECK still checks new rows.
+    await db.query("begin");
+    try {
+      await db.query("set local session_replication_role = replica");
+      await expect(insert()).rejects.toThrow(
+        /task_definitions_no_medication_time/,
+      );
+    } finally {
+      await db.query("rollback");
+    }
+  });
+  it("task entries on a medication task are unaffected", async () => {
+    // The fixture's active routine has a medication task with no time.
+    const { rows: t } = await db.query(
+      "select id, due_time from public.task_definitions where template_id = $1 and is_medication_related and is_active",
+      [template.id],
+    );
+    expect(t.length).toBeGreaterThan(0);
+    expect(t[0].due_time).toBeNull();
+    const entry = await rpc("familyCaregiver", "save_task_entry", {
+      p_circle_id: circle.circleId,
+      p_client_id: randomUUID(),
+      p_expected_version: null,
+      p_task_definition_id: t[0].id,
+      p_entry_date: new Date().toISOString().slice(0, 10),
+      p_status: "offered",
+      p_support_level: null,
+    });
+    expect(entry.error).toBeNull();
   });
 });
 describe("routine template: explicit save (R4.14)", () => {
