@@ -8,7 +8,7 @@ export const OWNER_LABELS = {
   moreHeading: "More",
   ownerOnlyHeading: "For the owner of the care circle",
   membersLink: "Members and invites",
-  consentLink: "Settings",
+  consentLink: "Consent",
   auditLink: "Activity log",
   backToMore: "Back",
   signOutLink: "Sign out",
@@ -68,7 +68,7 @@ export const INVITE_FORM_LABELS = {
 } as const;
 
 export const CONSENT_LABELS = {
-  heading: "Settings",
+  heading: "Consent",
   intro:
     "This records who agreed to use this app for the person receiving care. Saving adds a new record. The earlier one is kept in the history.",
   noneYet: "No consent has been recorded yet.",
@@ -94,10 +94,11 @@ export const CONSENT_LABELS = {
   aiAssistance: "Allow AI assistance",
   aiAssistanceHelp:
     "AI assistance is optional and off until you turn it on. When off, guidance shows general information only.",
-  // Draft added 2026-11-27 at Suchith's request. Neutral on purpose: it says what happens either
-  // way and does not push the owner to turn AI on. Needs Nishita's approval.
+  // Draft added 2026-11-27 at Suchith's request, reworded after Yash's review of #72. Neutral on
+  // purpose: it says what happens either way, does not push the owner to turn AI on, and promises
+  // no feature. Needs Nishita's approval.
   aiAssistanceChoiceNote:
-    "The app works with this off. Turning it on lets future AI features use the minimum needed details. You can change this at any time.",
+    "The app works with this off. AI features are not available yet. You can change this at any time.",
   trends: "Share counts without names",
   trendsHelp:
     "The project team sees these counts, with names and details removed, for review.",

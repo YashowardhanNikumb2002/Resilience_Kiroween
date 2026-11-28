@@ -12,7 +12,7 @@ export const BRAND_WORDMARK = "Resilience";
 export const NAV_ITEMS = [
   { href: "/today", label: "Today", icon: "today" },
   { href: "/tasks", label: "Tasks", icon: "tasks" },
-  { href: "/shift", label: "Handoffs", icon: "schedule" },
+  { href: "/shift", label: "Shift", icon: "schedule" },
   { href: "/progress", label: "Progress", icon: "progress" },
   { href: "/more", label: "More", icon: "more" },
 ] as const;
