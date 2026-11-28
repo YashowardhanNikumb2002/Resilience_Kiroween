@@ -280,6 +280,13 @@ describe("medication entries (R4.12, S-4, property G)", () => {
         /dose|dosage|mg|strength|give_at|administer_at/,
       );
   });
+
+  it('the "choices offered" column is gone (OI-14, #42)', async () => {
+    const { rows } = await db.query(
+      "select column_name from information_schema.columns where table_schema = 'public' and table_name = 'task_entries'",
+    );
+    expect(rows.map((r) => r.column_name)).not.toContain("choices_offered");
+  });
 });
 
 describe("routine templates (R4.14, R2.8)", () => {

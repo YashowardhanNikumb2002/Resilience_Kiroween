@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { BottomNav } from "@/components/shell/BottomNav";
 import { DemoBanner } from "@/components/shell/DemoBanner";
-import { APP_NAME, UI_LABELS } from "@/content/ui-labels";
+import { BRAND_WORDMARK, UI_LABELS } from "@/content/ui-labels";
 
 /**
  * Page frame: skip link, demo banner, header, main area and bottom navigation.
@@ -17,9 +17,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         {UI_LABELS.skipToContent}
       </a>
       <DemoBanner />
-      <header className="border-b border-border bg-surface px-4 py-3">
-        <p className="text-center text-lg font-semibold text-primary">
-          {APP_NAME}
+      <header className="px-4 pb-1 pt-4">
+        <p className="text-center font-brand text-4xl font-semibold italic leading-tight text-primary">
+          {BRAND_WORDMARK}
         </p>
       </header>
       <main

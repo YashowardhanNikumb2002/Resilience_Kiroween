@@ -6,6 +6,8 @@
  * stay in `standard-texts.ts` and are never repeated here.
  */
 export const APP_NAME = "Project Resilience";
+/** Short name shown as the wordmark in the header. */
+export const BRAND_WORDMARK = "Resilience";
 
 export const NAV_ITEMS = [
   { href: "/today", label: "Today", icon: "today" },
@@ -50,4 +52,115 @@ export const UI_LABELS = {
   // Info point (task 0.7). Drafts for Nishita. The button name is "<prefix> <topic>" (topics: INFO_POINT_TOPICS).
   infoPointButtonPrefix: "More about",
   infoPointClose: "Close",
+} as const;
+
+/** Sign-in screen wording (task 1.4). Drafts. Nishita approves the wording with the standard texts. */
+export const AUTH_LABELS = {
+  signInHeading: "Welcome back",
+  signInIntro: "Sign in to your care circle.",
+  signInTagline: "A calm place to record daily care and pass it on at handoff.",
+  requiredMark: "required",
+  emailLabel: "Email",
+  passwordLabel: "Password",
+  showPassword: "Show",
+  hidePassword: "Hide",
+  showPasswordName: "Show password",
+  showConfirmPasswordName: "Show confirm password",
+  signInButton: "Sign in",
+  signingIn: "Signing in",
+  invitedTitle: "Joining with an invite link?",
+  invitedBody: "Open the link the owner sent you.",
+  emailRequired: "Enter your email.",
+  passwordRequired: "Enter your password.",
+  emailInvalid: "Enter an email address like name@example.com.",
+  newPasswordRules:
+    "Use at least 12 characters. A short sentence is easy to remember.",
+  passwordTooLong: "Passwords are at most 72 characters. Check what you typed.",
+  signInFailed:
+    "We could not sign you in. Check your email and password, then try again.",
+  signInUnavailable:
+    "Sign-in is not available right now. Try again in a moment.",
+  sessionExpired:
+    "Your session ended. Sign in again to carry on. What you typed is kept.",
+} as const;
+
+/** Invite page wording (task 1.4). Drafts. Nishita approves the wording with the standard texts. */
+export const INVITE_LABELS = {
+  heading: "Join a care circle",
+  intro:
+    "The owner of a care circle invited you. Use the email address the owner invited. Create an account, or choose I have an account if you already have one.",
+  createTab: "Create account",
+  signInTab: "I have an account",
+  confirmPasswordLabel: "Confirm password",
+  confirmPasswordRequired: "Enter your password again.",
+  passwordsDoNotMatch: "The two passwords do not match. Type them again.",
+  displayNameLabel: "Your name",
+  displayNameHelp: "This is how other people in the care circle see you.",
+  displayNameRequired: "Enter your name.",
+  createButton: "Create account and join",
+  signInButton: "Sign in and join",
+  working: "Please wait",
+  linkNotWorking:
+    "This invite link does not work. Ask the owner of your care circle for a new one.",
+  wrongEmailHint: "Check that you used the email address the owner invited.",
+  accountExists: "You already have an account. Choose I have an account.",
+  alreadyMember: "You are already in this care circle. Sign in to carry on.",
+  signUpFailed:
+    "We could not create your account. Check what you typed and try again.",
+  needsEmailConfirmation:
+    "Your account was created. Confirm your email, then come back to this invite link and choose I have an account.",
+} as const;
+
+/**
+ * Onboarding parts, in order (R1.2). `key` matches the database enum `onboarding_part`.
+ * Titles follow RD 4.2. The full text of each part is task 1.7 (Nishita writes it).
+ */
+export const ONBOARDING_PARTS = [
+  {
+    key: "understand_change",
+    slug: "understand-change",
+    title: "Understand change",
+  },
+  {
+    key: "support_a_choice",
+    slug: "support-a-choice",
+    title: "Support a choice",
+  },
+  { key: "notice_context", slug: "notice-context", title: "Notice context" },
+  { key: "coordinate_care", slug: "coordinate-care", title: "Coordinate care" },
+] as const;
+export type OnboardingPartKey = (typeof ONBOARDING_PARTS)[number]["key"];
+
+/** Onboarding and sign-out wording (task 1.4). Drafts. Nishita approves the wording. */
+export const ONBOARDING_LABELS = {
+  heading: "Welcome",
+  intro:
+    "Four short parts to read before you record anything. Open each one and mark it done.",
+  partDone: "Done",
+  partNotDone: "Not done yet",
+  openPart: "Open",
+  placeholder:
+    "The text for this part is being written. You can mark the part done to carry on.",
+  markDone: "Mark this part done",
+  saving: "Saving",
+  saveFailed: "We could not save that. Try again.",
+  allDone: "All four parts are done.",
+  continueToApp: "Continue",
+  nextPart: "Next part",
+  backToList: "Back to the four parts",
+  notFound: "We could not find that part.",
+} as const;
+
+export const SIGN_OUT_LABELS = {
+  heading: "Sign out",
+  body: "You will need to sign in again to see your care circle.",
+  button: "Sign out",
+  working: "Signing out",
+  failed: "We could not sign you out. Try again.",
+} as const;
+
+/** Safety page wording (task 1.4). The safety texts themselves stay in standard-texts.ts. */
+export const SAFETY_LABELS = {
+  heading: "Safety information",
+  back: "Back",
 } as const;

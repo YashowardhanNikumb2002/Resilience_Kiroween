@@ -1,0 +1,5 @@
+### 2026-11-26 · Yash · Task 3.7: handoffs and carry-forward (database half)
+- Before building, Kiro found that the design never defined what a professional helper may see in a handoff (OI-3), and that J1 step 9 depends on it. It set out three options. Nishita decided: helpers see what is relevant to their shift, personal-detail sections stay hidden until the owner shares them, and a record that showed the urgent safety notice always reaches the next caregiver.
+- Kiro built drafts, submit rules, frozen copies, carry-forward, reads, addenda, closing rules, profile notes and the owner's sharing settings, with one read path for helpers that applies Nishita's rules.
+- Reading its own draft before running it, Kiro caught that the start panel, which runs as the caller, would have found no handoff for a helper, because helpers cannot read the handoffs table. A small lookup function fixed it.
+- All 19 tests passed on the first run, so Kiro planted seven faults, one per key rule (carry-forward kinds, sharing, the safety exception, immutability, which helper may read, the medication-word check), and each one failed a test.
