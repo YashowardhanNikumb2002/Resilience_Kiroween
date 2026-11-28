@@ -6,6 +6,8 @@
  * stay in `standard-texts.ts` and are never repeated here.
  */
 export const APP_NAME = "Project Resilience";
+/** Short name shown as the wordmark in the header. */
+export const BRAND_WORDMARK = "Resilience";
 
 export const NAV_ITEMS = [
   { href: "/today", label: "Today", icon: "today" },
@@ -16,6 +18,15 @@ export const NAV_ITEMS = [
 ] as const;
 
 export type NavIcon = (typeof NAV_ITEMS)[number]["icon"];
+
+/**
+ * What each info point is about. The button name is "<infoPointButtonPrefix> <topic>".
+ * Add the topic here, not at the call site, so Nishita's review sees every word. Drafts.
+ */
+export const INFO_POINT_TOPICS = {
+  behaviorBar: "the behavior bar",
+} as const;
+export type InfoPointTopic = keyof typeof INFO_POINT_TOPICS;
 
 export const UI_LABELS = {
   skipToContent: "Skip to main content",
@@ -38,12 +49,16 @@ export const UI_LABELS = {
   evidenceLink: "See the entries",
   sourceLabel: "Source",
   uncertaintyLabel: "How sure",
+  // Info point (task 0.7). Drafts for Nishita. The button name is "<prefix> <topic>" (topics: INFO_POINT_TOPICS).
+  infoPointButtonPrefix: "More about",
+  infoPointClose: "Close",
 } as const;
 
 /** Sign-in screen wording (task 1.4). Drafts. Nishita approves the wording with the standard texts. */
 export const AUTH_LABELS = {
-  signInHeading: "Sign in",
-  signInIntro: "Use the email and password for your account.",
+  signInHeading: "Welcome back",
+  signInIntro: "Sign in to your care circle.",
+  signInTagline: "A calm place to record daily care and pass it on at handoff.",
   requiredMark: "required",
   emailLabel: "Email",
   passwordLabel: "Password",
@@ -53,7 +68,8 @@ export const AUTH_LABELS = {
   showConfirmPasswordName: "Show confirm password",
   signInButton: "Sign in",
   signingIn: "Signing in",
-  invitedNote: "Joining with an invite link? Open the link the owner sent you.",
+  invitedTitle: "Joining with an invite link?",
+  invitedBody: "Open the link the owner sent you.",
   emailRequired: "Enter your email.",
   passwordRequired: "Enter your password.",
   emailInvalid: "Enter an email address like name@example.com.",

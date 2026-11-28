@@ -1,0 +1,5 @@
+### 2026-11-27 · Suchith · PR #3: trimmed to the hook, the log entries and the property letters
+- Yash found that merging `main` into `dev-sp` had pulled stale spec changes into PR #3. `requirements.md` listed OD-34 (hosting) as open although it was decided on 2026-11-25, and `design.md` had a block from the start of `tasks.md` pasted into it.
+- Kiro restored `design.md` and `requirements.md` to the `main` versions and removed `.config.kiro`. In `tasks.md` only the property letter annotations stay. The Overview (which still named Vercel), the Notes section, the dependency graph, task 5.3 and the task 4.6 change were dropped.
+- The log entries for the design refresh, the requirements refresh and the review-comment fixes were removed, because the work they describe is no longer in this PR. The tasks.md entry was reworded to match. The dropped spec work needs its own PR, written against current `main`, so Nishita can review the requirement rows.
+- `npm run log:check` and `npm run scan:wording` were run on the result. The database tests were not run, because the PR changes no code.
