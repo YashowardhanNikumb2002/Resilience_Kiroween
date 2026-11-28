@@ -1,0 +1,5 @@
+### 2026-11-23 · Suchith · tasks.md updated with dependency graph and property annotations
+- Used the feature-requirements-first-workflow sub-agent (tasks preset) to update `.kiro/specs/mvp-requirements/tasks.md` and create the missing `.config.kiro` (workflowType: requirements-first, specType: feature). The orchestrator dispatched the sub-agent; it read the existing tasks, requirements and design before editing.
+- What the sub-agent did: added an Overview section, a Notes section, and a Task Dependency Graph (32 execution waves covering 72 incomplete leaf tasks); annotated every property-test task with its design property number and letter (A to Z, AA) with a one-line description; added task 5.3 (optional property tests for progress and patterns, covering properties J, N and W). Tasks 0.1 and 0.2 stay complete; all existing descriptions, owners and requirement references are unchanged.
+- What worked: `validate_spec_format` reports no issues after the update. The sub-agent completed the full update in one pass.
+- The author name was inferred from git config (suchithpinreddy) and flagged to confirm or correct.
