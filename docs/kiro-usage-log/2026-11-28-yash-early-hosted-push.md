@@ -1,0 +1,4 @@
+### 2026-11-28 · Yash · An unreviewed migration reached hosted early
+- After renaming #77's migration, Kiro left the repository folder on #77's branch. Yash then ran `supabase db push --remote`, which pushes the migrations of the checked-out branch, so #77's unreviewed `20261128025000` reached hosted along with the five merged ones.
+- Kiro found it when it checked hosted after the push. It confirmed read-only that only one trigger had changed, to the stricter version, and no data. It noted this on #77, so the file stays as it is until the PR merges. Hosted pushes from `main` are refused until then.
+- Lesson: Kiro now switches the folder back to `main`, and runs a dry run from there, before it asks anyone to push. It does not suggest `supabase migration repair` for this, because that would hide a migration that is really applied.
