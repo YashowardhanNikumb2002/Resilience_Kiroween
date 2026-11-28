@@ -20,14 +20,22 @@ import {
  *
  * `topic` is a key of `INFO_POINT_TOPICS` in `src/content/ui-labels.ts`. It names the feature in the
  * button name, for example "More about the behavior bar".
+ *
+ * `variant="quiet"` is for a header: a small outlined "i" with no fill, and the explanation opens as a
+ * popover under the button, so the button stays in line with the text beside it. The popover is placed
+ * against the nearest positioned ancestor, so give that ancestor `relative` and center the button in it.
+ * The button stays 44 by 44 px in both variants.
  */
 export function InfoPoint({
   topic,
+  variant = "default",
   children,
 }: {
   topic: InfoPointTopic;
+  variant?: "default" | "quiet";
   children: ReactNode;
 }) {
+  const quiet = variant === "quiet";
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -115,15 +123,32 @@ export function InfoPoint({
         aria-controls={panelId}
         aria-label={`${UI_LABELS.infoPointButtonPrefix} ${INFO_POINT_TOPICS[topic]}`}
         onClick={() => setOpen((value) => !value)}
-        className="inline-flex size-11 items-center justify-center rounded-full border border-border bg-surface text-base font-semibold text-primary"
+        className={
+          quiet
+            ? "inline-flex size-11 items-center justify-center rounded-full border-0 bg-transparent text-base font-semibold text-primary"
+            : "inline-flex size-11 items-center justify-center rounded-full border border-border bg-surface text-base font-semibold text-primary"
+        }
       >
-        <span aria-hidden="true">i</span>
+        <span
+          aria-hidden="true"
+          className={
+            quiet
+              ? "inline-flex size-6 items-center justify-center rounded-full border border-border text-sm font-semibold text-muted"
+              : undefined
+          }
+        >
+          i
+        </span>
       </button>
       <div
         ref={panelRef}
         id={panelId}
         hidden={!open}
-        className="w-full max-w-sm min-w-0 rounded-lg border border-border bg-surface p-3 text-sm text-ink"
+        className={
+          quiet
+            ? "absolute top-full left-1/2 z-20 mt-1 w-[min(22rem,calc(100vw-2rem))] min-w-0 -translate-x-1/2 rounded-lg border border-border bg-surface p-3 text-sm text-ink shadow-card"
+            : "w-full max-w-sm min-w-0 rounded-lg border border-border bg-surface p-3 text-sm text-ink"
+        }
       >
         <div className="[overflow-wrap:anywhere]">{children}</div>
         <button

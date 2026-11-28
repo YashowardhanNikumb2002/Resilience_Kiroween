@@ -47,6 +47,8 @@ export const UI_LABELS = {
   // Info point (task 0.7). Drafts for Nishita. The button name is "<prefix> <topic>" (topics: INFO_POINT_TOPICS).
   infoPointButtonPrefix: "More about",
   infoPointClose: "Close",
+  // Name of the dialog's close button (read by screen readers). Draft for Nishita.
+  dialogClose: "Close",
   accessDeniedHeading: "You can't open this page",
   accessDeniedBody:
     "Your account does not have access to it. Go back to Today, or ask the owner of your care circle.",
