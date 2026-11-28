@@ -223,7 +223,7 @@ export function TaskEntrySheet({
                   type="checkbox"
                   checked={form.medicationConcern}
                   onChange={(e) => set({ medicationConcern: e.target.checked })}
-                  className="size-5"
+                  className="size-5 shrink-0"
                 />
                 <span className="font-medium">{TASK_LABELS.medConcern}</span>
               </label>

@@ -31,7 +31,7 @@ function RadioGroup({
             value={o.key}
             checked={value === o.key}
             onChange={() => onChange(o.key)}
-            className="mt-1 size-5"
+            className="mt-1 size-5 shrink-0"
           />
           <span>
             <span className="block font-medium">{o.label}</span>
@@ -116,7 +116,7 @@ export function NotDoneChoices({
                     : [...value, o.key],
                 )
               }
-              className="size-5"
+              className="size-5 shrink-0"
             />
             <span className="font-medium">{o.label}</span>
           </label>

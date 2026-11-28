@@ -260,7 +260,7 @@ export function RoutineEditor({
                     dueTime: e.target.checked ? null : r.dueTime,
                   })
                 }
-                className="size-5"
+                className="size-5 shrink-0"
               />
               <span className="font-medium">{L.medication}</span>
             </label>
