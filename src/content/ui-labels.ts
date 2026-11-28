@@ -242,4 +242,5 @@ export const NOT_FOUND_LABELS = {
   heading: "Page not found",
   body: "We could not find this page. If you were sent an invite link, it may be used, cancelled or out of date. Ask the owner of your care circle for a new one.",
   signIn: "Go to sign in",
+  today: "Go to Today",
 } as const;
