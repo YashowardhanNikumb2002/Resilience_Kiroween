@@ -6,6 +6,8 @@
  * stay in `standard-texts.ts` and are never repeated here.
  */
 export const APP_NAME = "Project Resilience";
+/** Short name shown as the wordmark in the header. */
+export const BRAND_WORDMARK = "Resilience";
 
 export const NAV_ITEMS = [
   { href: "/today", label: "Today", icon: "today" },
@@ -42,8 +44,9 @@ export const UI_LABELS = {
 
 /** Sign-in screen wording (task 1.4). Drafts. Nishita approves the wording with the standard texts. */
 export const AUTH_LABELS = {
-  signInHeading: "Sign in",
-  signInIntro: "Use the email and password for your account.",
+  signInHeading: "Welcome back",
+  signInIntro: "Sign in to your care circle.",
+  signInTagline: "A calm place to record daily care and pass it on at handoff.",
   requiredMark: "required",
   emailLabel: "Email",
   passwordLabel: "Password",
@@ -53,7 +56,8 @@ export const AUTH_LABELS = {
   showConfirmPasswordName: "Show confirm password",
   signInButton: "Sign in",
   signingIn: "Signing in",
-  invitedNote: "Joining with an invite link? Open the link the owner sent you.",
+  invitedTitle: "Joining with an invite link?",
+  invitedBody: "Open the link the owner sent you.",
   emailRequired: "Enter your email.",
   passwordRequired: "Enter your password.",
   emailInvalid: "Enter an email address like name@example.com.",

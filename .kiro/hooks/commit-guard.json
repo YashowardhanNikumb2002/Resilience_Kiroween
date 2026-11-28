@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Commit guard: secret scan before git commit",
+      "trigger": "PreToolUse",
+      "matcher": "shell",
+      "description": "Before the agent runs a shell command, if it is a git commit: block bypass flags (--no-verify, -n) and scan uncommitted changes for secrets and real-looking personal data. Script: .kiro/hooks/scripts/commit-guard.sh. Exit 2 blocks the call.",
+      "action": {
+        "type": "command",
+        "command": "sh .kiro/hooks/scripts/commit-guard.sh",
+        "timeout": 60
+      }
+    }
+  ]
+}

@@ -93,6 +93,8 @@ npm run db:reset    # recreates the empty local database from supabase/migration
 npm run db:test     # runs the database tests in supabase/tests (includes: row-level security on for every table)
 npm run db:test:rls # five-person security-rule tests in supabase/rls, signing in through the real Auth API
 npm run demo:reset  # puts the demo back to its starting state (seed/demo-v1.json); needs .env.local, see below
+npm run library:check   # checks content/library/library.json (also part of npm test)
+npm run library:import  # loads the library into the database; needs .env.local, Yash only
 npm run db:stop
 ```
 
@@ -142,6 +144,13 @@ Good to know:
 - **Banned wording.** `npm run scan:wording` reads text people can read (strings and JSX text in `src/`, and files in `content/` and `seed/`) and fails on wording our safety rules forbid. If a use is deliberate, add a comment `wording-ok: <reason>` on that line or the line above, and explain it in the pull request.
 - **Licenses.** `npm run scan:licenses` reads `package-lock.json`. The policy in `scripts/license-policy.json` is a draft until the project license is decided (OD-18). It lists, but does not fail, weak-copyleft packages that need a person to look.
 - **Unit tests.** `npm test` runs Vitest. Database security tests run separately with `npm run db:test` and `npm run db:test:rls`, and in the CI "Database" job.
+
+### Safeguards on your computer
+
+- **Git pre-commit hook.** `npm install` points this clone at `.githooks/pre-commit` (`npm run hooks:install` does it by hand). This sets `core.hooksPath` for this repository and replaces any hooks path you had set for it. **Install gitleaks** (`brew install gitleaks`): without it the hook only warns, and 8 of the 19 hook tests are skipped while `npm test` still shows green. CI always has it. Before every commit it blocks environment files (`.env.local` and the like), a `.gitignore` rule that hides `.kiro`, secrets (cloud keys, Supabase keys, demo passwords), and real-looking personal data in `src/`, `seed/` and `content/` (real email addresses, US phone numbers, social security numbers). Use fictional values: an `example.com` email, a `555-01xx` phone number.
+- **It needs gitleaks.** Install it once with `brew install gitleaks`. Without it the hook warns and lets the commit through, and CI still scans every pull request.
+- **Kiro commit guard.** `.kiro/hooks/commit-guard.json` stops the Kiro agent from running a commit with the no-verify flag (or `-n`), and scans the uncommitted changes before the commit runs. Hooks run shell scripts on your computer, so review any change to files in `.kiro/hooks/`.
+- **Not a wall.** The guard only recognises a commit command that starts a command, and a person can still bypass it on purpose. CI is the backstop.
 
 ## Safety and privacy
 

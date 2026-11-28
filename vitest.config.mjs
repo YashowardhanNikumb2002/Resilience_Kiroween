@@ -14,6 +14,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    testTimeout: 30000, // the hook tests start git and gitleaks
     include: ["scripts/**/*.test.mjs", "src/**/*.test.{ts,tsx}"],
   },
 });
