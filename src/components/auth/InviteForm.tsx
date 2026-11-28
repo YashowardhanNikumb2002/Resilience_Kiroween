@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { AUTH_LABELS, INVITE_LABELS } from "@/content/ui-labels";
 import { browserClient } from "./browserClient";
+import { describeSignUpError } from "./signUpError";
 import { TextField } from "./TextField";
 import {
   EMAIL_MAX_LENGTH,
@@ -95,17 +96,16 @@ export function InviteForm({ code }: { code: string }) {
           options: { data: { invite_code: code, display_name: name.trim() } },
         });
         if (error) {
-          if (error.code === "user_already_exists") {
-            // An earlier try made the account but joining failed. Joining needs "I have an account".
-            setMode("signIn");
-            setMessage(INVITE_LABELS.accountExists);
-          } else if (error.status === 403) {
-            // The hook refuses a missing, used, cancelled or expired code, or another email, with 403.
-            setMessage(
-              `${INVITE_LABELS.linkNotWorking} ${INVITE_LABELS.wrongEmailHint}`,
-            );
+          const failure = describeSignUpError(error);
+          if (failure.switchToSignIn) setMode("signIn");
+          if (failure.field === "password") {
+            setErrors({ password: failure.message });
+            passwordRef.current?.focus();
+          } else if (failure.field === "email") {
+            setErrors({ email: failure.message });
+            emailRef.current?.focus();
           } else {
-            setMessage(INVITE_LABELS.signUpFailed);
+            setMessage(failure.message);
           }
           return;
         }
@@ -161,29 +161,15 @@ export function InviteForm({ code }: { code: string }) {
     }
   }
 
-  const tab = (m: Mode, label: string) => (
-    <button
-      type="button"
-      onClick={() => {
-        setMode(m);
-        setErrors({});
-        setMessage(null);
-      }}
-      aria-pressed={mode === m}
-      className={`min-h-11 flex-1 rounded-lg border border-border px-3 font-medium ${
-        mode === m ? "bg-primary text-onprimary" : "bg-surface"
-      }`}
-    >
-      {label}
-    </button>
-  );
-
+  // One form at a time. The other choice is a plain link below the submit button, so the same
+  // words never appear on a switch and on the button that does the work.
+  const switchTo = (m: Mode) => {
+    setMode(m);
+    setErrors({});
+    setMessage(null);
+  };
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
-      <div className="flex gap-2">
-        {tab("create", INVITE_LABELS.createTab)}
-        {tab("signIn", INVITE_LABELS.signInTab)}
-      </div>
       {mode === "create" && (
         <TextField
           id="display-name"
@@ -248,6 +234,15 @@ export function InviteForm({ code }: { code: string }) {
           : mode === "create"
             ? INVITE_LABELS.createButton
             : INVITE_LABELS.signInButton}
+      </button>
+      <button
+        type="button"
+        onClick={() => switchTo(mode === "create" ? "signIn" : "create")}
+        className="min-h-11 self-center px-3 font-medium underline"
+      >
+        {mode === "create"
+          ? INVITE_LABELS.switchToSignIn
+          : INVITE_LABELS.switchToCreate}
       </button>
     </form>
   );
