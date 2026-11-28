@@ -254,6 +254,45 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
+  // Task 4.1: a person reads their own guidance requests; the owner reads all in the circle.
+  guidance_requests: {
+    owner: 2,
+    familyCaregiver: 0,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  // Task 5.1: progress detail views for owners and family caregivers; helpers read counts only.
+  // The matrix seed has no completed entry and no positive observation, so two views read 0 here;
+  // supabase/rls/progress.test.ts shows owners and family caregivers reading rows that helpers do not.
+  progress_task_support_v: {
+    owner: 0,
+    familyCaregiver: 0,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  progress_status_counts_v: {
+    owner: 2,
+    familyCaregiver: 2,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  progress_comfort_observations_v: {
+    owner: 0,
+    familyCaregiver: 0,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  progress_handoff_continuity_v: {
+    owner: 2,
+    familyCaregiver: 2,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
 };
 // The column that ties each table to the seeded circle (care_circles is the circle itself).
 const CIRCLE_COLUMN = (table: string) =>
@@ -267,6 +306,11 @@ const TABLES = [
   // Reference lists with no circle data (3.1): every signed-in person reads them.
   "behavior_tags",
   "bar_tag_hints",
+  // The library (4.1): global, approved rows only, no writes for app roles.
+  "knowledge_sources",
+  "scenario_cards",
+  "scenario_card_options",
+  "red_flag_rules",
 ].sort();
 
 // Which tables' history each person reads (record_versions.table_name).
@@ -497,6 +541,32 @@ Object.assign(WRITERS, {
   decide_profile_note: {
     allowed: ["owner", "familyCaregiver"],
     args: () => ({ p_note_id: ids.note, p_decision: "bogus" }),
+  },
+});
+// Task 4.1: every caregiver role asks for guidance; outsiders are refused.
+Object.assign(WRITERS, {
+  record_guidance_request: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_input_mode: "free_text",
+      p_response_mode: "no_match",
+      p_output_snapshot: {},
+      p_uncertainty_statement: "x",
+      p_disclaimer_version: "x",
+      p_question_text: "x",
+    }),
+  },
+});
+// Task 5.1: every member reads the counts-only progress summary; outsiders are refused.
+Object.assign(WRITERS, {
+  progress_summary_counts: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_from: "2099-01-01",
+      p_to: "2099-01-07",
+    }),
   },
 });
 // accept_invitation is open to every signed-in person by design: the code is the permission.
@@ -740,6 +810,17 @@ beforeAll(async () => {
     p_section: "incidents_response",
     p_shared: false,
   });
+  // Task 4.1: one guidance request each by the owner and the helper ("no approved match").
+  for (const p of ["owner", "professionalHelper"] as Persona[])
+    await must(p, "record_guidance_request", {
+      p_circle_id: c,
+      p_input_mode: "free_text",
+      p_response_mode: "no_match",
+      p_output_snapshot: { shown: "general_safety" },
+      p_uncertainty_statement: "We are not sure what is going on.",
+      p_disclaimer_version: "2026-11-25",
+      p_question_text: "He keeps asking to go out.",
+    });
   ids.helperMembership = (
     await db.query(
       "select id from public.memberships where circle_id = $1 and user_id = $2",
@@ -929,7 +1010,15 @@ describe("no direct writes, for every table and person", () => {
                 ? ["key", "agitation"]
                 : table === "bar_tag_hints"
                   ? ["situation_key", "bath_time"]
-                  : [CIRCLE_COLUMN(table), circle.circleId];
+                  : table === "scenario_card_options"
+                    ? ["position", 1]
+                    : [
+                          "knowledge_sources",
+                          "scenario_cards",
+                          "red_flag_rules",
+                        ].includes(table)
+                      ? ["status", "approved"]
+                      : [CIRCLE_COLUMN(table), circle.circleId];
         const ins = await client.from(table).insert({});
         const upd = await client
           .from(table)
@@ -940,7 +1029,9 @@ describe("no direct writes, for every table and person", () => {
           // 42501: no permission. 55000, for upcoming_coverage_v only: a view that groups rows
           // cannot be written at all, so PostgreSQL refuses before it checks permissions (3.6).
           expect(
-            table === "upcoming_coverage_v" ? ["42501", "55000"] : ["42501"],
+            table === "upcoming_coverage_v" || table.startsWith("progress_")
+              ? ["42501", "55000"]
+              : ["42501"],
             `${persona} ${op} ${table}`,
           ).toContain(r.error?.code);
         }

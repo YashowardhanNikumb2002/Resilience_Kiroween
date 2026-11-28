@@ -1,16 +1,23 @@
 import type { Metadata } from "next";
+import { Figtree, Fraunces } from "next/font/google";
 import "./globals.css";
-import { Plus_Jakarta_Sans } from "next/font/google";
 import { AppShell } from "@/components/shell/AppShell";
 
-// Heading font, self-hosted by next/font (no request to Google from the browser). SIL Open Font License.
-const headingFont = Plus_Jakarta_Sans({
+// Fonts are self-hosted at build time (no request to Google when a person opens the app).
+// Figtree is the text font everywhere. Fraunces italic is for the "Resilience" wordmark only.
+// Chosen by Yash, Nishita and Suchith on 2026-11-27.
+const figtree = Figtree({
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  variable: "--font-heading",
   display: "swap",
+  variable: "--font-figtree",
 });
-
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  style: "italic",
+  weight: "600",
+  display: "swap",
+  variable: "--font-fraunces",
+});
 export const metadata: Metadata = {
   title: "Project Resilience",
   description: "A caregiver support prototype for the Kiroween 2026 hackathon.",
@@ -18,7 +25,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`h-full antialiased ${headingFont.variable}`}>
+    <html
+      lang="en"
+      className={`h-full antialiased ${figtree.variable} ${fraunces.variable}`}
+    >
       <body className="min-h-full">
         <AppShell>{children}</AppShell>
       </body>

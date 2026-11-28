@@ -166,9 +166,40 @@ export function SignInForm({ returnTo, sessionExpired }: Props) {
           {message}
         </p>
       )}
-      <Button type="submit" disabled={busy}>
+      <button
+        type="submit"
+        disabled={busy}
+        aria-busy={busy}
+        className="btn-primary"
+      >
+        {busy && (
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            aria-hidden="true"
+            className="animate-spin"
+          >
+            <circle
+              cx="12"
+              cy="12"
+              r="9"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+              opacity="0.3"
+            />
+            <path
+              d="M21 12a9 9 0 00-9-9"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+          </svg>
+        )}
         {busy ? AUTH_LABELS.signingIn : AUTH_LABELS.signInButton}
-      </Button>
+      </button>
     </form>
   );
 }

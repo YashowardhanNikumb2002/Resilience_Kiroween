@@ -202,7 +202,7 @@ Policies call these as `(select auth.uid())` style subqueries so Postgres can ca
 | Shifts (`shifts`, `shift_assignments`) | R, C, E | R, C own | R | Family caregiver insert requires being assigned in the new shift. |
 | Handoffs (`handoffs`, `handoff_items`, `handoff_addenda`, `handoff_reads`, `carried_over_items`, `handoff_profile_notes`) | R, C, mark read, close items, add profile note | R, C, mark read, close items, add profile note | R, C, mark read, close items from own shifts, propose profile note, limited fields | Helper reads only through `read_handoff()`, which applies OI-3 (3.7). Only someone on the shift, an owner or a family caregiver writes a shift's handoff. Writes only through the functions below. |
 | Guidance (`guidance_requests`) | Use | Use | Use | Insert only through `record_guidance_request()`. A user reads their own requests. The owner reads all in the circle. |
-| Progress overview (views) | R | R | R summary only | Helper reads `progress_summary_helper_v` (aggregates, no per-entry notes). |
+| Progress overview (views) | R | R | R summary only | Helper reads `progress_summary_counts()` (aggregates, no per-entry notes, no names or ids). |
 | Accept profile or routine suggestions (`suggestions`) | A | none | none | Through `decide_suggestion()` which requires owner. |
 | Audit log (`audit_log`) | R | none | none | Select policy: `has_role(circle_id, owner)`. |
 | Doctor visits (`doctor_visits`, `follow_ups`), P1 | R, C, E, A | R, C, E, A | R open follow-ups only | Decided (OD-31). A professional helper reads open follow-up items through a column-limited view and never the summary. A P1 clinician account reads and writes only its own entries plus anything the owner shares, and proposes only: it cannot confirm its own proposal, edit the profile, or change a medication reference. |
@@ -491,6 +491,7 @@ stateDiagram-v2
 - `id`, `title`, `publisher`, `url_or_citation`, `published_or_reviewed_on`, `paraphrased_summary` (own words, never copied publisher text, HC-9), `applicability`, `limitations`, `reviewer`, `approved_on`, `version`, `terms_check_note` (HC-9), `status` enum (`draft`, `approved`, `retired`).
 - CHECK: when `status = 'approved'`, all of reviewer, approved_on, applicability, limitations, summary and terms note are non-blank.
 - Select policy for apps: `status = 'approved'`. Writes: none for app roles. Content comes from `content/library/*.json` via the import script (section 8).
+- CHECK `knowledge_sources_not_forum` (4.1): `url_or_citation` may not point at a forum or social site (product safety: no user-generated content). `slug` is the stable key the import script uses.
 
 **scenario_cards** (P0). `id`, `scenario_key` (`outing_conflict`, `declined_task`, `general_safety`), `slug`, `title`, `plain_explanation`, `uncertainty_statement`, `seek_help_text`, `match_keywords` (array of keyword groups), `priority`, `status` (same enum), `reviewer`, `approved_on`, `version`.
 - `general_safety` is the card shown when nothing matches (R7.4).
@@ -500,10 +501,10 @@ stateDiagram-v2
 - Trigger: a card cannot become `approved` unless every option's source is `approved`. A source cannot move to `retired` while an approved card depends on it, unless the card is also moved off `approved` in the same transaction.
 - Option texts must pass the same wording check as the AI validator (property E, and a content check in CI).
 
-**red_flag_rules** (P0). `id`, `category`, `kind` (`keyword`, `record`), `pattern_or_params` (JSON), `status`, `approved_by` (Nishita), `approved_on`. Also exported to the static bundle (keyword rules only) at build time. See section 6.
+**red_flag_rules** (P0). `id`, `slug`, `category`, `kind` (`keyword`, `record`, `answer` for the "Is anyone in danger?" answer), `pattern_or_params` (JSON), `status`, `approved_by` (Nishita), `approved_on`. Also exported to the static bundle (keyword rules only) at build time. See section 6.
 
 **guidance_requests** (P0). Provenance row (R7.12). `id`, `circle_id`, `user_id`, `created_at`, `input_mode` (`free_text`, `scenario_card`), `question_text`, `matched_card_id` (nullable), `response_mode` (`card`, `ai`, `fallback_card`, `no_match`), `red_flag_rule_ids` (array), `source_ids` (array), `context_refs` (JSON list of `{table, id, field}`, ids only), `consent_in_effect` (boolean at the time), `output_snapshot` (JSON of what was shown), `uncertainty_statement`, `disclaimer_version`, `ai_model_id` (nullable), `latency_ms`.
-- Insert only through `record_guidance_request()`. No update or delete policy. Select: own rows, or all rows in the circle for the owner.
+- Insert only through `record_guidance_request()`. No update or delete policy. Select: own rows, or all rows in the circle for the owner. The function reads the circle's consent itself (never from the caller), accepts only approved cards, sources and rules, accepts context entries only for confirmed profile fields marked `usable_for_guidance` that the caller may see (none without consent), and refuses `response_mode = ai` until a provider is chosen (OI-6). A code guard (`scripts/lib/guidance-sources-guard.mjs`) keeps guidance code to the library, profile fields and this log (4.1).
 - The `question_text` is patient-related free text, so it lives in the database under RLS and never in server logs (P-4).
 
 **suggestions** (P1). `id`, `circle_id`, `kind` (`profile_note`, `routine_note`), `target_table` (CHECK in `profile_fields`, `task_definitions`), `target_ref`, `proposed_change` (JSON), `evidence` (JSON list of entry references, CHECK non-empty so a proposal always shows its underlying entries), `status` (`pending`, `accepted`, `rejected`), `decided_by`, `decided_at`, provenance (`source_type = 'accepted_proposal'` on the resulting change).
@@ -658,7 +659,7 @@ All progress views are `security_invoker` views over RLS-protected tables, so a 
 - No incident count or checklist completion is the headline (R8.4). The first tile is "Comfort and participation".
 - No score, stage or "decline" ranking exists in any view or column (R8.5). A higher support level is shown as plain text with the neutral label.
 - The page states "Trends are based on what caregivers recorded. They do not diagnose or explain why something changed." (R8.6, shared constant, approved 2026-11-25).
-- Helpers read `progress_summary_helper_v`: counts only.
+- Helpers read counts only, through `progress_summary_counts(circle_id, from, to)` (5.1). It is a function, not the view `progress_summary_helper_v` first planned, because it counts rows a helper cannot read one by one and every view in `public` runs as the caller. The detailed views (`progress_task_support_v`, `progress_status_counts_v`, `progress_comfort_observations_v`, `progress_handoff_continuity_v`) return rows only to owners and family caregivers.
 - Each tile has an evidence drawer: the list of entries with recorder name, time and link.
 
 ### Trend labels (R8.11, R8.12, OD-32), P1
@@ -770,6 +771,16 @@ Each tile has a minimum entry count (proposed 3 entries in the period, OI-8). Be
 - **Allowed pairs.** A unit test reads the token file and checks an explicit list of allowed pairs: text pairs at least 4.5 to 1 (ink and muted on `bg` and `surface`; `primary` on `bg` and `surface`; `onprimary` on `primary`; `accent` on `accentbg` and `surface`; `urgent` on `urgentbg` and `surface`) and `border` and focus pairs at least 3 to 1. Components combine tokens only from that list.
 - **Info point (R17.5).** `InfoPoint` is a button with `aria-expanded` and `aria-controls`. It opens on tap or keyboard activation (Enter or Space), not on hover and not merely on focus. It stays open until dismissed by a close button, a tap outside, or Escape, and focus returns to the button. There is no hover-only behavior. Interpretation to confirm with Nishita: "keyboard focus" in R17.5 means keyboard activation.
 - **Evidence limit.** Light text on a dark screen in a dark room was the least legible setup in the research (literature review, Q8). The night view is therefore tested with older caregivers before the team calls it accessible (Testing Strategy item 4). "Lavender is calming" is a hypothesis and appears nowhere in the UI or the video.
+
+### Typography and look (decided 2026-11-27)
+Yash, Nishita and Suchith chose the look on a call, from four mockups compared at 360 px (Option A layout with the fonts below). Day theme only. If task 6.2 ships the night view, the gradient, shadows and tints need night values.
+- **Fonts.** Figtree is the text font on every screen. Fraunces italic (weight 600) is used only for the "Resilience" wordmark in the header and never for sentences. No third font. Both load through `next/font/google`, so they are self-hosted at build time and the browser makes no request to Google. Both are listed on Google Fonts under the SIL Open Font License. Confirm the license in task 6.3 before the repo goes public.
+- **Sizes.** Body text is 16 px or larger. Secondary labels are at least 13 px. Page headings are 24 to 28 px, bold.
+- **Background.** A soft lavender gradient from the top of the page into `bg`, built from `primary` with `color-mix`, so no new color is added.
+- **Cards and buttons.** `card-surface` (24 px corners, a soft lavender shadow) and `btn-primary` (gradient, 48 px tall, pressed state) are defined once in `src/app/globals.css`. Every screen uses them, so the app looks the same everywhere.
+- **Navigation.** The current tab shows a lavender pill and bold text. It never relies on color alone (R17.4).
+- **Motion.** Only short transitions on press and color change. `prefers-reduced-motion` turns them off (see Motion above).
+- **Contrast.** The allowed-pairs test covers `bg` and `surface`. Text on the lavender top of the gradient is not covered yet (open item in task 0.17).
 
 ### Shared constants (standard texts)
 One file (planned path `src/content/standard-texts.ts`) holds the exact approved wording of: guidance disclaimer, escalation notice, demo banner, tags note, trend note, medication-uncertainty message, "General guidance only", "Not enough entries to show a trend", "Not saved yet", enum labels for task status and support level, fixed prompts for judgmental words. Components import these constants and never inline them. A test fails if the disclaimer or escalation text appears as a string literal elsewhere. Nishita approves the file's wording (requirements section 8.1).
@@ -1053,7 +1064,7 @@ No tests are written in this task. This section is the plan for `tasks.md`.
 
 **5. Content checks.** CI script scans library text, cards, shared constants and seed for banned wording (diagnosis, medication advice, deception, outcome claims, judgmental labels) and for the three required labels. Nishita reviews the corpus of test phrases for the red-flag and AI validator lists.
 
-**6. Secret and fictional-data scan (HC-10, HC-12).** Before each commit (pre-commit hook) and before the repo goes public: secret scanner over the working tree and git history, `.env*` ignore check, check that `.kiro/` is not ignored (`git check-ignore .kiro` returns nothing, HC-3), a list of allowed fictional names, and a search for realistic identifiers (emails outside `example.*`, phone, address, ID patterns). Result recorded in a pre-submission checklist run before Dec 4, 2026 2:00 pm PT.
+**6. Secret and fictional-data scan (HC-10, HC-12).** Before each commit (pre-commit hook) and before the repo goes public: secret scanner over the working tree and git history, `.env*` ignore check, check that `.kiro/` is not ignored (`git check-ignore -q --no-index .kiro` exits with 1, HC-3), a list of allowed fictional names, and a search for realistic identifiers (emails outside `example.*`, phone, address, ID patterns). Result recorded in a pre-submission checklist run before Dec 4, 2026 2:00 pm PT.
 
 **7. Non-functional checks.** Mid-range phone profile and 4G throttling on the five main screens (NFR-4), a 360 px layout check (NFR-1), Safari iOS and Chrome Android smoke run (NFR-13).
 
@@ -1107,7 +1118,7 @@ Checklist, in order. The repo stays private until all are done (steering rule).
 2a. **Git history (OI-21).** Removing the file does not remove it from history. A public repo exposes every earlier commit, including the full case study and Nishita's family anecdote. Options: (i) publish a new repository from the cleaned tree, which drops history but keeps `.kiro/` and the usage log as the evidence of Kiro use; (ii) rewrite history to delete the case-study path, which keeps commits but force-pushes, so it needs a backup mirror and the whole team's agreement. Do neither without that agreement.
 3. Run the secret and fictional-data scan on the working tree and full history. If history contains a secret, rotate it and rewrite history only with the team's agreement.
 4. README has run instructions (local setup, seed, reset, tests) and the "Pre-existing work" list (HC-1).
-5. `.kiro/` is committed and `git check-ignore .kiro` returns nothing.
+5. `.kiro/` is committed and `git check-ignore -q --no-index .kiro` exits with 1.
 6. Open the repo signed out and follow the README.
 
 ### Judge access (HC-4)

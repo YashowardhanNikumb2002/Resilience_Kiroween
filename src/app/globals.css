@@ -63,11 +63,24 @@
   --color-urgent: var(--urgent);
   --color-urgentbg: var(--urgentbg);
   --color-border: var(--border);
+  --font-brand: var(--font-fraunces), Georgia, serif;
+  --shadow-card:
+    0 10px 28px rgb(91 75 138 / 0.14), 0 2px 6px rgb(91 75 138 / 0.08);
+  --shadow-button:
+    0 6px 14px rgb(91 75 138 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.25);
 }
 body {
-  background: var(--bg);
+  /* Soft lavender at the top, fading into the page color (Option A, chosen 2026-11-27). */
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--primary) 18%, white) 0%,
+    color-mix(in oklch, var(--primary) 8%, white) 45%,
+    var(--bg) 100%
+  );
+  background-attachment: fixed;
   color: var(--ink);
   font-family:
+    var(--font-figtree),
     system-ui,
     -apple-system,
     "Segoe UI",
@@ -112,13 +125,12 @@ input[type="checkbox"]:disabled {
     appearance: auto;
   }
 }
-/* Headings use the heading font, with the system font as the fallback. Body text stays on the system font. */
-h1,
-h2,
-h3,
-legend {
-  font-family: var(--font-heading), system-ui, sans-serif;
-  letter-spacing: -0.01em;
+/* Shared looks, so every screen has the same cards and buttons. */
+@utility card-surface {
+  @apply rounded-3xl border border-primary/10 bg-surface p-5 shadow-card;
+}
+@utility btn-primary {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-linear-to-b from-[color-mix(in_srgb,var(--primary),white_10%)] to-primary px-4 text-base font-bold text-onprimary shadow-button transition active:translate-y-px active:brightness-95 disabled:opacity-80;
 }
 :focus-visible {
   outline: 2px solid var(--primary);
