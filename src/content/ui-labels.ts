@@ -20,7 +20,7 @@ export const NAV_ITEMS = [
 export type NavIcon = (typeof NAV_ITEMS)[number]["icon"];
 
 /**
- * Topics for info points (R17.5). The button name is "<prefix> <topic>", for example "More about the care circle".
+ * What each info point is about. The button name is "<infoPointButtonPrefix> <topic>".
  * Add the topic here, not at the call site, so Nishita's review sees every word. Drafts.
  */
 export const INFO_POINT_TOPICS = {

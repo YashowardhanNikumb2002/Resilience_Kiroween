@@ -161,9 +161,9 @@ const READ: Record<string, Record<Persona, Count>> = {
     removedMember: 0,
   },
   circle_bar_buttons: {
-    owner: 1,
-    familyCaregiver: 1,
-    professionalHelper: 1,
+    owner: 8,
+    familyCaregiver: 8,
+    professionalHelper: 8,
     nonMember: 0,
     removedMember: 0,
   },
@@ -262,6 +262,22 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
+  // Task 2.4: owners and family caregivers read the intake; helpers see none of it.
+  intake_forms: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  // Task 2.4: each member reads their own availability; the owner reads everyone's.
+  caregiver_availability: {
+    owner: 2,
+    familyCaregiver: 0,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
   // Task 5.1: progress detail views for owners and family caregivers; helpers read counts only.
   // The matrix seed has no completed entry and no positive observation, so two views read 0 here;
   // supabase/rls/progress.test.ts shows owners and family caregivers reading rows that helpers do not.
@@ -289,6 +305,15 @@ const READ: Record<string, Record<Persona, Count>> = {
   progress_handoff_continuity_v: {
     owner: 2,
     familyCaregiver: 2,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  // OD-38: good moments follow the ABC rules. The matrix seed has no positive tag, so 0 here;
+  // supabase/rls/good-moments.test.ts covers the helper limit.
+  good_moments_v: {
+    owner: 0,
+    familyCaregiver: 0,
     professionalHelper: 0,
     nonMember: 0,
     removedMember: 0,
@@ -543,6 +568,42 @@ Object.assign(WRITERS, {
     args: () => ({ p_note_id: ids.note, p_decision: "bogus" }),
   },
 });
+// Task 3.2: the owner changes the bar and decides its cards; every caregiver role logs.
+Object.assign(WRITERS, {
+  save_bar_buttons: {
+    allowed: ["owner"],
+    args: () => ({ p_circle_id: circle.circleId, p_tag_keys: ["agitation"] }),
+  },
+  suggest_bar_tags: {
+    allowed: ["owner"],
+    args: () => ({ p_circle_id: circle.circleId, p_situation_keys: [] }),
+  },
+  evaluate_bar_flags: {
+    allowed: ["owner"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+  decide_bar_flag: {
+    allowed: ["owner"],
+    args: () => ({ p_flag_id: ids.barFlag, p_decision: "bogus" }),
+  },
+  quick_log_observation: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_client_id: "44444444-4444-4444-8444-444444444444",
+      p_tag_key: "not_a_tag",
+    }),
+  },
+  save_abc_observation: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_client_id: "55555555-5555-4555-8555-555555555555",
+      p_expected_version: null,
+      p_behavior: "",
+    }),
+  },
+});
 // Task 4.1: every caregiver role asks for guidance; outsiders are refused.
 Object.assign(WRITERS, {
   record_guidance_request: {
@@ -553,8 +614,52 @@ Object.assign(WRITERS, {
       p_response_mode: "no_match",
       p_output_snapshot: {},
       p_uncertainty_statement: "x",
-      p_disclaimer_version: "x",
+      p_disclaimer_version: "2026-11-25",
       p_question_text: "x",
+    }),
+  },
+});
+// Task 4.3: every caregiver role reads the consent flags and record signals (true or false only).
+Object.assign(WRITERS, {
+  guidance_consent: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+  guidance_record_signals: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+});
+// Task 2.4: the intake (owner and family) and each member's own availability.
+Object.assign(WRITERS, {
+  save_intake_section: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_section: "strengths_goals",
+      p_answers: {},
+      p_expected_version: 99,
+    }),
+  },
+  submit_intake: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({ p_circle_id: "00000000-0000-4000-8000-000000000000" }),
+  },
+  confirm_intake_fields: {
+    allowed: ["owner"],
+    args: () => ({ p_circle_id: circle.circleId, p_field_ids: [] }),
+  },
+  intake_essentials_done: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+  save_my_availability: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_days_and_hours: [],
+      p_limits: null,
+      p_expected_version: 99,
     }),
   },
 });
@@ -572,6 +677,8 @@ Object.assign(WRITERS, {
 // accept_invitation is open to every signed-in person by design: the code is the permission.
 const OPEN_FUNCTIONS = [
   "accept_invitation",
+  // 3.2: the bar's fixed numbers (8 buttons, 3 positive, 4 in 7 days, 30 days). No circle data.
+  "bar_rules",
   "complete_onboarding_part",
   "create_circle",
   "my_onboarding_complete",
@@ -581,6 +688,7 @@ const OPEN_ARGS: Record<string, Record<string, unknown>> = {
   complete_onboarding_part: { p_part: "understand_change" },
   create_circle: { p_name: "x", p_time_zone: "UTC" },
   my_onboarding_complete: {},
+  bar_rules: {},
 };
 // invite_is_open is callable by signed-out visitors too: it returns only true or false for a
 // code, which is how the invite page decides to show "Page not found" (task 1.5).
@@ -734,14 +842,13 @@ beforeAll(async () => {
     "update public.abc_cause_checks set note = 'Fan was on.', version = 1 where id = $1",
     [check],
   );
-  await db.query(
-    "insert into public.circle_bar_buttons (circle_id, tag_key, sort_order) values ($1, 'agitation', 1)",
-    [c],
-  );
-  await db.query(
-    "insert into public.review_flags (circle_id, kind, tag_key, window_days, threshold) values ($1, 'bar_add', 'repeated_questions', 7, 4)",
-    [c],
-  );
+  // Task 3.2: every circle starts with the default bar of eight, so no button is inserted here.
+  ids.barFlag = (
+    await db.query(
+      "insert into public.review_flags (circle_id, kind, tag_key, window_days, threshold) values ($1, 'bar_add', 'medication_declined', 7, 4) returning id",
+      [c],
+    )
+  ).rows[0].id;
   // Task 3.6: one future shift for the owner, edited once so it has a history row.
   const shift = await must("owner", "save_shift", {
     p_circle_id: c,
@@ -810,6 +917,20 @@ beforeAll(async () => {
     p_section: "incidents_response",
     p_shared: false,
   });
+  // Task 2.4: one intake section, and availability for the owner and the helper.
+  await must("owner", "save_intake_section", {
+    p_circle_id: c,
+    p_section: "identity_connection",
+    p_answers: { preferred_name: "Hal" },
+    p_expected_version: null,
+  });
+  for (const p of ["owner", "professionalHelper"] as Persona[])
+    await must(p, "save_my_availability", {
+      p_circle_id: c,
+      p_days_and_hours: [{ days: ["mon"], from: "07:00", to: "11:00" }],
+      p_limits: null,
+      p_expected_version: null,
+    });
   // Task 4.1: one guidance request each by the owner and the helper ("no approved match").
   for (const p of ["owner", "professionalHelper"] as Persona[])
     await must(p, "record_guidance_request", {
@@ -1029,7 +1150,9 @@ describe("no direct writes, for every table and person", () => {
           // 42501: no permission. 55000, for upcoming_coverage_v only: a view that groups rows
           // cannot be written at all, so PostgreSQL refuses before it checks permissions (3.6).
           expect(
-            table === "upcoming_coverage_v" || table.startsWith("progress_")
+            table === "upcoming_coverage_v" ||
+              table === "good_moments_v" ||
+              table.startsWith("progress_")
               ? ["42501", "55000"]
               : ["42501"],
             `${persona} ${op} ${table}`,

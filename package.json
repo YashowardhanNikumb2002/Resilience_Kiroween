@@ -25,6 +25,8 @@
     "log:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/usage-log.mjs build",
     "db:test:rls": "vitest run --config vitest.db.config.mjs",
     "demo:reset": "node --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/demo-reset.mjs",
+    "library:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/library-import.mjs --check",
+    "library:import": "node --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/library-import.mjs",
     "prepare": "node scripts/install-git-hooks.mjs",
     "hooks:install": "node scripts/install-git-hooks.mjs"
   },
@@ -46,6 +48,9 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
@@ -54,6 +59,7 @@
     "eslint-config-next": "16.4.6",
     "eslint-config-prettier": "^10.1.8",
     "fast-check": "^4.11.0",
+    "jsdom": "^31.0.1",
     "pg": "^8.23.1",
     "prettier": "^3.10.1",
     "tailwindcss": "4.3.3",
@@ -61,6 +67,6 @@
     "vitest": "^5.1.1"
   },
   "engines": {
-    "node": ">=20.9.0"
+    "node": "^22.22.2 || ^24.15.0 || >=26"
   }
 }

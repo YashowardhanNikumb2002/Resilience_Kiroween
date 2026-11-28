@@ -1,0 +1,5 @@
+### 2026-11-27 · Yash · Review follow-ups for the library and progress views
+- Suchith approved #54 to #56 with non-blocking points. To keep the approvals intact, Kiro merged them and then put every point into one follow-up PR, not new commits on the approved ones.
+- The guidance log now accepts only the approved disclaimer version, refuses a matched red flag unless the urgent notice came first, and refuses sources that are not on the card shown. The library refuses more forum hosts and non-https links, approved sources need a review date, and approved cards need at least one option.
+- The "at least one option" rule broke the 4.1 test setup, which inserted a card and its option in two transactions. Kiro kept the rule and wrapped the two inserts in one transaction, which is what the import (4.2) has to do anyway. It recorded that in 4.2.
+- Points that belong to later tasks (the import's wording scan, the duplicate-handoff message, the 5.2 evidence drawer) are written into those tasks in `tasks.md`.

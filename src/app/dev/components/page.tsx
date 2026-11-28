@@ -5,6 +5,7 @@ import { ErrorState } from "@/components/resilience/ErrorState";
 import { Disclaimer } from "@/components/safety/Disclaimer";
 import { EscalationNotice } from "@/components/safety/EscalationNotice";
 import { InfoLabel } from "@/components/safety/InfoLabel";
+import { InfoPoint } from "@/components/help/InfoPoint";
 import { NavOptionsPreview } from "./NavOptionsPreview";
 import { ThrowOnRender } from "./ThrowOnRender";
 
@@ -38,6 +39,12 @@ export default async function ComponentsPreview({
         <DraftSaveIndicator status="saved" />
         <DraftSaveIndicator status="saving" />
         <DraftSaveIndicator status="not_saved" />
+      </div>
+      <div className="flex items-center gap-2">
+        <h2 className="text-lg font-semibold">Behavior bar</h2>
+        <InfoPoint topic="behaviorBar">
+          Sample text for the preview. A short, plain explanation goes here.
+        </InfoPoint>
       </div>
       <ErrorState referenceId="A1B2C3D4" />
       <AccessDenied />
