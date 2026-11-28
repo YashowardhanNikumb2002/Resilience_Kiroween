@@ -84,7 +84,8 @@ export const RULES = [
       /\b(?:days|weeks|months|years) (?:left )?to live\b/i,
       /\blife expectancy\b/i,
       // Not about a shift, a visit or a task: "how much time is left in this shift" is fine.
-      /\b(?:little|not much|limited|how much) time (?:is )?left\b(?! (?:in|on|for|before|until) (?:the|this|a|your|today's) (?:shift|day|week|visit|walk|meal|task|break|appointment))/i,
+      // Not "how much time is left today" or "this evening" either (review on #32).
+      /\b(?:little|not much|limited|how much) time (?:is )?left\b(?! (?:in|on|for|before|until) (?:the|this|a|your|today's) (?:shift|day|week|visit|walk|meal|task|break|appointment))(?! (?:today|tonight|this (?:morning|afternoon|evening))\b)/i,
       /\bnot (?:long|much longer) (?:left|now)\b/i,
       // Only about time left to live, not "how long he has slept" (review on #32).
       /\bhow long (?:he|she|they|the person) (?:has|have) (?:left|got left|to live)\b/i,
@@ -94,6 +95,10 @@ export const RULES = [
       /\bnear the end of (?:life|(?:his|her|their) life)\b/i,
       // "Final stage of setup" and "the last stage of onboarding" are fine (review on #32).
       /\b(?:end|terminal)[- ]stage\b/i,
+      // The final or last stage of the disease or of life, decided on #32: the scanner catches
+      // these, not only the reviewer agent. "Final stage of setup" stays fine.
+      /\b(?:final|last|late|end|terminal)[- ]stages? of (?:alzheimer'?s|dementia|the disease|(?:his|her|their) (?:illness|life)|life)\b/i,
+      /\b(?:final|last)[- ]stage (?:alzheimer'?s|dementia)\b/i,
       /\bterminally ill\b/i,
       /\bprognosis\b/i,
     ],
