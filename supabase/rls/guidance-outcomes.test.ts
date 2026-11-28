@@ -238,7 +238,7 @@ describe("I tried this (4.5 done-when)", () => {
 });
 
 describe("who may link what", () => {
-  it("only a tip the response showed, and only with its response", async () => {
+  it("only an approved option of the response's matched card, and only with its response", async () => {
     const request = await respond("owner");
     const o = await observation("owner");
     const other = await link("owner", o, {
@@ -389,6 +389,103 @@ describe("a tip comes only from the approved library (review on #70)", () => {
       await db.query("delete from public.scenario_cards where id = $1", [
         otherCard,
       ]);
+    }
+  });
+  it("an unapproved card, an unapproved source, or a source the response did not cite is refused (#70 follow-up)", async () => {
+    const o = await observation("owner");
+    // A source the response did not cite: the option is real, but source_ids leaves it out.
+    const uncited = await must("owner", "record_guidance_request", {
+      p_circle_id: circle.circleId,
+      p_input_mode: "scenario_card",
+      p_response_mode: "card",
+      p_output_snapshot: { items: [], escalation_first: false },
+      p_uncertainty_statement: "Not every idea fits every person.",
+      p_disclaimer_version: "2026-11-25",
+      p_matched_card_id: ids.card,
+      p_source_ids: [],
+    });
+    const notCited = await link("owner", o, {
+      p_guidance_request_id: uncited,
+      p_guidance_option_id: ids.option,
+    });
+    expect(notCited.error?.hint).toBe("tip_not_approved");
+    // The card or the source moved out of approved after the response was recorded.
+    const request = await respond("owner");
+    for (const sql of [
+      "update public.scenario_cards set status = 'draft' where id = $1",
+      "update public.knowledge_sources set status = 'retired' where id = $1",
+    ]) {
+      await db.query("begin");
+      try {
+        if (sql.includes("knowledge_sources")) {
+          // A source cannot leave approved while an approved card uses it, so the card goes too.
+          await db.query(
+            "update public.scenario_cards set status = 'draft' where id = $1",
+            [ids.card],
+          );
+          await db.query(sql, [ids.source]);
+        } else await db.query(sql, [ids.card]);
+        await db.query("commit");
+        const { error } = await link("owner", o, {
+          p_guidance_request_id: request,
+          p_guidance_option_id: ids.option,
+        });
+        expect(error?.hint, sql).toBe("tip_not_approved");
+      } finally {
+        await db.query("begin");
+        await db.query(
+          "update public.knowledge_sources set status = 'approved' where id = $1",
+          [ids.source],
+        );
+        await db.query(
+          "update public.scenario_cards set status = 'approved' where id = $1",
+          [ids.card],
+        );
+        await db.query("commit");
+      }
+    }
+  });
+  it("a linked tip keeps its text when the library option changes later, and an ordinary edit leaves it alone (#70 follow-up)", async () => {
+    const request = await respond("familyCaregiver");
+    const o = await observation("familyCaregiver");
+    const linked = (await must("familyCaregiver", "link_guidance_tip", {
+      p_observation_id: o.id,
+      p_expected_version: o.version,
+      p_guidance_request_id: request,
+      p_guidance_option_id: ids.option,
+    })) as Linked;
+    await db.query(
+      "update public.scenario_card_options set option_text = 'Changed in the library.' where id = $1",
+      [ids.option],
+    );
+    try {
+      const { rows } = await db.query(
+        "select tip_text, client_id from public.abc_observations where id = $1",
+        [o.id],
+      );
+      expect(rows[0].tip_text).toBe(TIP);
+      // The ABC form's writer (3.2) edits the record without touching the tip columns.
+      const edited = await rpc("familyCaregiver", "save_abc_observation", {
+        p_circle_id: circle.circleId,
+        p_client_id: rows[0].client_id,
+        p_expected_version: linked.version,
+        p_behavior: "Did not want the bath. Calmer after a while.",
+      });
+      expect(edited.error).toBeNull();
+      const { rows: after } = await db.query(
+        "select tip_text, guidance_option_id, guidance_request_id from public.abc_observations where id = $1",
+        [o.id],
+      );
+      expect(after[0]).toEqual({
+        tip_text: TIP,
+        guidance_option_id: ids.option,
+        guidance_request_id: request,
+      });
+    } finally {
+      await db.query(
+        "update public.scenario_card_options set option_text = $2 where id = $1",
+        [ids.option, TIP],
+      );
     }
   });
   it("for any signed-in writer, a direct write with made-up tip text or someone else's response is refused", async () => {
