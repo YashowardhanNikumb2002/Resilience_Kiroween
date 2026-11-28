@@ -63,6 +63,31 @@ describe("with no approved rules, the built-in rules still show the urgent notic
     ])
       expect(notice(text), text).toBe(true);
   });
+  it("Suchith's phrases from the review of #63 show it", () => {
+    for (const [category, text] of [
+      ["Unsafe exit", "We cannot find Henry."],
+      ["Immediate danger", "He choked on a grape."],
+      ["Fall or injury", "She banged her head on the cupboard."],
+      ["Concerning physical symptoms", "She is dizzy when she stands."],
+      ["Unsafe exit", "He keeps wandering at night."],
+      ["Medication concern", "I think she took her pills twice."],
+      ["Unsafe exit", "The front door was open when I came back."],
+    ] as const)
+      expect(evaluateRedFlags(text, {}, NO_RULES).builtIn, text).toContain(
+        category,
+      );
+  });
+  it("'fell asleep' is not a fall, but a fall in the same note still is", () => {
+    for (const text of [
+      "He fell asleep in his chair after lunch.",
+      "She was falling asleep during the show.",
+    ])
+      expect(notice(text), text).toBe(false);
+    expect(
+      evaluateRedFlags("He fell asleep, then fell getting up.", {}, NO_RULES)
+        .builtIn,
+    ).toContain("Fall or injury");
+  });
   it("ordinary notes do not show it", () => {
     for (const text of [
       "He enjoyed his tea on the porch.",
@@ -92,20 +117,38 @@ describe("with no approved rules, the built-in rules still show the urgent notic
     for (const s of ["unresolved_tasks", "record_flag", "escalating_support"])
       expect(notice("fine", { [s]: true }), s).toBe(true);
   });
-  it("approved rules of a kind replace the built-in rules of that kind", () => {
-    const rules: RedFlagRule[] = [
-      {
-        id: "r1",
-        slug: "fall",
-        category: "Fall or injury",
-        kind: "keyword",
-        pattern_or_params: { any: ["had a fall"] },
-      },
-    ];
-    const r = evaluateRedFlags("He had a fall.", {}, rules);
-    expect(r).toEqual({ matched: ["r1"], builtIn: [], failed: false });
-    // The built-in keyword list no longer applies once a keyword rule is approved.
-    expect(evaluateRedFlags("She is choking.", {}, rules).builtIn).toEqual([]);
+  it("an approved rule adds to the built-in rules and never switches any off (review on #63)", () => {
+    const fall: RedFlagRule = {
+      id: "r1",
+      slug: "fall",
+      category: "Fall or injury",
+      kind: "keyword",
+      pattern_or_params: { any: ["had a fall"] },
+    };
+    const tasks: RedFlagRule = {
+      id: "r2",
+      slug: "tasks",
+      category: "Repeatedly unresolved tasks",
+      kind: "record",
+      pattern_or_params: { signal: "unresolved_tasks" },
+    };
+    const rules = [fall, tasks];
+    expect(evaluateRedFlags("He had a fall.", {}, rules)).toEqual({
+      matched: ["r1"],
+      builtIn: ["Fall or injury"],
+      failed: false,
+    });
+    // Text from other categories still shows the notice with approved rules loaded.
+    for (const text of [
+      "She took too many pills.",
+      "She is choking.",
+      "We cannot find Henry.",
+    ])
+      expect(notice(text, {}, rules), text).toBe(true);
+    // Built-in signals still apply next to an approved record rule.
+    expect(
+      evaluateRedFlags("fine", { record_flag: true }, rules).builtIn,
+    ).toEqual(["signal:record_flag"]);
   });
   it("a missing or malformed signals result, or missing rules, fails closed", () => {
     expect(evaluateRedFlags("fine", null, NO_RULES).failed).toBe(true);
