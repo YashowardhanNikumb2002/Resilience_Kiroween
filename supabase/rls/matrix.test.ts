@@ -585,7 +585,7 @@ Object.assign(WRITERS, {
       p_response_mode: "no_match",
       p_output_snapshot: {},
       p_uncertainty_statement: "x",
-      p_disclaimer_version: "x",
+      p_disclaimer_version: "2026-11-25",
       p_question_text: "x",
     }),
   },
