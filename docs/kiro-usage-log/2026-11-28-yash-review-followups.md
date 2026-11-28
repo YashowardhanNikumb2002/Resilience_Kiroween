@@ -1,0 +1,4 @@
+### 2026-11-28 · Yash · Follow-ups from Suchith's approvals of #63, #66 and #71
+- Kiro cleared the non-blocking notes from Suchith's approvals in one pull request: a byte-counted streamed body limit in the guidance route, recording the safety response from the route's last-resort catch, a trigger that stops an active task being moved into an intake draft, and tighter tests.
+- Two of the new route tests passed with the old code, so they did not test the fix: the 2,000-character text limit refused the multi-byte body anyway, and a finite chunked body was refused after being read in full. Kiro moved the multi-byte text to an ignored field and made the stream endless, and both then failed with the old code.
+- The intake trigger is already on hosted, so the fix is a new migration dated before Suchith's #48 and #49 to keep their push order.

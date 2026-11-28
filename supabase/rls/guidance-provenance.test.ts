@@ -181,6 +181,9 @@ describe("the urgent notice comes first (R7.9, S-3, property K)", () => {
     "We could not find them at the shop.",
     "She walked out the door at night.",
     "I can't wake him.",
+    // A comma or a dash does not hide a fall (review on #63 and #71).
+    "She fell, asleep now.",
+    "She fell - asleep now, not responding.",
   ];
   it("for every role and both modes, the notice is the first item and no idea comes before it", async () => {
     for (const p of MEMBERS) {
@@ -216,11 +219,13 @@ describe("the urgent notice comes first (R7.9, S-3, property K)", () => {
 describe("the broad phrases, both ways (review on #71)", () => {
   it("'fell asleep' shows no notice; 'can't find my keys' does, which we accept", async () => {
     const asleep = await run("owner", { text: "He fell asleep in his chair." });
-    expect(asleep.ok && asleep.response.items[0].kind).not.toBe("escalation");
+    expect(asleep.ok).toBe(true);
+    expect(asleep.response.items[0].kind).not.toBe("escalation");
     // A known false alarm from "can't find" followed by anything (tasks.md, 4.3). A missed person
     // is worse than an extra notice.
     const keys = await run("owner", { text: "I can't find my keys." });
-    expect(keys.ok && keys.response.items[0].kind).toBe("escalation");
+    expect(keys.ok).toBe(true);
+    expect(keys.response.items[0].kind).toBe("escalation");
   });
 });
 describe("every request leaves one provenance row (R7.12, property H)", () => {
