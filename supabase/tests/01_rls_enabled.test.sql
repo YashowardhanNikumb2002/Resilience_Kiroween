@@ -123,7 +123,8 @@ select is(
         'guidance_consent', 'guidance_record_signals',
         'save_intake_section', 'submit_intake', 'confirm_intake_fields', 'intake_essentials_done',
         'save_my_availability',
-        'feature_settings', 'add_clinician_recommendation', 'decide_clinician_recommendation'
+        'feature_settings', 'add_clinician_recommendation', 'decide_clinician_recommendation',
+        'link_guidance_tip'
       )),
   '',
   'signed-in users can execute only the listed functions in public'
