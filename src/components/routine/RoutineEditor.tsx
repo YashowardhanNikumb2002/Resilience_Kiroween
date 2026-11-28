@@ -1,0 +1,302 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { RoleSelect } from "@/components/owner/RoleSelect";
+import { Button } from "@/components/ui/button";
+import { ownerErrorText } from "@/content/owner-labels";
+import { ROUTINE_LABELS as L } from "@/content/routine-labels";
+import {
+  CATEGORIES,
+  MAX_TASKS,
+  TIME_GROUPS,
+  taskProblem,
+  type Category,
+  type RoutineTaskInput,
+  type TaskProblem,
+  type TimeGroup,
+} from "@/lib/routine-input";
+type Row = RoutineTaskInput & { key: string };
+const input =
+  "min-h-11 w-full surface-tint rounded-xl border-2 border-primary/30 px-3 py-2 shadow-sm focus-visible:border-primary";
+/**
+ * The owner's routine editor (R4.1, R4.14). Nothing is saved until the owner presses Save.
+ * What was typed stays on the screen when a save fails (E-2). Removing a task only switches it
+ * off in the database, so earlier entries stay (R4.11).
+ */
+export function RoutineEditor({
+  circleId,
+  templateId,
+  version,
+  initialName,
+  initialTasks,
+  isActive,
+  saved,
+}: {
+  circleId: string;
+  templateId: string | null;
+  version: number | null;
+  initialName: string;
+  initialTasks: RoutineTaskInput[];
+  isActive: boolean;
+  saved: boolean;
+}) {
+  const router = useRouter();
+  const [name, setName] = useState(initialName);
+  const [rows, setRows] = useState<Row[]>(() =>
+    initialTasks.map((t) => ({ ...t, key: `task-${t.id}` })),
+  );
+  const [problems, setProblems] = useState<Record<string, TaskProblem>>({});
+  const [nameProblem, setNameProblem] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const update = (key: string, patch: Partial<RoutineTaskInput>) =>
+    setRows((list) =>
+      list.map((r) => (r.key === key ? { ...r, ...patch } : r)),
+    );
+  function add() {
+    if (rows.length >= MAX_TASKS) return setMessage(L.tooMany);
+    setMessage(null);
+    setRows((list) => [
+      ...list,
+      {
+        key: crypto.randomUUID(),
+        id: null,
+        name: "",
+        timeGroup: "morning",
+        shiftLabel: null,
+        dueTime: null,
+        isMedicationRelated: false,
+        category: "other",
+      },
+    ]);
+  }
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const found: Record<string, TaskProblem> = {};
+    for (const r of rows) {
+      const p = taskProblem(r);
+      if (p) found[r.key] = p;
+    }
+    const badName = name.trim() === "";
+    setProblems(found);
+    setNameProblem(badName);
+    if (badName || Object.keys(found).length > 0) return setMessage(L.fixFirst);
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/routine", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          circleId,
+          templateId,
+          expectedVersion: version,
+          name,
+          tasks: rows.map((r) => ({
+            id: r.id,
+            name: r.name,
+            timeGroup: r.timeGroup,
+            shiftLabel: r.shiftLabel,
+            dueTime: r.dueTime,
+            isMedicationRelated: r.isMedicationRelated,
+            category: r.category,
+          })),
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as Record<
+        string,
+        unknown
+      > | null;
+      if (res.ok && data?.status === "ok") {
+        // Reload with the saved data, so new tasks get their ids for the next save.
+        router.replace("/more/routine?saved=1");
+        router.refresh();
+        return;
+      }
+      setMessage(ownerErrorText(data?.code));
+    } catch {
+      setMessage(ownerErrorText("SAVE_FAILED"));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      {saved ? (
+        <p role="status" className="card-surface font-semibold">
+          {L.saved}
+        </p>
+      ) : null}
+      {!isActive && templateId ? (
+        <p className="card-surface">{L.inactiveNote}</p>
+      ) : null}
+      <div className="flex flex-col gap-1">
+        <label htmlFor="routine-name" className="font-bold">
+          {L.routineName}
+        </label>
+        <input
+          id="routine-name"
+          value={name}
+          maxLength={120}
+          onChange={(e) => setName(e.target.value)}
+          aria-invalid={nameProblem}
+          className={input}
+        />
+        {nameProblem ? (
+          <p role="alert" className="font-semibold text-urgent">
+            {L.nameRequired}
+          </p>
+        ) : null}
+      </div>
+      {rows.length === 0 ? <p className="card-surface">{L.empty}</p> : null}
+      {rows.map((r, i) => {
+        const p = problems[r.key];
+        return (
+          <fieldset key={r.key} className="card-surface flex flex-col gap-3">
+            <legend className="px-1 text-lg font-bold">
+              {L.taskHeading(i + 1)}
+            </legend>
+            <div className="flex flex-col gap-1">
+              <label htmlFor={`${r.key}-name`} className="font-medium">
+                {L.name}
+              </label>
+              <input
+                id={`${r.key}-name`}
+                value={r.name}
+                maxLength={120}
+                onChange={(e) => update(r.key, { name: e.target.value })}
+                aria-invalid={p === "name_required" || p === "name_too_long"}
+                className={input}
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor={`${r.key}-group`} className="font-medium">
+                {L.timeGroup}
+              </label>
+              <RoleSelect
+                id={`${r.key}-group`}
+                value={r.timeGroup}
+                onChange={(e) =>
+                  update(r.key, {
+                    timeGroup: e.target.value as TimeGroup,
+                    shiftLabel:
+                      e.target.value === "named_shift"
+                        ? (r.shiftLabel ?? "")
+                        : null,
+                  })
+                }
+              >
+                {TIME_GROUPS.map((g) => (
+                  <option key={g} value={g}>
+                    {L.groups[g]}
+                  </option>
+                ))}
+              </RoleSelect>
+            </div>
+            {r.timeGroup === "named_shift" ? (
+              <div className="flex flex-col gap-1">
+                <label htmlFor={`${r.key}-shift`} className="font-medium">
+                  {L.shiftLabel}
+                </label>
+                <input
+                  id={`${r.key}-shift`}
+                  value={r.shiftLabel ?? ""}
+                  maxLength={60}
+                  onChange={(e) =>
+                    update(r.key, { shiftLabel: e.target.value })
+                  }
+                  className={input}
+                />
+              </div>
+            ) : null}
+            {r.isMedicationRelated ? null : (
+              <div className="flex flex-col gap-1">
+                <label htmlFor={`${r.key}-time`} className="font-medium">
+                  {L.dueTime}
+                </label>
+                <input
+                  id={`${r.key}-time`}
+                  type="time"
+                  value={r.dueTime ?? ""}
+                  onChange={(e) =>
+                    update(r.key, { dueTime: e.target.value || null })
+                  }
+                  className={input}
+                />
+              </div>
+            )}
+            <div className="flex flex-col gap-1">
+              <label htmlFor={`${r.key}-category`} className="font-medium">
+                {L.category}
+              </label>
+              <RoleSelect
+                id={`${r.key}-category`}
+                value={r.category}
+                onChange={(e) =>
+                  update(r.key, { category: e.target.value as Category })
+                }
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {L.categories[c]}
+                  </option>
+                ))}
+              </RoleSelect>
+            </div>
+            <label className="flex min-h-11 items-center gap-3">
+              <input
+                type="checkbox"
+                checked={r.isMedicationRelated}
+                onChange={(e) =>
+                  update(r.key, {
+                    isMedicationRelated: e.target.checked,
+                    // A medication task has no time (S-4).
+                    dueTime: e.target.checked ? null : r.dueTime,
+                  })
+                }
+                className="size-5"
+              />
+              <span className="font-medium">{L.medication}</span>
+            </label>
+            {r.isMedicationRelated ? (
+              <p className="text-muted">{L.medicationHelp}</p>
+            ) : null}
+            {p ? (
+              <p role="alert" className="font-semibold text-urgent">
+                {L.problems[p]}
+              </p>
+            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              className="self-start"
+              onClick={() =>
+                setRows((list) => list.filter((x) => x.key !== r.key))
+              }
+            >
+              {L.remove}
+            </Button>
+          </fieldset>
+        );
+      })}
+      <Button
+        type="button"
+        variant="outline"
+        onClick={add}
+        className="self-start"
+      >
+        {L.addTask}
+      </Button>
+      <p className="text-muted">{L.removeNote}</p>
+      {message ? (
+        <p role="alert" className="font-semibold text-urgent">
+          {message}
+        </p>
+      ) : null}
+      <Button type="submit" disabled={busy} className="btn-primary">
+        {busy ? L.saving : L.save}
+      </Button>
+    </form>
+  );
+}

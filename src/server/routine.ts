@@ -1,0 +1,66 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type {
+  Category,
+  RoutineTaskInput,
+  TimeGroup,
+} from "@/lib/routine-input";
+/**
+ * Reads the routine the owner edits. It is the active routine, or the newest one when none is
+ * active (for example a draft from the intake). Only tasks the caregiver side made are listed:
+ * clinician-recommended and plan-suggested tasks are not part of the template, and
+ * save_routine_template() leaves them alone.
+ */
+export type EditableRoutine = {
+  templateId: string;
+  version: number;
+  name: string;
+  isActive: boolean;
+  tasks: RoutineTaskInput[];
+};
+type Row = Record<string, unknown>;
+export async function loadRoutine(
+  supabase: SupabaseClient,
+  circleId: string,
+): Promise<
+  { status: "ok"; routine: EditableRoutine | null } | { status: "error" }
+> {
+  const templates = await supabase
+    .from("routine_templates")
+    .select("id, name, is_active, version")
+    .eq("circle_id", circleId)
+    .order("is_active", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (templates.error) return { status: "error" };
+  const t = (templates.data as Row[])[0];
+  if (!t) return { status: "ok", routine: null };
+  const defs = await supabase
+    .from("task_definitions")
+    .select(
+      "id, name, time_group, shift_label, due_time, is_medication_related, category",
+    )
+    .eq("template_id", t.id as string)
+    .eq("origin", "caregiver")
+    .eq("is_active", true)
+    .order("sort_order");
+  if (defs.error) return { status: "error" };
+  return {
+    status: "ok",
+    routine: {
+      templateId: t.id as string,
+      version: t.version as number,
+      name: t.name as string,
+      isActive: t.is_active === true,
+      tasks: (defs.data as Row[]).map((d) => ({
+        id: d.id as string,
+        name: d.name as string,
+        timeGroup: d.time_group as TimeGroup,
+        shiftLabel: (d.shift_label as string | null) ?? null,
+        dueTime: d.due_time ? (d.due_time as string).slice(0, 5) : null,
+        isMedicationRelated: d.is_medication_related === true,
+        category: d.category as Category,
+      })),
+    },
+  };
+}
