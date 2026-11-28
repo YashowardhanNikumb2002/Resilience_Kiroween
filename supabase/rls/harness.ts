@@ -31,6 +31,14 @@ export interface LocalStack {
 
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
 
+/**
+ * A random test password that meets the sign-up rule in supabase/config.toml (8+ characters with
+ * upper, lower, digit and symbol). Random base64url alone often has no symbol and is refused.
+ */
+export function testPassword(): string {
+  return `${randomBytes(18).toString("base64url")}aA1!`;
+}
+
 export function assertLocal(url: string): void {
   const host = new URL(url).hostname;
   if (!LOCAL_HOSTS.has(host)) {
@@ -118,7 +126,7 @@ export async function createHarness(
   try {
     for (const persona of PERSONAS) {
       const email = `rls-${persona.toLowerCase()}-${run}@example.test`;
-      const password = randomBytes(18).toString("base64url");
+      const password = testPassword();
       const { data, error } = await admin.auth.admin.createUser({
         email,
         password,
