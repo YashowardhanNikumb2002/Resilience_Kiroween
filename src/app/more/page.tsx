@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { OWNER_LABELS } from "@/content/owner-labels";
 import { PROFILE_LABELS } from "@/content/profile-labels";
+import { ONBOARDING_LABELS } from "@/content/ui-labels";
+import { ONBOARDING_STAGES } from "@/content/onboarding";
 import { loadOwnerCircle } from "@/server/owner-circle";
 
 const link =
@@ -34,6 +36,9 @@ export default async function MorePage() {
           </Link>
         </section>
       )}
+      <Link href={`/onboarding/${ONBOARDING_STAGES[0].slug}`} className={link}>
+        {ONBOARDING_LABELS.replayLink}
+      </Link>
       <Link href="/sign-out" className={link}>
         {OWNER_LABELS.signOutLink}
       </Link>

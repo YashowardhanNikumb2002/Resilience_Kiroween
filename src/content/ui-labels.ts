@@ -203,25 +203,26 @@ export const ONBOARDING_PARTS = [
 ] as const;
 export type OnboardingPartKey = (typeof ONBOARDING_PARTS)[number]["key"];
 
-/** Onboarding and sign-out wording (task 1.4). Drafts. Nishita approves the wording. */
+/** Onboarding wording (tasks 1.4 and 1.7). Drafts. Nishita approves the wording. */
 export const ONBOARDING_LABELS = {
   heading: "Welcome",
   intro:
-    "Four short parts to read before you record anything. Open each one and mark it done.",
+    "Two short steps to read before you record anything. You can come back to them at any time.",
+  stepOf: (step: number, total: number) => `Step ${step} of ${total}`,
   partDone: "Done",
   partNotDone: "Not done yet",
   openPart: "Open",
-  placeholder:
-    "The text for this part is being written. You can mark the part done to carry on.",
-  markDone: "Mark this part done",
+  continueToStep2: "Continue to step 2",
+  nextStep: "Next step",
+  finish: "Finish",
   saving: "Saving",
   saveFailed: "We could not save that. Try again.",
-  allDone: "All four parts are done.",
-  // Shown only when all four parts are done (for example after reopening the orientation).
+  // Shown only when both steps are done (for example after reopening the orientation).
   continueToApp: "Go to Today",
-  nextPart: "Next part",
-  backToList: "Back to the four parts",
-  notFound: "We could not find that part.",
+  backToList: "Back to the two steps",
+  safetyLink: "Safety information",
+  replayLink: "Replay orientation",
+  notFound: "We could not find that step.",
 } as const;
 
 export const SIGN_OUT_LABELS = {
