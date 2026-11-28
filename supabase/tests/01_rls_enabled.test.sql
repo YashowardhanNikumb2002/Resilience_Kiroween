@@ -118,7 +118,9 @@ select is(
         'evaluate_bar_flags', 'decide_bar_flag',
         'record_guidance_request',
         'progress_summary_counts',
-        'guidance_consent', 'guidance_record_signals'
+        'guidance_consent', 'guidance_record_signals',
+        'save_intake_section', 'submit_intake', 'confirm_intake_fields', 'intake_essentials_done',
+        'save_my_availability'
       )),
   '',
   'signed-in users can execute only the listed functions in public'

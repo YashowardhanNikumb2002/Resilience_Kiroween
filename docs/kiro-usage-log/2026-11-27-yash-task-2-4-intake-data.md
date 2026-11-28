@@ -1,0 +1,5 @@
+### 2026-11-27 · Yash · Task 2.4: the intake data
+- Kiro built the intake tables and functions from the design: autosave per section, submit into draft profile fields and an inactive routine, the owner's confirmation step, the Essentials check, and caregiver availability.
+- While writing the submit, Kiro found a gap the design does not mention: tasks on an inactive routine could still have entries logged against them. It created the draft routine's tasks switched off. The existing routine save switches them on when the owner activates it, so nothing from the intake is live before the owner reviews it.
+- The design says care instructions answers become proposed recommendations, but that table comes with 2.5. Kiro stored the answers, wrote no care instructions, and recorded the gap instead of building 2.5 early.
+- The 1.8 matrix caught one inconsistency: the Essentials check answered "false" to outsiders instead of the standard refusal (E-3). Three planted faults each failed a test. 473 database tests pass.
