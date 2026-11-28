@@ -565,6 +565,17 @@ Object.assign(WRITERS, {
     }),
   },
 });
+// Task 4.5: whoever may edit the observation links a tip to it; a helper only their own.
+Object.assign(WRITERS, {
+  link_guidance_tip: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_observation_id: ids.helperObs,
+      p_expected_version: 99,
+      p_guidance_request_id: null,
+    }),
+  },
+});
 // accept_invitation is open to every signed-in person by design: the code is the permission.
 const OPEN_FUNCTIONS = [
   "accept_invitation",
@@ -710,6 +721,7 @@ beforeAll(async () => {
     "insert into public.abc_observation_tags (abc_id, tag_key, circle_id) values ($1, 'distress_during_hygiene', $3), ($2, 'agitation', $3)",
     [formObs, barObs, c],
   );
+  ids.helperObs = barObs;
   const check = await asPerson(
     "owner",
     "insert into public.abc_cause_checks (observation_id, circle_id, area, item_key, source_type) values ($1, $2, 'surroundings', 'too_noisy', 'caregiver') returning id",
