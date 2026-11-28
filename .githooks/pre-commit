@@ -1,0 +1,4 @@
+#!/bin/sh
+# Git pre-commit hook (task 0.10). Installed by `npm install` / `npm run hooks:install`,
+# which points this clone's core.hooksPath at .githooks.
+exec sh scripts/hooks/secret-check.sh staged
