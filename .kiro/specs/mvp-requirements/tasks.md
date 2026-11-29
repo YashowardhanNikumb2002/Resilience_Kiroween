@@ -105,6 +105,11 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-44
     - Done when: the log has a paragraph that names each power tried, or says none fit.
     - Status 2026-11-23: done. Checked the registry at kiro.dev/powers. Tried the Supabase Local Development power (supabase-community/kiro-powers, MIT). It added a second MCP server to the local database **without read-only mode**; Yash disabled it so the read-only server from 0.14 stays the only connection. Only 2 of its 12 guides installed (the other 10, including the row-level security guide, are symbolic links that the installer skipped). Its database guide loads, but it advises changing the schema with SQL first and generating migrations afterwards, which is the opposite of our migration-first design, so our specs win. Skipped: BrowserStack and Kane CLI (paid outside accounts), Netlify (hosting not decided, OD-34). After Suchith's review: the power's schema-first guide should not be active during row-level security work, so Yash uninstalled it on 2026-11-24 (Kiro confirmed its MCP tools were gone and the read-only server still answered). Reinstall only for a deliberate test. **Teammates:** if you install it, turn off its own MCP server (`power-supabase-local-supabase`), because it has no read-only mode.
     - _Requirements: HC-7_
+  - [x] 0.16 Enforce the time-left rule S-13 (Yash)
+    - Add S-13 (no predicting how long someone has, no "near the end", no end stage) to the safety steering, the banned-wording scan and the safety-reviewer agent.
+    - Done when: the scan flags planted time-left wording and leaves ordinary uses such as "time left in this shift" alone.
+    - Status 2026-11-25: done. Rule `time-left` in `scripts/lib/wording.mjs` with tests for five flagged phrasings and five allowed ones; a first version flagged "near the end of the shift", and was narrowed before commit. S-13 added to `product-safety.md` (Never list), the safety-reviewer agent and the design's safety traceability.
+    - _Requirements: S-13, OD-38_
 
   - [ ] 0.17 Design system pass (Suchith, with Yash)
     - Apply the look decided on 2026-11-27 (design.md, "Typography and look"): Figtree text, Fraunces italic wordmark, lavender gradient background, `card-surface` and `btn-primary`. The bottom navigation comes from Suchith's restyle branch (`ui/restyle-1-4-to-1-6`), as agreed on the call. Every P0 screen uses the shared card and button instead of its own styles. Check each screen at 360 px with Playwright MCP, one screenshot per screen.
@@ -244,6 +249,14 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-44
   - [ ]* 2.7 Write property tests for tasks and recommendations (Yash)
     - Properties 1 (A), 7 (G), 16 (P), 17 (Q), 19 (S) and 22 (V) from the design. Property A: status and support level are independent. Property G: only verified entries count as administered. Property P: idempotent saves. Property Q: only confirmed recommendations reach the plan. Property S: intake output is inactive until confirmed. Property V: "What got in the way" belongs only to tasks that were not completed.
     - _Requirements: 4.5, 4.6, 4.12, 13.3, 15.2_
+  - [ ] 2.8 Show the "good day" line on the day screen (Suchith) (OD-38, decided by Nishita and Yash 2026-11-25; assigned to Suchith by Yash)
+    - Add the line "A day with fewer tasks done can still be a good day." to the shared standard texts (approved by Nishita) and show it on the day screen.
+    - Done when: the line renders on the day screen from the constants file, and `npm run texts:report` finds no copy of it elsewhere.
+    - _Requirements: 4.16_
+  - [ ] 2.9 Split the intake into Essentials and Later (Suchith) (OD-38, decided by Nishita and Yash 2026-11-25; assigned to Suchith by Yash)
+    - Essentials: identity and connection, daily support, hearing and vision, known stressful situations. Later: strengths and goals, care instructions. Each caregiver's availability and limits moved to joiner onboarding (OD-44, task 1.12, R15.9). Builds on 2.4.
+    - Done when: the app is usable once Essentials is submitted, the owner sees a reminder to finish Later, and nothing (tasks, ABC, handoff) is blocked while Later is open.
+    - _Requirements: 15.7_
   - [ ] 2.10 Add the missed and double dose options to the entry sheet (Suchith; Yash reviews) **(safety, R4.13; before the Dec 1 checkpoint)**
     - The "I am unsure about a dose" box in the task entry sheet (#88) covers an uncertain dose. R4.13 also names a missed and a double dose. Add them as choices in the same box. Each one shows only "Follow your care plan or contact the prescriber or pharmacist" and the care contacts. The app never says what to do about the dose (S-4).
     - Done when: each of the three choices shows that line and the contacts, none of them marks a dose as given, and no text suggests an action about the dose.
@@ -300,6 +313,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-44
 
   - [x] 3.8 Add the security-rule tests for phase 3 (Yash) **(required)**
     - Persona tests for observations, the bar, handoffs, carried-over items and profile notes, including who may close an item and the helper limits.
+    - Follow-up from OD-38, not part of the ticked 3.8 (Yash builds the two database pieces with tasks 3.14 and 3.16): `good_moments_v` returns a professional helper only their own rows, as `abc_observations` does; `caregiver_checkins` lets each person read, add and delete only their own rows, with no update, and every other role, the owner included, reads nothing (R18.2). Tests for both go in the phase 3 security-rule file.
     - Done when: the suite passes in CI.
     - Status 2026-11-28: ticked, merged in #86 (30 tests in `supabase/rls/phase3-security.test.ts`, CI green).
     - _Requirements: 5.11, 5.12, 14.2, 14.10_
@@ -326,6 +340,24 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-44
     - One line from the approved bank (`docs/decisions/thought-bank-draft.md`, 56 lines approved by Nishita 2026-11-27, moved into a constant in `src/content`) below everything R5.2 shows first, never above an escalation notice. Dismiss button. A per-device deck in `localStorage` (ids shown, dismissed shift ids) so no line repeats until all are shown (design `/shift`). No table, no patient data, counts or streaks. Builds on 3.6. Each line in the constant carries its status (draft or approved) like the other standard texts, so `texts:report` and `scan:wording` check them, and only approved lines are drawn. If no approved line is left (an empty or short bank), show nothing. Confirm the final count with Nishita: the decision record says 56 lines approved on 2026-11-27, and earlier drafts on #51 said 43 and 65. Depends on #51 merging, which waits for Nishita.
     - Done when: the thought shows below the R5.2 items and below any escalation notice, can be dismissed for that shift, and a test over the bank shows no repeat until every line was shown. It ships only lines marked approved by Nishita (a draft or unmarked line is never drawn) and shows nothing if no line is marked approved.
     - _Requirements: 5.16, 5.17, 5.18_
+  - [ ] 3.14 Build Good moments (Suchith) (OD-38, decided by Nishita and Yash 2026-11-25; assigned to Suchith by Yash)
+    - OD-44 (2026-11-29): the positive buttons now live inside Log a moment (task 3.3, Yash). Build the Good moments list so it shows moments saved from there. The renumbering from 3.10 to 3.14 avoids a clash with the OD-44 tasks.
+    - Screens only: the data is in place (`shared_a_laugh`, `felt_close` and the default bar of five concern and three positive buttons in 3.1; `quick_log_observation()` saving a positive tap as a Good moment with an optional "What helped?" note, and the rule of at least three positive buttons, at most eight in total, in 3.2). Build the Good moments list on the `good_moments_v` view (`security_invoker`, text only, no photos). **Yash** adds the view and its security tests (3.8), because it is a database object; Suchith builds the screen. No safety check or tips after a positive tap.
+    - Done when: a positive tap saves a good moment and the list shows it, and a professional helper sees only their own (same rules as ABC entries).
+    - Database half (Yash, review on #32): `good_moments_v`, `security_invoker`, with persona tests in 3.8. Done when: a professional helper reads only their own rows and a family caregiver reads every row. Built in #67.
+    - _Requirements: 14.1, 14.11, 14.18_
+  - [ ] 3.15 Show "Good moments today" first at shift start and in the handoff (Suchith) (OD-38, decided by Nishita and Yash 2026-11-25; assigned to Suchith by Yash)
+    - OD-44 (2026-11-29): the handoff is reworked in task 3.10, and its shift summary lists good moments (R5.4, R5.15). Build this on 3.10, not on the old handoff form. Renumbered from 3.11.
+    - Good moments from the prior shift come before the carried-over items. With none, the heading is not shown. Builds on 3.6 and 3.7.
+    - Done when: a shift that follows one with good moments shows them first, and a shift with none shows no empty heading.
+    - _Requirements: 5.15_
+  - [ ] 3.16 Build the caregiver check-in and "Support for you" (Suchith) (OD-38, decided by Nishita and Yash 2026-11-25; assigned to Suchith by Yash) **P0 only if time allows after J1 works (Yash, 2026-11-25); otherwise P1. Build it after J1 passes, not before guidance.**
+    - Renumbered from 3.12 (OD-44 uses 3.10 to 3.12). The end-of-shift check-in follows the handoff of task 3.10.
+    - **Yash** builds the table and its RLS with security tests (3.8), because they are database objects; Suchith builds the screens. Table `caregiver_checkins` (`prepared` and `stretched`, 1 to 4) with RLS: select, insert and delete only where `user_id = auth.uid()`, no update; nobody else, including the owner, reads any row. No score, no "burned out" label, and the answers never appear in the handoff, progress, exports, logs or guidance. The two questions at the end of a shift can be skipped. The "Support for you" card is a constant in `src/content`; it appears after the check-in, in the menu, and straight away after "Too much".
+    - **Gate:** the check-in and card wording must be reviewed by a clinician and approved by Nishita, and the helpline and 988 sources approved as library entries (OD-9), before they are shown. Nishita also confirms that a real public helpline number and 988 may appear: the safety-reviewer agent flagged them against "no real provider details", which we read as being about the fictional person's own clinicians, not public support lines (2026-11-25). Until then the feature stays hidden in the demo.
+    - Done when: a persona test shows every other role reads no rows, the check-in can be skipped, "Too much" shows the card, and the feature is hidden while the gate is open.
+    - Database half (Yash, review on #32): `caregiver_checkins` with the RLS above and persona tests in 3.8, built after J1 passes and the gate's clinician review, with the screens. Done when: only the author reads, inserts or deletes a row, and no role updates one.
+    - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5_
 - [ ] 4. Guidance cards (Nov 28 to Nov 30)
 
   - [x] 4.1 Create the library and guidance tables (Yash)
@@ -381,6 +413,10 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-44
     - Properties 5 (E), 8 (H) and 11 (K) from the design. Property E: guidance is grounded. Property H: every guidance request leaves provenance. Property K: escalation comes first.
     - Status 2026-11-28: **built, in review (Yash).** `src/server/guidance/guidance.property.test.ts`, fast-check with a fixed seed (`PROPERTY_SEED` to explore), 33 tests and 2,430 generated cases per run: the real `runGuidance` against a fake database that returns what row-level security would (approved cards and options, readable sources only, while options may point at sources that exist but are not readable), can fail any read or the record call, and can return approved red-flag rules. E: options cite readable sources from one non-safety card, the readable ones do show, at most three, only the allowed tables are read, unmatched text gives `no_match`, a picked scenario gives a card of that scenario, and the same normalized text gives the same response. H: exactly one record call per response to a member, including when a read or the record fails, none for an outsider, matching what was shown. K: 17 hand-written must-trigger phrases (not the engine's list) across the seven categories, and "fell" followed by nine kinds of punctuation, put the notice first with or without approved rules, as do the safety answer, a record signal and any failure. The first version (review on #75) read its phrases from the engine and never exercised the source filter; six planted faults now each fail a test, including the two Suchith found missed (a renamed phrase, the source filter removed). Card wording is checked by `scan:wording` and the library file check, not here.
     - _Requirements: 7.3, 7.9, 7.12_
+  - [ ] 4.8 Add "not sure" and the kind line to the "right now" screen (Suchith) (OD-38, decided by Nishita and Yash 2026-11-25; assigned to Suchith by Yash)
+    - "Did it help?" offers calmer, about the same, more upset and not sure. Show "Not every idea works. That does not mean you did something wrong." (approved by Nishita) from the shared texts. Builds on 3.3, 3.4 and 4.5.
+    - Done when: "not sure" can be saved and shows in the ABC entry, and the line renders from the constants file.
+    - _Requirements: 14.17_
 
 - [ ] 5. Progress (Nov 30)
 
@@ -477,4 +513,4 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-44
 
 ## Not started until P0 works end to end
 
-Do not start these before journey J1 passes: live AI guidance over the approved library (provider not decided, OI-6), suggested day or week plans (R15.3, R15.4), trend labels (R8.11, R8.12) and support-level pattern cards (R8.8), profile suggestions from patterns (R3.7), doctor-visit notes (R9), the clinician login (R13.9), caregiver entry of medication references (R13), caregiver self-report (R8.10), the optional episode timer (R14.13), the mascot (R17.6, first to cut; #51), and the forum preview (R10). Wearables (R11) are on the roadmap and are not built.
+Do not start these before journey J1 passes: routine "moments" with no status (R4.17, OD-38), live AI guidance over the approved library (provider not decided, OI-6), suggested day or week plans (R15.3, R15.4), trend labels (R8.11, R8.12) and support-level pattern cards (R8.8), profile suggestions from patterns (R3.7), doctor-visit notes (R9), the clinician login (R13.9), caregiver entry of medication references (R13), caregiver self-report (R8.10), the optional episode timer (R14.13), the mascot (R17.6, first to cut; #51), and the forum preview (R10). Wearables (R11) are on the roadmap and are not built.
