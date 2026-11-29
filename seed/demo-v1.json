@@ -291,5 +291,90 @@
         "category": "personal_care"
       }
     ]
+  },
+  "schedule": {
+    "_note": "Seed v2, part 2 (task 3.11, OD-44). A fortnight of shifts around the day the demo is reset, from the usual caregivers in Nishita's persona pack v3 (section 8, availability): Denise 7:00 AM to 11:00 AM on weekdays, Maria covers weekend mornings (she fills any gaps), Ruth 11:00 AM to 7:00 PM and Noah 7:00 PM to 10:30 PM every day. Noah has no overnights. Each shift gets the tasks the persona pack gives that caregiver. Times are in the circle's time zone. The weekend rule is Kiro's, for Nishita to confirm.",
+    "days_before": 6,
+    "days_after": 7,
+    "shifts": [
+      {
+        "caregiver": "helper",
+        "label": "Morning",
+        "start": "07:00",
+        "end": "11:00",
+        "isodow": [1, 2, 3, 4, 5],
+        "tasks": [
+          "Wake up and wash up",
+          "Breakfast",
+          "Morning medication reminder",
+          "Garden time"
+        ]
+      },
+      {
+        "caregiver": "owner",
+        "label": "Morning",
+        "start": "07:00",
+        "end": "11:00",
+        "isodow": [6, 7],
+        "tasks": [
+          "Wake up and wash up",
+          "Breakfast",
+          "Morning medication reminder",
+          "Garden time"
+        ]
+      },
+      {
+        "caregiver": "caregiver_a",
+        "label": "Day",
+        "start": "11:00",
+        "end": "19:00",
+        "isodow": [1, 2, 3, 4, 5, 6, 7],
+        "tasks": [
+          "Lunch and water",
+          "Walk, 15 minutes",
+          "Bath or wash up",
+          "Dinner",
+          "Photos and favorite movies"
+        ]
+      },
+      {
+        "caregiver": "caregiver_b",
+        "label": "Evening",
+        "start": "19:00",
+        "end": "22:30",
+        "isodow": [1, 2, 3, 4, 5, 6, 7],
+        "tasks": ["Bedtime routine"]
+      }
+    ],
+    "availability": [
+      {
+        "member": "owner",
+        "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
+        "from": "00:00",
+        "to": "23:59",
+        "limits": "Fills any gaps. On call at night."
+      },
+      {
+        "member": "helper",
+        "days": ["mon", "tue", "wed", "thu", "fri"],
+        "from": "07:00",
+        "to": "11:00",
+        "limits": null
+      },
+      {
+        "member": "caregiver_a",
+        "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
+        "from": "11:00",
+        "to": "19:00",
+        "limits": "Rests after lunch."
+      },
+      {
+        "member": "caregiver_b",
+        "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
+        "from": "19:00",
+        "to": "22:30",
+        "limits": "Cannot do overnights."
+      }
+    ]
   }
 }

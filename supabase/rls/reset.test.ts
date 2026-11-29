@@ -59,6 +59,23 @@ async function snapshot(circleId: string) {
          from public.routine_templates r join public.task_definitions d on d.template_id = r.id
         where r.circle_id = $1 order by d.sort_order`,
     ),
+    // Seed v2, part 2: shifts counted in days from the circle's today, so two resets compare.
+    shifts: await one(
+      `select (s.shift_date - (now() at time zone c.time_zone)::date) as day, s.label, up.display_name as caregiver,
+              to_char(s.starts_at at time zone c.time_zone, 'HH24:MI') as starts,
+              to_char(s.ends_at at time zone c.time_zone, 'HH24:MI') as ends, s.source_type,
+              (select string_agg(d.name, ', ' order by d.sort_order) from public.shift_tasks t
+                join public.task_definitions d on d.id = t.task_definition_id where t.shift_id = s.id) as tasks
+         from public.shifts s join public.care_circles c on c.id = s.circle_id
+         join public.shift_assignments a on a.shift_id = s.id
+         join public.user_profiles up on up.id = a.user_id
+        where s.circle_id = $1 order by day, s.starts_at`,
+    ),
+    availability: await one(
+      `select up.display_name as member, v.days_and_hours, v.limits, v.source_type
+         from public.caregiver_availability v join public.user_profiles up on up.id = v.member_id
+        where v.circle_id = $1 order by up.display_name`,
+    ),
   };
 }
 
@@ -223,6 +240,113 @@ describe("demo reset (task 1.10, R12.1 to R12.3)", () => {
     ]);
   });
 
+  it("seeds a fortnight of shifts from the persona pack, with their tasks and each person's availability (task 3.11)", async () => {
+    const circleId = (await run(env)).circleId;
+    const snap = await snapshot(circleId);
+    const days = new Set(snap.shifts.map((s) => Number(s.day)));
+    expect(Math.min(...days)).toBe(-seed.schedule.days_before);
+    expect(Math.max(...days)).toBe(seed.schedule.days_after);
+    expect(days.size).toBe(
+      seed.schedule.days_before + seed.schedule.days_after + 1,
+    );
+    for (const s of snap.shifts) expect(s.source_type).toBe("seed");
+    const of = (who: string) => snap.shifts.filter((s) => s.caregiver === who);
+    // Ruth 11:00 to 19:00 and Noah 19:00 to 22:30 every day; the shifts do not overlap.
+    expect(of("Ruth")).toHaveLength(days.size);
+    expect(new Set(of("Ruth").map((s) => `${s.starts}-${s.ends}`))).toEqual(
+      new Set(["11:00-19:00"]),
+    );
+    expect(new Set(of("Noah").map((s) => `${s.starts}-${s.ends}`))).toEqual(
+      new Set(["19:00-22:30"]),
+    );
+    // Mornings: Denise on weekdays, Maria on weekends. Never both on one day.
+    const mornings = snap.shifts.filter((s) => s.label === "Morning");
+    expect(mornings).toHaveLength(days.size);
+    expect(new Set(mornings.map((s) => s.caregiver))).toEqual(
+      new Set(["Denise", "Maria"]),
+    );
+    // Denise on weekdays and Maria on weekends, by the day of the week of each seeded shift.
+    const week = (
+      await db.query(
+        `select extract(isodow from s.shift_date)::int as dow, up.display_name as who
+           from public.shifts s join public.shift_assignments a on a.shift_id = s.id
+           join public.user_profiles up on up.id = a.user_id
+          where s.circle_id = $1 and s.label = 'Morning'`,
+        [circleId],
+      )
+    ).rows;
+    for (const r of week)
+      expect(r.who, `day ${r.dow}`).toBe(r.dow >= 6 ? "Maria" : "Denise");
+    // Every shift has tasks, and the persona's key tasks are with the right person.
+    for (const s of snap.shifts)
+      expect(s.tasks, `${s.caregiver} day ${s.day}`).toBeTruthy();
+    expect(of("Ruth")[0].tasks).toContain("Bath or wash up");
+    expect(of("Ruth")[0].tasks).toContain("Walk, 15 minutes");
+    expect(of("Noah")[0].tasks).toBe("Bedtime routine");
+    expect(of("Denise")[0].tasks).toContain("Morning medication reminder");
+    // Availability: one row each, Noah has no overnights and Ruth rests after lunch.
+    expect(snap.availability.map((a) => a.member)).toEqual([
+      "Denise",
+      "Maria",
+      "Noah",
+      "Ruth",
+    ]);
+    const lim = Object.fromEntries(
+      snap.availability.map((a) => [a.member, a.limits]),
+    );
+    expect(lim.Noah).toBe("Cannot do overnights.");
+    expect(lim.Ruth).toBe("Rests after lunch.");
+  });
+  it("on the seeded schedule a caregiver reads only their own shifts' tasks, and every shift's time block (R19.3)", async () => {
+    const circleId = (await run(env)).circleId;
+    const signIn = async (key: string) => {
+      const m = seed.members.find((x: { key: string }) => x.key === key);
+      const c = createClient(stack.apiUrl, stack.anonKey, {
+        auth: { persistSession: false },
+      });
+      const r = await c.auth.signInWithPassword({
+        email: m.email,
+        password: env[m.password_env],
+      });
+      expect(r.error).toBeNull();
+      return { client: c, id: r.data.user!.id };
+    };
+    const ruth = await signIn("caregiver_a");
+    const noah = await signIn("caregiver_b");
+    const total = (
+      await db.query(
+        "select count(*)::int as n from public.shifts where circle_id = $1",
+        [circleId],
+      )
+    ).rows[0].n;
+    expect((await ruth.client.from("shifts").select("id")).data).toHaveLength(
+      total,
+    );
+    const own = await db.query(
+      "select count(*)::int as n from public.shift_tasks t join public.shift_assignments a on a.shift_id = t.shift_id where t.circle_id = $1 and a.user_id = $2",
+      [circleId, ruth.id],
+    );
+    const seen = await ruth.client.from("shift_tasks").select("shift_id");
+    expect(seen.data).toHaveLength(own.rows[0].n);
+    expect(seen.data!.length).toBeLessThan(
+      (
+        await db.query(
+          "select count(*)::int as n from public.shift_tasks where circle_id = $1",
+          [circleId],
+        )
+      ).rows[0].n,
+    );
+    const noahShifts = (
+      await db.query(
+        "select shift_id from public.shift_assignments where circle_id = $1 and user_id = $2",
+        [circleId, noah.id],
+      )
+    ).rows.map((r) => r.shift_id);
+    const ruthSeesNoah = (seen.data ?? []).filter((r) =>
+      noahShifts.includes(r.shift_id),
+    );
+    expect(ruthSeesNoah).toEqual([]);
+  });
   it("reset_demo() gives a medication task no due time even when the seed gives one (S-4, review on #53)", async () => {
     const { userIds } = await run(env);
     const withTime = JSON.parse(JSON.stringify(seed));
