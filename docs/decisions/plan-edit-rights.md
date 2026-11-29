@@ -1,6 +1,6 @@
 # Who can create and change tasks in the plan
 
-**Decision by Nishita, 2026-11-27.** Proposed number OD-41 (Yash assigns). Yash puts it into `requirements.md`, `design.md` and `tasks.md`.
+**Decision by Nishita, 2026-11-27.** Proposed number OD-42 (Yash assigns; OD-41 is taken by the #51 decisions). Yash puts it into `requirements.md`, `design.md` and `tasks.md`.
 
 ## Nishita's words
 
@@ -26,7 +26,7 @@
    - "Daily plan template" for a family caregiver changes from "R, E" to "R, suggest; E if granted by owner".
    - The professional helper changes from "R" to the same.
 2. **Database:** `save_routine_template()` (task 2.2, merged in #45) allows owner **or family caregiver** today. It should allow the owner, plus any member the owner has granted permission. Everyone else gets "access denied".
-3. **OD-33 conflict, Yash to check with Nishita.** OD-33 lets a family caregiver approve a suggested plan when the owner is marked away or after 24 hours. Under this decision that should happen only if the owner has given that caregiver permission. Kiro's reading: the permission replaces the 24-hour fallback. Nishita has not confirmed this yet.
+3. **OD-33 changes (confirmed by Nishita on 2026-11-28).** OD-33 let a family caregiver approve a suggested plan when the owner was marked away or after 24 hours. Now the owner's "Can edit the plan" permission replaces the 24-hour fallback. Nobody else approves a plan without that permission.
 4. **New, small:** a place to hand in suggestions. A "Suggest a change" button on a task, saved as a proposal for the owner, could reuse the R3.7 profile-proposal pattern. P1 unless Yash says it is cheap.
 
 ## Not changed
