@@ -9,6 +9,7 @@ import {
   INSTRUCTION_KINDS,
   INSTRUCTION_LABELS,
 } from "@/content/profile-labels";
+import { Button } from "@/components/ui/button";
 
 export type InstructionValues = {
   id: string;
@@ -82,13 +83,14 @@ export function InstructionForm({
 
   if (!open) {
     return (
-      <button
+      <Button
+        variant="outline"
         type="button"
         onClick={() => setOpen(true)}
-        className="min-h-11 min-w-11 self-start rounded-lg border border-border px-4 font-medium"
+        className="self-start"
       >
         {initial ? INSTRUCTION_LABELS.edit : INSTRUCTION_LABELS.addButton}
-      </button>
+      </Button>
     );
   }
 
@@ -96,9 +98,9 @@ export function InstructionForm({
     <form
       onSubmit={onSubmit}
       noValidate
-      className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3"
+      className="flex flex-col gap-3 card-surface"
     >
-      <h3 className="font-semibold">
+      <h3 className="text-lg font-bold">
         {initial
           ? INSTRUCTION_LABELS.editHeading
           : INSTRUCTION_LABELS.addHeading}
@@ -123,7 +125,7 @@ export function InstructionForm({
           ))}
         </RoleSelect>
         {problems.kind && (
-          <span className="text-sm text-urgent">{problems.kind}</span>
+          <span className="text-base text-urgent">{problems.kind}</span>
         )}
       </div>
       <TextField
@@ -139,7 +141,7 @@ export function InstructionForm({
         <label htmlFor={`${idBase}-details`} className="font-medium">
           {INSTRUCTION_LABELS.detailsLabel}
         </label>
-        <span id={`${idBase}-details-help`} className="text-sm text-muted">
+        <span id={`${idBase}-details-help`} className="text-base text-muted">
           {INSTRUCTION_LABELS.detailsHelp}
         </span>
         <textarea
@@ -150,10 +152,10 @@ export function InstructionForm({
           aria-describedby={`${idBase}-details-help`}
           aria-invalid={problems.details ? true : undefined}
           onChange={(e) => setDetails(e.target.value)}
-          className="min-h-24 w-full rounded-lg border border-border bg-surface p-3"
+          className="min-h-24 w-full surface-tint rounded-xl border-2 border-primary/30 shadow-sm focus-visible:border-primary p-3"
         />
         {problems.details && (
-          <span className="text-sm text-urgent">{problems.details}</span>
+          <span className="text-base text-urgent">{problems.details}</span>
         )}
       </div>
       <TextField
@@ -176,10 +178,10 @@ export function InstructionForm({
           value={on}
           aria-invalid={problems.on ? true : undefined}
           onChange={(e) => setOn(e.target.value)}
-          className="min-h-11 rounded-lg border border-border bg-surface px-3"
+          className="min-h-11 surface-tint rounded-xl border-2 border-primary/30 shadow-sm focus-visible:border-primary px-3"
         />
         {problems.on && (
-          <span className="text-sm text-urgent">{problems.on}</span>
+          <span className="text-base text-urgent">{problems.on}</span>
         )}
       </div>
       {error && (
@@ -188,20 +190,12 @@ export function InstructionForm({
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button
-          type="submit"
-          disabled={busy}
-          className="min-h-11 min-w-11 rounded-lg bg-primary px-4 font-medium text-onprimary disabled:opacity-60"
-        >
+        <Button type="submit" disabled={busy}>
           {busy ? INSTRUCTION_LABELS.saving : INSTRUCTION_LABELS.save}
-        </button>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="min-h-11 min-w-11 rounded-lg border border-border px-4 font-medium"
-        >
+        </Button>
+        <Button variant="outline" type="button" onClick={() => setOpen(false)}>
           {INSTRUCTION_LABELS.cancel}
-        </button>
+        </Button>
       </div>
     </form>
   );

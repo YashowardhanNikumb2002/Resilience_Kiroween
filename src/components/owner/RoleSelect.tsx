@@ -14,7 +14,7 @@ export function RoleSelect({
     <div className="relative">
       <select
         {...props}
-        className={`min-h-11 w-full appearance-none rounded-lg border border-border bg-surface py-2 pl-3 pr-10 ${className}`}
+        className={`min-h-11 w-full appearance-none surface-tint rounded-xl border-2 border-primary/30 shadow-sm focus-visible:border-primary py-2 pl-3 pr-10 ${className}`}
       >
         {children}
       </select>

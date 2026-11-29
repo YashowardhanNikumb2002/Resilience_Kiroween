@@ -10,7 +10,7 @@ export const OWNER_LABELS = {
   membersLink: "Members and invites",
   consentLink: "Consent",
   auditLink: "Activity log",
-  backToMore: "Back to More",
+  backToMore: "Back",
   signOutLink: "Sign out",
   notOwnerBody:
     "Only the owner of the care circle can open this page. Ask the owner if you need something changed.",
@@ -94,6 +94,11 @@ export const CONSENT_LABELS = {
   aiAssistance: "Allow AI assistance",
   aiAssistanceHelp:
     "AI assistance is optional and off until you turn it on. When off, guidance shows general information only.",
+  // Draft added 2026-11-27 at Suchith's request, reworded after Yash's review of #72. Neutral on
+  // purpose: it says what happens either way, does not push the owner to turn AI on, and promises
+  // no feature. Needs Nishita's approval.
+  aiAssistanceChoiceNote:
+    "The app works with this off. AI features are not available yet. You can change this at any time.",
   trends: "Share counts without names",
   trendsHelp:
     "The project team sees these counts, with names and details removed, for review.",

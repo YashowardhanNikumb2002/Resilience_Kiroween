@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { TextField } from "@/components/auth/TextField";
 import { useOwnerPost } from "@/components/owner/useOwnerPost";
 import { PROFILE_LABELS } from "@/content/profile-labels";
+import { Button } from "@/components/ui/button";
 
 /**
  * The preferred name, shown first on the profile (R3.2). The owner starts the profile. An owner or
@@ -65,25 +66,21 @@ export function PreferredName({
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button
-          type="submit"
-          disabled={busy}
-          className="min-h-11 min-w-11 rounded-lg bg-primary px-4 font-medium text-onprimary disabled:opacity-60"
-        >
+        <Button type="submit" disabled={busy}>
           {busy ? PROFILE_LABELS.saving : label}
-        </button>
+        </Button>
         {name !== null && (
-          <button
+          <Button
+            variant="outline"
             type="button"
             onClick={() => {
               setEditing(false);
               setValue(name);
               setProblem(null);
             }}
-            className="min-h-11 min-w-11 rounded-lg border border-border px-4 font-medium"
           >
             {PROFILE_LABELS.cancel}
-          </button>
+          </Button>
         )}
       </div>
     </form>
@@ -91,7 +88,7 @@ export function PreferredName({
 
   if (name === null) {
     return canCreate ? (
-      <section className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+      <section className="flex flex-col gap-3 card-surface">
         <p>{PROFILE_LABELS.noProfileOwner}</p>
         {form(PROFILE_LABELS.createProfile)}
       </section>
@@ -102,19 +99,22 @@ export function PreferredName({
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm text-muted">{PROFILE_LABELS.introFor}</p>
-      <h1 className="text-3xl font-semibold">{name}</h1>
+      <p className="text-base text-muted">{PROFILE_LABELS.introFor}</p>
+      <h1 className="text-[1.75rem] font-bold leading-tight text-primary">
+        {name}
+      </h1>
       {canEdit &&
         (editing ? (
           form(PROFILE_LABELS.saveName)
         ) : (
-          <button
+          <Button
+            variant="outline"
             type="button"
             onClick={() => setEditing(true)}
-            className="min-h-11 min-w-11 self-start rounded-lg border border-border px-4 font-medium"
+            className="self-start"
           >
             {PROFILE_LABELS.editName}
-          </button>
+          </Button>
         ))}
     </div>
   );

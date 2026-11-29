@@ -5,6 +5,7 @@ import { MEMBER_LABELS } from "@/content/owner-labels";
 import { LABELS } from "@/content/standard-texts";
 import { RoleSelect } from "./RoleSelect";
 import { useOwnerPost } from "./useOwnerPost";
+import { Button } from "@/components/ui/button";
 
 export type MemberRow = {
   id: string;
@@ -44,7 +45,7 @@ function Member({ m }: { m: MemberRow }) {
   }
 
   return (
-    <li className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3">
+    <li className="flex flex-col gap-3 card-surface">
       <div>
         <p className="font-medium">
           {m.name}
@@ -55,7 +56,7 @@ function Member({ m }: { m: MemberRow }) {
             </span>
           )}
         </p>
-        <p className="text-sm text-muted">
+        <p className="text-base text-muted">
           {LABELS.role[m.role]}. {MEMBER_LABELS.joined} {m.joinedOn}.{" "}
           {m.canVerifyMedication
             ? MEMBER_LABELS.medicationYes
@@ -65,7 +66,7 @@ function Member({ m }: { m: MemberRow }) {
       </div>
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex min-w-48 flex-1 flex-col gap-1">
-          <label htmlFor={`role-${m.id}`} className="text-sm font-medium">
+          <label htmlFor={`role-${m.id}`} className="text-base font-medium">
             {MEMBER_LABELS.roleSelectLabel}
           </label>
           <RoleSelect
@@ -80,52 +81,47 @@ function Member({ m }: { m: MemberRow }) {
             ))}
           </RoleSelect>
         </div>
-        <button
+        <Button
+          variant="outline"
           type="button"
           onClick={saveRole}
           disabled={busy || role === m.role}
-          className="min-h-11 min-w-11 rounded-lg border border-border px-4 font-medium disabled:opacity-60"
         >
           {busy && !asking ? MEMBER_LABELS.savingRole : MEMBER_LABELS.saveRole}
-        </button>
+        </Button>
         {!m.isYou && !asking && (
-          <button
+          <Button
+            variant="outline"
             type="button"
             onClick={() => setAsking(true)}
-            className="min-h-11 min-w-11 rounded-lg border border-border px-4 font-medium"
           >
             {MEMBER_LABELS.removeButton}
-          </button>
+          </Button>
         )}
       </div>
       {asking && (
         <div
           role="group"
           aria-label={MEMBER_LABELS.removeAsk}
-          className="flex flex-col gap-2 rounded-lg border border-border p-3"
+          className="flex flex-col gap-2 rounded-2xl border border-primary/30 bg-primary/5 p-4"
         >
           <p className="font-medium">{MEMBER_LABELS.removeAsk}</p>
-          <p className="text-sm">{MEMBER_LABELS.removeExplain}</p>
+          <p className="text-base">{MEMBER_LABELS.removeExplain}</p>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={remove}
-              disabled={busy}
-              className="min-h-11 min-w-11 rounded-lg bg-primary px-4 font-medium text-onprimary disabled:opacity-60"
-            >
+            <Button type="button" onClick={remove} disabled={busy}>
               {busy ? MEMBER_LABELS.removing : MEMBER_LABELS.removeConfirm}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="outline"
               type="button"
               onClick={() => setAsking(false)}
-              className="min-h-11 min-w-11 rounded-lg border border-border px-4 font-medium"
             >
               {MEMBER_LABELS.removeCancel}
-            </button>
+            </Button>
           </div>
         </div>
       )}
-      <p role="status" className="text-sm">
+      <p role="status" className="text-base">
         {note}
       </p>
       {error && (
@@ -146,20 +142,21 @@ function OpenInviteRow({ invite }: { invite: OpenInvite }) {
     }
   }
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
+    <li className="flex flex-col gap-2 card-surface">
       <p>
         {MEMBER_LABELS.invitedAs} {LABELS.role[invite.role]}.{" "}
         {MEMBER_LABELS.expires} {invite.expiresOn}.
       </p>
-      <button
+      <Button
+        variant="outline"
         type="button"
         onClick={cancel}
         disabled={busy}
         aria-label={`${MEMBER_LABELS.cancelInviteName}, ${LABELS.role[invite.role]}, ${MEMBER_LABELS.expires} ${invite.expiresOn}`}
-        className="min-h-11 min-w-11 self-start rounded-lg border border-border px-4 font-medium disabled:opacity-60"
+        className="self-start"
       >
         {busy ? MEMBER_LABELS.cancelingInvite : MEMBER_LABELS.cancelInvite}
-      </button>
+      </Button>
       {error && (
         <p role="alert" className="text-urgent">
           {error}
@@ -180,7 +177,7 @@ export function MemberList({
   return (
     <div className="flex flex-col gap-4">
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">
+        <h2 className="text-2xl font-bold text-primary">
           {MEMBER_LABELS.membersHeading}
         </h2>
         {members.length === 0 ? (
@@ -194,7 +191,7 @@ export function MemberList({
         )}
       </section>
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">
+        <h2 className="text-2xl font-bold text-primary">
           {MEMBER_LABELS.openInvitesHeading}
         </h2>
         {openInvites.length === 0 ? (

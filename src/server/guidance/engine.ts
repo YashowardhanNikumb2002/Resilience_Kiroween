@@ -52,7 +52,8 @@ export type CardOption = {
 export type Card = {
   id: string;
   slug: string;
-  scenario_key: "outing_conflict" | "declined_task" | "general_safety";
+  scenario_key:
+    "outing_conflict" | "declined_task" | "other_situation" | "general_safety";
   title: string;
   plain_explanation: string;
   uncertainty_statement: string;
@@ -160,6 +161,7 @@ export const BUILT_IN_KEYWORD_RULES: readonly {
       "not herself",
       "not acting right",
       "much worse",
+      "changed overnight",
     ],
   },
   {
@@ -189,6 +191,9 @@ export const BUILT_IN_KEYWORD_RULES: readonly {
       "injured",
       "hurt himself",
       "hurt herself",
+      "cut himself",
+      "cut herself",
+      "cut themselves",
       "limping",
     ],
     except: ["fell asleep", "fall asleep", "falling asleep", "fallen asleep"],
@@ -290,6 +295,8 @@ export const BUILT_IN_KEYWORD_RULES: readonly {
       "face drooped",
       "slurred speech",
       "on fire",
+      "smell smoke",
+      "smelled smoke",
       "burned",
       "burnt",
     ],

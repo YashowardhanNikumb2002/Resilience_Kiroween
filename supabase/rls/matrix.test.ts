@@ -725,12 +725,14 @@ const OPEN_FUNCTIONS = [
   // 3.2: the bar's fixed numbers (8 buttons, 3 positive, 4 in 7 days, 30 days). No circle data.
   "bar_rules",
   "complete_onboarding_part",
+  "create_circle",
   "feature_settings",
   "my_onboarding_complete",
 ];
 const OPEN_ARGS: Record<string, Record<string, unknown>> = {
   accept_invitation: { p_code: "x" },
   complete_onboarding_part: { p_part: "understand_change" },
+  create_circle: { p_name: "x", p_time_zone: "UTC" },
   feature_settings: {},
   my_onboarding_complete: {},
   bar_rules: {},

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/shell/BackLink";
 import { InviteForm } from "@/components/owner/InviteForm";
 import {
   MemberList,
@@ -62,13 +62,10 @@ export default async function MembersPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Link
-        href="/more"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {OWNER_LABELS.backToMore}
-      </Link>
-      <h1 className="text-2xl font-semibold">{MEMBER_LABELS.heading}</h1>
+      <BackLink href="/more" label={OWNER_LABELS.backToMore} />
+      <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
+        {MEMBER_LABELS.heading}
+      </h1>
       <InviteForm circleId={circleId} />
       <MemberList members={rows} openInvites={open} />
     </div>

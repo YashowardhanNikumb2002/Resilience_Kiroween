@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/shell/BackLink";
 import { AuditTable, type AuditRow } from "@/components/owner/AuditTable";
 import { OwnerNotice } from "@/components/owner/OwnerNotice";
 import { AUDIT_LABELS, OWNER_LABELS } from "@/content/owner-labels";
@@ -49,13 +49,10 @@ export default async function AuditPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Link
-        href="/more"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {OWNER_LABELS.backToMore}
-      </Link>
-      <h1 className="text-2xl font-semibold">{AUDIT_LABELS.heading}</h1>
+      <BackLink href="/more" label={OWNER_LABELS.backToMore} />
+      <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
+        {AUDIT_LABELS.heading}
+      </h1>
       <p>{AUDIT_LABELS.intro}</p>
       <AuditTable rows={rows} />
     </div>

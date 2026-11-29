@@ -9,7 +9,6 @@ describe("screen guard (task 1.4, R1.1)", () => {
   it("public paths are open to everyone", () => {
     for (const p of [
       "/",
-      "/sign-in",
       "/invite/abc",
       "/safety",
       "/api/health",
@@ -21,6 +20,19 @@ describe("screen guard (task 1.4, R1.1)", () => {
     }
   });
 
+  it("sign-in and sign-up pages: open when signed out, otherwise sent on to home or onboarding", () => {
+    for (const p of ["/sign-in", "/sign-up"]) {
+      expect(decideAccess(p, OUT), p).toEqual({ action: "next" });
+      expect(decideAccess(p, NEW), p).toEqual({
+        action: "redirect",
+        to: "/onboarding",
+      });
+      expect(decideAccess(p, DONE), p).toEqual({
+        action: "redirect",
+        to: "/today",
+      });
+    }
+  });
   it("signed out: pages go to sign-in with a return address, API calls get 401", () => {
     expect(decideAccess("/today", OUT)).toEqual({
       action: "redirect",
@@ -88,7 +100,7 @@ describe("return address (E-9)", () => {
       null,
       undefined,
     ]) {
-      expect(safeReturnTo(bad as string), String(bad)).toBe("/");
+      expect(safeReturnTo(bad as string), String(bad)).toBe("/today");
     }
   });
 });
