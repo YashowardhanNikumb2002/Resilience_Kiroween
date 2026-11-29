@@ -162,13 +162,15 @@ export const LABELS = {
     surroundings: "Their surroundings",
     approach: "How the moment was going",
   },
+  // Approved by Nishita on 2026-11-28 (docs/decisions/blockers-answers-2026-11-28.md). Only the
+  // words change; the keys are the database values of `not_done_choice`.
   notDoneChoice: {
     tired: "Tired",
-    in_pain: "In pain",
-    not_interested: "Not interested",
-    confused_by_steps: "Confused by the steps",
-    too_noisy: "Too noisy",
-    other: "Other",
+    in_pain: "In pain or uncomfortable",
+    not_interested: "Did not want to right now",
+    confused_by_steps: "The steps were hard to follow",
+    too_noisy: "Too noisy or busy",
+    other: "Something else",
   },
   informationLabel: {
     recorded: "Recorded",
