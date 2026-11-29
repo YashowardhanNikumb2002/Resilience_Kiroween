@@ -1,6 +1,13 @@
 # Nishita's answers in one place (2026-11-29)
 
-**For Yash and Suchith.** This file collects every product answer Nishita gave in her Kiro sessions from Nov 25 to Nov 28, so you do not need to ask again. Each topic gives the answer first, then the file that has the details. If this file and `requirements.md` disagree, this file holds Nishita's latest answer, and `requirements.md` still needs updating (Yash).
+**For Yash and Suchith.** This file collects every product answer Nishita gave in her Kiro sessions from Nov 25 to Nov 28, so you do not need to ask again. Each topic gives the answer first, then the file that has the details. If this file and `requirements.md` disagree, this file holds Nishita's latest answer (except where the newer answers below differ), and `requirements.md` still needs updating (Yash).
+
+**Newer answers (2026-11-29, Nishita with Yash, OD-44).** Where they differ, these replace this file. Details are in `docs/decisions/od-44-caregiver-workflow.md` (#103).
+- Section 2, the "Handoff" tour card: new wording, "At the end of a shift, the handoff shows what you recorded. Choose which unfinished tasks go to the next caregiver, add a note if you like, and sign with your initials."
+- Section 2, the "A hard moment?" tour card: it now introduces "Log a moment" instead of the behavior bar. Wording still open.
+- Section 6, the demo handoff: no longer kept as it is. It is reshaped into the new handoff (summary from the records, a carry choice per task, one note, Ruth's initials).
+- Sections 7 and 8, the behavior bar and "What's happening?": replaced by one "Log a moment" button. The bar's buttons move inside it. The lookup table and the rule of at least 3 positive buttons still apply.
+- Section 12, timing: the rest of the old P0 stays due Nov 30, and the OD-44 work is due Dec 1. Yash takes some screens off Suchith.
 
 Status words: **Approved** (Nishita chose it), **Open** (still waiting on someone, who is named), **Proposal** (Kiro's text that she has not approved).
 
