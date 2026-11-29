@@ -1,6 +1,6 @@
 # OI-1 red-flag decisions (Nishita, 2026-11-28)
 
-Nishita answered these in person with Yash. They close the four questions on #57 (task 7.3).
+Yash and Nishita decided these together in person. No further approval is needed. They close the four questions on #57 (task 7.3).
 
 | Part | Decision |
 |---|---|
