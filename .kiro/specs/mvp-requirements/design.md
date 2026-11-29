@@ -46,7 +46,7 @@ Tables for P1 and P2 are described here so the schema leaves room, but they are 
 - A4. Progress, patterns and guidance run as server code on request. There are no background jobs, except the keep-alive and health-check jobs in section 13.
 - A5. English only (HC-11). Reading level is checked by review, not by tooling.
 - A6. Times are stored in UTC and shown in the circle's time zone (`care_circles.time_zone`).
-- A7. The AI model provider is not decided and is P1 only. Nothing in P0 depends on it.
+- A7. The AI provider is OpenAI with `gpt-6-luna` (OD-43, closes OI-6). The AI card-match path (R7.16 to R7.18) is behind a flag that is off by default. Nothing else in P0 depends on it, and the cards work without it.
 
 ---
 
@@ -623,6 +623,16 @@ Since OD-44 this is the only logging and guidance path. A text button "Log a mom
 - **De-escalation tips are consensus, not trial results.** The literature review found no trial support for de-escalation steps at home. The cards say "some caregivers find" and keep the uncertainty statement.
 - **Positive buttons skip the danger question and the tips (R14.11, R14.20).** They save the moment and offer an optional "What helped?" note. The safety notice stays at the top in its cream state.
 
+### P0 AI card matching (OD-43, R7.16 to R7.18)
+The model never writes text the caregiver sees. It only picks one approved card when the keyword matcher finds none.
+1. **Order.** Red-flag rules run on the typed text first (R7.9). The keyword matcher runs next. The model is called only when the matcher finds no card, the circle's `allow_ai_assistance` is on and `AI_GUIDANCE_ENABLED` is `true`. Otherwise nothing leaves the app.
+2. **Request.** One call through the `GuidanceModel` adapter (one file for the OpenAI client). The prompt holds the typed text and the list of approved card ids with titles. No profile fields, names, records or other circle data. Reasoning is set as low as the model allows and the output is capped at a few tokens, so a call stays near $0.0002.
+3. **Output.** A JSON object `{"card_id": "<id>" | null}`. The validator accepts only an id from the supplied list. Anything else is treated as "none". Free-form text is discarded.
+4. **Display.** The existing card renderer shows the card's approved wording, labeled **Suggestion** with "closest saved guidance" (draft wording, Nishita approves) and the disclaimer. The caregiver can pick another card from the list.
+5. **Fallback.** Error, timeout (`AI_TIMEOUT_MS`, proposed 5 s), "none" or an unknown id: the existing no-match response (R7.4). Nothing is shown about the failure beyond that.
+6. **Provenance.** `record_guidance_request()` allows `response_mode = 'ai'` only when `matched_card_id` is an approved card, the circle's opt-in is on and the flag row is on. The row stores `ai_model_id` and the card id. The typed text follows the same rules as today and is never written to server logs (S-8).
+7. **Code guard.** The OpenAI client lives only in `src/server/guidance/` and is covered by `scripts/lib/guidance-sources-guard.mjs`. Guidance code still cannot import the general data client.
+8. **Weekly summary (stretch).** If it ships after J1, it uses the same adapter. The numbers stay rule-based and AI writes only the words, with the label from `ai-uses.md` and a rule-based fallback. What data it may send is open (OD-43). Proposed default: counts and tags only, no free text.
 ### P1 AI path (live guidance over the approved library)
 
 Not started until P0 works. Provider is open (OI-6). Amazon Bedrock is a candidate because AWS sponsors the hackathon. Its availability, cost, regional limits and terms are unverified (HC-9), and this design claims nothing about it. The provider sits behind a `GuidanceModel` adapter with one method, so switching providers changes one file.
@@ -1109,7 +1119,8 @@ No tests are written in this task. This section is the plan for `tasks.md`.
 | `DEMO_RESET_ALLOWED_HOSTS` | Seed script | Allow-list guard for `demo:reset`. |
 | `HEALTHCHECK_TOKEN` | Netlify, CI | Optional, for the health route. |
 | `APP_ENV` | Netlify, local | `local` or `demo`. |
-| `AI_GUIDANCE_ENABLED`, `AI_PROVIDER`, `AI_MODEL_ID`, `AI_TIMEOUT_MS` | Netlify (P1) | Provider-specific credential names are decided with OI-6. |
+| `AI_GUIDANCE_ENABLED`, `AI_PROVIDER`, `AI_MODEL_ID`, `AI_TIMEOUT_MS` | Netlify | `AI_PROVIDER=openai`, `AI_MODEL_ID=gpt-6-luna` (OD-43). The flag is off unless `true`. |
+| `OPENAI_API_KEY` | Local `.env.local` and Netlify, server-side only | Secret. Never `NEXT_PUBLIC_`, never in the repo or logs. Read only in `src/server/guidance/`. |
 
 A `.env.example` lists the names with empty values. The repo contains no real values (HC-10, steering rule).
 
@@ -1196,7 +1207,7 @@ The submission form has the demo URL, the four demo accounts (values only in the
 | OI-3 | Closed 2026-11-26 (Nishita): a professional helper sees only handoffs relevant to their own shift (one they wrote, one for the shift right before a shift they are on, or one naming them as next caregiver). They always see coverage, next-shift priorities, the task table and carried-over items. Completed care, exceptions, observation highlights, and incidents and response with its ABC summaries are shown only when the owner shares that section; sharing starts off. Safety exception: an ABC record that showed the urgent safety notice always reaches the next caregiver (time, tags, what happened). Built in 3.7 (`read_handoff()`, `circle_handoff_sharing`). Profile fields follow `helper_visible` (1.6). Updated by OD-44 (R5.12, R20): the next caregiver of any role always gets the note, the tasks added to their shift and the safety exception above; the task summary, good moments and incident details follow that member's `member_handoff_sections`. | Closed |
 | OI-4 | Closed 2026-11-21 by OD-27: no one must acknowledge. A light "I've read this" tap by whoever starts the next shift blocks nothing, and carried-over items are closed by any caregiver who completes them | Closed |
 | OI-5 | Closed 2026-11-21 by OD-29 (B+): cards use confirmed, guidance-usable fields. AI needs its own opt-in. | Closed |
-| OI-6 | AI provider, model, region, cost and terms (P1). Bedrock is a candidate, unverified | Yash |
+| OI-6 | Closed 2026-11-29 by OD-43: OpenAI API, `gpt-6-luna`, Yash's own API key. Terms checked in `docs/decisions/ai-provider-and-card-matching.md`. Bedrock is not used. | Closed |
 | OI-7 | Closed 2026-11-21 by OD-28: seeded circle, one-time invite link, no email, no open sign-up. | Closed |
 | OI-8 | Minimum entries for "enough to show a trend" (proposed 3) | Nishita |
 | OI-9 | ~~Accept that `reset_demo()` is the one allowed delete path for `audit_log`~~ **Closed 2026-11-25 (Yash): option B.** The reset never deletes audit or history entries; it recreates the circle under a new id. | Team |
