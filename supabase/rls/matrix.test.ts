@@ -11,6 +11,7 @@
  * forbidden record look the same, that write functions refuse the wrong roles and a missing
  * version, and that removal in the middle of a session ends access to every table.
  */
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import pg from "pg";
 import {
@@ -262,6 +263,22 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
+  // Task 2.4: owners and family caregivers read the intake; helpers see none of it.
+  intake_forms: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  // Task 2.4: each member reads their own availability; the owner reads everyone's.
+  caregiver_availability: {
+    owner: 2,
+    familyCaregiver: 0,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
   // Task 5.1: progress detail views for owners and family caregivers; helpers read counts only.
   // The matrix seed has no completed entry and no positive observation, so two views read 0 here;
   // supabase/rls/progress.test.ts shows owners and family caregivers reading rows that helpers do not.
@@ -293,6 +310,23 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
+  // Task 2.5: one proposed and one declined item. A helper reads confirmed items only.
+  clinician_recommendations: {
+    owner: 2,
+    familyCaregiver: 2,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  // OD-38: good moments follow the ABC rules. The matrix seed has no positive tag, so 0 here;
+  // supabase/rls/good-moments.test.ts covers the helper limit.
+  good_moments_v: {
+    owner: 0,
+    familyCaregiver: 0,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
 };
 // The column that ties each table to the seeded circle (care_circles is the circle itself).
 const CIRCLE_COLUMN = (table: string) =>
@@ -319,6 +353,7 @@ const HISTORY: Record<Persona, string[]> = {
     "abc_cause_checks",
     "abc_observations",
     "clinician_instructions",
+    "clinician_recommendations",
     "consents",
     "handoffs",
     "person_profiles",
@@ -332,6 +367,7 @@ const HISTORY: Record<Persona, string[]> = {
     "abc_cause_checks",
     "abc_observations",
     "clinician_instructions",
+    "clinician_recommendations",
     "person_profiles",
     "profile_fields",
     "routine_templates",
@@ -363,6 +399,10 @@ const WRITERS: Record<
       p_role: "family_caregiver",
       p_email: "matrix-invitee@example.test",
     }),
+  },
+  cancel_invitation: {
+    allowed: ["owner"],
+    args: () => ({ p_invitation_id: ids.openInvitation }),
   },
   remove_member: {
     allowed: ["owner"],
@@ -590,6 +630,50 @@ Object.assign(WRITERS, {
     }),
   },
 });
+// Task 4.3: every caregiver role reads the consent flags and record signals (true or false only).
+Object.assign(WRITERS, {
+  guidance_consent: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+  guidance_record_signals: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+});
+// Task 2.4: the intake (owner and family) and each member's own availability.
+Object.assign(WRITERS, {
+  save_intake_section: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_section: "strengths_goals",
+      p_answers: {},
+      p_expected_version: 99,
+    }),
+  },
+  submit_intake: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({ p_circle_id: "00000000-0000-4000-8000-000000000000" }),
+  },
+  confirm_intake_fields: {
+    allowed: ["owner"],
+    args: () => ({ p_circle_id: circle.circleId, p_field_ids: [] }),
+  },
+  intake_essentials_done: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+  save_my_availability: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_days_and_hours: [],
+      p_limits: null,
+      p_expected_version: 99,
+    }),
+  },
+});
 // Task 5.1: every member reads the counts-only progress summary; outsiders are refused.
 Object.assign(WRITERS, {
   progress_summary_counts: {
@@ -601,20 +685,61 @@ Object.assign(WRITERS, {
     }),
   },
 });
+// Task 4.5: whoever may edit the observation links a tip to it; a helper only their own.
+Object.assign(WRITERS, {
+  link_guidance_tip: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_observation_id: ids.helperObs,
+      p_expected_version: 99,
+      p_guidance_request_id: null,
+    }),
+  },
+});
+// Task 2.5: owners and family caregivers add and decide clinician-recommended items (R13.1, R13.3).
+Object.assign(WRITERS, {
+  add_clinician_recommendation: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_client_id: "00000000-0000-4000-8000-00000000c0de",
+      p_kind: "activity",
+      p_title: "x",
+      p_details: null,
+      p_clinician_name: "Dr. Rivera (fictional)",
+      p_recommended_on: "2099-01-01",
+    }),
+  },
+  decide_clinician_recommendation: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({
+      p_recommendation_id: ids.recommendation,
+      p_decision: "decline",
+      p_expected_version: 99,
+    }),
+  },
+});
 // accept_invitation is open to every signed-in person by design: the code is the permission.
 const OPEN_FUNCTIONS = [
   "accept_invitation",
   // 3.2: the bar's fixed numbers (8 buttons, 3 positive, 4 in 7 days, 30 days). No circle data.
   "bar_rules",
   "complete_onboarding_part",
+  "create_circle",
+  "feature_settings",
   "my_onboarding_complete",
 ];
 const OPEN_ARGS: Record<string, Record<string, unknown>> = {
   accept_invitation: { p_code: "x" },
   complete_onboarding_part: { p_part: "understand_change" },
+  create_circle: { p_name: "x", p_time_zone: "UTC" },
+  feature_settings: {},
   my_onboarding_complete: {},
   bar_rules: {},
 };
+// invite_is_open is callable by signed-out visitors too: it returns only true or false for a
+// code, which is how the invite page decides to show "Page not found" (task 1.5).
+const PUBLIC_FUNCTIONS = ["invite_is_open"];
 const HELPER_FUNCTIONS = [
   "can_read_handoff",
   "can_read_history",
@@ -749,6 +874,7 @@ beforeAll(async () => {
     "insert into public.abc_observation_tags (abc_id, tag_key, circle_id) values ($1, 'distress_during_hygiene', $3), ($2, 'agitation', $3)",
     [formObs, barObs, c],
   );
+  ids.helperObs = barObs;
   const check = await asPerson(
     "owner",
     "insert into public.abc_cause_checks (observation_id, circle_id, area, item_key, source_type) values ($1, $2, 'surroundings', 'too_noisy', 'caregiver') returning id",
@@ -839,6 +965,20 @@ beforeAll(async () => {
     p_section: "incidents_response",
     p_shared: false,
   });
+  // Task 2.4: one intake section, and availability for the owner and the helper.
+  await must("owner", "save_intake_section", {
+    p_circle_id: c,
+    p_section: "identity_connection",
+    p_answers: { preferred_name: "Hal" },
+    p_expected_version: null,
+  });
+  for (const p of ["owner", "professionalHelper"] as Persona[])
+    await must(p, "save_my_availability", {
+      p_circle_id: c,
+      p_days_and_hours: [{ days: ["mon"], from: "07:00", to: "11:00" }],
+      p_limits: null,
+      p_expected_version: null,
+    });
   // Task 4.1: one guidance request each by the owner and the helper ("no approved match").
   for (const p of ["owner", "professionalHelper"] as Persona[])
     await must(p, "record_guidance_request", {
@@ -850,10 +990,47 @@ beforeAll(async () => {
       p_disclaimer_version: "2026-11-25",
       p_question_text: "He keeps asking to go out.",
     });
+  // Task 2.5: one proposed item, and one declined (its history row).
+  ids.recommendation = (
+    (await must("owner", "add_clinician_recommendation", {
+      p_circle_id: c,
+      p_client_id: randomUUID(),
+      p_kind: "exercise",
+      p_title: "Chair exercises",
+      p_details: "Ten minutes, seated.",
+      p_clinician_name: "Dr. Rivera (fictional)",
+      p_recommended_on: "2026-11-20",
+    })) as { id: string }
+  ).id;
+  const declined = (await must(
+    "familyCaregiver",
+    "add_clinician_recommendation",
+    {
+      p_circle_id: c,
+      p_client_id: randomUUID(),
+      p_kind: "respite_session",
+      p_title: "Adult day program visit",
+      p_details: null,
+      p_clinician_name: "Dr. Rivera (fictional)",
+      p_recommended_on: "2026-11-20",
+    },
+  )) as { id: string; version: number };
+  await must("owner", "decide_clinician_recommendation", {
+    p_recommendation_id: declined.id,
+    p_decision: "decline",
+    p_expected_version: declined.version,
+  });
   ids.helperMembership = (
     await db.query(
       "select id from public.memberships where circle_id = $1 and user_id = $2",
       [c, h.people.professionalHelper.userId],
+    )
+  ).rows[0].id;
+  // The one open invite the harness creates (an invite is a read row, so none is added here).
+  ids.openInvitation = (
+    await db.query(
+      "select id from public.invitations where circle_id = $1 and accepted_at is null and cancelled_at is null",
+      [c],
     )
   ).rows[0].id;
 }, 60_000);
@@ -877,7 +1054,12 @@ describe("the matrix covers everything in the database", () => {
       "select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', oid, 'execute') order by 1",
     );
     expect(rows.map((r) => r.proname)).toEqual(
-      [...Object.keys(WRITERS), ...OPEN_FUNCTIONS, ...HELPER_FUNCTIONS].sort(),
+      [
+        ...Object.keys(WRITERS),
+        ...OPEN_FUNCTIONS,
+        ...PUBLIC_FUNCTIONS,
+        ...HELPER_FUNCTIONS,
+      ].sort(),
     );
   });
 });
@@ -939,6 +1121,7 @@ describe("a missing and a forbidden record look the same (E-3)", () => {
     "person_profiles",
     "profile_fields",
     "clinician_instructions",
+    "clinician_recommendations",
   ];
   it("for every table with a uuid id, an outsider's answer is identical for a real and a missing id", async () => {
     const real: Record<string, string> = {};
@@ -969,6 +1152,8 @@ describe("a missing and a forbidden record look the same (E-3)", () => {
   it("by role too (R2.3): a helper's answer is identical for a record their role hides and a missing one", async () => {
     const hidden: [string, string][] = [
       ["profile_fields", ids.hiddenField],
+      // A proposed clinician-recommended item (2.5).
+      ["clinician_recommendations", ids.recommendation],
       [
         "consents",
         (
@@ -1046,7 +1231,9 @@ describe("no direct writes, for every table and person", () => {
           // 42501: no permission. 55000, for upcoming_coverage_v only: a view that groups rows
           // cannot be written at all, so PostgreSQL refuses before it checks permissions (3.6).
           expect(
-            table === "upcoming_coverage_v" || table.startsWith("progress_")
+            table === "upcoming_coverage_v" ||
+              table === "good_moments_v" ||
+              table.startsWith("progress_")
               ? ["42501", "55000"]
               : ["42501"],
             `${persona} ${op} ${table}`,

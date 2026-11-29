@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { UI_LABELS } from "@/content/ui-labels";
 
 /**
@@ -12,24 +13,19 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <section
-      role="alert"
-      className="rounded-lg border border-border bg-surface p-4"
-    >
-      <h1 className="text-xl font-semibold">{UI_LABELS.errorHeading}</h1>
+    <section role="alert" className="card-surface">
+      <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
+        {UI_LABELS.errorHeading}
+      </h1>
       <p className="mt-2 break-words">
         {UI_LABELS.errorReferencePrefix}{" "}
         <span className="font-mono font-semibold">{referenceId}</span>
       </p>
       <p className="mt-2">{UI_LABELS.errorNextStep}</p>
       {onRetry ? (
-        <button
-          type="button"
-          onClick={onRetry}
-          className="mt-4 min-h-11 min-w-11 rounded-lg bg-primary px-4 font-medium text-onprimary"
-        >
+        <Button type="button" onClick={onRetry} className="mt-4">
           {UI_LABELS.tryAgain}
-        </button>
+        </Button>
       ) : null}
     </section>
   );

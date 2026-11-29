@@ -23,7 +23,7 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 | Steering docs | Used | Four always-on files: usage log, product safety, terminology and copy, tech stack and workflow. All in `.kiro/steering/`. |
 | Agent hooks | Used | Kiro commit guard (task 0.10, fired live and blocked agent commands). Suchith's usage-log reminder (Stop hook, PR #3). See log. |
 | Custom agents | Used | `safety-reviewer` (task 0.13), a read-only wording and safety check. Built-in sub-agents were also used. See log. |
-| MCP | Used | Local Supabase MCP server, read-only, kept for schema and policy checks (task 0.14). Playwright MCP added 2026-11-27 for 360 px screenshots and in-page UI checks (task 0.17). See log. |
+| MCP | Used | Local Supabase MCP server, read-only, kept for schema and policy checks (task 0.14). Playwright MCP added 2026-11-27 for 360 px screenshots and in-page UI checks (task 0.17). Used the same day to check signed-in screens and the invite flow on the restyle branch; its code tool echoes typed text, so never type a password through it. See log. |
 | Property-based testing | Used | fast-check: properties 2, 9, 12 and 13 (task 1.9), including a model-based test of membership changes. No bug in the current code; planted faults were found; one weak generator was found and fixed. See log. |
 | Kiro powers | Used | Supabase Local Development power tried (task 0.15), then uninstalled on 2026-11-24, because its schema-first advice conflicts with our migration-first design. Limited value. See log. |
 

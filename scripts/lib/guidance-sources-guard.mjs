@@ -9,7 +9,10 @@
 //         table are out of reach (design "Context used and consent": not used in P0).
 // Rule 2: a database function call (`.rpc("...")`) must be on ALLOWED_FUNCTIONS.
 // Rule 3: no network calls or web addresses. P0 guidance has no AI and no live fetch; a provider
-//         is added only when the team chooses one (OI-6), in a reviewed pull request.
+//         is added only when the team chooses one (OI-6), in a reviewed pull request. One
+//         exception (task 4.4): a screen may call this app's own routes with a literal path
+//         starting "/api/", for example fetch("/api/guidance"). A computed address, a full URL or
+//         any other call is still flagged.
 //
 // Add a name to a list only in a reviewed pull request. The database is the real lock (RLS and
 // record_guidance_request() checks); this guard keeps the code from even trying.
@@ -25,7 +28,12 @@ export const ALLOWED_TABLES = [
   "person_profiles",
   "guidance_requests",
 ];
-export const ALLOWED_FUNCTIONS = ["record_guidance_request"];
+export const ALLOWED_FUNCTIONS = [
+  "record_guidance_request",
+  // 4.3: true or false only, no record contents.
+  "guidance_consent",
+  "guidance_record_signals",
+];
 
 const RESTRICTED_PATH =
   /(^|[/._-])(guidance|suggestions?|ai|assistant|llm|prompts?)([/._-]|$)/i;
@@ -34,6 +42,8 @@ const TEST = /\.test\.(ts|tsx|js|jsx|mjs|cjs)$/;
 const TABLE_READ = /\.from\(\s*["'`]([^"'`]+)["'`]/g;
 const FUNCTION_CALL = /\.rpc\(\s*["'`]([^"'`]+)["'`]/g;
 const NETWORK = /\bfetch\s*\(|https?:\/\/|\bXMLHttpRequest\b|\bWebSocket\b/;
+// fetch("/api/...") or fetch(`/api/...`) with a literal same-origin path: removed before the check.
+const OWN_ROUTE = /\bfetch\s*\(\s*(["'`])\/api\/[A-Za-z0-9/_-]*\1/g;
 
 export function checkFile(path, text) {
   if (!RESTRICTED_PATH.test(path) || TEST.test(path)) return [];
@@ -48,7 +58,7 @@ export function checkFile(path, text) {
     if (!ALLOWED_FUNCTIONS.includes(fn))
       problems.push(`${path}: guidance code may not call "${fn}"`);
   }
-  if (NETWORK.test(text))
+  if (NETWORK.test(text.replace(OWN_ROUTE, "")))
     problems.push(
       `${path}: guidance code may not call the network or name a web address (no live sources in P0)`,
     );

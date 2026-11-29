@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Where the mascot appears</title>
+<style>
+body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#eceaf2;color:#28232F}
+main{max-width:960px;margin:0 auto;padding:16px} h1{font-size:20px;margin:0 0 4px} h2{font-size:17px;margin:22px 0 8px} .lead{margin:0 0 12px;color:#5A5266}
+.hero{display:flex;gap:12px;justify-content:center;flex-wrap:wrap} .hero div{border-radius:14px;padding:10px} .d{background:#F6F4F9} .n{background:#1D1A23}
+.phones{display:flex;gap:14px;flex-wrap:wrap;justify-content:center} .cap{text-align:center;font-size:13px;margin-bottom:6px;font-weight:600}
+.phone{width:215px;background:#F6F4F9;border:1px solid #9a93ad;border-radius:20px;overflow:hidden} .top{padding:10px 12px;font-weight:600;border-bottom:1px solid #e1dcec;background:#fff}
+.body{padding:10px;display:flex;flex-direction:column;gap:8px} .tile{background:#fff;border:1px solid #e1dcec;border-radius:12px;padding:8px 10px;font-size:13px}
+.msg{display:flex;gap:8px;align-items:center;background:#F7ECDD;color:#5b3a17;border-radius:12px;padding:8px 10px;font-size:13px} .mk{flex:0 0 auto;display:inline-flex}
+.urgent{background:#FDECEA;color:#A3231B;border:1px solid #A3231B;border-radius:10px;padding:8px 10px;font-weight:600;font-size:13px}
+.btn{background:#5B4B8A;color:#fff;text-align:center;border-radius:10px;padding:10px;font-weight:600;font-size:13px} .note{font-size:12px;color:#5A5266;text-align:center;margin-top:6px}
+ul{margin:6px 0 0 18px;padding:0;font-size:14px} li{margin:3px 0}
+</style></head><body><main>
+<h1>The mascot: a cute pumpkin with a soft glow</h1>
+<p class="lead">Final art by Nishita (made with Gemini from her specification). Still, never moving. Day on the left, night on the right.</p>
+<div class="hero"><div class="d"><img src="../decisions/assets/mascot/pumpkin.png" width="180" height="180" alt="" style="filter:drop-shadow(0 0 5px rgba(255,198,107,.75))"></div><div class="n"><img src="../decisions/assets/mascot/pumpkin.png" width="180" height="180" alt="" style="filter:brightness(.62) saturate(.75) drop-shadow(0 0 5px rgba(230,190,138,.35))"></div></div>
+
+<h2>Where it appears: beside text from the app</h2>
+<p class="lead">A small warm presence next to words the app says to the caregiver. It says "you are not alone" without a word.</p>
+<div class="phones">
+ <div><div class="cap">Right before a shift</div><div class="phone"><div class="top">Resilience</div><div class="body">
+  <div class="msg"><span class="mk"><img src="../decisions/assets/mascot/pumpkin.png" width="52" height="52" alt="" style="filter:drop-shadow(0 0 5px rgba(255,198,107,.75))"></span><div><b>Thought for today</b><br>You are not alone in this.</div></div>
+  <div class="tile">Carried over: Walk, 15 minutes</div><div class="tile">Good moments today: 1</div></div></div></div>
+ <div><div class="cap">Progress and trends</div><div class="phone"><div class="top">Resilience</div><div class="body">
+  <div class="tile"><b>Garden time</b><br>More independence this week</div>
+  <div class="msg"><span class="mk"><img src="../decisions/assets/mascot/pumpkin.png" width="40" height="40" alt="" style="filter:drop-shadow(0 0 5px rgba(255,198,107,.75))"></span><div>Trends are based on what caregivers recorded. They do not diagnose or explain why something changed.</div></div></div></div></div>
+ <div><div class="cap">An info point</div><div class="phone"><div class="top">Resilience</div><div class="body">
+  <div class="tile">Care circle (i)</div>
+  <div class="msg"><span class="mk"><img src="../decisions/assets/mascot/pumpkin.png" width="40" height="40" alt="" style="filter:drop-shadow(0 0 5px rgba(255,198,107,.75))"></span><div>A care circle is the small group of people who help care for one person. When you join, you can see that person's care record, based on your role.</div></div></div></div></div>
+ <div><div class="cap">Onboarding, Stage 1</div><div class="phone"><div class="top">Your role</div><div class="body">
+  <div class="msg"><span class="mk"><img src="../decisions/assets/mascot/pumpkin.png" width="40" height="40" alt="" style="filter:drop-shadow(0 0 5px rgba(255,198,107,.75))"></span><div>Caring for someone can feel like a big task with no clear idea where to start. Resilience is here to share the load and assist you.</div></div>
+  <div class="btn">Next</div></div></div></div>
+ <div><div class="cap">Urgent notice</div><div class="phone"><div class="top">Resilience</div><div class="body">
+  <div class="urgent">In danger or badly hurt? Call 911 now.</div><div class="urgent">Sudden change, a fall, new confusion, or a medication worry? Call the person's clinician right away.</div></div></div><div class="note">No mascot.</div></div>
+ <div><div class="cap">Shown to the person</div><div class="phone"><div class="top">Resilience</div><div class="body">
+  <div class="tile"><b>Who is with me next</b><br>Nora, your granddaughter. She is coming at 7 tonight. She will have dinner with you.</div></div></div><div class="note">No mascot.</div></div>
+</div>
+
+<h2>Rules (draft)</h2>
+<ul>
+<li>Beside text the app says to the caregiver: the thought for today, trends and progress notes, info points, onboarding text, tips, empty states.</li>
+<li>It never reacts. Same calm smile every time: never happy about a good week, never sad about a hard one.</li>
+<li>Never on the urgent notice, the "Is anyone in danger?" step, or crisis numbers. Never on a screen the person is shown. Low light and shadows can confuse what a person sees.</li>
+<li>Allowed beside medication text and declined tasks (Nishita, 2026-11-26).</li>
+<li>Still everywhere. No movement, blinking or sound. It never nags: no streaks, counts, scores or guilt text.</li>
+<li>A "Show the mascot" switch in the menu hides it everywhere.</li>
+<li>Decorative only (no alt text), never the only way to tell something. Dimmer colors in the night view.</li>
+</ul></main></body></html>

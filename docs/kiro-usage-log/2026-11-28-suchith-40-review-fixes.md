@@ -1,0 +1,4 @@
+### 2026-11-28 · suchith · Review fixes on #40 (owner sign-up)
+- Used Kiro to apply Yash's review on #40: a database switch `owner_signup_settings()` (off) read by the sign-up hook and `create_circle()`, plus `OWNER_SIGNUP_ENABLED` for the `/sign-up` page; an advisory lock in `create_circle()` so two calls at the same moment make one circle; clear messages for the `circle_limit` and `owner_signup_off` hints; and a merge of `main`.
+- Kiro tried the edited functions in a rolled-back transaction on the local database (hook off and on, `create_circle()` off, no execute right for signed-in users). It did not run the database test suite, so the new tests (switch and parallel calls) are checked only by CI. Kiro did not click through the page in a browser.
+- Open in OD-40: the abuse limits (CAPTCHA, an overall cap, clean-up of owner circles), which need Nishita.

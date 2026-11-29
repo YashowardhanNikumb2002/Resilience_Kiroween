@@ -112,26 +112,36 @@ afterAll(async () => {
 });
 
 describe("the library import (task 4.2)", () => {
-  it("imports the real file as drafts, which nobody can read yet, and writes one audit entry", async () => {
+  it("imports the real file with its approved entries and writes one audit entry", async () => {
     const before = await audits();
     const result = await run();
     expect(result.retired).toBe(0);
     const s = await snapshot();
     expect(s.sources.map((r) => [r.slug, r.status])).toEqual([
-      ["alz-bathing", "draft"],
-      ["alz-wandering", "draft"],
+      ["alz-bathing", "approved"],
+      ["alz-repetition", "approved"],
+      ["alz-sundowning", "approved"],
+      ["alz-wandering", "approved"],
     ]);
     expect(s.cards.map((r) => r.slug)).toEqual([
       "a-declined-task",
+      "asks-the-same-question-again",
       "no-approved-match",
+      "restless-late-in-the-day",
       "wants-to-go-out",
     ]);
-    expect(s.options).toHaveLength(6);
+    expect(s.options).toHaveLength(12);
     expect(await audits()).toBe(before + 1);
     const { data } = await h.people.owner.client
       .from("scenario_cards")
       .select("slug");
-    expect(data).toEqual([]);
+    expect(data?.map((r) => r.slug).sort()).toEqual([
+      "a-declined-task",
+      "asks-the-same-question-again",
+      "no-approved-match",
+      "restless-late-in-the-day",
+      "wants-to-go-out",
+    ]);
   });
   it("is repeatable: the same file again changes nothing and keeps every version (done-when)", async () => {
     const before = await snapshot();
@@ -147,10 +157,10 @@ describe("the library import (task 4.2)", () => {
       .select(
         "title, publisher, url_or_citation, published_or_reviewed_on, limitations, reviewer, approved_on",
       );
-    expect(sources).toHaveLength(2);
+    expect(sources).toHaveLength(4);
     for (const s of sources!) {
       expect(s.url_or_citation).toMatch(/^https:\/\/www\.alz\.org\//);
-      expect(s.published_or_reviewed_on).toBe("2026-11-26");
+      expect(s.published_or_reviewed_on).toMatch(/^2026-11-(26|28)$/);
       expect(s.limitations).toBeTruthy();
       expect(s.reviewer).toBe("Nishita");
       expect(s.approved_on).toBe("2026-11-27");
@@ -158,7 +168,7 @@ describe("the library import (task 4.2)", () => {
     const { data: options } = await c
       .from("scenario_card_options")
       .select("position, source_id");
-    expect(options).toHaveLength(6);
+    expect(options).toHaveLength(12);
   });
   it("a change bumps only the changed entry's version", async () => {
     const before = await snapshot();

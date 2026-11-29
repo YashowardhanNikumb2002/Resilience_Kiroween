@@ -1,0 +1,5 @@
+### 2026-11-28 · Nishita · One review page for everything blocking the team
+- Kiro read Yash's `nishita-to-do.md` steering file, the merged code and the open branches, then built one visual review page (39 rows): phone mock-ups of four drafted onboarding sections, the urgent notice before and after, the "Who is with me next" card, and two new library cards.
+- Kiro drafted the onboarding sections from the case study and two library cards from Alzheimer's Association pages it fetched. It ran the project's wording rules on every line with Node, which caught one banned promise ("will help") in a suggested card line before Nishita saw it.
+- Nishita approved two sections, the library cards, the spec rows and six quick calls. She asked for the other two sections as short pop-up chunks with Back and Next. Her answers are in `docs/decisions/blockers-answers-2026-11-28.md`, with open rows marked.
+- Kiro had caused a typo ("Ruthatoes") with a blind find-and-replace of Tom with Ruth in the persona pack, and fixed it. Kiro also found that one form answer may conflict with a decision Nishita made in person with Yash the same day, and flagged it instead of choosing.

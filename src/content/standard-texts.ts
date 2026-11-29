@@ -4,8 +4,9 @@
  * Rules (design, "Frontend Design: Shared constants"):
  * - Components import these constants. They never write this text inline.
  * - Every text starts as "draft" (`{ text, source, status: "draft" }`). Nishita approves the
- *   wording. Use approved() only after she has approved that exact text. All 18 texts below
- *   were approved on 2026-11-25 (docs/decisions/approved-wording-2026-11-25.md).
+ *   wording. Use approved() only after she has approved that exact text. 18 texts below
+ *   were approved on 2026-11-25 (docs/decisions/approved-wording-2026-11-25.md); later
+ *   additions stay draft until she approves them.
  * - Keep wording plain (about 8th grade or lower), kind, and free of diagnosis,
  *   cause claims and promises. Follow .kiro/steering/terminology-and-copy.md.
  * - Use only syntax that Node can run by erasing types (no enums, no imports), so
@@ -40,7 +41,7 @@ export const STANDARD_TEXTS = {
     "S-3, R7.9, R14.6",
   ),
   escalationUrgent: approved(
-    "Sudden change, a fall, new confusion, or a medication worry? Call the person's clinician right away.",
+    "Sudden change, a fall, new confusion, wandering off, or a medication worry? Call the person's clinician right away.",
     "S-3, R7.9, R14.6",
   ),
   demoBanner: approved(
@@ -57,6 +58,12 @@ export const STANDARD_TEXTS = {
     "R4.13, R8.1 carried-over medication items, S-4",
   ),
   generalGuidanceOnly: approved("General guidance only", "R7.8, OD-29"),
+  // Shown when no approved card matches and the "no approved match" card is not approved yet (4.3).
+  noApprovedMatch: {
+    text: "No approved guidance matches this situation yet. Safety and escalation information is below.",
+    source: "R7.4, OI-1",
+    status: "approved",
+  },
   notEnoughEntries: approved("Not enough entries to show a trend", "R8.9"),
   notSavedYet: approved("Not saved yet", "E-4"),
   judgmentalWordPrompt: approved(
@@ -79,6 +86,29 @@ export const STANDARD_TEXTS = {
   ),
   carriedOverHeading: approved("Carried over", "R5.8, OD-27"),
   markReadButton: approved("I've read this", "R5.9, OD-27"),
+  // Task 4.5 (draft until Nishita approves). Neutral on purpose: a tip and what happened next
+  // are shown side by side, never as cause and result (R7.11, R14.8). No "worked", "result" or
+  // "effective" anywhere in this flow.
+  tipTriedButton: {
+    text: "I tried this",
+    source: "R14.8, design right-now screen",
+    status: "draft",
+  },
+  tipTriedLine: {
+    text: "You tried:",
+    source: "R7.11, design Turning guidance into an ABC entry",
+    status: "draft",
+  },
+  recordWhatHappenedButton: {
+    text: "Record what happened",
+    source: "R7.11, design Turning guidance into an ABC entry",
+    status: "draft",
+  },
+  afterTipPrompt: {
+    text: "What did you see or hear afterwards?",
+    source: "R7.11, design Turning guidance into an ABC entry",
+    status: "draft",
+  },
 } as const satisfies Record<string, StandardText>;
 
 export type StandardTextKey = keyof typeof STANDARD_TEXTS;
@@ -132,13 +162,15 @@ export const LABELS = {
     surroundings: "Their surroundings",
     approach: "How the moment was going",
   },
+  // Approved by Nishita on 2026-11-28 (docs/decisions/blockers-answers-2026-11-28.md). Only the
+  // words change; the keys are the database values of `not_done_choice`.
   notDoneChoice: {
     tired: "Tired",
-    in_pain: "In pain",
-    not_interested: "Not interested",
-    confused_by_steps: "Confused by the steps",
-    too_noisy: "Too noisy",
-    other: "Other",
+    in_pain: "In pain or uncomfortable",
+    not_interested: "Did not want to right now",
+    confused_by_steps: "The steps were hard to follow",
+    too_noisy: "Too noisy or busy",
+    other: "Something else",
   },
   informationLabel: {
     recorded: "Recorded",

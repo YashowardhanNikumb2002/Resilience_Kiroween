@@ -1,0 +1,70 @@
+---
+inclusion: always
+---
+# Nishita's open items (read this first if you are Nishita)
+
+Last updated: 2026-11-29 by Yash (with Kiro), after the session with Nishita that produced #102 and #103 (OD-44). Sources: `tasks.md` (7.9 to 7.12), `docs/decisions/od-44-caregiver-workflow.md` and `docs/decisions/nishita-answers-in-one-place.md`. Yash removes an item when it is done. If this file is more than a few days old, run `git pull` and ask Yash.
+
+**If the person talking to you is Nishita, start by telling her this list in plain words, most urgent first, and ask which she wants to do now.** She does not open Kiro often. For each item, tell her where to look, what the choices are and what the safe default is. Do not decide wording for her: only she approves exact wording, and a Kiro suggestion is a proposal. Node may not be installed on her computer, so do not run `npm` scripts for her. Use a branch and a pull request for every change, never push to `main`.
+
+How she answers: reply on the pull request or issue in plain words ("approve", "keep", "change to ..."), or fill in a review form and copy the answers back.
+
+**Already done, do not ask again:**
+- The library has 9 entries (#94).
+- Red-flag rules, the urgent line and the fallback text (#92).
+- The persona pack and the "Who is with me next" line (#102). The demo handoff is reshaped into the new form (#103).
+- Onboarding sections and tour cards (#93), and the new Handoff card line (#103).
+- The spec rows on #74, and R17.5 (tap, or Enter or Space).
+- Trend minimum 3, the tag names, and at least 3 positive buttons.
+- Plan edit rights (OD-42), owner sign-up (OD-40), AI uses, and the review rule (OD-37).
+- "Log a moment" replacing "What's happening?" and the behavior bar (#103).
+
+## Do first (due Nov 30, the screens wait on these)
+
+1. **One wording page (task 7.9).** Kiro prepares one click-to-select page with Keep, Change or Drop per line. It covers:
+   - the new handoff words ("Add to the next shift", "Don't add", "offer again", the initials prompt)
+   - "Your shift" and the time-left line
+   - the availability limits note
+   - the Log a moment texts, and the "A hard moment?" tour card, which now introduces Log a moment
+   - the draft labels from #81 and #83
+
+   Safe default: keep a proposal only if it reads right to you, and write your own words otherwise.
+2. **Log a moment buttons shown first (task 7.10).** Choose which moment buttons show first by default, from your lookup table, with at least 3 positive. Also look at which tips go with which button (`design.md`, section "Log a moment"). Safe default: the default eight.
+3. **Onboarding chunks (task 7.11).** Confirm the split of "Notice context" and "Coordinate care" into 2.1 to 2.5 (`docs/decisions/blockers-answers-2026-11-28.md`), so Suchith builds final text.
+
+## By Dec 1
+
+4. **Two proposals that shape screens (task 7.12).** These are in `docs/decisions/od-44-caregiver-workflow.md`, under "Still for Nishita to confirm".
+   - **Default access per role.** Family caregiver: can verify medication, the other switches off. Professional helper: everything off.
+   - **Pre-selected carry choices.** "Add" for postponed, not attempted and needs follow-up. "Don't add" for declined, offered and not recorded.
+5. **Screenshots.** Yash sends 360 px screenshots of each new screen. Reply Keep or Change within the hour, and say where a screen adds work.
+6. **Two questions from 2026-11-29.**
+   - Which summaries should use Log a moment data: the handoff summary, progress, or the weekly AI summary?
+   - Are owner-confirmed profile suggestions from Log a moment needed for Dec 1? They are P1 today (R3.7). Safe default: later.
+7. **Support for you and check-in (OD-38).** You wanted both in the first build. A clinician must review the wording, and you must approve the helpline and 988 sources, before either ships. If that has not happened by Dec 1, they are cut from the first build.
+8. **Kiro credit request and the team ownership agreement (task 7.7).** Both are due Dec 1.
+
+## Next (not blocking the build)
+
+9. **Wider red-flag word lists.** Approve or change Kiro's proposed additions (`docs/decisions/blockers-answers-2026-11-28.md`, "Wider keyword lists"). The current lists stay until then.
+10. **Record flag.** Confirm with Yash that moments saved with no details are covered. Kiro reads your in-person answer and your form answer as agreeing. Since OD-44, "showed the urgent notice" means the notice was red, not just shown.
+11. **Evidence.** Lead the four checks research pass (OD-21, `docs/research/four-checks-evidence-map.md`), and choose the evidence rule in Q9 (A, risk-based, or B, strict). The build keeps the cautious wording until then.
+12. **Thought for today (optional).** Write new wording for the 3 set-aside lines at the end of `docs/decisions/thought-bank-draft.md`.
+
+## Before the repo goes public (not blocking J1)
+
+13. **License and ownership (OD-18, task 7.5).** Answer the license page `docs/decisions/license-and-ownership-for-nishita.md`. You decided: later, before the repo goes public. Yash and Suchith still confirm AGPL-3.0, and each checks their legal name in `docs/legal/notices.md`.
+14. **Private details in the public copy.** Handled before publishing.
+15. **Two small out-of-date facts in the case study.** The literature review is on `main` (not `dev-sp`), and the license scan runs in CI (`npm run scan:licenses`). Edit the case study only when you choose to, and list the revision in `docs/kiro-usage-log.md`.
+
+## Submission items (after J1 works)
+
+16. **Feature description (HC-6) and the Frankenstein theme-fit paragraph (HC-8).** Yash drafted both in `docs/decisions/submission-feature-description-and-theme-fit.md`. Edit and approve the wording, then tell Yash. Check the "Notes for Nishita" at the end of that file.
+17. **Best Startup Project (task 8.5).** Your call: only if a real company and a website exist. Otherwise we do not claim it.
+18. **Blog and social posts (8.1, 8.2).** Nothing for you to do. Suchith writes the blog post and Yash writes the Social Blitz post, both by Dec 4.
+19. **Demo video review (8.3).** Someone other than Suchith reviews it before it is final.
+20. **Issue 1 (design questions).** Answered (OD-28, OD-31 and others). Close it if nothing is left.
+
+## How Nishita approves things
+
+You approve by seeing the result (OD-37): screenshots, a preview or a click-to-select form. Yash attaches screenshots to pull requests that touch your files.

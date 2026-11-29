@@ -1,0 +1,4 @@
+### 2026-11-29 · Nishita · All of Nishita's answers in one file for the team
+- Yash and Suchith kept asking questions Nishita had already answered in her Kiro sessions. Kiro checked what had reached `main` and found three branches that were pushed but never merged (plan edit rights, AI uses, persona pack). It also found that `requirements.md` still has older rules, such as OD-33's 24-hour fallback.
+- Kiro wrote `docs/decisions/nishita-answers-in-one-place.md`: every product answer from Nov 25 to Nov 28 by topic, each marked approved, open or proposal, with the file that holds the detail. It merged the three branches into the same pull request.
+- What did not work: Kiro's safety check blocks it from using the saved GitHub login, so it could not open pull requests. Branches waited for Nishita to click a link, and some were never opened.

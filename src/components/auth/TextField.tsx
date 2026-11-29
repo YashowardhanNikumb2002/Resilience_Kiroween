@@ -8,6 +8,7 @@ import {
   type Ref,
 } from "react";
 import { AUTH_LABELS } from "@/content/ui-labels";
+import { Button } from "@/components/ui/button";
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & {
   id: string;
@@ -49,12 +50,12 @@ export function TextField({
     <div ref={wrapper} className="flex flex-col gap-1">
       <label htmlFor={id} className="font-medium">
         {label}{" "}
-        <span className="text-sm font-normal text-muted">
+        <span className="text-base font-normal text-muted">
           ({AUTH_LABELS.requiredMark})
         </span>
       </label>
       {help && (
-        <span id={helpId} className="text-sm text-muted">
+        <span id={helpId} className="text-base text-muted">
           {help}
         </span>
       )}
@@ -68,7 +69,7 @@ export function TextField({
           aria-describedby={
             [helpId, errorId].filter(Boolean).join(" ") || undefined
           }
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3"
+          className="min-h-11 min-w-0 flex-1 surface-tint rounded-xl border-2 border-primary/30 shadow-sm focus-visible:border-primary px-3"
           {...input}
           {...(revealName
             ? {
@@ -80,20 +81,21 @@ export function TextField({
             : {})}
         />
         {revealName && (
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={() => setShown((v) => !v)}
             aria-pressed={shown}
             aria-controls={id}
             aria-label={revealName}
-            className="min-h-11 min-w-16 rounded-lg border border-border bg-surface px-3 text-sm font-medium"
+            className="min-w-16 px-3 text-base"
           >
             {shown ? AUTH_LABELS.hidePassword : AUTH_LABELS.showPassword}
-          </button>
+          </Button>
         )}
       </div>
       {error && (
-        <span id={errorId} className="text-sm text-urgent">
+        <span id={errorId} className="text-base text-urgent">
           {error}
         </span>
       )}
