@@ -62,6 +62,8 @@ export type RoutineInput = {
   templateId: string | null;
   expectedVersion: number | null;
   name: string;
+  /** Switch a routine that is off on, with this save. A new routine always starts on. */
+  activate: boolean;
   tasks: RoutineTaskInput[];
 };
 export type ParsedRoutine =
@@ -129,6 +131,7 @@ export function parseRoutineInput(body: unknown): ParsedRoutine {
       templateId: templateId as string | null,
       expectedVersion: expectedVersion as number | null,
       name,
+      activate: b.activate === true,
       tasks,
     },
   };

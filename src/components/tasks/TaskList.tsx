@@ -62,6 +62,7 @@ export function TaskList({ plan }: { plan: DayPlan }) {
           task={open}
           entry={entryByTask.get(open.id)}
           circleId={plan.circleId}
+          userId={plan.userId}
           date={plan.date}
           contacts={plan.contacts}
           onClose={() => setOpenId(null)}

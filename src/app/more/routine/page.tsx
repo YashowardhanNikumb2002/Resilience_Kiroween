@@ -8,7 +8,8 @@ import { loadRoutine } from "@/server/routine";
 // Always read fresh: a saved routine must show at once.
 export const dynamic = "force-dynamic";
 // Owner-only routine editor. Hiding the link is a convenience: this page, the route and the
-// database check the role again. Family caregivers and helpers do not edit the plan (#79).
+// database check the role again. For now only the owner edits the plan. Whether family caregivers
+// may is the open decision on #79.
 export default async function RoutinePage({
   searchParams,
 }: {

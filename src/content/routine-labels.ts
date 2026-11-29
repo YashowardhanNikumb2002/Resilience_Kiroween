@@ -1,4 +1,6 @@
-// Labels for the routine editor (owner only). Drafts for Nishita.
+// Labels for the routine editor (owner only). Drafts for Nishita: nothing here ships until she
+// approves it (task 2.3). ROUTINE_LABELS_STATUS is the marker to change at that point.
+export const ROUTINE_LABELS_STATUS = "draft" as const;
 export const ROUTINE_LABELS = {
   link: "Daily routine",
   heading: "Daily routine",
@@ -24,6 +26,13 @@ export const ROUTINE_LABELS = {
   save: "Save routine",
   saving: "Saving",
   saved: "Saved. Caregivers now see this routine.",
+  savedInactive:
+    "Saved. This routine is still switched off, so caregivers do not see it yet.",
+  activate: "Switch this routine on so caregivers see it",
+  activateHelp:
+    "Switching it on makes every task in the list part of today's plan. Any routine that was on is switched off.",
+  nameHelp:
+    "Write what the task is. Do not write doses, amounts or medication times here.",
   groups: {
     morning: "Morning",
     afternoon: "Afternoon",

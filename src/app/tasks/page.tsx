@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function TasksPage() {
   const me = await loadMyCircle();
   if (me.status !== "ok") return <OwnerNotice kind="error" />;
-  const plan = await loadDayPlan(me.supabase, me.circleId);
+  const plan = await loadDayPlan(me.supabase, me.circleId, me.userId);
   if (!plan) return <OwnerNotice kind="error" />;
   return (
     <div className="flex flex-col gap-4">

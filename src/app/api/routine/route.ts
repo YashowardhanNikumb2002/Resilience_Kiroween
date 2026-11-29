@@ -10,7 +10,7 @@ import { parseRoutineInput, toRpcTasks } from "@/lib/routine-input";
 // one explicit save through public.save_routine_template(), which checks the version, switches
 // off tasks left out of the list (never deletes them) and writes one audit entry. The route
 // accepts the owner only. That is stricter than the database today, which also lets a family
-// caregiver save; widening it waits for the decision on plan-edit rights (#79).
+// caregiver save. Whether a family caregiver may edit the plan is still an open decision (#79).
 export async function POST(request: Request): Promise<Response> {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
@@ -36,8 +36,9 @@ export async function POST(request: Request): Promise<Response> {
     p_template_id: v.templateId,
     p_expected_version: v.expectedVersion,
     p_name: v.name,
-    // A new routine starts active. An edit keeps the routine's current state.
-    p_is_active: v.templateId === null ? true : null,
+    // A new routine starts active. An edit keeps the routine's current state, unless the owner
+    // chose to switch it on with this save.
+    p_is_active: v.templateId === null || v.activate ? true : null,
     p_tasks: toRpcTasks(v.tasks),
   });
   if (error) return fromDatabaseError(error);

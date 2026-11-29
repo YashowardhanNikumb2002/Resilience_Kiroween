@@ -9,6 +9,10 @@ import type { DayPlan } from "@/server/today-plan";
 export function TodaySummary({ plan }: { plan: DayPlan }) {
   const followUps = plan.entries.filter((e) => e.status === "needs_follow_up");
   const taskById = new Map(plan.tasks.map((t) => [t.id, t]));
+  // Count only entries of tasks that are in the plan, so the count never exceeds the total.
+  const recorded = plan.entries.filter((e) =>
+    taskById.has(e.taskDefinitionId),
+  ).length;
   return (
     <>
       <section
@@ -21,7 +25,7 @@ export function TodaySummary({ plan }: { plan: DayPlan }) {
         <p>
           {plan.tasks.length === 0
             ? TASK_LABELS.planEmpty
-            : TASK_LABELS.recordedCount(plan.entries.length, plan.tasks.length)}
+            : TASK_LABELS.recordedCount(recorded, plan.tasks.length)}
         </p>
         <p className="text-muted">{TASK_LABELS.fewerTasksLine}</p>
         <Link

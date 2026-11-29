@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function TodayPage() {
   const me = await loadMyCircle();
   if (me.status !== "ok") return <OwnerNotice kind="error" />;
-  const plan = await loadDayPlan(me.supabase, me.circleId);
+  const plan = await loadDayPlan(me.supabase, me.circleId, me.userId);
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
