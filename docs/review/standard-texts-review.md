@@ -10,12 +10,13 @@ Every text starts as **draft**. A text becomes **approved** only after Nishita a
 |---|---|---|---|---|
 | `guidanceDisclaimer` | This is general information only, not medical advice or diagnoses. You make the care decisions. In an emergency, call 911. | R7.10, requirements section 8.1 | approved | 8 |
 | `escalationEmergency` | In danger or badly hurt? Call 911 now. | S-3, R7.9, R14.6 | approved | short |
-| `escalationUrgent` | Sudden change, a fall, new confusion, or a medication worry? Call the person's clinician right away. | S-3, R7.9, R14.6 | approved | 7.4 |
+| `escalationUrgent` | Sudden change, a fall, new confusion, wandering off, or a medication worry? Call the person's clinician right away. | S-3, R7.9, R14.6 | approved | **8.2** (above 8) |
 | `demoBanner` | Fictional demo data. Not medical advice. | R12.4, R3.6 | approved | short |
 | `tagsNote` | Tags organize notes. They are not diagnoses. | R6.5 | approved | short |
 | `trendNote` | Trends are based on what caregivers recorded. They do not diagnose or explain why something changed. | R8.6, S-11 | approved | 5.2 |
 | `medicationUncertainty` | Follow your care plan or contact the prescriber or pharmacist. | R4.13, R8.1 carried-over medication items, S-4 | approved | 7.2 |
 | `generalGuidanceOnly` | General guidance only | R7.8, OD-29 | approved | short |
+| `noApprovedMatch` | No approved guidance matches this situation yet. Safety and escalation information is below. | R7.4, OI-1 | approved | **10.5** (above 8) |
 | `notEnoughEntries` | Not enough entries to show a trend | R8.9 | approved | short |
 | `notSavedYet` | Not saved yet | E-4 | approved | short |
 | `judgmentalWordPrompt` | Could you describe what you saw or heard instead? You can still save it as it is. | R6.6 | approved | 0.9 |
@@ -26,6 +27,10 @@ Every text starts as **draft**. A text becomes **approved** only after Nishita a
 | `careInstructionsSource` | Entered from clinician or care team | R3.5, R13.5 | approved | short |
 | `carriedOverHeading` | Carried over | R5.8, OD-27 | approved | short |
 | `markReadButton` | I've read this | R5.9, OD-27 | approved | short |
+| `tipTriedButton` | I tried this | R14.8, design right-now screen | draft | short |
+| `tipTriedLine` | You tried: | R7.11, design Turning guidance into an ABC entry | draft | short |
+| `recordWhatHappenedButton` | Record what happened | R7.11, design Turning guidance into an ABC entry | draft | short |
+| `afterTipPrompt` | What did you see or hear afterwards? | R7.11, design Turning guidance into an ABC entry | draft | short |
 
 ## Labels: taskStatus
 
@@ -75,16 +80,25 @@ Every text starts as **draft**. A text becomes **approved** only after Nishita a
 | `declined_help` | Declined help |
 | `needs_follow_up` | Needs follow-up |
 
+## Labels: causeCheckArea
+
+| Value | Label |
+|---|---|
+| `body` | Their body |
+| `needs` | What they may need |
+| `surroundings` | Their surroundings |
+| `approach` | How the moment was going |
+
 ## Labels: notDoneChoice
 
 | Value | Label |
 |---|---|
 | `tired` | Tired |
-| `in_pain` | In pain |
-| `not_interested` | Not interested |
-| `confused_by_steps` | Confused by the steps |
-| `too_noisy` | Too noisy |
-| `other` | Other |
+| `in_pain` | In pain or uncomfortable |
+| `not_interested` | Did not want to right now |
+| `confused_by_steps` | The steps were hard to follow |
+| `too_noisy` | Too noisy or busy |
+| `other` | Something else |
 
 ## Labels: informationLabel
 
@@ -126,3 +140,5 @@ Wording of the medication tag waits for Nishita (design OI-13).
 | `changes_around_meals_or_activities` | Changes around meals or preferred activities | concern |
 | `successful_reassurance` | Successful reassurance | positive |
 | `enjoyable_activity` | Enjoyable activity | positive |
+| `felt_close` | Felt close | positive |
+| `shared_a_laugh` | Shared a laugh | positive |
