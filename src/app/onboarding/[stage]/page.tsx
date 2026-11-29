@@ -17,8 +17,8 @@ import { serverClient } from "@/server/supabase";
 
 // One onboarding step (task 1.7, decision record on #51). Step 1 "Your role" holds Understand
 // change and Support a choice; step 2 "How to use Resilience" holds Notice context, Coordinate care
-// and the tour. Reachable before onboarding is finished (route guard). The section texts are
-// Nishita's and are not written yet, so each section shows a placeholder until they are.
+// and the tour. Reachable before onboarding is finished (route guard). The texts are Nishita's.
+// A section whose text is not approved yet shows a placeholder.
 export default async function OnboardingStagePage({
   params,
 }: PageProps<"/onboarding/[stage]">) {
