@@ -216,9 +216,10 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - Status 2026-11-28: data half merged (#69). Still unticked: the screens are not started (Suchith).
     - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.6, 13.7, 13.8_
 
-  - [ ] 2.6 Add the security-rule tests for phase 2 (Yash) **(required)**
+  - [x] 2.6 Add the security-rule tests for phase 2 (Yash) **(required)**
     - Persona tests for the new tables, the CHECK rules, the medication entry rules and the recommendation permissions.
     - Done when: the suite passes in CI.
+    - Status 2026-11-28: ticked, merged in #85 (15 tests in `supabase/rls/phase2-checks.test.ts`, CI green). Possible bug, not fixed: the `clinician_recommendations_decided` CHECK accepts a decided row with only one of `decided_by` or `decided_at`; the app never writes one.
     - _Requirements: 4.5, 4.6, 4.12, 13.3, 13.7_
 
   - [ ]* 2.7 Write property tests for tasks and recommendations (Yash)
@@ -270,9 +271,10 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R17, OD-1 to OD-35
     - For the 3.7 screens (Suchith's review of #54): map a submit refused with `shift_handoff_submitted`, or with a raw unique violation (23505) from two drafts submitted at the same moment, to "A handoff for this shift was already submitted. Add your notes to it as an addendum." A second caregiver's draft for that shift stays a draft, and the screen offers to copy its text into an addendum.
     - _Requirements: 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 5.11, 5.12, 5.13, 5.14, 14.10, 4.13_
 
-  - [ ] 3.8 Add the security-rule tests for phase 3 (Yash) **(required)**
+  - [x] 3.8 Add the security-rule tests for phase 3 (Yash) **(required)**
     - Persona tests for observations, the bar, handoffs, carried-over items and profile notes, including who may close an item and the helper limits.
     - Done when: the suite passes in CI.
+    - Status 2026-11-28: ticked, merged in #86 (30 tests in `supabase/rls/phase3-security.test.ts`, CI green).
     - _Requirements: 5.11, 5.12, 14.2, 14.10_
 
   - [ ]* 3.9 Write property tests for observations and handoffs (Yash)
