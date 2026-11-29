@@ -1,0 +1,5 @@
+### 2026-11-27 · Nishita · One review form to unblock content tasks 7.1 to 7.4
+- Nishita had little time, so Kiro read every unmerged branch for work waiting on her and put it into one click-to-select form (43 rows): persona pack, bar lookup table, red-flag rules, small wording calls, library sources and the two scenario cards, and four decisions.
+- Kiro fetched the two Alzheimer's Association pages (bathing, wandering) and paraphrased the card ideas from them. A guessed alz.org communication URL returned 404 and the NIA pages blocked the script, so those were left out.
+- Kiro applied her answers: `docs/decisions/content-7-2-to-7-4.md` here, and persona pack v3 on `chore/persona-pack-draft` (wife and grandson, 12-hour times, photos and movies). Rows she marked Change without wording are written as "needs OK", not as approved.
+- The GitHub API call to list pull requests was blocked by Kiro's own safety check (it reads the saved login), so Kiro could not see review requests and could not open the pull requests itself.

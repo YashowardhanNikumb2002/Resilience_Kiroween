@@ -53,7 +53,21 @@ One Next.js app, organized by owner (decision OD-36). There is no separate backe
 | `content/`, `seed/` | Guidance library and fictional demo data (JSON) | Nishita |
 | `docs/`, `.kiro/` | Research, decisions, specs, steering and the Kiro usage log | Nishita and the team |
 
-`.github/CODEOWNERS` asks the owner to review changes in their folder. Everyone may change any folder through a pull request.
+`.github/CODEOWNERS` lists who reviews each folder. GitHub does not ask them automatically on our plan, so the author requests the reviewers by hand. Everyone may change any folder through a pull request.
+
+## Working agreement: pull requests and reviews
+
+Decision OD-37.
+
+- **Every change goes through a pull request, even a small one.** No direct pushes to `main`: a typo, a one-line fix, a docs edit and a usage-log entry all get a pull request. Small is fine and quick to review. Put the usage-log entry in the same pull request as the work it describes, so the log never needs a pull request of its own.
+- **The other developer approves.** Yash's pull requests are approved by Suchith, and Suchith's by Yash. Nishita's are approved by either of them.
+- **Nishita approves the product-owner files**, whoever wrote the change: `src/content/`, `content/`, `seed/`, `docs/research/`, `docs/decisions/`, the requirements file and the two safety and wording steering files (`.kiro/steering/product-safety.md` and `.kiro/steering/terminology-and-copy.md`). She approves by **seeing the result**, not by reading the diff (2026-11-27): the author adds screenshots, a preview or a click-to-select review form to the pull request. For files with no screen (`requirements.md` and the two steering files), the pull request description quotes the changed rows, before and after. She does not review code, so a pull request with none of those files never asks her.
+- **A technical-only change to those files can skip her.** If the only product-owner file in a pull request changes in a technical way (a command quoted in a requirement, a status line, a decision row about hosting or tooling), the other developer adds the `coding-only` label when approving. The author cannot add it for their own pull request. Wording, requirement criteria, the library and the demo persona are never coding-only.
+- **A comment is not an approval, and you cannot approve your own pull request.** Use GitHub's Approve button. A review that says "approved" but is posted as a comment shows no approval on GitHub. If the team merges on a written approval anyway, that is a recorded exception, with a note on the pull request.
+- **The author merges, after the approvals and green CI, never before.** Use a merge commit, not a squash, so a pull request stacked on this one keeps the same commits and needs fewer conflict fixes. Before you delete the merged branch, change the base of any pull request stacked on it to `main`. GitHub closes a pull request whose base branch is deleted.
+- **Ask for the reviewers yourself.** When you open a pull request, add the other developer as reviewer, and Nishita too if it changes product-owner files (the list is in `.github/CODEOWNERS`). There is no automatic check (OD-37, option B), and GitHub cannot force approvals on a private free plan, so the rule depends on us.
+- **Kiro never approves or merges on its own.** It can prepare a review. You give the go-ahead.
+- If a review is blocking you, say so in the team chat. Do not merge unreviewed.
 
 ## How we work with Kiro
 

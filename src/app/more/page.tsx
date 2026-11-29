@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { OWNER_LABELS } from "@/content/owner-labels";
 import { PROFILE_LABELS } from "@/content/profile-labels";
+import { ROUTINE_LABELS } from "@/content/routine-labels";
 import { ONBOARDING_LABELS } from "@/content/ui-labels";
 import { ONBOARDING_STAGES } from "@/content/onboarding";
 import { loadOwnerCircle } from "@/server/owner-circle";
@@ -27,6 +28,9 @@ export default async function MorePage() {
           </h2>
           <Link href="/more/members" className={link}>
             {OWNER_LABELS.membersLink}
+          </Link>
+          <Link href="/more/routine" className={link}>
+            {ROUTINE_LABELS.link}
           </Link>
           <Link href="/more/consent" className={link}>
             {OWNER_LABELS.consentLink}
