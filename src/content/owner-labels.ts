@@ -173,6 +173,10 @@ export const OWNER_ERRORS = {
   CONSENT_DATE_FUTURE: "Choose today or an earlier date.",
   INVITE_NOT_OPEN:
     "This invite link was already used or cancelled. Reload the page to see the list.",
+  // Draft wording, Nishita approves.
+  MEMBER_IN_THIS_CIRCLE: "This person is already in your care circle.",
+  MEMBER_IN_OTHER_CIRCLE:
+    "This person is part of another care circle, so no invite link was made.",
   NO_PROFILE: "Add the person's preferred name first, then try again.",
   RECOMMENDER_MISSING: "Enter who recommended it and the date.",
   RECOMMENDED_ON_FUTURE: "The date recommended cannot be in the future.",

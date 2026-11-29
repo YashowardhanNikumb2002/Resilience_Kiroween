@@ -152,16 +152,14 @@ describe("invites (R2.4)", () => {
     );
   });
 
-  it("an active member cannot join twice", async () => {
-    const { data: code } = await rpc("owner", "invite_member", {
+  it("no invite link is made for an active member of this circle", async () => {
+    const { data: code, error } = await rpc("owner", "invite_member", {
       p_circle_id: circle.circleId,
       p_role: "family_caregiver",
       p_email: h.people.familyCaregiver.email,
     });
-    const { error } = await rpc("familyCaregiver", "accept_invitation", {
-      p_code: code,
-    });
-    expect(error?.hint).toBe("already_member");
+    expect(code).toBeNull();
+    expect(error?.hint).toBe("member_in_this_circle");
   });
 });
 
