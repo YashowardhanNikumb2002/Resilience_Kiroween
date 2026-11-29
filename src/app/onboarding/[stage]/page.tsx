@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { SignedInHeader } from "@/components/auth/SignedInHeader";
 import { Icon } from "@/components/icons";
 import { CompleteStageButton } from "@/components/onboarding/CompleteStageButton";
 import { Disclaimer } from "@/components/safety/Disclaimer";
+import { EscalationNotice } from "@/components/safety/EscalationNotice";
 import { BackLink } from "@/components/shell/BackLink";
 import {
   ONBOARDING_SECTION_PLACEHOLDER,
@@ -124,6 +124,9 @@ export default async function OnboardingStagePage({
         )}
 
         <Disclaimer />
+        {/* The safety information shows right after the general information card, so it is read
+            before the button (it is the same notice as on the safety page). */}
+        <EscalationNotice />
 
         <CompleteStageButton
           partSlugs={parts.map((p) => p.slug)}
@@ -131,13 +134,6 @@ export default async function OnboardingStagePage({
           last={!next}
           label={buttonLabel}
         />
-
-        <Link
-          href="/safety"
-          className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
-        >
-          {ONBOARDING_LABELS.safetyLink}
-        </Link>
       </div>
     </>
   );
