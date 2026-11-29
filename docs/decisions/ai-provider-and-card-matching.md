@@ -6,7 +6,7 @@
 
 - **Provider and model:** OpenAI API, model `gpt-6-luna`. Yash's own API account and key. A ChatGPT Plus subscription is not an API key. Amazon Bedrock is not used.
 - **Backup:** Claude Haiku 5.5 on the Anthropic API. Same list price. The adapter keeps the switch to one file.
-- **Use 1, P0 behind a flag (off by default):** the model only picks an approved scenario card when the keyword matcher finds none. It writes no text the caregiver sees. Requirements R7.16 to R7.18, design "P0 AI card matching", task 4.8.
+- **Use 1, P0 behind a flag (off by default):** the model only picks an approved scenario card when the keyword matcher finds none. It writes no text the caregiver sees. Requirements R7.16 to R7.18, design "P0 AI card matching", task 4.10.
 - **Use 2, stretch:** Nishita's weekly summary (`ai-uses.md`), only if J1 passes on the public URL and it fits before Dec 4. Task 4.9. Otherwise roadmap. Her trend help and planning suggestions stay P1.
 
 ## Still open
