@@ -711,7 +711,7 @@ Each tile has a minimum entry count (proposed 3 entries in the period, OI-8). Be
 | `/onboarding/[part]` | Four-part orientation, required once, progress saved, reopen anytime from the menu. The escalation notice and the care contacts stay reachable on every orientation screen (E-7) | R1 |
 | `/today` | Today: plan summary, shift status, carried-over items, recent profile updates, open follow-ups | R4.2, R5.2, R5.8 |
 | `/profile` | Person profile (preferred name first), "What matters to me", separate "Entered from clinician or care team" section, history view | R3 |
-| `/tasks` and `/tasks/[entryId]` | Today's plan grouped Morning, Afternoon, Evening, shift. Entry sheet with status then support level | R4 |
+| `/tasks` | Today's plan grouped Morning, Afternoon, Evening, shift. Tapping a task opens the entry sheet as a popup on this screen (status, then support level). There is no separate entry page | R4 |
 | `/shift` | Shift start screen (latest handoff, changes, unfinished tasks, follow-ups, relevant profile notes) and in-shift actions | R5.1 to R5.3 |
 | `/abc/new`, `/abc/[id]` | ABC form and detail with links | R6 |
 | `/guidance` | What's happening? (card picker, free text, response, outcome link) | R7 |
