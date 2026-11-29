@@ -719,11 +719,11 @@ Each tile has a minimum entry count (proposed 3 entries in the period, OI-8). Be
 | Route (under `/c/[circleId]` unless noted) | Screen | Req |
 |---|---|---|
 | `/sign-in` (no circle) | Sign in, with demo banner | R2.1 |
-| `/onboarding/[part]` | Four-part orientation, required once, progress saved, reopen anytime from the menu. The escalation notice and the care contacts stay reachable on every orientation screen (E-7) | R1 |
+| `/onboarding/[stage]` | Orientation in two stages (`your-role`, `how-to-use`; R1.2, R1.9 to R1.11, #51), each saving two of the four parts, required once, progress saved, reopen anytime from the menu. The escalation notice and the care contacts stay reachable on every orientation screen (E-7) | R1 |
 | `/today` | Today: plan summary, shift status, carried-over items, recent profile updates, open follow-ups | R4.2, R5.2, R5.8 |
 | `/profile` | Person profile (preferred name first), "What matters to me", separate "Entered from clinician or care team" section, history view | R3 |
 | `/tasks` and `/tasks/[entryId]` | Today's plan grouped Morning, Afternoon, Evening, shift. Entry sheet with status then support level | R4 |
-| `/shift` | Shift start screen (latest handoff, changes, unfinished tasks, follow-ups, relevant profile notes) and in-shift actions | R5.1 to R5.3 |
+| `/shift` | Shift start screen (latest handoff, changes, tasks carried over, follow-ups, relevant profile notes, then the thought for today) and in-shift actions. Thought for today (R5.16 to R5.18): the approved lines are a constant in `src/content`; the screen keeps a per-device deck in `localStorage` (the ids already shown, plus the dismissed shift ids), picks the next unshown line, and starts a new deck once all are shown. No table, so nothing about it reaches the database (Yash, #51 option a; option b, a per-user order from the shift count, would need a query on every shift) | R5.1 to R5.3, R5.16 to R5.18 |
 | `/abc/[id]` | A saved moment: detail, finishing it later, and its links | R6, R14.9 |
 | Log a moment sheet (opened from the floating button on every screen; replaces `/guidance` and `/abc/new`) | The record, the safety notice, the moment buttons and words, the tips, and the optional details on one screen (OD-44) | R6, R7, R14 |
 | `/handoff/draft`, `/handoff/[id]` | Shift summary from the records, a pre-selected "Add to the next shift" or "Don't add" per unfinished task, one note, initials, submit; then view, carried-over list, "I've read this", add to profile, addendum (OD-44) | R5 |
@@ -1255,7 +1255,7 @@ Work split in short:
 
 | Requirement | Design element |
 |---|---|
-| R1 Onboarding | `onboarding_progress` table (per user, no skip). `/onboarding/[part]`, OnboardingStepper. Required-once guard in server middleware, applied by `/api/auth/after-sign-in`. Escalation notice and care contacts reachable throughout. Text in shared constants. Four-checks teaching text and the fixed clinician step in `FourChecks`. |
+| R1 Onboarding | `onboarding_progress` table (per user, no skip). `/onboarding/[stage]` (two stages, R1.2), OnboardingStepper. Required-once guard in server middleware, applied by `/api/auth/after-sign-in`. Escalation notice and care contacts reachable throughout. Text in shared constants. Four-checks teaching text and the fixed clinician step in `FourChecks`. |
 | R2 Access, consent, audit | Authorization model, `memberships`, `invitations`, `consents`, RLS matrix, `audit_log`, functions list. Owner screens. Properties B, I, M. |
 | R3 Profile | `person_profiles`, `profile_fields`, `clinician_instructions`, `record_versions`, `suggestions` (P1), `profile_fields.review_status`. Properties F, N. Fictional banner from DemoBanner. |
 | R4 Tasks (incl. R4.15) | `routine_templates`, `task_definitions`, `task_entries` (with `not_done_choices`), `medication_administrations` view, constants for labels. Properties A, G, N. |
@@ -1341,7 +1341,7 @@ Not fixed here (the brief says not to edit `requirements.md`). Each needs a deci
 | G21 | R8.11 | The six areas had no definition, and "steady" had no band. | Resolved 2026-11-21 by OD-32. |
 | G22 | R13.4 | The task created from a confirmed recommendation has no schedule. | The person confirming picks time group, due time and optional dates. |
 | G23 | R15.2 | Nishita's change list had no draft state for pre-filled profile and routine. | `profile_fields.review_status` and an inactive routine until the owner confirms. |
-| G24 | R17.5 | "On tap, keyboard focus or hover" could mean opening on focus. | Read as keyboard activation. Opening on hover or bare focus is not built. Nishita to confirm. |
+| G24 | R17.5 | "On tap, keyboard focus or hover" could mean opening on focus. | Read as keyboard activation. Opening on hover or bare focus is not built. R17.5 now says "on tap, or on Enter or Space", as `InfoPoint` does (Yash's proposal on #74; Nishita approves). |
 | G25 | OD-19 | Moving the full case study out of the tree does not remove it from git history. | Public-repo checklist step 2a and OI-21. |
 | G26 | R16.4 | Photos are mentioned and no storage is defined. | Bundled fictional placeholders only. No upload exists in this build. |
 | G27 | R15.4 | "The caregiver" approves a plan, and the role was not defined. | Resolved 2026-11-21 by OD-33. |
