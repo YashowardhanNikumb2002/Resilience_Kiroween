@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { SIGN_OUT_LABELS } from "@/content/ui-labels";
 import { Button } from "@/components/ui/button";
+import { clearTaskDrafts } from "@/components/tasks/taskDrafts";
 
 /**
  * Signs the person out with a POST, then goes to the sign-in page.
@@ -20,6 +21,8 @@ export function SignOutButton({ compact = false }: { compact?: boolean }) {
     try {
       const res = await fetch("/api/auth/sign-out", { method: "POST" });
       if (!res.ok) throw new Error("sign-out failed");
+      // Drafts of task entries stay on this device only while the person is signed in.
+      clearTaskDrafts();
       router.replace("/sign-in");
       router.refresh(); // drop pages cached while signed in
     } catch {
