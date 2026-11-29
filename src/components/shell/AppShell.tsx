@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { CircleBadge } from "@/components/shell/CircleBadge";
+import { HideOnSetupScreens } from "@/components/shell/HideOnSetupScreens";
 import { BottomNav } from "@/components/shell/BottomNav";
 import { IntakeNag } from "@/components/shell/IntakeNag";
 import { DemoBanner } from "@/components/shell/DemoBanner";
@@ -33,9 +34,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             {BRAND_WORDMARK}
           </Link>
         </p>
-        <Suspense fallback={null}>
-          <CircleBadge />
-        </Suspense>
+        <HideOnSetupScreens>
+          <Suspense fallback={null}>
+            <CircleBadge />
+          </Suspense>
+        </HideOnSetupScreens>
       </header>
       <main
         id="main"
