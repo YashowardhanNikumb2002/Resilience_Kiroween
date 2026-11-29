@@ -15,7 +15,7 @@ export const INTAKE_SECTION_KEYS = [
   "care_instructions",
 ] as const;
 export type IntakeSectionKey = (typeof INTAKE_SECTION_KEYS)[number];
-/** Essentials (R15.7): the first four sections. Later: the rest, plus availability. */
+/** Essentials (R15.7): the first four sections. Later: the rest. Availability is not part of the intake (OD-44, R15.9). */
 export const ESSENTIAL_SECTIONS: readonly IntakeSectionKey[] =
   INTAKE_SECTION_KEYS.slice(0, 4);
 export const isIntakeSection = (v: unknown): v is IntakeSectionKey =>
@@ -173,6 +173,28 @@ export const INTAKE_LABELS = {
   submitHelp:
     "Sending turns your answers into drafts. The owner reviews them before anything is used.",
   nothingToSend: "Nothing new to send.",
+  // Owner only (draft wording, Nishita approves): the owner wrote the answers, so saving adds
+  // them to the profile at once.
+  ownerSubmit: "Save to the profile",
+  ownerSubmitting: "Saving",
+  ownerSubmitHelp:
+    "Saving adds your answers to the profile. You can change any detail on the profile screen later.",
+  savedTitle: "Saved to the profile",
+  savedDetails: (n: number) =>
+    `${n} ${n === 1 ? "detail was" : "details were"} added to the profile.`,
+  routineStillDraft:
+    'The routine is not on yet. Turn it on from "Review the drafts" when you are ready.',
+  goToToday: "Go to Today",
+  // Check your answers (draft wording, Nishita approves).
+  checkLink: "Check your answers",
+  checkLinkHelp:
+    "Read everything you entered before it goes any further. You finish on the next screen.",
+  checkHeading: "Check your answers",
+  checkIntro:
+    "This is everything you entered. Use Edit to change an answer. Nothing goes any further until you press the button at the bottom.",
+  checkNotAnswered: "Not answered",
+  checkEdit: "Edit",
+  checkNoTasks: "No tasks added",
   sentTitle: "Sent for review",
   sentDetails: (fields: number, tasks: number) =>
     `${fields} draft ${fields === 1 ? "detail" : "details"} and ${tasks} draft routine ${tasks === 1 ? "task" : "tasks"} were made.`,
@@ -200,6 +222,9 @@ export const INTAKE_LABELS = {
     "Say which days and hours you can help, and any limits. It takes a minute and you can change it later.",
   availabilityPromptAction: "Add my availability",
   availabilityDone: "Go to Today",
+  // Draft wording, Nishita approves (R15.9: joiners can skip it and add it later).
+  availabilitySkip: "Skip for now",
+  availabilitySkipHelp: "You can add this later from More.",
   // Section screen
   preferredNameLabel: "Preferred name",
   preferredNameHelp: "The name they like to be called.",

@@ -27,14 +27,19 @@ export default async function TodayPage({
   const progress = canIntake
     ? await loadIntakeProgress(me.supabase, me.circleId)
     : null;
-  // Straight after onboarding, the owner and family caregivers go to the intake when step 1 is
-  // not sent yet. It only happens with the flag from the last onboarding step, so it cannot trap
-  // anyone later. Professional helpers never see it.
-  if (welcome === "1" && progress && !progress.essentialsDone) {
+  // Straight after onboarding, the OWNER goes to the intake when step 1 is not sent yet (OD-44,
+  // R15.8). Joining caregivers do not fill in the intake (R15.9). It only happens with the flag
+  // from the last onboarding step, so it cannot trap anyone later.
+  if (
+    welcome === "1" &&
+    me.role === "owner" &&
+    progress &&
+    !progress.essentialsDone
+  ) {
     redirect("/more/intake?welcome=1");
   }
-  // Every role is asked for availability once. Straight after onboarding it comes next, after the
-  // intake for the people who fill that in. It never blocks anything.
+  // Every role is asked for availability once (R15.9). Straight after onboarding it comes next
+  // (after the intake, for the owner). It can be skipped and never blocks anything.
   const availability = await loadMyAvailability(
     me.supabase,
     me.circleId,
@@ -56,10 +61,7 @@ export default async function TodayPage({
       {progress && progress.essentialsDone && !progress.laterDone ? (
         <IntakePrompt essentialsDone />
       ) : null}
-      {/* Owners and family caregivers see the step 2 card first, because availability is in it. */}
-      {needsAvailability && (!canIntake || progress?.laterDone) ? (
-        <AvailabilityPrompt />
-      ) : null}
+      {needsAvailability ? <AvailabilityPrompt /> : null}
     </div>
   );
 }

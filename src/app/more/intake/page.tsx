@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { IntakeSubmit } from "@/components/intake/IntakeSubmit";
 import { OwnerNotice } from "@/components/owner/OwnerNotice";
 import { Icon } from "@/components/icons";
 import { BackLink } from "@/components/shell/BackLink";
@@ -105,18 +104,18 @@ export default async function IntakePage({
           {INTAKE_SECTION_KEYS.filter(
             (k) => !ESSENTIAL_SECTIONS.includes(k),
           ).map(sectionLink)}
-          <li>
-            <Link href="/more/availability" className={row}>
-              {L.availabilityLink}
-            </Link>
-          </li>
         </ul>
       </section>
-      <IntakeSubmit
-        circleId={me.circleId}
-        canSend={canSend}
-        isOwner={me.role === "owner"}
-      />
+      <section className="card-surface flex flex-col gap-3">
+        <p>{L.checkLinkHelp}</p>
+        {canSend ? null : <p className="text-muted">{L.nothingToSend}</p>}
+        <Link
+          href="/more/intake/check"
+          className="btn-primary inline-flex min-h-11 items-center justify-center self-start px-5 font-semibold"
+        >
+          {L.checkLink}
+        </Link>
+      </section>
       {me.role === "owner" ? (
         <Link href="/more/intake/review" className={row}>
           {L.reviewLink}

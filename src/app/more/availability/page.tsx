@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AvailabilityForm } from "@/components/intake/AvailabilityForm";
 import { OwnerNotice } from "@/components/owner/OwnerNotice";
 import { BackLink } from "@/components/shell/BackLink";
@@ -20,12 +21,11 @@ export default async function AvailabilityPage({
   const v = loaded.value;
   return (
     <div className="flex flex-col gap-4">
-      <BackLink
-        href={me.role === "professional_helper" ? "/more" : "/more/intake"}
-        label={
-          me.role === "professional_helper" ? OWNER_LABELS.backToMore : L.back
-        }
-      />
+      {/* Availability is not part of the intake any more (R15.9), so it goes back to More. Straight
+          after onboarding there is no back link: the person skips or saves. */}
+      {welcome === "1" ? null : (
+        <BackLink href="/more" label={OWNER_LABELS.backToMore} />
+      )}
       <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
         {L.availabilityHeading}
       </h1>
@@ -48,6 +48,17 @@ export default async function AvailabilityPage({
         initialLimits={v.limits}
         initialVersion={v.version}
       />
+      {welcome === "1" ? (
+        <div className="flex flex-col gap-1">
+          <p className="text-muted">{L.availabilitySkipHelp}</p>
+          <Link
+            href="/today"
+            className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
+          >
+            {L.availabilitySkip}
+          </Link>
+        </div>
+      ) : null}
     </div>
   );
 }

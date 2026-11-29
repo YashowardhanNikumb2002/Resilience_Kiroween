@@ -4,7 +4,8 @@ import { PROFILE_LABELS } from "@/content/profile-labels";
 import { ROUTINE_LABELS } from "@/content/routine-labels";
 import { ONBOARDING_LABELS } from "@/content/ui-labels";
 import { ONBOARDING_STAGES } from "@/content/onboarding";
-import { INTAKE_LABELS } from "@/content/intake-labels";
+import { INTAKE_LABELS, INTAKE_SECTION_KEYS } from "@/content/intake-labels";
+import { loadIntakeForms } from "@/server/intake";
 import { loadMyCircle } from "@/server/my-circle";
 import { loadOwnerCircle } from "@/server/owner-circle";
 
@@ -19,6 +20,16 @@ export default async function MorePage() {
   const canIntake =
     me.status === "ok" &&
     (me.role === "owner" || me.role === "family_caregiver");
+  // Once every section has been reviewed by the owner, the setup is finished and the link goes
+  // away. After that, details are changed on the profile screen. If the progress cannot be
+  // loaded, the link stays.
+  let setupFinished = false;
+  if (canIntake) {
+    const loaded = await loadIntakeForms(me.supabase, me.circleId);
+    setupFinished =
+      loaded.status === "ok" &&
+      INTAKE_SECTION_KEYS.every((k) => loaded.forms[k].status === "reviewed");
+  }
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
@@ -27,7 +38,7 @@ export default async function MorePage() {
       <Link href="/more/profile" className={link}>
         {PROFILE_LABELS.heading}
       </Link>
-      {canIntake && (
+      {canIntake && !setupFinished && (
         <Link href="/more/intake" className={link}>
           {INTAKE_LABELS.menuLink}
         </Link>

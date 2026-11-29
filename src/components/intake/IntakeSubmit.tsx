@@ -5,12 +5,16 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { INTAKE_LABELS as L } from "@/content/intake-labels";
 import { ownerErrorText } from "@/content/owner-labels";
+import { HOME_PATH } from "@/lib/home";
 type Result = {
   fieldsNew: number;
   fieldsUpdated: number;
   fieldsKept: number;
   routineTasks: number;
   preferredNameKept: boolean;
+  /** Details the owner's own save confirmed in the same request (owner only, otherwise 0). */
+  confirmed: number;
+  draftsLeft: number | null;
 };
 /**
  * Sends the saved sections for review (R15.2). The result says what was made, and says so when
@@ -44,7 +48,21 @@ export function IntakeSubmit({
         unknown
       > | null;
       if (res.ok && data?.status === "ok") {
-        setResult(data as unknown as Result);
+        const sent = data as unknown as Result;
+        // The owner's answers went straight into the profile and there is nothing else to read
+        // (no skipped answer, no draft routine to turn on): go to Today.
+        if (
+          isOwner &&
+          sent.confirmed > 0 &&
+          sent.draftsLeft === 0 &&
+          sent.fieldsKept === 0 &&
+          !sent.preferredNameKept &&
+          sent.routineTasks === 0
+        ) {
+          router.push(HOME_PATH);
+          return;
+        }
+        setResult(sent);
         // Reload so the statuses and the section versions are the new ones.
         router.refresh();
       } else {
@@ -58,24 +76,25 @@ export function IntakeSubmit({
   }
   return (
     <section className="card-surface flex flex-col gap-3">
-      <p>{L.submitHelp}</p>
+      <p>{isOwner ? L.ownerSubmitHelp : L.submitHelp}</p>
       {result ? (
         <div role="status" className="flex flex-col gap-2">
-          <p className="font-semibold">{L.sentTitle}</p>
-          <p>
-            {L.sentDetails(
-              result.fieldsNew + result.fieldsUpdated,
-              result.routineTasks,
-            )}
+          <p className="font-semibold">
+            {result.confirmed > 0 ? L.savedTitle : L.sentTitle}
           </p>
+          <p>
+            {result.confirmed > 0
+              ? L.savedDetails(result.confirmed)
+              : L.sentDetails(
+                  result.fieldsNew + result.fieldsUpdated,
+                  result.routineTasks,
+                )}
+          </p>
+          {result.confirmed > 0 && result.routineTasks > 0 ? (
+            <p>{L.routineStillDraft}</p>
+          ) : null}
           {result.fieldsKept > 0 ? <p>{L.keptConfirmed}</p> : null}
           {result.preferredNameKept ? <p>{L.keptName}</p> : null}
-          <Link
-            href="/more/availability"
-            className="font-semibold text-primary underline"
-          >
-            {L.availabilityPromptAction}
-          </Link>
           {isOwner ? (
             <Link
               href="/more/intake/review"
@@ -86,6 +105,14 @@ export function IntakeSubmit({
           ) : (
             <p>{L.reviewNote}</p>
           )}
+          {result.confirmed > 0 ? (
+            <Link
+              href={HOME_PATH}
+              className="font-semibold text-primary underline"
+            >
+              {L.goToToday}
+            </Link>
+          ) : null}
         </div>
       ) : null}
       {message ? (
@@ -100,7 +127,13 @@ export function IntakeSubmit({
         disabled={busy || !canSend}
         className="btn-primary self-start"
       >
-        {busy ? L.submitting : L.submit}
+        {busy
+          ? isOwner
+            ? L.ownerSubmitting
+            : L.submitting
+          : isOwner
+            ? L.ownerSubmit
+            : L.submit}
       </Button>
     </section>
   );
