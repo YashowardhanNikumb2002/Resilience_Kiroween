@@ -112,6 +112,7 @@ select is(
         'complete_onboarding_part', 'my_onboarding_complete', 'create_circle',
         'save_task_entry', 'save_routine_template',
         'save_shift', 'start_shift', 'shift_start_panel',
+        'can_read_shift_tasks', 'set_shift_tasks', 'suggest_schedule_change', 'close_schedule_suggestion',
         'read_handoff', 'can_read_handoff', 'submitted_handoff_of_shift', 'handoff_helper_sections',
         'set_handoff_sharing', 'handoff_prefill', 'save_handoff_draft', 'submit_handoff',
         'add_handoff_addendum', 'mark_handoff_read', 'close_carried_over_item',

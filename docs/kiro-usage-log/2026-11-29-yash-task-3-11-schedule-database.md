@@ -1,0 +1,5 @@
+### 2026-11-29 · Yash · Task 3.11 database half: owner-only shifts, shift tasks and notes
+- Kiro built the schedule database for OD-44: shift tasks readable only by the owner, a caregiver on that shift, or a member the owner switched on; owner-only shifts; and short notes from any member to the owner. It also seeded a fortnight of shifts and each person's availability in the demo reset.
+- Kiro made a mistake and caught it through the tests: it first copied `save_shift` from the original migration, which would have silently undone a later fix that lists who was added and removed in the audit entry. A failing test showed it. Kiro redid the copy from the latest definition and checked that the only difference is the permission rule.
+- Kiro checked that the new tests can fail: it broke the read rule on purpose (3 tests failed) and `set_shift_tasks` (10 failed). 711 database tests and the pgTAP checks pass. The pgTAP runner could not read files under `/tmp`, so Kiro ran the same SQL directly.
+- Not done: the Schedule screen (Suchith) and the other access switches (task 1.14). Nothing is pushed to the hosted project.
