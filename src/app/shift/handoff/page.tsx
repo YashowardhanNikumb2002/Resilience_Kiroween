@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { OwnerNotice } from "@/components/owner/OwnerNotice";
 import { InfoLabel } from "@/components/safety/InfoLabel";
 import { AddendumForm } from "@/components/shift/AddendumForm";
 import { AddToProfileForm } from "@/components/shift/AddToProfileForm";
 import { formatters } from "@/components/shift/format";
 import { HandoffForm } from "@/components/shift/HandoffForm";
 import { HandoffView } from "@/components/shift/HandoffView";
+import { ShiftNotice } from "@/components/shift/ShiftNotice";
 import { HANDOFF_LABELS, SHIFT_LABELS } from "@/content/shift-labels";
 import { isUuid } from "@/server/member-api";
 import { loadHandoffForm } from "@/server/handoff-form";
@@ -40,7 +40,7 @@ export default async function HandoffPage({
       `/sign-in?returnTo=${encodeURIComponent(shiftParam ? `/shift/handoff?shift=${shiftParam}` : "/shift/handoff")}`,
     );
   if (data.status === "error" || data.status === "not_member")
-    return <OwnerNotice kind="error" />;
+    return <ShiftNotice kind={data.status} />;
   if (data.status === "no_shift")
     return (
       <section className="card-surface flex flex-col gap-2">
@@ -83,6 +83,8 @@ export default async function HandoffPage({
           people={data.people}
           toFinish={data.toFinish}
           helperSections={data.helperSections}
+          medicationInExceptions={data.medicationInExceptions}
+          userId={data.userId}
         />
       ) : (
         <>

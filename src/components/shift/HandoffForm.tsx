@@ -12,6 +12,7 @@ import {
   writeDraft,
 } from "@/components/resilience/draftStore";
 import { HANDOFF_LABELS, shiftErrorText } from "@/content/shift-labels";
+import { STANDARD_TEXTS } from "@/content/standard-texts";
 import { AddendumForm } from "./AddendumForm";
 import type { DraftRef, HandoffValues, Person } from "./handoffTypes";
 import { usePostShift } from "./postShift";
@@ -47,7 +48,8 @@ const SECTIONS: [TextKey, keyof typeof HANDOFF_LABELS.sections][] = [
 ];
 const SAVE_PAUSE_MS = 1500;
 const RETRY_MS = [2000, 4000, 8000, 15000, 30000];
-type LocalDraft = { clientId: string; values: HandoffValues };
+/** `userId` is stored with the text, so a copy that belongs to someone else is never restored. */
+type LocalDraft = { userId?: string; clientId: string; values: HandoffValues };
 
 /** The typed text as one addendum, for when another handoff was submitted first. */
 function asAddendum(v: HandoffValues): string {
@@ -57,8 +59,7 @@ function asAddendum(v: HandoffValues): string {
       : "",
   )
     .filter(Boolean)
-    .join("\n\n")
-    .slice(0, 2000);
+    .join("\n\n");
 }
 
 export function HandoffForm({
@@ -68,6 +69,8 @@ export function HandoffForm({
   people,
   toFinish,
   helperSections,
+  medicationInExceptions,
+  userId,
 }: {
   shiftId: string;
   initialDraft: DraftRef | null;
@@ -75,10 +78,13 @@ export function HandoffForm({
   people: Person[];
   toFinish: number;
   helperSections: string[];
+  medicationInExceptions: boolean;
+  userId: string;
 }) {
   const router = useRouter();
   const postShift = usePostShift();
-  const storeKey = `handoff:${shiftId}`;
+  // The device copy is keyed by person and shift, so two people on one phone never share it.
+  const storeKey = `handoff:${userId}:${shiftId}`;
   const [values, setValues] = useState(initialValues);
   // No indicator until there is a draft or a change: nothing has been saved yet, and nothing is lost.
   const [status, setStatus] = useState<DraftSaveStatus | null>(
@@ -187,7 +193,7 @@ export function HandoffForm({
   useEffect(() => {
     let cancelled = false;
     void readDraft<LocalDraft>(storeKey).then((local) => {
-      if (cancelled || !local) return;
+      if (cancelled || !local || local.userId !== userId) return;
       if (!draftRef.current || draftRef.current.clientId === local.clientId) {
         clientIdRef.current = local.clientId;
         valuesRef.current = local.values;
@@ -201,7 +207,7 @@ export function HandoffForm({
       cancelled = true;
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [schedule, storeKey]);
+  }, [schedule, storeKey, userId]);
 
   function change<K extends keyof HandoffValues>(key: K, value: string) {
     const next = { ...valuesRef.current, [key]: value };
@@ -209,7 +215,7 @@ export function HandoffForm({
     dirtyRef.current = true;
     setValues(next);
     setStatus("not_saved");
-    void writeDraft(storeKey, { clientId: clientId(), values: next });
+    void writeDraft(storeKey, { userId, clientId: clientId(), values: next });
     if (!conflictRef.current) schedule(SAVE_PAUSE_MS);
   }
 
@@ -245,10 +251,13 @@ export function HandoffForm({
     }
     setSubmitting(false);
     if (result.code === "SIGNED_OUT") return;
-    if (result.code === "SHIFT_HANDOFF_SUBMITTED")
-      setOtherHandoff(
-        (result.data.submittedHandoffId as string | null) ?? null,
-      );
+    if (result.code === "SHIFT_HANDOFF_SUBMITTED") {
+      const id = (result.data.submittedHandoffId as string | null) ?? null;
+      setOtherHandoff(id);
+      // No id: this person cannot read the other handoff, so they cannot add a note to it
+      // either. Say what to do instead of offering a form that would be refused.
+      if (id === null) return;
+    }
     setError(shiftErrorText(result.code));
   }
 
@@ -360,6 +369,9 @@ export function HandoffForm({
               onChange={(e) => change(key, e.target.value)}
               className="min-h-24 w-full rounded-lg border border-border bg-surface p-3"
             />
+            {key === "exceptions" && medicationInExceptions && (
+              <p>{STANDARD_TEXTS.medicationUncertainty.text}</p>
+            )}
             {key === "incidentsResponse" && toFinish > 0 && (
               <p className="text-muted">{HANDOFF_LABELS.toFinish(toFinish)}</p>
             )}
@@ -419,7 +431,11 @@ export function HandoffForm({
         </div>
       )}
 
-      {otherHandoff ? (
+      {otherHandoff === null ? (
+        <p role="status" className="card-surface font-semibold">
+          {HANDOFF_LABELS.submittedByOther}
+        </p>
+      ) : otherHandoff ? (
         <div className="card-surface">
           <AddendumForm
             handoffId={otherHandoff}

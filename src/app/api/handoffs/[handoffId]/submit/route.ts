@@ -28,7 +28,12 @@ export async function POST(
     p_confirm_nothing_in_priorities: body.confirmNothingInPriorities === true,
   });
   if (error) {
-    const [status, code] = shiftErrorCode(error);
+    // Two drafts for one shift submitted at the same moment: the unique index answers with 23505
+    // (review on #54). Only this route reads it that way; elsewhere it is an ordinary failure.
+    const [status, code] =
+      error.code === "23505"
+        ? ([409, "SHIFT_HANDOFF_SUBMITTED"] as const)
+        : shiftErrorCode(error);
     if (code !== "SHIFT_HANDOFF_SUBMITTED") return shiftError(status, code);
     const mine = await auth.supabase
       .from("handoffs")

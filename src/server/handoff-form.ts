@@ -38,6 +38,8 @@ export type HandoffForm =
       values: HandoffValues;
       toFinish: number;
       helperSections: string[];
+      /** A listed task is medication-related, so the form shows the care-plan line (S-4). */
+      medicationInExceptions: boolean;
     }
   | {
       status: "submitted";
@@ -92,6 +94,7 @@ type Prefill = {
     task_name: string;
     status: string;
     not_done_choices: string[] | null;
+    is_medication_related?: boolean;
   }[];
   to_finish: unknown[];
   helper_sections: string[];
@@ -139,8 +142,7 @@ function draftAsAddendum(h: Record<string, unknown>): string {
       return text ? `${HANDOFF_LABELS.sections[section].label}:\n${text}` : "";
     })
     .filter(Boolean)
-    .join("\n\n")
-    .slice(0, 2000);
+    .join("\n\n");
 }
 
 async function peopleOf(
@@ -291,7 +293,13 @@ export async function loadHandoffForm(
         ),
         mine,
         canAddendum: mine || role === "owner" || role === "family_caregiver",
-        leftoverDraft: leftover ? draftAsAddendum(leftover) || null : null,
+        // A draft cannot be deleted (no database change in 3.7), so it is not offered again once
+        // this person has added a note to the handoff.
+        leftoverDraft:
+          leftover &&
+          !(handoff.addenda ?? []).some((a) => a.author_id === userId)
+            ? draftAsAddendum(leftover) || null
+            : null,
       };
     }
 
@@ -353,6 +361,9 @@ export async function loadHandoffForm(
       values,
       toFinish: prefill.to_finish.length,
       helperSections: prefill.helper_sections,
+      medicationInExceptions: prefill.exceptions.some(
+        (e) => e.is_medication_related === true,
+      ),
     };
   } catch {
     return { status: "error" };

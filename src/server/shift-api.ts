@@ -41,8 +41,6 @@ export function shiftErrorCode(error: {
   if (error.code === "42501") return [403, "ACCESS_DENIED"];
   const known = error.hint ? BY_HINT[error.hint] : undefined;
   if (known) return known;
-  // Two drafts for one shift submitted at the same moment: the unique index answers (review on #54).
-  if (error.code === "23505") return [409, "SHIFT_HANDOFF_SUBMITTED"];
   return [500, "SAVE_FAILED"];
 }
 export function fromShiftDatabaseError(error: {

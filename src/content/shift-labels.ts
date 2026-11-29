@@ -138,6 +138,8 @@ export const HANDOFF_LABELS = {
   submitting: "Submitting…",
   submitIntro:
     "After you submit, the handoff cannot be changed. You can still add a note to it.",
+  submittedByOther:
+    "Another handoff for this shift was already submitted. Your notes are saved in your draft. Ask the owner or a family caregiver to add them to it as a note.",
   copyToAddendum: "Add my notes to that handoff",
   copied: "Your notes were added to the handoff.",
   submittedTitle: "Handoff submitted",
@@ -150,6 +152,8 @@ export const HANDOFF_LABELS = {
   addendumHelp:
     "Use this for a correction or something you forgot. It shows with your name and the time.",
   addendumButton: "Add note",
+  addendumTooLong: (length: number, max: number) =>
+    `This note is ${length} characters. One note can hold ${max}. Shorten it or split it into two notes. Nothing was cut.`,
   addendumSaved: "Note added.",
   profileHeading: "Add to the profile",
   profileHelp:

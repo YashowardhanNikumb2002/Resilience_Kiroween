@@ -7,6 +7,8 @@ import { usePostShift } from "./postShift";
  * Adds a visible note to a submitted handoff (task 3.7, R5.11). The handoff itself never changes.
  * The typed text stays in the box when saving fails.
  */
+/** The database limit for one note. Longer text is never cut: the person shortens it. */
+const MAX_NOTE = 2000;
 export function AddendumForm({
   handoffId,
   initialText = "",
@@ -24,6 +26,10 @@ export function AddendumForm({
     event.preventDefault();
     if (text.trim() === "") {
       setError(shiftErrorText("TEXT_REQUIRED"));
+      return;
+    }
+    if (text.trim().length > MAX_NOTE) {
+      setError(HANDOFF_LABELS.addendumTooLong(text.trim().length, MAX_NOTE));
       return;
     }
     setBusy(true);
@@ -52,7 +58,6 @@ export function AddendumForm({
       <textarea
         id={id}
         value={text}
-        maxLength={2000}
         rows={4}
         aria-invalid={error ? true : undefined}
         onChange={(e) => setText(e.target.value)}

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { clearAllDrafts } from "@/components/resilience/draftStore";
 import { SIGN_OUT_LABELS } from "@/content/ui-labels";
 import { Button } from "@/components/ui/button";
 
@@ -20,6 +21,8 @@ export function SignOutButton({ compact = false }: { compact?: boolean }) {
     try {
       const res = await fetch("/api/auth/sign-out", { method: "POST" });
       if (!res.ok) throw new Error("sign-out failed");
+      // Unsaved handoff text stays on this device only for the person who typed it.
+      await clearAllDrafts();
       router.replace("/sign-in");
       router.refresh(); // drop pages cached while signed in
     } catch {
