@@ -1,0 +1,53 @@
+import { AvailabilityForm } from "@/components/intake/AvailabilityForm";
+import { OwnerNotice } from "@/components/owner/OwnerNotice";
+import { BackLink } from "@/components/shell/BackLink";
+import { INTAKE_LABELS as L } from "@/content/intake-labels";
+import { OWNER_LABELS } from "@/content/owner-labels";
+import { loadMyAvailability } from "@/server/intake";
+import { loadMyCircle } from "@/server/my-circle";
+export const dynamic = "force-dynamic";
+// Every member sets their own availability and limits (task 2.4, R15.1).
+export default async function AvailabilityPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ welcome?: string }>;
+}) {
+  const { welcome } = await searchParams;
+  const me = await loadMyCircle();
+  if (me.status !== "ok") return <OwnerNotice kind="error" />;
+  const loaded = await loadMyAvailability(me.supabase, me.circleId, me.userId);
+  if (loaded.status !== "ok") return <OwnerNotice kind="error" />;
+  const v = loaded.value;
+  return (
+    <div className="flex flex-col gap-4">
+      <BackLink
+        href={me.role === "professional_helper" ? "/more" : "/more/intake"}
+        label={
+          me.role === "professional_helper" ? OWNER_LABELS.backToMore : L.back
+        }
+      />
+      <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
+        {L.availabilityHeading}
+      </h1>
+      {welcome === "1" ? (
+        <section
+          className="card-surface flex flex-col gap-1"
+          aria-labelledby="welcome-h"
+        >
+          <h2 id="welcome-h" className="text-lg font-bold">
+            {L.availabilityWelcomeTitle}
+          </h2>
+          <p>{L.availabilityWelcomeBody}</p>
+        </section>
+      ) : null}
+      <p>{L.availabilityIntro}</p>
+      <AvailabilityForm
+        key={v.version ?? 0}
+        circleId={me.circleId}
+        initialSlots={v.slots}
+        initialLimits={v.limits}
+        initialVersion={v.version}
+      />
+    </div>
+  );
+}

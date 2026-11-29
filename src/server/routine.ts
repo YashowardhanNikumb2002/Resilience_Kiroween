@@ -35,15 +35,17 @@ export async function loadRoutine(
   if (templates.error) return { status: "error" };
   const t = (templates.data as Row[])[0];
   if (!t) return { status: "ok", routine: null };
-  const defs = await supabase
+  // A routine that is switched off (a draft from the intake) has its tasks switched off too, so
+  // the owner sees all of them to edit. A routine that is on lists only the tasks that are on.
+  let defsQuery = supabase
     .from("task_definitions")
     .select(
       "id, name, time_group, shift_label, due_time, is_medication_related, category",
     )
     .eq("template_id", t.id as string)
-    .eq("origin", "caregiver")
-    .eq("is_active", true)
-    .order("sort_order");
+    .eq("origin", "caregiver");
+  if (t.is_active === true) defsQuery = defsQuery.eq("is_active", true);
+  const defs = await defsQuery.order("sort_order");
   if (defs.error) return { status: "error" };
   return {
     status: "ok",

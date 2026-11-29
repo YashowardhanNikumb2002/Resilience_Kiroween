@@ -4,6 +4,8 @@ import { PROFILE_LABELS } from "@/content/profile-labels";
 import { ROUTINE_LABELS } from "@/content/routine-labels";
 import { ONBOARDING_LABELS } from "@/content/ui-labels";
 import { ONBOARDING_STAGES } from "@/content/onboarding";
+import { INTAKE_LABELS } from "@/content/intake-labels";
+import { loadMyCircle } from "@/server/my-circle";
 import { loadOwnerCircle } from "@/server/owner-circle";
 
 const link =
@@ -13,6 +15,10 @@ const link =
 // each owner page and the database check the role again.
 export default async function MorePage() {
   const owner = await loadOwnerCircle();
+  const me = await loadMyCircle();
+  const canIntake =
+    me.status === "ok" &&
+    (me.role === "owner" || me.role === "family_caregiver");
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
@@ -21,6 +27,16 @@ export default async function MorePage() {
       <Link href="/more/profile" className={link}>
         {PROFILE_LABELS.heading}
       </Link>
+      {canIntake && (
+        <Link href="/more/intake" className={link}>
+          {INTAKE_LABELS.menuLink}
+        </Link>
+      )}
+      {me.status === "ok" && (
+        <Link href="/more/availability" className={link}>
+          {INTAKE_LABELS.availabilityLink}
+        </Link>
+      )}
       {owner.status === "ok" && (
         <section className="flex flex-col gap-2">
           <h2 className="text-2xl font-bold text-primary">

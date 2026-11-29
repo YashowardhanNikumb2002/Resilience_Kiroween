@@ -148,6 +148,8 @@ export const AUDIT_LABELS = {
     suggestion_accepted: "Accepted a suggestion",
     suggestion_rejected: "Did not accept a suggestion",
     routine_template_saved: "Saved the routine",
+    intake_submitted: "Sent the intake for review",
+    intake_fields_confirmed: "Confirmed details from the intake",
     doctor_visit_confirmed: "Confirmed a doctor visit",
     demo_seeded: "Demo data was reset",
   },
@@ -176,6 +178,23 @@ export const OWNER_ERRORS = {
   RECOMMENDED_ON_FUTURE: "The date recommended cannot be in the future.",
   MEDICATION_ENTRY_OFF:
     "Medication entries cannot be added or changed in this version.",
+  ANSWERS_INVALID:
+    "Check the answers and try again. Each answer is short text.",
+  PREFERRED_NAME_INVALID:
+    "The preferred name goes in the first section, up to 60 characters.",
+  PREFERRED_NAME_REQUIRED:
+    "Add the person's preferred name in the first section, then send.",
+  ROUTINE_INVALID:
+    "Each task needs a name and a time of day. A time, if you add one, looks like 08:30.",
+  NOTHING_TO_SUBMIT: "There is nothing new to send.",
+  OWNER_CREATES_PROFILE:
+    "The owner needs to send the intake first. That starts the person's profile.",
+  NOT_A_DRAFT:
+    "This is not a draft any more. Reload the page to see the latest.",
+  AVAILABILITY_INVALID: "Choose days and times like 07:00 to 11:00.",
+  LIMITS_TOO_LONG: "Keep limits short, up to 500 characters.",
+  OWNER_MUST_ACTIVATE:
+    "Only the owner can turn on the routine from the intake.",
   BAD_REQUEST: "Check what you entered and try again.",
   SAVE_FAILED: "We could not save that. Try again.",
 } as const;
