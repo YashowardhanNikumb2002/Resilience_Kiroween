@@ -33,7 +33,7 @@ as $$
          m.role = 'owner'
          or m.can_see_other_shifts
          or exists (select 1 from public.shift_assignments a
-                     where a.shift_id = p_shift_id and a.user_id = m.user_id)
+                     where a.shift_id = p_shift_id and a.circle_id = p_circle_id and a.user_id = m.user_id)
        )
   );
 $$;
@@ -91,8 +91,8 @@ as $$
 declare
   v_user uuid := (select auth.uid());
   v_ids uuid[] := coalesce((select array_agg(distinct x) from unnest(p_task_ids) x where x is not null), '{}');
-  v_added integer;
-  v_removed integer;
+  v_added uuid[];
+  v_removed uuid[];
 begin
   if v_user is null or not public.has_role(p_circle_id, array['owner']::public.circle_role[]) then
     perform public.access_denied('not_owner');
@@ -112,18 +112,19 @@ begin
   with gone as (
     delete from public.shift_tasks t
      where t.shift_id = p_shift_id and t.added_from_handoff_id is null and not (t.task_definition_id = any (v_ids))
-    returning 1
-  ) select count(*) into v_removed from gone;
+    returning t.task_definition_id
+  ) select coalesce(array_agg(task_definition_id), '{}') into v_removed from gone;
   with added as (
     insert into public.shift_tasks (circle_id, shift_id, task_definition_id, source_type)
     select p_circle_id, p_shift_id, x, 'caregiver' from unnest(v_ids) x
     on conflict (shift_id, task_definition_id) do nothing
-    returning 1
-  ) select count(*) into v_added from added;
-  -- Counts only (P-4).
+    returning task_definition_id
+  ) select coalesce(array_agg(task_definition_id), '{}') into v_added from added;
+  -- Ids and counts only (P-4), like save_shift: which tasks were added and taken off.
   perform public.write_audit(p_circle_id, 'shift_tasks_saved', 'shifts', p_shift_id,
-    jsonb_build_object('added', v_added, 'removed', v_removed, 'chosen', cardinality(v_ids)));
-  return jsonb_build_object('shift_id', p_shift_id, 'added', v_added, 'removed', v_removed);
+    jsonb_build_object('added', cardinality(v_added), 'removed', cardinality(v_removed), 'chosen', cardinality(v_ids),
+                       'added_ids', to_jsonb(v_added), 'removed_ids', to_jsonb(v_removed)));
+  return jsonb_build_object('shift_id', p_shift_id, 'added', cardinality(v_added), 'removed', cardinality(v_removed));
 end;
 $$;
 revoke all on function public.set_shift_tasks(uuid, uuid, uuid[]) from public, anon;

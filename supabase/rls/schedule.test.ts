@@ -206,11 +206,12 @@ describe("who reads a shift's tasks (R19.3)", () => {
         shift_id: ids.helper,
         task_definition_id: ids.walk,
       });
-    expect(insert.error).not.toBeNull();
+    expect(insert.error?.code).toBe("42501");
     const flip = await h.people.familyCaregiver.client
       .from("memberships")
       .update({ can_see_other_shifts: true })
-      .eq("user_id", h.people.familyCaregiver.userId);
+      .eq("user_id", h.people.familyCaregiver.userId)
+      .select();
     expect(flip.error?.code === "42501" || (flip.data ?? []).length === 0).toBe(
       true,
     );
@@ -346,12 +347,134 @@ describe("picking a shift's tasks (set_shift_tasks)", () => {
     expect(rows.length).toBeGreaterThanOrEqual(1);
     expect(Object.keys(rows[0].metadata).sort()).toEqual([
       "added",
+      "added_ids",
       "chosen",
       "removed",
+      "removed_ids",
     ]);
+    // Ids and counts only: the ids are task ids, not text.
+    expect(rows[0].metadata.added).toBe(rows[0].metadata.added_ids.length);
+    expect(rows[0].metadata.removed).toBe(rows[0].metadata.removed_ids.length);
   });
 });
 
+describe("more refusals the review of #107 asked for", () => {
+  it("a removed member who was assigned to a shift reads no tasks of it", async () => {
+    const s = (
+      await must(
+        "owner",
+        "save_shift",
+        shiftArgs({
+          p_shift_date: "2099-06-01",
+          p_starts_at: "2099-06-01T08:00:00Z",
+          p_ends_at: "2099-06-01T16:00:00Z",
+        }),
+      )
+    ).id;
+    await must("owner", "set_shift_tasks", {
+      p_circle_id: circle.circleId,
+      p_shift_id: s,
+      p_task_ids: [ids.walk],
+    });
+    // The API will not assign a removed member, so the row goes in directly, as it would
+    // have been there from before they were removed.
+    await db.query(
+      "insert into public.shift_assignments (shift_id, circle_id, user_id) values ($1, $2, $3)",
+      [s, circle.circleId, h.people.removedMember.userId],
+    );
+    expect(await tasksSeenBy("removedMember", s)).toEqual([]);
+  });
+  it("a note about another circle's shift is refused like a missing one (E-3)", async () => {
+    const foreignShift = (
+      await must("owner", "save_shift", {
+        ...shiftArgs({}),
+        p_circle_id: other.circleId,
+        p_caregiver_ids: [h.people.owner.userId],
+      })
+    ).id;
+    const ask = (shift: string) =>
+      rpc("familyCaregiver", "suggest_schedule_change", {
+        p_circle_id: circle.circleId,
+        p_shift_id: shift,
+        p_task_definition_id: null,
+        p_text: "Hello",
+      });
+    const real = await ask(foreignShift);
+    const missing = await ask(randomUUID());
+    expect(real.error?.message).toBe("You don't have access.");
+    expect(missing.error?.message).toBe(real.error?.message);
+  });
+  it("the owner cannot close a note of another circle by asking for it through this circle", async () => {
+    const foreignShift = (
+      await must("owner", "save_shift", {
+        ...shiftArgs({}),
+        p_circle_id: other.circleId,
+        p_caregiver_ids: [h.people.owner.userId],
+      })
+    ).id;
+    const note = await must("owner", "suggest_schedule_change", {
+      p_circle_id: other.circleId,
+      p_shift_id: foreignShift,
+      p_task_definition_id: null,
+      p_text: "A note in the other circle",
+    });
+    const r = await rpc("owner", "close_schedule_suggestion", {
+      p_circle_id: circle.circleId,
+      p_id: note.id,
+    });
+    expect(r.error?.message).toBe("You don't have access.");
+    const row = (
+      await db.query(
+        "select closed_at from public.schedule_suggestions where id = $1",
+        [note.id],
+      )
+    ).rows[0];
+    expect(row.closed_at).toBeNull();
+  });
+  it("can_read_shift_tasks says no to a caller who is not in the circle asked about", async () => {
+    const outsider = await rpc("nonMember", "can_read_shift_tasks", {
+      p_circle_id: circle.circleId,
+      p_shift_id: ids.sam,
+    });
+    expect(outsider.data).toBe(false);
+    const foreign = await rpc("familyCaregiver", "can_read_shift_tasks", {
+      p_circle_id: other.circleId,
+      p_shift_id: ids.sam,
+    });
+    expect(foreign.data).toBe(false);
+  });
+  it("a medication task can be put on a shift, and that changes nothing about the task (S-4)", async () => {
+    const [{ id: med }] = await as(
+      "owner",
+      "insert into public.task_definitions (circle_id, name, time_group, is_medication_related, source_type) values ($1, 'Morning medication reminder', 'morning', true, 'caregiver') returning id",
+      [circle.circleId],
+    );
+    const s = (
+      await must(
+        "owner",
+        "save_shift",
+        shiftArgs({
+          p_shift_date: "2099-06-02",
+          p_starts_at: "2099-06-02T08:00:00Z",
+          p_ends_at: "2099-06-02T16:00:00Z",
+        }),
+      )
+    ).id;
+    await must("owner", "set_shift_tasks", {
+      p_circle_id: circle.circleId,
+      p_shift_id: s,
+      p_task_ids: [med],
+    });
+    expect(await tasksSeenBy("owner", s)).toEqual([med]);
+    const t = (
+      await db.query(
+        "select due_time, is_medication_related from public.task_definitions where id = $1",
+        [med],
+      )
+    ).rows[0];
+    expect(t).toEqual({ due_time: null, is_medication_related: true });
+  });
+});
 describe("notes to the owner (suggest_schedule_change, R19.6)", () => {
   const note = (persona: Persona, over: Record<string, unknown> = {}) =>
     rpc(persona, "suggest_schedule_change", {
@@ -446,12 +569,18 @@ describe("notes to the owner (suggest_schedule_change, R19.6)", () => {
     expect(JSON.stringify(rows[0].metadata)).not.toContain("hour");
   });
   it("one person can have at most 20 notes waiting", async () => {
+    // However many notes this person already has, they reach exactly 20 and then are refused.
     let last: { error: { hint?: string } | null } = { error: null };
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < 25; i++) {
       last = await note("professionalHelper", { p_text: `Note ${i}` });
       if (last.error) break;
     }
     expect(last.error?.hint).toBe("too_many_open");
+    const open = await db.query(
+      "select count(*)::int as n from public.schedule_suggestions where circle_id = $1 and created_by = $2 and closed_at is null",
+      [circle.circleId, h.people.professionalHelper.userId],
+    );
+    expect(open.rows[0].n).toBe(20);
   });
   it("only the owner closes a note, closing twice changes nothing, and it writes one audit entry", async () => {
     for (const persona of [
@@ -498,7 +627,15 @@ describe("notes to the owner (suggest_schedule_change, R19.6)", () => {
       "select count(*)::int as n from public.schedule_suggestions where circle_id = $1 and created_by = $2 and closed_at is null",
       [circle.circleId, h.people.professionalHelper.userId],
     );
-    expect(open.rows[0].n).toBe(20);
+    // Self-contained: fill up to 20 first, whatever earlier tests left.
+    for (let i = open.rows[0].n; i < 20; i++)
+      expect(
+        (await note("professionalHelper", { p_text: `Fill ${i}` })).error,
+      ).toBeNull();
+    expect(
+      (await note("professionalHelper", { p_text: "Over the limit" })).error
+        ?.hint,
+    ).toBe("too_many_open");
     await db.query(
       "update public.schedule_suggestions set closed_by = $2, closed_at = now() where id in (select id from public.schedule_suggestions where circle_id = $1 and created_by = $3 and closed_at is null limit 1)",
       [

@@ -241,7 +241,8 @@ describe("demo reset (task 1.10, R12.1 to R12.3)", () => {
   });
 
   it("seeds a fortnight of shifts from the persona pack, with their tasks and each person's availability (task 3.11)", async () => {
-    const snap = await snapshot((await run(env)).circleId);
+    const circleId = (await run(env)).circleId;
+    const snap = await snapshot(circleId);
     const days = new Set(snap.shifts.map((s) => Number(s.day)));
     expect(Math.min(...days)).toBe(-seed.schedule.days_before);
     expect(Math.max(...days)).toBe(seed.schedule.days_after);
@@ -264,6 +265,18 @@ describe("demo reset (task 1.10, R12.1 to R12.3)", () => {
     expect(new Set(mornings.map((s) => s.caregiver))).toEqual(
       new Set(["Denise", "Maria"]),
     );
+    // Denise on weekdays and Maria on weekends, by the day of the week of each seeded shift.
+    const week = (
+      await db.query(
+        `select extract(isodow from s.shift_date)::int as dow, up.display_name as who
+           from public.shifts s join public.shift_assignments a on a.shift_id = s.id
+           join public.user_profiles up on up.id = a.user_id
+          where s.circle_id = $1 and s.label = 'Morning'`,
+        [circleId],
+      )
+    ).rows;
+    for (const r of week)
+      expect(r.who, `day ${r.dow}`).toBe(r.dow >= 6 ? "Maria" : "Denise");
     // Every shift has tasks, and the persona's key tasks are with the right person.
     for (const s of snap.shifts)
       expect(s.tasks, `${s.caregiver} day ${s.day}`).toBeTruthy();
