@@ -34,7 +34,7 @@ The steering file `.kiro/steering/tech-stack-and-workflow.md` still says "propos
 | Tier | Design coverage |
 |---|---|
 | P0 | Auth, care circle, roles, consent, audit (R2). Profile (R3). Required onboarding (R1). Tasks with "What got in the way" (R4). Shifts and handoffs (R5). ABC (R6). Scenario-card guidance with red-flag rules (R7 core). Basic progress (R8 basic). Demo data (R12). Clinician-recommended items entered by a caregiver (R13). Behavior bar and "right now" screen (R14). Intake and editable routine (R15). Night view, color and info points (R17). The team may move some of these to P1 (see the scope options in the build order). |
-| P1 (order from requirements) | Live AI guidance over the approved library, then pattern cards (R8.8), trend labels (R8.11), suggested day or week plans (R15.3), handoff preparation and the next-caregiver card (R16), profile proposals (R3.7), manual doctor-visit records (R9), clinician login (R13.9), caregiver self-report (R8.10). |
+| P1 (order from requirements) | Live AI guidance over the approved library, then pattern cards (R8.8), trend labels (R8.11), suggested day or week plans (R15.3), profile proposals (R3.7), manual doctor-visit records (R9), clinician login (R13.9), caregiver self-report (R8.10). |
 | P2 | Read-only forum preview (R10), seeded and flagged as sample, built last and cut if behind (OD-11). Wearables (R11) are on the roadmap and are not built (OD-12). A future version needs an opt-in iOS companion app, because a browser cannot read HealthKit (RD §11.2). |
 
 Tables for P1 and P2 are described here so the schema leaves room, but they are built only after P0 works end to end (steering rule).
@@ -165,7 +165,9 @@ The boundary is enforced by the build: a Client Component that imports a `server
 
 **Roles.** `owner`, `family_caregiver`, `professional_helper`, and `clinician` (enum `circle_role`; the `clinician` login is P1, see R13.9). The person receiving care has no login (OD-3).
 
-**Membership table.** `memberships(circle_id, user_id, role, can_verify_medication, status, invited_by, created_at, removed_at, removed_by)`. A member is active when `removed_at is null`. One active membership per user and circle. `can_verify_medication` is the owner's grant for helpers (matrix row "Verify medication administration"; gap G7). It is always true for owner and family caregiver.
+**Membership table.** `memberships(circle_id, user_id, role, can_verify_medication, status, invited_by, created_at, removed_at, removed_by)`. A member is active when `removed_at is null`. One active membership per user and circle. `can_verify_medication` is the owner's grant (matrix row "Verify medication administration"; gap G7). It is always true for the owner.
+
+**Access settings per member (R20, OD-44).** Three more owner switches on `memberships`: `can_edit_plan`, `can_see_trends`, `can_see_other_shifts` (booleans, default false), next to `can_verify_medication` (default true for a family caregiver, false for a helper; it is now switchable for family caregivers too). Handoff parts become per member in `member_handoff_sections(circle_id, user_id, section)`, with `section` one of `task_summary`, `good_moments`, `incident_details`, which replaces the circle-wide helper setting of `set_handoff_sharing()`; its rows are copied from the role defaults when the member joins. Only `set_member_access(circle_id, user_id, changes)` writes them: owner only, one audit entry `member_access_changed` with the old and new values. A helper function `has_access(circle_id, switch)` reads the caller's live membership, like `has_role()`. Access is the role plus these switches only; nothing is scoped by the task being done (option A).
 
 **Helper functions** (SQL, `STABLE`, `SECURITY DEFINER`, fixed `search_path`, read `memberships` only so they cannot recurse through RLS):
 - `is_member(circle_id)`: true when `auth.uid()` has an active membership.
@@ -194,15 +196,17 @@ Policies call these as `(select auth.uid())` style subqueries so Postgres can ca
 | Person profile (`person_profiles`, `profile_fields`) | R, E, A | R, E (versioned) | R where `helper_visible` | Helper policy adds `helper_visible = true`. Every edit writes a version row (R3.3). |
 | Clinician instructions (`clinician_instructions`) | R, E, A | R | R | Insert and update only through `save_clinician_instruction()`, which requires owner. |
 | Clinician-recommended items (`clinician_recommendations`, R13) | R, C, A | R, C, A (not medication references) | R where `status = confirmed` | Writes only through `add_clinician_recommendation()` and `decide_clinician_recommendation()`. A P1 `clinician` member reads only rows where `clinician_user_id = auth.uid()`. |
-| Verify medication administration (`task_entries` with `med_entry_type = administration_verified`) | C | C | C if `can_verify_medication` | Insert policy and trigger check `can_verify_med`. |
-| Routine template (`routine_templates`, `task_definitions`) | R, E, A | R, E | R | Explicit save through `save_routine_template()` (R4.14). |
+| Verify medication administration (`task_entries` with `med_entry_type = administration_verified`) | C | C if `can_verify_medication` (default on) | C if `can_verify_medication` | Insert policy and trigger check `can_verify_med`. |
+| Routine template (`routine_templates`, `task_definitions`) | R, E, A | R; E if `can_edit_plan`; suggest | R (tasks of own shifts); suggest | Explicit save through `save_routine_template()` (R4.14), which checks owner or `has_access(circle_id, 'edit_plan')` (OD-44, matches OD-42). |
 | Task entries (`task_entries`) | R, C, E | R, C, E | R, C, E own | Helper update policy adds `created_by = auth.uid()`. |
 | ABC observations (`abc_observations`, `abc_observation_tags`) | R, C, E | R, C, E | R, C, E own | Same pattern as task entries. |
 | Caregiver check-ins (`caregiver_checkins`, R18) | own only | own only | own only | `select` policy `user_id = auth.uid()`. No role reads another person's rows. |
-| Shifts (`shifts`, `shift_assignments`) | R, C, E | R, C own | R | Family caregiver insert requires being assigned in the new shift. |
+| Shifts and schedule (`shifts`, `shift_assignments`, `shift_tasks`, R19) | R, C, E | R time blocks of all shifts; tasks of own shifts, or all if `can_see_other_shifts`; suggest | Same as family caregiver | Only the owner writes, through `save_shift()` (OD-44: family caregivers no longer create shifts). Time blocks (who, start, end) are readable by every member. `shift_tasks` rows are readable for own shifts, or all with `can_see_other_shifts`. |
+| Schedule suggestions (`schedule_suggestions`, R19.6) | R, close | R, C own | R, C own | A short note to the owner about a shift or task. It changes nothing; the owner makes the change herself and closes the note. Insert through `suggest_schedule_change()`, one audit entry each. |
+| Member access (`memberships` switches, `member_handoff_sections`, R20) | R, E | R own | R own | Writes only through `set_member_access()` (owner). |
 | Handoffs (`handoffs`, `handoff_items`, `handoff_addenda`, `handoff_reads`, `carried_over_items`, `handoff_profile_notes`) | R, C, mark read, close items, add profile note | R, C, mark read, close items, add profile note | R, C, mark read, close items from own shifts, propose profile note, limited fields | Helper reads only through `read_handoff()`, which applies OI-3 (3.7). Only someone on the shift, an owner or a family caregiver writes a shift's handoff. Writes only through the functions below. |
 | Guidance (`guidance_requests`) | Use | Use | Use | Insert only through `record_guidance_request()`. A user reads their own requests. The owner reads all in the circle. |
-| Progress overview (views) | R | R | R summary only | Helper reads `progress_summary_counts()` (aggregates, no per-entry notes, no names or ids). |
+| Progress overview (views) | R | R if `can_see_trends` | R summary only, if `can_see_trends` | Every progress view checks owner or `has_access(circle_id, 'trends')` (R8.13). Helper reads `progress_summary_counts()` (aggregates, no per-entry notes, no names or ids). |
 | Accept profile or routine suggestions (`suggestions`) | A | none | none | Through `decide_suggestion()` which requires owner. |
 | Audit log (`audit_log`) | R | none | none | Select policy: `has_role(circle_id, owner)`. |
 | Doctor visits (`doctor_visits`, `follow_ups`), P1 | R, C, E, A | R, C, E, A | R open follow-ups only | Decided (OD-31). A professional helper reads open follow-up items through a column-limited view and never the summary. A P1 clinician account reads and writes only its own entries plus anything the owner shares, and proposes only: it cannot confirm its own proposal, edit the profile, or change a medication reference. |
@@ -211,14 +215,14 @@ Policies call these as `(select auth.uid())` style subqueries so Postgres can ca
 | Intake (`intake_forms`, R15) | R, C, E, A | R, C, E | none | Autosave updates one row per section. `submit_intake()` writes draft profile fields and an inactive routine. The owner confirms. |
 | Caregiver availability (`caregiver_availability`, R15) | R all, own edit | R, E own only | R, E own only | Row-level policy `member_id = auth.uid()` for edit. The owner reads all rows. |
 | Plan suggestions (`plan_suggestions`, P1) | R, A (first) | R, A (when the owner is away or after 24 hours) | R, suggest edits | Only `approve_plan_suggestion()` applies one (OD-33). |
-| Handoff preparation (`shift_prep_tasks`, P1) | R, C, E | R, C, E | R, E for own shifts | The view `next_caregiver_card_v` is `security_invoker`. |
+| Handoff preparation (`shift_prep_tasks`, P0 since OD-44) | R, C, E | R, E for own shifts; suggest | R, E for own shifts; suggest | The owner adds the task in the schedule (R16.1). The view `next_caregiver_card_v` is `security_invoker`. |
 | Behavior bar (`circle_bar_buttons`) | R, E through `save_bar_buttons()` | R | R | No direct write policy. |
 | Four checks (`abc_cause_checks`) | R, C, E | R, C, E | R, C, E own | Same pattern as `abc_observations`. |
 | Onboarding (`onboarding_progress`) | R own, C, E own | R own, C, E own | R own, C, E own | Each user reads and writes only their own rows. Access to circle data never depends on it. |
 
 **Limited helper visibility (R5.12; gap G5).** RLS filters rows, not columns. Two mechanisms:
 1. Row flag. `profile_fields.helper_visible` (default false for sensitive groups such as past distress situations, set by owner). Helper select policy requires `helper_visible`.
-2. Column-limited views with `security_invoker = true`, so RLS of the base table still applies. Handoffs are the exception: helpers read them only through `read_handoff()`, a SECURITY DEFINER function that applies the OI-3 rules (which handoffs, which sections), because those rules depend on the reader's shifts and the owner's sharing settings (3.7). `progress_summary_helper_v` returns status counts and handoff continuity totals, without notes or author names. Direct SELECT on the base `handoffs` table for helpers is blocked by a policy that excludes the `professional_helper` role, so the view is the only path.
+2. Column-limited views with `security_invoker = true`, so RLS of the base table still applies. Handoffs are the exception: helpers read them only through `read_handoff()`, a SECURITY DEFINER function that applies the OI-3 rules (which handoffs, which sections), because those rules depend on the reader's shifts and the owner's sharing settings (3.7). Since OD-44 the sharing settings are per member (`member_handoff_sections`), and the note to the next caregiver and the tasks added to their shift are always returned to the next caregiver (R5.12). `progress_summary_helper_v` returns status counts and handoff continuity totals, without notes or author names. Direct SELECT on the base `handoffs` table for helpers is blocked by a policy that excludes the `professional_helper` role, so the view is the only path.
 
 **Clinician instructions are protected (R3.5, S-10, S-6).** They live in their own table `clinician_instructions`, apart from `profile_fields`. They are written only by `save_clinician_instruction()` for owners, which sets `confirmed_by = auth.uid()` and `confirmed_at`. There is no INSERT or UPDATE policy on the table itself. `suggestions` has a CHECK that its target is `profile_fields` or `task_definitions`, never `clinician_instructions`. Limit: under a single user JWT, the database cannot tell "AI code" from "app code". The defence is layered: (1) the guidance module gets a restricted data client that allows only the library read and `record_guidance_request()`; (2) a lint rule forbids importing the general data client in `guidance/`; (3) the database requires a confirming owner on every write; (4) property F tests all three.
 
@@ -244,7 +248,7 @@ Reads are server components. Writes and guidance are route handlers under `/api`
 | `POST /api/intake/:section`, `POST /api/intake/submit` | Autosave a section, call `submit_intake()` | R15.1, R15.2 |
 | `POST /api/recommendations`, `POST /api/recommendations/:id/decide` | Call `add_clinician_recommendation()` and `decide_clinician_recommendation()` | R13 |
 | `POST /api/plan-suggestions/:id/approve` (P1) | Call `approve_plan_suggestion()` | R15.4 |
-| `PUT /api/shifts/:id/prep` (P1) | Create or update the preparation task | R16 |
+| `PUT /api/shifts/:id/prep` (P0 since OD-44) | Create or update the preparation task | R16 |
 | `GET /api/health` | Keep-alive and health check (section 13) | HC-4 |
 
 Database functions (SECURITY DEFINER, each checks `auth.uid()` and role inside, each writes audit): `log_sign_in`, `invite_member`, `accept_invitation`, `remove_member`, `change_role`, `save_consent`, `save_clinician_instruction`, `save_routine_template`, `submit_handoff`, `mark_handoff_read`, `close_carried_over_item`, `add_profile_note_from_handoff`, `decide_profile_note`, `record_guidance_request`, `decide_suggestion` (P1), `confirm_doctor_visit` (P1).
@@ -333,7 +337,7 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 **care_circles** (P0). `id`, `name`, `time_zone`, `is_demo` (true in MVP), `created_by`, `created_at`.
 - CHECK `is_demo = true` while the product is fictional-only (R12.1). Removing it is a deliberate change (OD-15).
 
-**memberships** (P0). As in the authorization model. `role` (circle_role), `can_verify_medication`, `is_away` (boolean; the owner can switch it on, and it lets a family caregiver approve a suggested plan, OD-33), `status`, `removed_at`, `removed_by`. P1 additions for R16: `preferred_name` and `relationship_to_person` (as the person knows this caregiver in this circle; a member edits their own, the owner can edit any), and `photo_placeholder_key` (points to a bundled fictional image; no photo upload exists in this build, so no real photos are stored, P-1). The caregiver's email is never shown on the card.
+**memberships** (P0). As in the authorization model. `role` (circle_role), `can_verify_medication`, `is_away` (boolean; the owner can switch it on, and it lets a family caregiver approve a suggested plan, OD-33), `status`, `removed_at`, `removed_by`. Additions for R16 (P0 since OD-44, task 3.12): `preferred_name` and `relationship_to_person` (as the person knows this caregiver in this circle; a member edits their own, the owner can edit any), and `photo_placeholder_key` (points to a bundled fictional image; no photo upload exists in this build, so no real photos are stored, P-1). The caregiver's email is never shown on the card.
 - Unique: one active row per `(circle_id, user_id)`. Index: `(user_id) where removed_at is null`.
 - Last-owner rule: a trigger blocks removing or demoting the only active owner.
 
@@ -415,7 +419,13 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 
 **shift_assignments** (P0). `shift_id`, `circle_id`, `user_id`. Unique `(shift_id, user_id)`.
 
-**shift_prep_tasks** (P1, R16). One optional row per shift (unique `shift_id`). `id`, `circle_id`, `shift_id`, `lead_minutes` (default 10, CHECK between 1 and 60; the caregiver or owner may change it, R16.2), `status` (`pending`, `done`, `not_needed`), `friendly_line` (short free text the caregiver can edit, R16.4; patient-adjacent free text, so it stays out of server logs, P-4), `completed_by`, `completed_at`, provenance. Readable by all circle members. Updatable by the owner, family caregivers and the caregiver assigned to that shift. A professional helper updates only the rows of shifts they are assigned to.
+**shift_tasks** (P0, R19, OD-44). `shift_id`, `circle_id`, `task_definition_id`, `added_from_handoff_id` (nullable: set when the task was added to this shift by a handoff choice, R5.8). Unique `(shift_id, task_definition_id)`. The owner picks a shift's tasks in `save_shift()`. The screen pre-selects tasks whose `due_time` falls in the shift, and for tasks with no time (every medication task, S-4) those whose `time_group` matches the shift's part of the day; the owner may change the pick. A shift's task list is this table, so "the tasks of my shift" never depends on times alone.
+
+**schedule_suggestions** (P0, R19.6). `id`, `circle_id`, `shift_id` or `task_definition_id` (one of them), `author_id`, `text` (at most 500 characters; patient-adjacent free text, kept out of server logs, P-4), `closed_by`, `closed_at`, provenance. The owner sees open suggestions on the Schedule tab.
+
+**Time left and who is next (R16.7).** Computed on the shift screen from `shifts.ends_at` and the next shift in the schedule, in the circle's time zone. No table. The line reads in the terms of this shift only (S-13) and is highlighted from the prep task's lead time.
+
+**shift_prep_tasks** (P0 since OD-44, R16). One optional row per shift (unique `shift_id`), created by the owner in the schedule (R16.1). `id`, `circle_id`, `shift_id`, `lead_minutes` (default 10, CHECK between 1 and 60; the caregiver or owner may change it, R16.2), `status` (`pending`, `done`, `not_needed`), `friendly_line` (short free text the caregiver can edit, R16.4; patient-adjacent free text, so it stays out of server logs, P-4), `completed_by`, `completed_at`, provenance. Readable by all circle members. Updatable by the owner, family caregivers and the caregiver assigned to that shift. A professional helper updates only the rows of shifts they are assigned to.
 - **Reminder (R16.2).** A client-side check of `shifts.ends_at - lead_minutes` that highlights the task while the app is open. There is no push notification, and the UI says "Shown only while the app is open." Times are compared as `timestamptz` and displayed in the circle's time zone (shifts that cross midnight follow OI-16).
 - **Next caregiver.** The view `next_caregiver_card_v` (`security_invoker`) returns the preferred name, relationship and `photo_placeholder_key` of the person to show. It uses `handoffs.next_caregiver_id` when set. Otherwise it uses the earliest later shift in the circle that has an assigned caregiver other than the current one. If none exists, the card reads "No one is assigned yet".
 - **Handoff (R16.5).** The handoff draft and the submitted handoff show the task as `pending`, `done` or `not_needed`. A `pending` task never blocks submission (same principle as R14.10).
@@ -423,10 +433,10 @@ Columns are described in plain terms. "Unique" and "Index" lines are the key con
 - Dignity check: the default friendly line follows the copy rules (no baby talk, preferred names). Nishita approves the default.
 
 **handoffs** (P0). `id`, `circle_id`, `shift_id`, `author_id`, `status` enum `handoff_status` (`draft`, `submitted`), `client_id`. There is no acknowledged state (OD-27).
-- Required fields (R5.5): coverage (`coverage_caregiver_id`, `coverage_date`, `coverage_start`, `coverage_end`, `next_caregiver_id` nullable), `completed_care`, `exceptions`, `observation_highlights`, `incidents_response` (text; linked ABC rows come from `abc_observations.handoff_id`), `next_shift_priorities`.
-- `confirmed_nothing_in_exceptions`, `confirmed_nothing_in_priorities` (booleans for R5.6), `submitted_at`, `version`.
+- **Since OD-44 (R5.4 to R5.6):** `note` (the one note to the next caregiver, at most 2000 characters, optional), `signed_initials` (1 to 4 letters, required to submit), `signed_at`, plus `next_caregiver_id` (nullable, from the schedule). The shift summary is not stored as text: the screen builds it from the shift's `task_entries`, `abc_observations` and good moments, and `handoff_items` freezes the task rows at submit (R5.7).
+- Kept for handoffs written before OD-44 and not used by the new form: the coverage columns, `completed_care`, `exceptions`, `observation_highlights`, `incidents_response`, `next_shift_priorities`, `confirmed_nothing_in_exceptions`, `confirmed_nothing_in_priorities`. `submitted_at`, `version` as before.
 - The handoff draft and the submitted handoff list the shift's `abc_observations` with `needs_finishing = true` as "to finish" (R14.10). They never block submission.
-- Submit rule (function and CHECK-style trigger): coverage fields required. Empty exceptions or priorities need the matching confirmation flag.
+- Submit rule (function and CHECK-style trigger), since OD-44: `signed_initials` required, and every unfinished task of the shift has a `carry_choice` (R5.6). No other confirmation.
 - **Immutability trigger (R5.11).** BEFORE UPDATE: if `OLD.status <> 'draft'`, reject any change to content columns. No change is allowed after submit, except through addenda. Reads, carried-over items and profile notes live in their own tables, so a read tap never edits the handoff. DELETE of a non-draft is rejected.
 - Index: `(circle_id, status)`, `(shift_id)`.
 
@@ -438,14 +448,15 @@ stateDiagram-v2
   submitted --> submitted: addendum added, read tap, carried-over item closed (separate tables)
 ```
 
-**handoff_items** (P0). Frozen copy taken at submit so the handoff shows each task's status and support level as handed over (R5.7). `handoff_id`, `task_definition_id`, `task_name`, `status`, `support_level`, `note`, `source_task_entry_id`. No update or delete after the handoff leaves `draft`.
+**handoff_items** (P0). Frozen copy taken at submit so the handoff shows each task's status and support level as handed over (R5.7). `handoff_id`, `task_definition_id`, `task_name`, `status`, `support_level`, `note`, `source_task_entry_id`, `carry_choice` (`add`, `dont_add`, null for completed tasks; OD-44). No update or delete after the handoff leaves `draft`.
 
 **handoff_addenda** (P0). `id`, `handoff_id`, `circle_id`, `author_id`, `created_at`, `text`. Insert only. Shown with author and time (R5.11), to everyone who may read the handoff, helpers included, whatever the sharing settings (decided 2026-11-26, review on #50).
 
-**carried_over_items** (P0, R5.8, R5.10, OD-27). Created by `submit_handoff()` (SECURITY DEFINER), never by client writes. For each `handoff_items` row of the submitted handoff:
-- Status `postponed`, `not_attempted` or `needs_follow_up` creates an item with `kind = 'todo'` and `state = 'open'`.
-- Status `declined` creates an item with `kind = 'information'` and `state = 'shown'`. It appears only on the next shift's start screen, is never a to-do, and the text says "declined" with the recorded reason, so the next caregiver may offer again (dignity and choice).
-- A task with `is_medication_related = true` that was not completed creates an item with `kind = 'medication_check'` and `state = 'open'`. It shows "Follow your care plan or contact the prescriber or pharmacist" and never says to give anything later (R4.13, S-4). It stays open until a person closes it.
+**carried_over_items** (P0, R5.8, R5.10; OD-44 replaces the automatic rule of OD-27). Created by `submit_handoff()` (SECURITY DEFINER), never by client writes, only for `handoff_items` rows with `carry_choice = 'add'`. The screen pre-selects `add` for `postponed`, `not_attempted` and `needs_follow_up`, and `dont_add` for `declined`, `offered` and not recorded (OD-27's rules as defaults). For each added row:
+- The item gets `kind = 'todo'` and `state = 'open'`, and the task is added to the next shift's `shift_tasks` with `added_from_handoff_id`.
+- A `declined` task that the caregiver added reads "offer again" with the recorded reason, never as a failure (dignity and choice). A task not added is visible only in the handoff summary.
+- A task with `is_medication_related = true` that was added creates an item with `kind = 'medication_check'` and `state = 'open'`. It shows "Follow your care plan or contact the prescriber or pharmacist" and never says to give anything later (R4.13, S-4). It stays open until a person closes it.
+- Adding a task this way is not a plan edit and needs no owner approval (R5.8).
 - Columns: `id`, `circle_id`, `handoff_id`, `handoff_item_id`, `task_definition_id`, `kind`, `state` (`open`, `shown`, `completed`, `closed`), `from_shift_id`, `closed_by`, `closed_at`, `close_reason`. Carried-over to-dos stay open across shifts until closed. No direct write policy.
 - `close_carried_over_item(id, how, reason)` sets `state = 'completed'` (the task was done) or `'closed'` (not done, with a reason). Any caregiver who completes an item may close it. The owner may close any item with a short reason. A professional helper may close only items whose `from_shift_id` shift they were assigned to. Each call writes an audit entry and records who and when.
 - The view `carried_over_items_v` (`security_invoker`) feeds the shift-start screen, the owner's overview and the progress tile "carried-over items closed".
@@ -715,13 +726,17 @@ Each tile has a minimum entry count (proposed 3 entries in the period, OI-8). Be
 | `/shift` | Shift start screen (latest handoff, changes, unfinished tasks, follow-ups, relevant profile notes) and in-shift actions | R5.1 to R5.3 |
 | `/abc/new`, `/abc/[id]` | ABC form and detail with links | R6 |
 | `/guidance` | What's happening? (card picker, free text, response, outcome link) | R7 |
-| `/handoff/draft`, `/handoff/[id]` | Draft, submit with checks, view, carried-over list, "I've read this", add to profile, addendum | R5 |
-| `/progress` | Overview with evidence drawers | R8 |
+| `/handoff/draft`, `/handoff/[id]` | Shift summary from the records, a pre-selected "Add to the next shift" or "Don't add" per unfinished task, one note, initials, submit; then view, carried-over list, "I've read this", add to profile, addendum (OD-44) | R5 |
+| `/progress` | Overview with evidence drawers. Shown to the owner, and to members with `can_see_trends` | R8, R8.13 |
+| `/schedule` | Shifts as time blocks by day. The owner opens and edits any shift and its tasks, and sees availability and open suggestions. Others open only their own shifts ("Your shift") and can send a suggestion | R19 |
+| `/setup` | The owner's first-time setup: circle, profile and intake Essentials, caregivers and invite links, then schedule and access. Can be left and resumed | R15.8 |
+| `/more/members/[memberId]/access` | The owner's access switches for one member | R20 |
 | `/settings/members`, `/settings/consent`, `/settings/audit` | Owner screens | R2 |
 | `/previews/forum` | Labelled read-only preview (P2, built last) | R10 |
 | `/visits` | Doctor visit record and confirmation (P1) | R9 |
 
-- Navigation: bottom bar with Today, Tasks, Shift, Progress, More (44 px targets, labels with icons). A persistent "What's happening?" button is visible on every screen, so guidance is one tap away and card selection is the second tap (R7.1).
+- Navigation: bottom bar with Today, Tasks, Shift, Progress, More (44 px targets, labels with icons). Proposed for OD-44, for Suchith to decide: Today, Schedule, Shift, Progress (shown only to the owner and members with `can_see_trends`), More, with Tasks reached from Shift and Schedule.
+- Joiner onboarding (R15.9) adds an availability step after the two orientation stages, which can be skipped and edited later from More. A persistent "What's happening?" button is visible on every screen, so guidance is one tap away and card selection is the second tap (R7.1).
 - Access errors render the same plain "You don't have access" screen for every blocked case (E-3).
 
 ### Mobile and accessibility (NFR-1, NFR-2, A-1 to A-7)
@@ -798,7 +813,7 @@ One file (planned path `src/content/standard-texts.ts`) holds the exact approved
 | Tasks | TaskCard, TaskEntrySheet, StatusPicker, SupportLevelPicker (hidden unless completed), MedicationEntryTypePicker, MedicationUncertaintyNotice |
 | ABC and behavior bar | BehaviorBar, RightNowSheet, SafetyCheck, JustLogItButton, FourChecks, FinishLaterList, GoodMomentsList, AbcForm, TagPicker, JudgmentalWordPrompt |
 | Guidance | ScenarioCardPicker, SituationInput, GuidanceResponse, OptionCard, RecordWhatHappenedButton |
-| Shifts and handoffs | ShiftStartPanel, HandoffForm, HandoffSection, CarriedOverList, CarriedOverItem, MarkReadButton, AddToProfileToggle, RecentUpdates, AddendumForm |
+| Shifts and handoffs | ShiftStartPanel, HandoffForm (OD-44: ShiftSummary, CarryChoiceList, HandoffNote, InitialsField), CarriedOverList, CarriedOverItem, MarkReadButton, AddToProfileToggle, RecentUpdates, AddendumForm |
 | Progress | ProgressTile, EvidenceDrawer, PatternCard, NotEnoughEntries, TrendRow (P1, label Pattern noticed) |
 | Owner | MemberList, InviteForm, ConsentForm, AuditTable |
 | Resilience | DraftSaveIndicator, ConflictDialog, ErrorState (shows reference ID), AccessDenied |
@@ -808,7 +823,8 @@ One file (planned path `src/content/standard-texts.ts`) holds the exact approved
 | Intake (R15) | IntakeSection, IntakeReview, AvailabilityForm |
 | Caregiver support (R18) | CaregiverCheckIn, SupportForYouCard |
 | Plan suggestions (P1) | PlanSuggestionCard (label Suggestion), PlanApprovalSheet |
-| Handoff preparation (P1) | PrepTaskCard, WhoIsNextCard, FriendlyLineEditor |
+| Handoff preparation (P0 since OD-44) | PrepTaskCard, WhoIsNextCard, FriendlyLineEditor, TimeLeftLine |
+| Schedule and access (OD-44) | ScheduleDay, ShiftBlock, ShiftEditor (tasks and availability), SuggestChangeSheet, MemberAccessForm (joiner onboarding reuses AvailabilityForm) |
 
 ---
 
@@ -878,7 +894,7 @@ Tests: DB.
 
 ### Property 4: Work carries forward, reading blocks nothing, submitted handoffs are frozen
 Short name: Property D.
-For any submitted handoff, every item whose status is `postponed`, `not_attempted` or `needs_follow_up` shall appear exactly once as an open to-do on the next shift's start screen until it is completed or closed with who and when. A `declined` item shall appear only as information and never as a to-do. A medication-related item shall never appear as a to-do to do later, and shall show the care-plan message. The "I've read this" tap shall record who and when and shall never block, allow or deny any other action. Closing shall be allowed to any caregiver who completes the item, to the owner with a reason, and to a helper only for items from shifts they were assigned to. For any handoff whose status is not `draft`, the system shall reject any change to its content, items and coverage and shall accept corrections only as addenda with author and time.
+For any submitted handoff, every item with `carry_choice = 'add'` shall appear exactly once as an open item on the next shift's start screen and in its task list until it is completed or closed with who and when, and no item with `dont_add` shall appear (OD-44). A medication-related item shall never appear as a to-do to do later, and shall show the care-plan message. The "I've read this" tap shall record who and when and shall never block, allow or deny any other action. Closing shall be allowed to any caregiver who completes the item, to the owner with a reason, and to a helper only for items from shifts they were assigned to. For any handoff whose status is not `draft`, the system shall reject any change to its content, items and coverage and shall accept corrections only as addenda with author and time.
 **Validates: Requirements 5.8, 5.9, 5.10, 5.11, 5.14, 4.13, S-4**
 Tests: DB (submit handoffs with each status mix and check the created items, close items as each persona, try updates and deletes on submitted rows, check that no policy depends on `handoff_reads`), PBT (sequences of actions in a state-machine model of handoffs and carried-over items).
 
@@ -976,8 +992,8 @@ Tests: unit (constants and view columns checked against the banned list), PBT (l
 
 Short name: Property O.
 
-For any draft, the system shall reject submit when coverage is empty, and shall require explicit confirmation when exceptions or next-shift priorities are empty.
-**Validates: Requirements 5.6**
+For any draft, the system shall reject submit when the initials are empty or any unfinished task has no carry choice, and shall accept it otherwise, with no other confirmation (OD-44).
+**Validates: Requirements 5.6, 5.8**
 
 Tests: PBT (random field subsets), DB.
 
@@ -1169,6 +1185,7 @@ The submission form has the demo URL, the four demo accounts (values only in the
 | R-15 | The night view is untested with older caregivers, and light text on a dark screen is the least legible setup in the research | Suchith | Contrast unit test, then a manual legibility check with older caregivers in a dim room before the view is called accessible. |
 | R-16 | Bonus-prize deliverables (blog post, social post, a separate Crew app repo, a startup profile) compete with P0 build time (OD-26) | Team | Treat them as optional extras scheduled after the J1 end-to-end run passes. The Crew app repo and startup profile need their own plan before anyone commits to them. |
 | R-17 | P0 is large for the time left, and one person builds all the screens (OD-35) | Team | Fallback order agreed. Checkpoint on Dec 1. Tokens from day one keep the night view cheap to add or drop. |
+| R-18 | OD-44 adds six pieces of P0 work two days before the Dec 1 checkpoint (handoff rework, schedule, time left, joiner availability, access settings, owner setup) | Team | Proposed build order in `docs/decisions/od-44-caregiver-workflow.md`. The demo can start from the seeded owner if owner setup is not ready. |
 
 ### Open items (design-level; decisions still needed)
 
@@ -1176,7 +1193,7 @@ The submission form has the demo URL, the four demo accounts (values only in the
 |---|---|---|
 | OI-1 | Approve red-flag categories, keywords, record rules and the "N days" value. Also (review on #44): the approved urgent escalation line names a sudden change, a fall, new confusion and a medication worry, but not an unsafe exit, which S-3 lists as a red flag. Decide whether to add it | Nishita |
 | OI-2 | Define the baseline for "higher support level" in R8.8 (this design proposes the day before the window) | Nishita |
-| OI-3 | Closed 2026-11-26 (Nishita): a professional helper sees only handoffs relevant to their own shift (one they wrote, one for the shift right before a shift they are on, or one naming them as next caregiver). They always see coverage, next-shift priorities, the task table and carried-over items. Completed care, exceptions, observation highlights, and incidents and response with its ABC summaries are shown only when the owner shares that section; sharing starts off. Safety exception: an ABC record that showed the urgent safety notice always reaches the next caregiver (time, tags, what happened). Built in 3.7 (`read_handoff()`, `circle_handoff_sharing`). Profile fields follow `helper_visible` (1.6). | Closed |
+| OI-3 | Closed 2026-11-26 (Nishita): a professional helper sees only handoffs relevant to their own shift (one they wrote, one for the shift right before a shift they are on, or one naming them as next caregiver). They always see coverage, next-shift priorities, the task table and carried-over items. Completed care, exceptions, observation highlights, and incidents and response with its ABC summaries are shown only when the owner shares that section; sharing starts off. Safety exception: an ABC record that showed the urgent safety notice always reaches the next caregiver (time, tags, what happened). Built in 3.7 (`read_handoff()`, `circle_handoff_sharing`). Profile fields follow `helper_visible` (1.6). Updated by OD-44 (R5.12, R20): the next caregiver of any role always gets the note, the tasks added to their shift and the safety exception above; the task summary, good moments and incident details follow that member's `member_handoff_sections`. | Closed |
 | OI-4 | Closed 2026-11-21 by OD-27: no one must acknowledge. A light "I've read this" tap by whoever starts the next shift blocks nothing, and carried-over items are closed by any caregiver who completes them | Closed |
 | OI-5 | Closed 2026-11-21 by OD-29 (B+): cards use confirmed, guidance-usable fields. AI needs its own opt-in. | Closed |
 | OI-6 | AI provider, model, region, cost and terms (P1). Bedrock is a candidate, unverified | Yash |
@@ -1211,7 +1228,7 @@ Guidance only. Detailed steps and estimates belong to `tasks.md`, which is not c
 | 4. Guidance cards | Library tables and import, scenario cards for OD-2, matcher, red-flag rules, guidance screen, provenance, outcome link to ABC | Yash (module), Suchith (screens) | Nishita (library entries, red-flag approval, source checks) |
 | 5. Progress | Views, tiles, evidence drawers, "not enough entries", helper summary view | Yash (views), Suchith (UI) | Nishita (indicator wording) |
 | 6. Release readiness | Accessibility pass, J1 to J7 end-to-end tests, demo reset, judge accounts, keep-alive and health jobs, scans, public-repo checklist, demo video, write-ups | Team | Yash (ops), Suchith (video), Nishita (descriptions, theme-fit) |
-| After P0 | P1: plan suggestions (R15.3), handoff preparation (R16), trend labels (R8.11), live AI guidance, doctor-visit notes. Then the forum preview, built last (OD-11). Wearables are on the roadmap and not built (OD-12). | Team | |
+| After P0 | P1: plan suggestions (R15.3), trend labels (R8.11), live AI guidance, doctor-visit notes. Then the forum preview, built last (OD-11). Wearables are on the roadmap and not built (OD-12). | Team | |
 
 Scope decisions (OD-35, 2026-11-23). The team walked through five cut options. Cuts 3 and 4 await Nishita's review.
 
@@ -1253,7 +1270,7 @@ Work split in short:
 | R11 Wearables (roadmap) | Not built (OD-12). No table, route or UI. Future wording rule: "observed together", never "caused by". |
 | R12 Demo data | Seed Data and Demo section, `demo:reset`, DemoBanner, `care_circles.is_demo`. |
 | R15 Intake and suggested routine | `intake_forms`, `caregiver_availability`, `plan_suggestions` (P1), `profile_fields.review_status`, `task_definitions.valid_from/valid_to/origin`, `submit_intake()`, `approve_plan_suggestion()`. The P0 intake form is a candidate to move to P1 if time runs short. |
-| R16 Handoff preparation (P1) | `shift_prep_tasks`, `memberships.preferred_name/relationship_to_person/photo_placeholder_key`, `next_caregiver_card_v`, WhoIsNextCard (component inventory in the final pass), hypothesis constant. Cut candidate if time runs short. |
+| R16 Handoff preparation (P0 since OD-44) | `shift_prep_tasks`, `memberships.preferred_name/relationship_to_person/photo_placeholder_key`, `next_caregiver_card_v`, WhoIsNextCard (component inventory in the final pass), hypothesis constant. P0 since OD-44, task 3.12. |
 | R17 Night view, color, info points | Frontend Design: Theme, night view and info points. Tokens including `border`, `InfoPoint`, three-way theme switch, contrast unit test, older-caregiver legibility check. OD-35: tokens in P0, the night switch conditional at the Dec 1 checkpoint. |
 | S-1 Dignity | Preferred name first in profile and guidance, constants wording check, `safety reviewer` agent. |
 | S-2 No diagnosis | No score or stage columns, validator patterns, card CI check, Property N. |
@@ -1336,3 +1353,4 @@ Not fixed here (the brief says not to edit `requirements.md`). Each needs a deci
 - 2026-11-21 (later): Nishita answered the open questions with Yash present (OD-27 to OD-33): handoff carry-forward, seeded circle with invite links, consent and guidance (B+), support level on needs-follow-up, doctor-visit visibility and clinician accounts, trend labels, and plan approval. The design sections above were updated to match, and OI-4, OI-5, OI-7 and OI-17 to OI-20 are closed.
 - 2026-11-21: Yash folded each appendix item into the sections above, one at a time, and reviewed the R13 and R14 draft tables. The appendix was removed. New questions for Nishita are in "Risks and Open Items" (OI-4, OI-5, OI-7, OI-17 to OI-20) and on GitHub issue 1.
 - 2026-11-23: the scope walk-through (OD-35) was applied: full intake and bar customization in P0 with intake suggestions and live add and hide cards, medication entry in P1, night view conditional on a Dec 1 checkpoint, all five progress tiles in P0. The cut-options table was replaced by the decisions table and the agreed fallback order. "Choices offered" was assigned to Nishita (OI-14).
+- 2026-11-28 (night): OD-44, Nishita's workflow model: owner-only shifts with `shift_tasks`, the Schedule tab, schedule suggestions, per-member access switches and handoff parts, the handoff as summary plus carry choice, one note and initials, R16 in P0 with time left and who is next, joiner availability, owner setup.

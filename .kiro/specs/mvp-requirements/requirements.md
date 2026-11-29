@@ -21,6 +21,8 @@ Requirement style: user stories with acceptance criteria in EARS form ("WHEN …
 ### 1.1 Mission
 A mobile-friendly, psychology-informed web platform built for family caregivers. It is designed to help them feel prepared and less alone while protecting the dignity, autonomy, preferences and continuity of care of a person living with Alzheimer's disease, with room for comfort and good moments. We have not tested whether it improves quality of life (RD Executive Summary, §2; decision OD-38).
 
+**Design rule (Nishita, OD-44):** the app is meant to take work off caregivers, not add to it. A screen shows what the records already say, and asks a caregiver only for what nobody else can know.
+
 ### 1.2 What this product is not (binding boundaries; RD §16)
 - Not a diagnostic tool, clinical protocol, monitoring service or emergency-response system.
 - Not a source of medical advice. It never decides, changes on its own or infers medication, dose, diagnosis or care orders. It shows a clinician-entered item only after a caregiver confirms it (R13).
@@ -28,7 +30,7 @@ A mobile-friendly, psychology-informed web platform built for family caregivers.
 - CentralReach is a workflow inspiration only (RD Appendix A). The clinical foundation is person-centered dementia care, not ABA alone.
 
 ### 1.3 In scope for the hackathon MVP
-Caregiver onboarding · fictional patient profile · daily tasks with status and support level · behavior bar and ABC observations · cited contextual guidance · shifts and handoffs that carry unfinished work and new information forward · basic patient-centered progress overview · synthetic data only.
+Caregiver onboarding · owner setup with a shift schedule and per-caregiver access (OD-44) · fictional patient profile · daily tasks with status and support level · behavior bar and ABC observations · cited contextual guidance · shifts and handoffs that carry unfinished work and new information forward · basic patient-centered progress overview · synthetic data only.
 
 ### 1.4 Out of scope for the MVP (see section 6)
 Live forum, live wearable or HealthKit data, document text extraction, provider portals, notifications, real patient data, any clinical validation claim.
@@ -39,7 +41,7 @@ Live forum, live wearable or HealthKit data, document text extraction, provider 
 |---|---|---|
 | **Person receiving care** | Subject of the record. No own login in MVP (see OD-3). | Their preferences, strengths, assent and "what makes a good day" are first-class data. |
 | **Family caregiver** | P0 | Unpaid relative. Primary first user (see OD-1). |
-| **Care-circle owner** | P0 | A family caregiver who created the circle. Invites members, sets roles, controls consent. |
+| **Care-circle owner** | P0 | A family caregiver who creates the circle (OD-44). Sets up the person's profile, the intake and the schedule, invites members, sets roles and each member's access (R20), and controls consent. |
 | **Professional helper** | P0 (limited) | Paid aide or nurse invited into the circle with narrower permissions. |
 | **Primary care physician (clinician)** | P0 as a labeled source only. P1 own invited login (OD-1) | In P0 a caregiver enters the clinician's recommendation, labeled with name and date (R13). In P1 the clinician proposes items from their own account and sees only what the owner shares. The demo uses a fictional clinician. |
 | **Moderator** | P2 | Reviews forum content. Not built in MVP. |
@@ -53,17 +55,18 @@ R = view, C = create, E = edit, A = approve/confirm, — = none.
 | Invite/remove members, set roles, manage consent | A | — | — |
 | Patient profile | R, E, A | R, E (changes versioned) | R (limited fields) |
 | Clinician instruction fields (medication schedule references, appointments) | R, E, A | R | R |
-| Verify medication administration | C | C | C (if granted by owner) |
-| Daily plan template | R, E, A | R, E | R |
+| Verify medication administration | C | C (if the owner allows, on by default, R20) | C (if the owner allows, R20) |
+| Daily plan template | R, E, A | R; E if the owner allows (R20); otherwise suggest a change (R19.6) | R (tasks of own shifts); suggest a change |
 | Task entries | R, C, E | R, C, E | R, C, E (own entries) |
 | ABC observations | R, C, E | R, C, E | R, C, E (own entries) |
-| Shifts | R, C, E | R, C (own) | R |
+| Shifts and schedule (R19) | R, C, E | R (all shifts as time blocks; open own shifts; other shifts' tasks if the owner allows, R20); suggest a change | Same as family caregiver |
 | Handoffs | R, C, mark read, close carried-over items | R, C, mark read, close carried-over items | R, C, mark read, close items from own shifts |
 | Guidance flow | Use | Use | Use |
-| Progress overview | R | R | R (summary only) |
+| Progress overview | R | R if the owner allows (R20) | R summary only, if the owner allows (R20) |
 | Accept profile/routine suggestions | A | — | — |
 | Clinician-recommended items (R13) | R, C, A | R, C, A (not medication references) | R (confirmed items only) |
 | Audit log | R | — | — |
+| Set each member's access (R20) | E | — | — |
 
 ---
 
@@ -78,6 +81,8 @@ Formerly section 2, Terminology (one term per concept).
 | **Support level** | How much help the person needed when they took part: independent, verbal cue or reassurance, visual cue or setup, partial physical assistance, full assistance (RD §6.2). Independent of task status. It is not a grade. It records how much help a task needed, so caregivers can set realistic expectations and, later, plan tasks that fit the person and the caregiver (Nishita, 2026-11-25). |
 | **Four checks** | Four short prompts for finding possible causes of a behavior: their body, what they may need, their surroundings, how the moment was going. Guesses to test, not findings. |
 | **Behavior bar** | The row of behavior buttons at the bottom of shift screens. One tap logs a moment and opens the "right now" screen. |
+| **Schedule** | The owner's plan of shifts: who works when, and which tasks belong to each shift (R19). Other caregivers see every shift as a time block and open only their own. |
+| **Access settings** | The owner's switches for each member (R20): what they may edit and see beyond their own shifts. |
 | **Recorded fact** | Something a named person entered, with source and timestamp. |
 | **Pattern noticed** | A software-detected theme across recorded facts. Always shows the underlying entries. Never a diagnosis. |
 | **Suggestion** | An option offered to the caregiver. It has a source and an uncertainty statement. It is decision support, not an order. |
@@ -114,7 +119,7 @@ Formerly section 3, user stories and acceptance criteria.
 1. THE SYSTEM SHALL require sign-in before any patient data is displayed.
 2. THE SYSTEM SHALL deny access to every patient record by default, and grant it only to members of that person's care circle in a role that permits the action (matrix 1.6).
 3. WHEN a user requests a record outside their circle or role, THE SYSTEM SHALL return no record content and show a plain-language "you don't have access" message.
-4. WHEN the owner invites a member, THE SYSTEM SHALL require a role selection, SHALL create a one-time invite link that expires, and SHALL record who invited whom and when. THE SYSTEM SHALL NOT send email in this build, and the demo circle SHALL be created in seed data. Open sign-up that lets a new user create a circle is out of this build (OD-28).
+4. WHEN the owner invites a member, THE SYSTEM SHALL require a role selection, SHALL create a one-time invite link that expires, and SHALL record who invited whom and when. THE SYSTEM SHALL NOT send email in this build, and the demo circle SHALL be created in seed data. The owner creates the first account and the care circle through owner sign-up (OD-44, replacing this part of OD-28). Members join only through invite links, and are in the circle at once with the role in the invite (R15.9). OD-28's concern still holds: on the public demo a stranger could type real health details. Whether owner sign-up is switched on in the public demo is decided before task 6.5. The demo can always start from the seeded owner.
 5. WHEN the owner removes a member, THE SYSTEM SHALL end that member's access immediately, and SHALL keep the member's earlier entries attributed to them.
 6. THE SYSTEM SHALL store a consent record per care circle containing: who gave consent, whether it is the person or a legal decision-maker, the person's assent status when feasible, the date, and the permitted uses: care coordination, personalized guidance inside the app, and, as a separate opt-in, AI assistance and de-identified trends.
 7. WHERE the separate AI opt-in is not recorded, THE SYSTEM SHALL provide guidance from the knowledge library and approved cards only, and SHALL NOT send any patient record or the caregiver's typed question to any outside service (OD-29).
@@ -140,8 +145,8 @@ Formerly section 3, user stories and acceptance criteria.
 **User Story:** As a caregiver, I want an editable day plan where I record both what happened and how much support was needed, so that I preserve the person's choice and the next caregiver sees the real picture.
 
 #### Acceptance Criteria
-1. THE SYSTEM SHALL provide an editable routine template whose tasks are grouped into Morning, Afternoon, Evening, or a named shift.
-2. WHEN a user opens today's plan, THE SYSTEM SHALL show each task with due time (if any), assigned caregiver (if any) and current status.
+1. THE SYSTEM SHALL provide an editable routine template whose tasks are grouped into Morning, Afternoon, Evening, or a named shift. THE owner edits it. Another member edits it only when the owner has switched on "Can edit the plan" for them (R20). Otherwise they suggest a change for the owner (R19.6) (OD-44).
+2. WHEN a user opens today's plan, THE SYSTEM SHALL show each task with due time (if any), assigned caregiver (if any) and current status. THE owner sees every task. Another caregiver sees the tasks of their own shifts, and other shifts' tasks only when the owner allows it (R20) (OD-44).
 3. THE SYSTEM SHALL record **task status** from exactly: completed, offered, declined, postponed, not attempted, needs follow-up.
 4. THE SYSTEM SHALL record **support level** from exactly: independent, verbal cue or reassurance, visual cue or setup, partial physical assistance, full assistance (see OD-6 on the four-level variant).
 5. Status and support level SHALL be stored in separate fields. A change to one SHALL NOT change the other.
@@ -163,18 +168,18 @@ Formerly section 3, user stories and acceptance criteria.
 **User Story:** As a caregiver ending a shift, I want a structured handoff that carries unfinished work and new information to whoever works next, so that missed tasks get finished and nothing important depends on memory or a text message.
 
 #### Acceptance Criteria
-1. THE SYSTEM SHALL let an authorized user create a shift with date, start, end and one or more assigned members, and view upcoming coverage.
-2. WHEN a caregiver starts a shift, THE SYSTEM SHALL show first: the latest handoff, important changes, unfinished tasks from the prior shift, pending follow-ups, and relevant profile notes.
+1. THE owner SHALL create and edit shifts with date, start, end, one or more assigned members and the tasks of that shift, using each caregiver's availability (R15.9). Other members SHALL see upcoming coverage in the Schedule (R19) (OD-44).
+2. WHEN a caregiver starts a shift, THE SYSTEM SHALL show first: the latest handoff, important changes, tasks carried over from the prior shift (R5.8), pending follow-ups, and relevant profile notes.
 3. WHILE a shift is in progress, THE SYSTEM SHALL let the caregiver check off tasks, add brief observation notes, and start an ABC/incident entry.
-4. WHEN a caregiver begins end-of-shift, THE SYSTEM SHALL pre-fill a draft handoff from that shift's records, and the caregiver SHALL be able to edit every field.
-5. THE handoff SHALL contain: Coverage (caregiver, date, start/end, next person); Completed care; Exceptions (missed/declined/delayed tasks with factual reason and follow-up status); Observation highlights; Incidents and response (linked ABC records); Next-shift priorities.
-6. WHEN the caregiver submits, THE SYSTEM SHALL block submission if Coverage is empty and SHALL ask for explicit confirmation if Exceptions or Next-shift priorities are empty ("Nothing to report?").
+4. WHEN a caregiver opens the handoff, THE SYSTEM SHALL show the shift summary straight away, built from the shift's records, with nothing to retype: the caregiver's name, when the shift started and ended, each task with its status, support level, who recorded it and when, good moments (R5.15), and incidents logged, including those still "to finish" (R14.10). THE summary is Recorded data and is not edited in the handoff. A wrong entry is corrected in the entry itself (R4.11) (OD-44).
+5. THE handoff SHALL contain: the shift summary (criterion 4) with who works next; a choice for each unfinished task (criterion 8); one optional note to the next caregiver; and the caregiver's initials as their signature (OD-44).
+6. THE caregiver SHALL sign the handoff by typing their initials. THE SYSTEM SHALL block submission until the initials are entered and every unfinished task has a choice, and SHALL record the initials, the signed-in account and the time. THE initials are a confirmation step and SHALL NOT have to match the profile name. THE SYSTEM SHALL NOT ask for any other confirmation (OD-44).
 7. THE submitted handoff SHALL display, for each task, its status and support level.
-8. WHEN a handoff is submitted, THE SYSTEM SHALL carry forward its unfinished items to the next shift's start screen under "Carried over", until someone completes or closes each one, with who and when. Tasks with status postponed, not attempted or needs follow-up SHALL carry forward as to-dos. A declined task SHALL carry forward as information only ("declined, tired"), so the next caregiver may offer it again and it is never treated as a failure. A medication-related item SHALL NOT carry forward as "give later". It SHALL show "Follow your care plan or contact the prescriber or pharmacist" (R4.13, S-4). Notification delivery is out of scope (section 6), so carried-over items SHALL be visible at next sign-in and on the shift-start screen. (OD-27)
+8. FOR each unfinished task of the shift (postponed, not attempted, needs follow-up, declined, offered, or not recorded), THE caregiver SHALL choose "Add to the next shift" or "Don't add" (OD-44, replacing the automatic rule in OD-27). THE choice SHALL be pre-selected so most handoffs need no change: "Add" for postponed, not attempted and needs follow-up, and "Don't add" for declined, offered and not recorded. A declined task that is added shows as "offer again" with the recorded reason, so it is never treated as a failure. WHEN a handoff is submitted, each added task SHALL appear in the next shift's task list and under "Carried over" on its start screen, until someone completes or closes it, with who and when. Adding a task this way is not a plan edit and needs no owner approval. A medication-related item SHALL NOT carry forward as "give later". If added, it shows as a check only with "Follow your care plan or contact the prescriber or pharmacist" (R4.13, S-4). Notification delivery is out of scope (section 6), so carried-over items SHALL be visible at next sign-in and on the shift-start screen.
 9. THE SYSTEM SHALL offer an "I've read this" tap to any caregiver who starts the next shift. It SHALL record who and when, SHALL NOT block any other action, and SHALL NOT require a specific person or viewing a list first. (OD-27)
 10. WHILE carried-over items stay open, THE SYSTEM SHALL show them on the shift screen and on the owner's overview. WHEN a caregiver completes or closes an item, THE SYSTEM SHALL record who and when. Any caregiver who completes an item MAY close it. The owner MAY close any item with a short reason. A professional helper MAY close only items from shifts they were assigned to.
 11. A submitted handoff SHALL NOT be silently editable. A correction SHALL create a visible addendum with author and time.
-12. A professional helper SHALL see only the handoff fields the permission matrix allows.
+12. THE next caregiver SHALL always see the note written for them, the tasks added to their shift, and any incident from the shift that showed the urgent safety notice (time, tags, what happened). THE other parts of a handoff (the task summary, good moments and incident details) SHALL be shown to a member only as far as the owner allows (R20) (OD-44).
 13. THE SYSTEM SHALL keep drafts and not lose them if the user navigates away or the connection drops (see E-4).
 14. WHEN a caregiver ticks "add to profile" on a handoff note, THE SYSTEM SHALL save it as a profile note and show it to the next caregiver at shift start. IF the caregiver is an owner or family caregiver, THEN THE SYSTEM SHALL save it directly as a versioned, audited profile note with source "handoff". IF the caregiver is a professional helper, THEN THE SYSTEM SHALL create a proposal that an owner or family caregiver confirms with one tap. THE SYSTEM SHALL NOT change clinician instructions, medication schedule references or safety thresholds this way (R3.8, S-6). (P1) Profile suggestions from repeated patterns follow R3.7. (OD-27)
 15. THE shift-start screen and the submitted handoff SHALL list "Good moments today" (good moments from the prior shift, R14.11) before the carried-over items. IF there are none, THE SYSTEM SHALL omit the heading and SHALL NOT show an empty list.
@@ -234,6 +239,8 @@ Formerly section 3, user stories and acceptance criteria.
 10. THE caregiver check-in is specified in R18 (P0 minimal if the team agrees, otherwise P1). It is shown only to that caregiver.
 11. (P1) THE overview SHALL describe each area (comfort, relationships, meals, how tasks were done, participation, continuity) against the previous period of the same length, using linked recorded entries, with the neutral labels "More independence this week", "About the same as last week" and "More support used this week". A change of less than 10 percentage points SHALL read "About the same". "Comfort" SHALL use comfort taps and outcomes. "How tasks were done" SHALL use the support level of each task, shown per task, and SHALL NOT be added into one overall number (R4.9). THE overview SHALL NOT call a change an improvement or decline of the disease, and criteria 5 and 6 still apply.
 12. WHEN an area shows more support used, THE SYSTEM SHALL state it neutrally and factually, MAY add one gentle Suggestion with its approved source or the caregiver's own recorded pattern (for example "mornings have gone more independently"), and SHALL offer "Consider mentioning this to the care team if it continues". WHEN no approved source matches, THE SYSTEM SHALL show only the neutral observation and the care-team prompt. Positive wording SHALL NOT hide or soften a real change. WHERE a red-flag rule (R7.9) applies, THE SYSTEM SHALL show the escalation notice above everything (OD-32).
+
+13. THE overview is for the owner. Another member SHALL see it only when the owner has switched on "Can see trends" for them (R20). A professional helper then sees the summary only (OD-44).
 
 ### Requirement 9: Doctor-visit documentation (P1, manual only) · RD §5.2, 10
 
@@ -320,23 +327,28 @@ Formerly section 3, user stories and acceptance criteria.
 ### Requirement 15: Intake and suggested routine (P0 intake and editable routine / P1 suggestions) · RD §5, 6.1
 **User Story:** As an owner, I want to answer a short intake once and get a first routine to edit, so that I start from the person's real preferences and later receive suggestions that fit the person and my own availability.
 #### Acceptance Criteria
-1. THE SYSTEM SHALL provide an intake form at circle setup covering: identity and connection, daily support, hearing and vision, known stressful situations (a checklist of common situations plus free text, used to suggest bar tags under R14.15), strengths and goals, care instructions as entered from the care team, and each caregiver's availability and limits. THE form SHALL autosave and allow finishing later.
+1. THE SYSTEM SHALL provide an intake form at circle setup covering: identity and connection, daily support, hearing and vision, known stressful situations (a checklist of common situations plus free text, used to suggest bar tags under R14.15), strengths and goals, and care instructions as entered from the care team. Each caregiver gives their own availability and limits (criterion 9). THE form SHALL autosave and allow finishing later.
 2. WHEN the intake is saved, THE SYSTEM SHALL pre-fill the profile (R3) and an editable routine template (R4.1). THE owner SHALL review it before it becomes active.
 3. (P1) THE SYSTEM SHALL offer a suggested day or week plan built from the live profile, recorded tasks with their support levels, behaviors, clinician-recommended items (R13) and approved guidance, fitted to the person's needs and the caregivers' availability.
 4. (P1) THE owner and family caregivers SHALL be able to edit a suggested plan and approve it for a day or a week. THE owner SHALL be asked first. A family caregiver MAY approve WHEN the owner has marked herself away, or WHEN 24 hours have passed without the owner acting. A professional helper MAY read the plan and suggest edits and SHALL NOT approve. Nothing SHALL enter the active plan before approval. THE approval SHALL be audited and SHALL show who approved and when, and the owner MAY edit the plan afterward (OD-33).
 5. THE suggested plan SHALL be labelled "Suggestion" with its sources and an uncertainty statement. It SHALL NOT include medication doses or timing advice (S-4) and SHALL NOT be presented as a behavior-intervention plan or a clinical order.
 6. THE SYSTEM SHALL NOT change the plan on its own (R3.8).
-7. (Intake in two steps) THE intake SHALL have two steps. **Essentials** (identity and connection, daily support, hearing and vision, known stressful situations) and **Later** (strengths and goals, care instructions, each caregiver's availability and limits). THE app SHALL be usable once Essentials is submitted. THE SYSTEM SHALL remind the owner to finish Later and SHALL NOT block any task, ABC or handoff entry because Later is open.
+7. (Intake in two steps) THE intake SHALL have two steps. **Essentials** (identity and connection, daily support, hearing and vision, known stressful situations) and **Later** (strengths and goals, care instructions). THE app SHALL be usable once Essentials is submitted. THE SYSTEM SHALL remind the owner to finish Later and SHALL NOT block any task, ABC or handoff entry because Later is open.
 
-### Requirement 16: Handoff preparation and next-caregiver card (P1) · RD §7.1
+8. THE owner's first-time setup SHALL run in this order: owner sign-up and the care circle (R2.4); the person's profile and intake Essentials (criterion 7); the list of caregivers, with an invite link for each (R2.4); then the schedule and each caregiver's access (R19, R20). THE owner SHALL be able to stop and come back at any step, and SHALL be able to make the schedule before everyone has joined. (P1) Later, plan suggestions (criterion 3) help build the schedule from live data (OD-44).
+9. WHEN an invited caregiver accepts the invite, THE SYSTEM SHALL add them to the circle at once with the role in the invite. Their onboarding SHALL hold only their role and how to use the app (R1), then their own availability and limits. THEY SHALL be able to skip availability and add it later, and SHALL edit only their own. THE owner SHALL see every caregiver's availability when making the schedule. THE limits field SHALL ask people not to enter health details (OD-44).
+
+### Requirement 16: Handoff preparation and next-caregiver card (P0, OD-44) · RD §7.1
 **User Story:** As a caregiver ending a shift, I want a reminder to prepare the person for who comes next, so that the change is gentler for someone who may be anxious or may not recognize people.
 #### Acceptance Criteria
-1. THE SYSTEM SHALL let a caregiver add the optional task "Prepare for the next caregiver" to a shift.
+1. THE owner SHALL be able to add the optional task "Prepare for the next caregiver" to a shift in the schedule. A caregiver MAY suggest it (R19.6) (OD-44).
 2. WHEN that task exists, THE SYSTEM SHALL highlight it in the last 10 minutes of the shift. THE caregiver or owner SHALL be able to change the lead time for a shift. THE reminder SHALL appear inside the app only (notifications are out of scope, section 1.4).
 3. THE reminder SHALL show the next caregiver's preferred name and relationship to the person, and SHALL open a "Who is with me next" card.
 4. THE card SHALL show the next caregiver's preferred name, relationship, and a short friendly line the caregiver can edit. Photos in the demo SHALL be fictional placeholders (P-1).
 5. THE caregiver SHALL be able to mark the task done or "not needed today". THE handoff SHALL show which.
 6. THE SYSTEM SHALL NOT claim that the preparation reduces anxiety. The idea is a hypothesis (RD §7.1).
+
+7. WHILE a shift is in progress, THE shift screen SHALL show how much time is left in the shift and who works next, from the schedule, and SHALL highlight it from the lead time in criterion 2. THE wording SHALL speak of time left in this shift only (S-13) (OD-44).
 
 ### Requirement 17: Night view, color and info points (P0 tokens, day palette and info points; night view conditional) · RD §15.2
 **User Story:** As a caregiver working a night shift, I want a dimmer view with the same layout and a calm look, so that the screen is easy on my eyes and I can still find everything.
@@ -355,6 +367,26 @@ Formerly section 3, user stories and acceptance criteria.
 3. THE SYSTEM SHALL NOT claim that the check-in measures or reduces burnout.
 4. A "Support for you" card SHALL appear after the check-in and in the menu. It SHALL read "You are doing something hard.", list the Alzheimer's Association 24/7 Helpline (800.272.3900), and say "If you are in crisis, call or text 988." WHEN the caregiver answers "Too much", THE SYSTEM SHALL show the card straight away.
 5. THE wording of the check-in and the card SHALL be reviewed by a clinician and approved by Nishita before use. Sources: alz.org (helpline) and 988lifeline.org. Nishita approves both as library entries (OD-9) before use. They are not approved yet.
+
+### Requirement 19: Schedule (P0, OD-44)
+**User Story:** As the owner, I want to set up shifts and their tasks once and change them when I need to, so that every caregiver knows when they work and what their shift holds, without asking me.
+#### Acceptance Criteria
+1. THE SYSTEM SHALL provide a Schedule tab that shows shifts as time blocks by day, each with the caregiver's name and the start and end time.
+2. THE owner SHALL see every shift and open any of them, with its tasks.
+3. ANOTHER caregiver SHALL see every shift's time block, and SHALL be able to open only their own shifts, which lead to that shift's tasks. Other blocks SHALL NOT open and SHALL show no tasks or notes, unless the owner has switched on "Can see other shifts' tasks" for them (R20).
+4. THE caregiver's own shifts SHALL be marked with a text label ("Your shift"), not by color alone (R17.4).
+5. WHEN the owner creates or edits a shift, THE SYSTEM SHALL show each caregiver's availability and limits (R15.9) and SHALL pre-select the tasks whose time falls in the shift. THE owner MAY change the selection.
+6. ANOTHER member SHALL be able to suggest a change to a shift or a task with a short note to the owner. THE suggestion SHALL change nothing until the owner makes the change. THE owner's own edits SHALL apply at once. Each change SHALL be audited.
+7. (P1) THE SYSTEM MAY suggest a schedule from live data (R15.3). A suggestion follows R15.5 and R15.6.
+
+### Requirement 20: Access settings per member (P0, OD-44)
+**User Story:** As the owner, I want to decide for each caregiver what they can edit and see, so that everyone has what their work needs and the person's privacy is protected.
+#### Acceptance Criteria
+1. FOR each member other than the owner, THE owner SHALL be able to switch on or off: "Can edit the plan", "Can see trends", "Can see other shifts' tasks", "Can verify medication", and which other parts of a handoff they see (the task summary, good moments, incident details; R5.12).
+2. EACH role SHALL start with defaults, so the owner only changes what differs. Proposed defaults (Nishita may change them): for a family caregiver, "Can verify medication" on and the others off, with every handoff part shown; for a professional helper, all switches off, so they see only what R5.12 always shows.
+3. THE owner SHALL set access during the first-time setup (R15.8) and MAY change it at any time. A change SHALL take effect at once and SHALL be audited with who changed what and when.
+4. THE SYSTEM SHALL enforce access in the database and deny by default (R2.2). Hiding a control on screen SHALL NOT be the only protection.
+5. IN this build, access depends on the role and the owner's switches only. Limiting what a caregiver sees to the task they are doing is not in this build (OD-44, option A).
 
 ## 4. Functional summary and the fictional demo person
 
@@ -377,9 +409,11 @@ Formerly section 3, user stories and acceptance criteria.
 | FR-13 | Clinician-recommended plan items (R13) | P0 caregiver entry, P1 clinician login |
 | FR-14 | Behavior bar and in-the-moment support (R14) | P0 |
 | FR-15 | Intake and suggested routine (R15) | P0 intake, P1 suggestions |
-| FR-16 | Handoff preparation and next-caregiver card (R16) | P1 |
+| FR-16 | Handoff preparation and next-caregiver card (R16) | P0 (OD-44) |
 | FR-17 | Night view, color and info points (R17) | P0 |
 | FR-18 | Caregiver check-in and Support for you (R18) | P0 minimal if the team agrees, otherwise P1 |
+| FR-19 | Schedule (R19) | P0 (OD-44) |
+| FR-20 | Access settings per member (R20) | P0 (OD-44) |
 
 ### 4.2 Core data entities (RD §17.2; schemas belong to the design phase)
 Person profile · care circle and membership · consent record · care plan/routine template · task · task performance (status, support level) · shift · handoff, carried-over item and read receipt · ABC observation · doctor-visit record · knowledge source · guidance request/suggestion · review flag/proposal · audit entry · forum thread/post (preview) · wearable sample (preview).
@@ -405,20 +439,20 @@ Final names, routine and history are for Nishita to approve.
 ### J1. Golden path (RD §15, P0)
 1. Caregiver A signs in, completes the orientation (R1).
 2. Opens the fictional profile and reads preferences and hearing accommodations (R3).
-3. Starts a shift and sees the previous handoff (R5.2).
+3. Opens the Schedule, taps their own shift, starts it and sees the previous handoff (R19, R5.2).
 4. Works the morning checklist. Marks a task **completed** with **verbal cue** (R4).
 5. Has a difficult moment and logs an ABC observation (R6).
 6. Opens "What's happening?" and reads cited options with uncertainty (R7).
 7. Tries an option and records the outcome (R7.11).
-8. Ends the shift with a handoff (R5.4–R5.6).
+8. Sees the time left and who works next (R16.7). Ends the shift: reads the shift summary, keeps or changes the choice for each unfinished task, writes a note and signs with initials (R5.4 to R5.8).
 9. Caregiver B signs in, sees profile context, the ABC record, support levels and the source, then sees the carried-over items (R5.8) and taps "I've read this" (R5.9).
-10. Either caregiver opens the progress overview (R8).
+10. The owner opens the progress overview (R8). A caregiver opens it only if the owner allows it (R8.13, R20).
 
 ### J2. "Stroll & Purpose" (RD §14)
 Caregiver enters "Wants to walk to the bank at noon." The system shows heat and hearing context from the profile, a validating phrase, a real choice (look at the checkbook now, or plan a cooler time), environment tips, and escalation information for safety. The caregiver records the result without blame and the postponed outing reaches the handoff. No invented excuse is suggested.
 
 ### J3. Handoff continuity
-Caregiver A leaves a pending appointment note. Caregiver B sees it under "Carried over" at shift start, finishes or closes it with a note, and the owner sees which items are still open. A postponed walk carries forward as a to-do. A declined bath carries forward as information only. A tea-at-3 note ticked "add to profile" appears in the profile and on B's start screen.
+Caregiver A leaves a pending appointment note. Caregiver B sees it under "Carried over" at shift start, finishes or closes it with a note, and the owner sees which items are still open. Caregiver A keeps the pre-selected choices: the postponed walk is added to the next shift and the declined bath is not, so B sees the bath as declined in the handoff summary (R5.8). A tea-at-3 note ticked "add to profile" appears in the profile and on B's start screen.
 
 ### J4. Red flag and escalation
 A caregiver describes a sudden change (for example new confusion or a fall). The system shows the escalation notice first, gives no explanation of cause, and offers a note for the handoff.
@@ -438,8 +472,8 @@ Caregiver A taps "Distressed during care" on the behavior bar. The safety check 
 
 | Tier | Scope | Features |
 |---|---|---|
-| **P0 Core demo** | Must work end to end and persist | R1 onboarding · R2 access/consent/audit (essential subset) · R3 profile · R4 tasks · R5 shifts/handoff · R6 ABC · R7 guidance (scenario cards plus cited retrieval for the two MVP scenarios) · R8 basic overview · R12 demo data · R13 clinician-recommended items (caregiver entry and confirm for four kinds; the medication reference is seeded read-only) · R14 behavior bar (owner choice at intake, suggestions from the intake, live add and hide cards) · R15 intake and editable routine · R17 colour tokens, day palette and info points (the night view is switched on at a Dec 1 checkpoint if the screens are stable, otherwise P1) |
-| **P1 Differentiator** | If time allows, in this order | R16 handoff preparation · R7 live AI guidance over the library · R8.8 pattern cards · R3.7 profile proposals · R9 manual visit summary · R8.10 caregiver self-report · R13.9 clinician login · R15.3 and R15.4 suggested plans · R13 caregiver entry of medication schedule references · R17 night view (if not switched on at the checkpoint) |
+| **P0 Core demo** | Must work end to end and persist | R1 onboarding · R2 access/consent/audit (essential subset) · R3 profile · R4 tasks · R5 shifts/handoff · R6 ABC · R7 guidance (scenario cards plus cited retrieval for the two MVP scenarios) · R8 basic overview · R12 demo data · R13 clinician-recommended items (caregiver entry and confirm for four kinds; the medication reference is seeded read-only) · R14 behavior bar (owner choice at intake, suggestions from the intake, live add and hide cards) · R15 intake, editable routine, owner setup and caregiver availability · R16 handoff preparation, time left and next caregiver (OD-44) · R19 schedule · R20 access settings per member · R17 colour tokens, day palette and info points (the night view is switched on at a Dec 1 checkpoint if the screens are stable, otherwise P1) |
+| **P1 Differentiator** | If time allows, in this order | R7 live AI guidance over the library · R8.8 pattern cards · R3.7 profile proposals · R9 manual visit summary · R8.10 caregiver self-report · R13.9 clinician login · R15.3 and R15.4 suggested plans · R13 caregiver entry of medication schedule references · R17 night view (if not switched on at the checkpoint) |
 | **P2 Prototype** | Labelled preview | R10 forum preview (read-only, built last) |
 | **Future** | Not in the hackathon | R11 wearable preview · Live forum with moderation · HealthKit/companion app · document extraction · provider portals · notifications · richer roles and audit exports · person-facing view · language options · clinician-reviewed strategies · validated evaluation pilot |
 
@@ -621,7 +655,7 @@ Note: HC-1 to HC-12 (section "Hackathon Constraints (Kiroween 2026)") are extern
 | §4.1 and §8.4 Behavior and four checks | See rows above | R6.9, R14 | In |
 | §5 Initial intake and §6.1 Building the plan | Intake, suggested day or week plans, "What got in the way?" | R15, R4.15 | P0 intake, P1 suggestions |
 | §5.3 Care-team recommended items | PCP-suggested plan items | R13 | P0 entry, P1 clinician login |
-| §7.1 Preparing the person | Next-caregiver reminder and card | R16 | P1 |
+| §7.1 Preparing the person | Next-caregiver reminder and card | R16 | P0 (OD-44) |
 | §15.2 Interface design | Night view, color, info points | R17 | In |
 
 ### 9.1 Traceability to the team's approved vision (brief)
@@ -678,7 +712,7 @@ Decided: OD-1 to OD-17, OD-19, OD-20 and OD-22 to OD-26 (OD-1 to OD-15 first on 
 | OD-19 | Publishing the R&D document (HC-1, HC-10) | Decided: keep the full case study private and publish a summary without family details. The summary only says the project stems from personal experience, and that family members are the reason and inspiration. Action: write the summary and move the full document out of the public repo before it becomes public. Owner: Nishita, with Kiro drafting. | Decided, action pending |
 | OD-20 | Submission Representative and credits (HC-10) | Representative: Yash (chosen by Nishita). Yash accepted on 2026-11-21. Each member files the Kiro credit request by Dec 1 12:00 pm PT and confirms eligibility. On 2026-11-21 Yash confirmed that all three members have their credits. Still to confirm by each member: eligibility (age of majority, not in a restricted jurisdiction). | Decided (2026-11-21) |
 | OD-21 | Evidence basis for the four checks | Four checks replace SEAT (decided). They rest on DICE and the Need-Driven Dementia-Compromised Behavior model. Nishita approves that foundation once Suchith confirms the supporting data (brief: `docs/research/literature-review-brief.md`). Also confirm that the DICE name and materials may be used (HC-9). Owner: Suchith, then Nishita. Update 2026-11-25: Nishita did not accept the conditions as written and is leading a second pass of the research, using all research the team has, not one review. First pass: `docs/research/four-checks-evidence-map.md`. Until she decides, the build keeps the cautious wording in the conditions. The wording lives in one file and can be loosened later. | Open |
-| OD-22 | Preparing the person for the next caregiver | An optional task in the shift, highlighted in the last 10 minutes (adjustable), inside the app only, with a "Who is with me next" card (R16). P1. No study was found, so it is labelled a hypothesis. | Decided (2026-11-20) |
+| OD-22 | Preparing the person for the next caregiver | An optional task in the shift, highlighted in the last 10 minutes (adjustable), inside the app only, with a "Who is with me next" card (R16). P1. No study was found, so it is labelled a hypothesis. Moved to P0 by OD-44 (2026-11-28): the owner adds the task, and the shift screen also shows time left and who is next (R16.7). | Decided (2026-11-20) |
 | OD-23 | Night view | Follows the phone's dark setting, with a manual switch on the shift screen that overrides it (R17.1). | Decided (2026-11-20) |
 | OD-24 | Color direction | Decided: option D, Soft lavender, chosen by Nishita on 2026-11-20 from six mockups (`docs/review/palette-mockups.html`). Color values are in the design appendix. All text pairs pass WCAG AA. | Decided (2026-11-20) |
 | OD-25 | Newborns and new mothers | A future direction in the case study (section 15.3). Code kept reusable. A second app only if time allows, decided at the OD-17 checkpoint. | Decided (2026-11-20) |
@@ -695,6 +729,7 @@ Decided: OD-1 to OD-17, OD-19, OD-20 and OD-22 to OD-26 (OD-1 to OD-15 first on 
 | OD-36 | Repository layout | Decided by Yash on 2026-11-23 (recommendation accepted; Suchith and Nishita to confirm). One Next.js app organized by owner, not separate `frontend/` and `backend/` projects, because the design has no standalone backend server (the browser talks to Next.js, which talks to Supabase with the user's token). Screens in `src/app` and `src/components` (Suchith), server-only logic in `src/server` marked with `server-only` (Yash), `supabase/`, `scripts/` and `.github/` (Yash), `src/content`, `content/`, `seed/` and the specs (Nishita). `.github/CODEOWNERS` requests reviews by area. A separate backend would need a second deployed host kept alive until Jan 29 (HC-4) and its own login handling. Tested: a Client Component that imports a `server-only` module fails the build. | Decided (2026-11-23) |
 | OD-38 (number proposed, Yash assigns) | Caregiver-first aim and quality of life | Decided by Nishita on 2026-11-25. The product is built for family caregivers first, and aims to improve daily life for both people or at least not harm it: comfort, relationships, less friction, understanding, good moments. We say "designed to help" and claim no tested outcome. Changes: more positive buttons and a Good moments list (R14), Good moments first in the handoff (R5.15), kind lines (R4.16, R14.17), intake in two steps (R15.7), caregiver check-in and Support for you card (R18), and a rule about words for the time left (S-13). The check-in is a scope decision for Yash (OD-35). See `docs/decisions/caregiver-first-and-quality-of-life.md`. Nishita prefers both the Support for you card and the check-in in the first build (2026-11-25). Yash decides the scope. A clinician must review the wording, and Nishita must approve the helpline and 988 sources, first. | Decided; check-in scope pending |
 | OD-39 | How invited members get an account | Decided by Yash on 2026-11-25 (option A). An account can be created only together with a valid invite code. The invite page offers "create account" and "sign in". Supabase sign-up stays on, but a Before User Created hook (a Postgres function) rejects any sign-up whose invite code is missing, used, cancelled or expired, so no account is created without one. The app never uses the service-role key for this. Email confirmation is off and no email is sent (OD-28). The seeded demo accounts are created by `npm run demo:reset`. Reasons: nobody can create empty accounts on the public demo (risk R-12), and no email service is needed. Joining the circle is still done by `accept_invitation()` after sign-in. | Decided (2026-11-25) |
+| OD-44 | How the caregivers' work fits together (Nishita's workflow model) | Decided by Nishita and Yash on 2026-11-28. The app takes work off caregivers. (1) Roles stay owner, family caregiver, professional helper. (2) The owner signs up, sets up the profile, intake and caregivers, and sends invite links (replaces the no-owner-sign-up part of OD-28; whether it is switched on in the public demo is decided before 6.5). (3) A joiner is in the circle at once; their onboarding is their role, how to use the app, and their own availability (R15.9). (4) The owner makes the schedule of shifts and tasks and sets each member's access; others' edits are suggestions the owner applies (R19, R20; the plan part matches OD-42 on #79). (5) A Schedule tab: others see all shifts as time blocks and open only their own (R19). (6) The handoff shows the shift summary from the records; the caregiver chooses which unfinished tasks go to the next shift, writes one note and signs with initials (R5.4 to R5.8; replaces the automatic carry-forward in OD-27, whose rules become the pre-selected defaults). (7) Access is the role plus the owner's switches only (option A); scoping by task is not in this build. (8) Time left and who is next, and the owner-set prepare task, move to P0 (R16). (9) Trends are for the owner unless she allows others (R8.13). All of it is wanted for the Dec 1 checkpoint. Record: `docs/decisions/od-44-caregiver-workflow.md`. | Decided (2026-11-28) |
 
 ### 10.1 Candidate knowledge-library sources (unverified; for Nishita's review)
 
