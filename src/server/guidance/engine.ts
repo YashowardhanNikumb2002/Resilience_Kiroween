@@ -52,7 +52,8 @@ export type CardOption = {
 export type Card = {
   id: string;
   slug: string;
-  scenario_key: "outing_conflict" | "declined_task" | "general_safety";
+  scenario_key:
+    "outing_conflict" | "declined_task" | "other_situation" | "general_safety";
   title: string;
   plain_explanation: string;
   uncertainty_statement: string;

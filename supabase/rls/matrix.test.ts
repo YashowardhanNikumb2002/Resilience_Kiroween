@@ -190,6 +190,23 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
+  // Task 3.11 (OD-44): the matrix shift belongs to the owner and has one task. Only the owner reads
+  // its tasks; supabase/rls/schedule.test.ts shows the assigned caregiver and the switch.
+  shift_tasks: {
+    owner: 1,
+    familyCaregiver: 0,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
+  // A note from the family caregiver: the owner reads it, the author reads it, nobody else does.
+  schedule_suggestions: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
   upcoming_coverage_v: {
     owner: 1,
     familyCaregiver: 1,
@@ -513,6 +530,28 @@ Object.assign(WRITERS, {
     allowed: ["owner"],
     args: () => ({ p_shift_id: ids.shift }),
   },
+  // Task 3.11 (OD-44): the owner picks a shift's tasks and reads every note; every member may send a note.
+  set_shift_tasks: {
+    allowed: ["owner"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_shift_id: ids.shift,
+      p_task_ids: [ids.task],
+    }),
+  },
+  suggest_schedule_change: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_shift_id: ids.shift,
+      p_task_definition_id: null,
+      p_text: "Matrix note",
+    }),
+  },
+  close_schedule_suggestion: {
+    allowed: ["owner"],
+    args: () => ({ p_circle_id: circle.circleId, p_id: ids.suggestion }),
+  },
   shift_start_panel: {
     allowed: ["owner", "familyCaregiver", "professionalHelper"],
     args: () => ({ p_shift_id: ids.shift }),
@@ -743,6 +782,7 @@ const PUBLIC_FUNCTIONS = ["invite_is_open"];
 const HELPER_FUNCTIONS = [
   "can_read_handoff",
   "can_read_history",
+  "can_read_shift_tasks",
   "has_role",
   "is_member",
   "shared_circle_ever",
@@ -919,6 +959,20 @@ beforeAll(async () => {
     p_label: "Morning shift",
     p_caregiver_ids: [h.people.owner.userId],
   });
+  // Task 3.11: one task on the owner's shift, and a note about it from the family caregiver.
+  await must("owner", "set_shift_tasks", {
+    p_circle_id: c,
+    p_shift_id: ids.shift,
+    p_task_ids: [ids.task],
+  });
+  ids.suggestion = (
+    (await must("familyCaregiver", "suggest_schedule_change", {
+      p_circle_id: c,
+      p_shift_id: ids.shift,
+      p_task_definition_id: null,
+      p_text: "Could the afternoon start an hour later?",
+    })) as { id: string }
+  ).id;
   // Task 3.7: a postponed entry on the owner's shift, a submitted handoff for it (so one item is
   // carried over), an addendum, a read, a profile note and one sharing setting.
   await asOwner(

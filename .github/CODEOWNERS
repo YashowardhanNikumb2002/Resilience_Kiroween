@@ -1,24 +1,24 @@
-# Who is asked to review changes in each area (decision OD-36).
-# The last matching line wins. Ownership means "please review", not "only this person edits".
-# GitHub cannot force these reviews on a private repository with a free plan, so they are requests.
+# Who reviews what (decisions OD-36 and OD-37).
+#
+# GitHub does not ask these people for review on our private free plan (checked 2026-11-23: pull
+# requests that touched these files got no reviewer). The author asks for the reviewers by hand
+# (decision OD-37, option B: no Review rule check). This file documents the rule, and it starts
+# working by itself if the repository ever moves to a plan, or becomes public, where code owners
+# are supported.
+#
+# The last matching line wins, so each line names everyone it needs. GitHub never asks the author
+# of a pull request, so "both developers" means "the other developer".
+# Who builds which folder is in the README table. Review is always by the OTHER developer.
 
-# Default: Yash (repo, deployment and the build)
-*                              @YashowardhanNikumb2002
+# Every pull request: the developer who did not write it.
+*                                                   @YashowardhanNikumb2002 @pinreddysu
 
-# Screens and interface parts
-/src/app/                      @pinreddysu
-/src/components/               @pinreddysu
-
-# Server code, database, scripts and checks
-/src/server/                   @YashowardhanNikumb2002
-/supabase/                     @YashowardhanNikumb2002
-/scripts/                      @YashowardhanNikumb2002
-/.github/                      @YashowardhanNikumb2002
-
-# Wording and content that Nishita approves (she owns the product and the psychology content)
-/src/content/                  @09nishita @YashowardhanNikumb2002
-/content/                      @09nishita
-/seed/                         @09nishita @YashowardhanNikumb2002
-/docs/research/                @09nishita
-/.kiro/steering/               @09nishita @YashowardhanNikumb2002
-/.kiro/specs/                  @09nishita
+# Product-owner files: Nishita also approves. This is the list. Keep the README in step with it.
+/src/content/                                       @09nishita @YashowardhanNikumb2002 @pinreddysu
+/content/                                           @09nishita @YashowardhanNikumb2002 @pinreddysu
+/seed/                                              @09nishita @YashowardhanNikumb2002 @pinreddysu
+/docs/research/                                     @09nishita @YashowardhanNikumb2002 @pinreddysu
+/docs/decisions/                                    @09nishita @YashowardhanNikumb2002 @pinreddysu
+/.kiro/specs/mvp-requirements/requirements.md       @09nishita @YashowardhanNikumb2002 @pinreddysu
+/.kiro/steering/product-safety.md                   @09nishita @YashowardhanNikumb2002 @pinreddysu
+/.kiro/steering/terminology-and-copy.md             @09nishita @YashowardhanNikumb2002 @pinreddysu

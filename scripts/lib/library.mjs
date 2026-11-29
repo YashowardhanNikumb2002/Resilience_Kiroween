@@ -9,7 +9,12 @@ import { scanSource } from "./wording.mjs";
 const SLUG = /^[a-z0-9-]{1,80}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const STATUSES = ["draft", "approved", "retired"];
-const SCENARIOS = ["outing_conflict", "declined_task", "general_safety"];
+const SCENARIOS = [
+  "outing_conflict",
+  "declined_task",
+  "other_situation",
+  "general_safety",
+];
 const RULE_KINDS = ["keyword", "record", "answer"];
 // Same list as the database CHECK knowledge_sources_not_forum (no forum or user content).
 const FORUM =
