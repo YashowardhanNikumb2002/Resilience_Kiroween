@@ -53,7 +53,7 @@ How she answers: reply on the pull request or issue in plain words ("approve", "
 
 ## Before the repo goes public (not blocking J1)
 
-13. **License and ownership (OD-18, task 7.5).** Answer the license page `docs/decisions/license-and-ownership-for-nishita.md`. You decided: later, before the repo goes public. Yash and Suchith still confirm AGPL-3.0, and each checks their legal name in `docs/legal/notices.md`.
+13. **License and ownership (OD-18, task 7.5).** Decided 2026-11-29 by you and Yash: code under `AGPL-3.0-only`. The demo library entries are public under the same license, and any larger reviewed library stays out of the public repo. Still for you: check your legal name in `docs/legal/notices.md`, and check that "Project Resilience" is free to use (`docs/legal/README.md` step 9). Suchith confirms, and the ownership agreement (item 14) comes first.
 14. **Private details in the public copy.** Handled before publishing.
 15. **Two small out-of-date facts in the case study.** The literature review is on `main` (not `dev-sp`), and the license scan runs in CI (`npm run scan:licenses`). Edit the case study only when you choose to, and list the revision in `docs/kiro-usage-log.md`.
 
