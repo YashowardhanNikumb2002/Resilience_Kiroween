@@ -1,6 +1,6 @@
 # Fictional person pack (draft v3, for Nishita to edit)
 
-**v3 (2026-11-27), Nishita's changes:** Tom (son) is replaced by Ruth (wife, 77); Nora (granddaughter) is now Noah (grandson); times are in 12-hour format; "songs and coins" is now "photos and favorite movies". Approved by Nishita: the week arc and the two live demo moments. Still open: her change to the handoff (Section 7).
+**v3 (2026-11-27), Nishita's changes:** Tom (son) is replaced by Ruth (wife, 77); Nora (granddaughter) is now Noah (grandson); times are in 12-hour format; "songs and coins" is now "photos and favorite movies". Approved by Nishita: the week arc and the two live demo moments. The handoff (Section 7) is kept as it is (Nishita, 2026-11-28).
 
 **Everything here is invented.** No real people, places, phone numbers or records. Phone numbers use the 555-01xx range, which is reserved for fiction.
 
@@ -199,7 +199,7 @@ Submitted at 6:55 PM. It covers the day shift for J3.
 - **Carried over (to-do):** Walk, 15 minutes (postponed). It is cooler after 7:00 PM, so a short one then if he is up for it.
 - **For information:** Bath declined yesterday. Offer again, with the TV off and his tea first.
 - **Follow-up:** Check hearing aid batteries.
-- **"Who is with me next" card** (for Hal to see before the change): Noah, your grandson. He is coming at 7 tonight. He will have dinner with you. Placeholder photo, not a real picture.
+- **"Who is with me next" card** (for Hal to see before the change): Noah, your grandson. He is coming at 7 tonight. He'll be spending some time with you tonight. Placeholder photo, not a real picture.
 
 ## 8. Intake answers
 **Essentials** (the app works once these are submitted, R15.7)
