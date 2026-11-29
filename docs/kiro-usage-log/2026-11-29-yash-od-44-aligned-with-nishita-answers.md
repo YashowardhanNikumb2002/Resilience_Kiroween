@@ -1,0 +1,4 @@
+### 2026-11-29 · Yash · OD-44 spec aligned with Nishita's answers file (#102)
+- Kiro read Nishita's consolidated answers (#102) against the OD-44 spec change (#103). It found that her plan-edit-rights decision (OD-42) already answered one open question, and that owner sign-up (OD-40) was approved on Nov 27.
+- Kiro updated #103 to match. Helpers can edit the plan if the owner allows it, R15.4 no longer has OD-33's 24-hour fallback, and R2.4 cites OD-40. The format and wording checks pass.
+- Kiro also found conflicts and reported them without changing anything. The persona handoff she "kept as it is" uses the old eight-field form, the approved Handoff tour card doesn't mention the carry choice or initials, and she wants P0 by Nov 30. #103 also asked her to read diffs, which goes against OD-37.
