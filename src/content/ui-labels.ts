@@ -212,6 +212,8 @@ export const ONBOARDING_LABELS = {
   partDone: "Done",
   partNotDone: "Not done yet",
   openPart: "Open",
+  // Draft wording, Nishita approves.
+  lockedStep: "Finish the step above first.",
   continueToStep2: "Continue to step 2",
   nextStep: "Next step",
   finish: "Finish",

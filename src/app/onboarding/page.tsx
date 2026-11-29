@@ -27,31 +27,43 @@ export default async function OnboardingPage() {
         </h1>
         <p>{ONBOARDING_LABELS.intro}</p>
         <ol className="flex flex-col gap-3">
-          {ONBOARDING_STAGES.map((s) => (
-            <li
-              key={s.slug}
-              className="flex items-center justify-between gap-3 card-surface"
-            >
-              <span>
-                <span className="text-base text-muted">
-                  {ONBOARDING_LABELS.stepOf(s.step, ONBOARDING_STAGES.length)}
+          {ONBOARDING_STAGES.map((s, i) => {
+            // A step is locked until every step before it is finished.
+            const locked = ONBOARDING_STAGES.slice(0, i).some(
+              (earlier) => !stageDone(earlier.parts),
+            );
+            return (
+              <li
+                key={s.slug}
+                className="flex items-center justify-between gap-3 card-surface"
+              >
+                <span>
+                  <span className="text-base text-muted">
+                    {ONBOARDING_LABELS.stepOf(s.step, ONBOARDING_STAGES.length)}
+                  </span>
+                  <br />
+                  <span className="font-medium">{s.title}</span>
+                  <br />
+                  <span className="text-base text-muted">
+                    {stageDone(s.parts)
+                      ? ONBOARDING_LABELS.partDone
+                      : ONBOARDING_LABELS.partNotDone}
+                  </span>
                 </span>
-                <br />
-                <span className="font-medium">{s.title}</span>
-                <br />
-                <span className="text-base text-muted">
-                  {stageDone(s.parts)
-                    ? ONBOARDING_LABELS.partDone
-                    : ONBOARDING_LABELS.partNotDone}
-                </span>
-              </span>
-              <Button asChild variant="outline" className="px-3">
-                <Link href={`/onboarding/${s.slug}`}>
-                  {ONBOARDING_LABELS.openPart}
-                </Link>
-              </Button>
-            </li>
-          ))}
+                {locked ? (
+                  <span className="max-w-[9rem] text-right text-base text-muted">
+                    {ONBOARDING_LABELS.lockedStep}
+                  </span>
+                ) : (
+                  <Button asChild variant="outline" className="px-3">
+                    <Link href={`/onboarding/${s.slug}`}>
+                      {ONBOARDING_LABELS.openPart}
+                    </Link>
+                  </Button>
+                )}
+              </li>
+            );
+          })}
         </ol>
         {allDone && (
           <Button asChild>

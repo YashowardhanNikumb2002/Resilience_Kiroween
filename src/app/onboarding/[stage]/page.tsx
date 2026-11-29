@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { SignedInHeader } from "@/components/auth/SignedInHeader";
 import { Icon } from "@/components/icons";
 import { CompleteStageButton } from "@/components/onboarding/CompleteStageButton";
@@ -38,6 +38,13 @@ export default async function OnboardingStagePage({
     .from("onboarding_progress")
     .select("part_key");
   const done = new Set((data ?? []).map((r) => r.part_key as string));
+  // The steps go in order: a step opens only when every step before it is finished. Someone who
+  // has finished them all can reopen any step. An early step the person has not finished sends
+  // them back to it.
+  const unfinished = ONBOARDING_STAGES.slice(0, index).find(
+    (s) => !s.parts.every((key) => done.has(key)),
+  );
+  if (unfinished) redirect(`/onboarding/${unfinished.slug}`);
   const alreadyDone = stage.parts.every((key) => done.has(key));
 
   const buttonLabel = next
