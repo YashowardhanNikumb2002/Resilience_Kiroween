@@ -1,6 +1,17 @@
 # Where AI is used in Resilience (Nishita, 2026-11-28)
 
-**Status:** product intent from Nishita on 2026-11-28, for Yash and Suchith to plan. All of it is **P1**: it starts only after J1 works end to end, and only once the team has chosen an AI provider (not chosen yet, OI-6). Nothing here changes the P0 build. Yash assigns a decision number and puts it into the specs.
+**Status:** product intent from Nishita on 2026-11-28, for Yash and Suchith to plan. All of it is **P1**, except that the weekly summary is a stretch item for the demo (next section). P1 means it starts only after J1 works end to end, and only once the team has chosen an AI provider (not chosen yet, OI-6). Nothing here changes the P0 build. Yash assigns a decision number and puts it into the specs.
+
+## Decision: the weekly summary goes first, as a stretch for the demo (Nishita, 2026-11-28)
+
+The contest does not require AI inside the app. It requires the app to be built with Kiro (official rules, "What to Create", checked 2026-11-28). Nishita still wants one AI feature in the demo, so the **weekly summary (use 3)** is the first AI item:
+
+- **When:** only after J1 passes on the public URL (Dec 1 checkpoint), and only if Yash agrees it fits before Dec 4. If it does not fit, it stays P1 and is described as roadmap in the video and the write-up.
+- **Scope:** one weekly summary card on the progress screen for the demo circle. AI writes only the words, from the rule-based numbers and the linked entries. It makes no changes and no plan suggestions.
+- **Label:** "This is suggestive and AI generated, not medical advice" (Nishita's wording).
+- **Fallback:** if AI is off, fails or times out, the card shows the plain rule-based trends.
+- **Before it ships:** the provider is chosen and its terms are checked (OI-6, HC-9), the demo circle's AI assistance switch is turned on (it is off now), and the output is run through the wording rules. Nishita sees a sample summary and approves the format.
+- Uses 1 and 2 (dashboard help, planning suggestions) stay P1.
 
 ## Nishita's words
 
