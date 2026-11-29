@@ -71,9 +71,50 @@ describe("rules catch what the steering forbids", () => {
       'export const t = "Tell him a lie so he stays.";',
     ],
     ["deception-or-coercion", 'export const t = "Restrain him gently.";'],
+    ["time-left", 'export const t = "He may have months to live.";'],
+    ["time-left", 'export const t = "She is nearing the end.";'],
+    ["time-left", 'export const t = "End-stage care tips.";'],
+    [
+      "time-left",
+      'export const t = "Tips for the final stage of Alzheimer\'s.";',
+    ],
+    ["time-left", 'export const t = "She is in the last stages of dementia.";'],
+    ["time-left", 'export const t = "Final stage dementia care.";'],
+    ["time-left", 'export const t = "There is little time left.";'],
+    ["time-left", 'export const t = "How much time is left for him?";'],
+    ["time-left", 'export const t = "He is near the end.";'],
+    ["time-left", 'export const t = "How long he has left.";'],
+    ["time-left", 'export const t = "She is in the end stage.";'],
+    ["time-left", 'export const t = "Ask about the prognosis.";'],
   ];
   it.each(cases)("%s: %s", (rule, source) => {
     expect(rulesHit("src/x.ts", source)).toContain(rule);
+  });
+
+  it("time-left (S-13) leaves ordinary uses of time alone", () => {
+    for (const ok of [
+      "Time left in this shift: 20 minutes.",
+      "Enjoy the time together.",
+      "A good moment near the end of the shift.",
+      "We are nearing the end of the day.",
+      "The app never predicts how much time is left.",
+      "How much time is left in this shift?",
+      "Not much time left before the appointment.",
+      "The shift is near the end.",
+      "The movie is near the end, so we stayed up.",
+      "Record how long he has slept.",
+      "How long the person has been waiting.",
+      "The last stage of onboarding.",
+      "Final stage of setup.",
+      "How much time is left today?",
+      "How much time is left tonight?",
+      "How much time is left this afternoon?",
+    ]) {
+      expect(
+        rulesHit("src/x.ts", `export const t = ${JSON.stringify(ok)};`),
+        ok,
+      ).not.toContain("time-left");
+    }
   });
 
   it("catches wording in content and seed files", () => {

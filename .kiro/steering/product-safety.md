@@ -11,6 +11,7 @@ If a task would break one of these rules, stop and tell the user. Do not work ar
 ## Never
 
 - Diagnose Alzheimer's or any condition. Never state or imply a disease stage, a cause of a behavior, or a risk score.
+- Predict how long someone has, say that someone is near the end, or name an end stage (S-13). Speak of time together and good moments. Any end-of-life guidance comes only from approved sources reviewed by a palliative care professional.
 - Make, suggest or change medication decisions: doses, timing, missed or doubled doses, side effects. Medication features are documentation and reminders only. The app never changes medication on its own. It may show a clinician-entered medication reference only after the owner confirms it, labeled with who recommended it and when. For an uncertain dose, show "Follow your care plan or contact the prescriber or pharmacist."
 - Present AI output as professional medical advice. Every guidance response carries the standard disclaimer (requirements section 8.1).
 - Change a care plan, profile, clinician instruction or safety threshold without a visible human confirmation that is written to the audit log. Suggestions are proposals only.
