@@ -214,7 +214,7 @@ Policies call these as `(select auth.uid())` style subqueries so Postgres can ca
 | Previews (`preview_*`) | R | R | R | Select only. |
 | Intake (`intake_forms`, R15) | R, C, E, A | R, C, E | none | Autosave updates one row per section. `submit_intake()` writes draft profile fields and an inactive routine. The owner confirms. |
 | Caregiver availability (`caregiver_availability`, R15) | R all, own edit | R, E own only | R, E own only | Row-level policy `member_id = auth.uid()` for edit. The owner reads all rows. |
-| Plan suggestions (`plan_suggestions`, P1) | R, A (first) | R, A (when the owner is away or after 24 hours) | R, suggest edits | Only `approve_plan_suggestion()` applies one (OD-33). |
+| Plan suggestions (`plan_suggestions`, P1) | R, A | R, A if `can_edit_plan`; otherwise suggest edits | R, A if `can_edit_plan`; otherwise suggest edits | Only `approve_plan_suggestion()` applies one. OD-42 replaces OD-33's away and 24-hour fallback. |
 | Handoff preparation (`shift_prep_tasks`, P0 since OD-44) | R, C, E | R, E for own shifts; suggest | R, E for own shifts; suggest | The owner adds the task in the schedule (R16.1). The view `next_caregiver_card_v` is `security_invoker`. |
 | Behavior bar (`circle_bar_buttons`) | R, E through `save_bar_buttons()` | R | R | No direct write policy. |
 | Four checks (`abc_cause_checks`) | R, C, E | R, C, E | R, C, E own | Same pattern as `abc_observations`. |
