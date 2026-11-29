@@ -87,7 +87,7 @@ Defaults I kept from before: US English with no ethnic or religious detail, ten 
 |---|---|---|---|
 | Choices he can still make | Which shirt (between two). Oatmeal or toast. Walk now or after lunch. | Yes | Yes |
 | Tasks he enjoys | Looking through the family photo album. Watering tomatoes. Setting the table with a cue. | Yes | Yes |
-| A good day | "Ruthatoes watered, a walk, a song, and nobody rushing me." | Yes | Yes |
+| A good day | "Tomatoes watered, a walk, a song, and nobody rushing me." | Yes | Yes |
 
 ### Care instructions (from the care team, shown read-only)
 | Field | Text |
