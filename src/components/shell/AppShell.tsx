@@ -4,6 +4,7 @@ import { CircleBadge } from "@/components/shell/CircleBadge";
 import { BottomNav } from "@/components/shell/BottomNav";
 import { IntakeNag } from "@/components/shell/IntakeNag";
 import { DemoBanner } from "@/components/shell/DemoBanner";
+import { WhatsHappeningButton } from "@/components/shell/WhatsHappeningButton";
 import { BRAND_WORDMARK, UI_LABELS } from "@/content/ui-labels";
 import { HOME_PATH } from "@/lib/home";
 
@@ -39,13 +40,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main
         id="main"
         tabIndex={-1}
-        className="mx-auto w-full max-w-md flex-1 px-4 pb-[calc(8rem+env(safe-area-inset-bottom))] pt-4 focus:outline-none"
+        className="mx-auto w-full max-w-md flex-1 px-4 pb-[calc(12rem+env(safe-area-inset-bottom))] pt-4 focus:outline-none"
       >
         <Suspense fallback={null}>
           <IntakeNag />
         </Suspense>
         {children}
       </main>
+      <WhatsHappeningButton />
       <BottomNav />
     </div>
   );

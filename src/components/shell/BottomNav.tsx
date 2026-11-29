@@ -12,7 +12,7 @@ import { NAV_ITEMS, UI_LABELS } from "@/content/ui-labels";
  * is open to everyone, signed in or not, and the navigation cannot tell which, so it has its own
  * Back link and no navigation.
  */
-const NO_NAV_SCREENS = [
+export const NO_NAV_SCREENS = [
   /^\/sign-in(\/|$)/,
   /^\/sign-up(\/|$)/,
   /^\/invite(\/|$)/,
