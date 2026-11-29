@@ -1,0 +1,4 @@
+### 2026-11-28 · Nishita · Where AI is used in the app
+- Nishita asked where she had said the app could use AI. Kiro searched the case study history and found it in the first version (section 9, "Contextual AI"), in her notes in Appendix B, and in OD-4 and OD-29.
+- She wanted to recall a third AI idea, so Kiro listed candidates from her own notes. She then remembered it: a weekly AI summary with suggestions and notable changes, labeled with her text "This is suggestive and AI generated, not medical advice".
+- Kiro wrote the three uses (trends dashboard, planning suggestions, weekly summary) into `docs/decisions/ai-uses.md` as P1 product intent. It listed the safety rules that still apply and suggested keeping the numbers rule-based with AI writing only the words. The specs were not edited, because Yash owns them.
