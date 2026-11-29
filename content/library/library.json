@@ -1,5 +1,5 @@
 {
-  "_note": "The knowledge library (tasks 4.2 and 7.4). Nishita approved the two sources and the option texts of the two scenario cards on 2026-11-27 (#57). Fields marked in each entry's _drafted list were written by Kiro so the entry can be approved, and Nishita has not seen them yet, so On 2026-11-28 she reviewed every drafted field, kept them all, checked the alz.org terms of use and approved the two sources and the three cards. Draft entries are never shown in the app. Links and paraphrases only; no publisher text is copied (HC-9).",
+  "_note": "The knowledge library (tasks 4.2 and 7.4). Nishita approved the two sources and the option texts of the two scenario cards on 2026-11-27 (#57). Fields marked in each entry's _drafted list were written by Kiro so the entry can be approved, and Nishita has not seen them yet, so On 2026-11-28 she reviewed every drafted field, kept them all, checked the alz.org terms of use and approved the two sources and the three cards. Draft entries are never shown in the app. Links and paraphrases only; no publisher text is copied (HC-9). On 2026-11-28 Nishita approved two more sources (sundowning, repetition) and two more cards in a review form (#93). That makes 9 entries.",
   "version": 1,
   "sources": [
     {
@@ -27,6 +27,36 @@
       "applicability": "Family caregivers and aides at home when the person wants to go out or may leave alone.",
       "limitations": "General advice from a caregiver support organization. It cannot keep anyone safe on its own. Home changes must never lock a person in, and the page says so too.",
       "terms_check_note": "Linked and paraphrased in our own words. No text, images or forum posts copied (HC-9). Nishita checked the alz.org terms of use on 2026-11-28.",
+      "status": "approved",
+      "_drafted": [],
+      "reviewer": "Nishita",
+      "approved_on": "2026-11-28"
+    },
+    {
+      "slug": "alz-sundowning",
+      "title": "Sleep issues and sundowning",
+      "publisher": "Alzheimer's Association",
+      "url_or_citation": "https://www.alz.org/help-support/caregiving/stages-behaviors/sleep-issues-sundowning",
+      "published_or_reviewed_on": "2026-11-28",
+      "paraphrased_summary": "Some people living with dementia are more confused from late afternoon into the night. The page suggests a regular daily routine, busier things such as outings and bathing earlier in the day, daylight, a quieter and well-lit evening, soothing activities such as music, photos or a favorite movie, a walk, and talking to the doctor if this continues.",
+      "applicability": "Family caregivers and aides at home in the late afternoon and evening.",
+      "limitations": "General advice. Sleep problems can have physical causes that need the care team. Medication timing is for the doctor, and the app never suggests it.",
+      "terms_check_note": "Linked and paraphrased in our own words. No text, images or forum posts copied (HC-9). Nishita's alz.org terms of use check from 2026-11-28 covers this page.",
+      "status": "approved",
+      "_drafted": [],
+      "reviewer": "Nishita",
+      "approved_on": "2026-11-28"
+    },
+    {
+      "slug": "alz-repetition",
+      "title": "Repetition",
+      "publisher": "Alzheimer's Association",
+      "url_or_citation": "https://www.alz.org/help-support/caregiving/stages-behaviors/repetition",
+      "published_or_reviewed_on": "2026-11-28",
+      "paraphrased_summary": "A person may repeat a question, word or action because they do not remember, or because they are looking for comfort, security or something familiar. The page suggests responding to the feeling, answering calmly even if it is again, not arguing, gentle reassurance, an activity, and written reminders if they still help.",
+      "applicability": "Family caregivers and aides at home.",
+      "limitations": "General advice. A new or sudden increase needs the care team.",
+      "terms_check_note": "Linked and paraphrased in our own words. No text, images or forum posts copied (HC-9). Nishita's alz.org terms of use check from 2026-11-28 covers this page.",
       "status": "approved",
       "_drafted": [],
       "reviewer": "Nishita",
@@ -96,6 +126,74 @@
           "position": 3,
           "option_text": "If they still do not want to, stop. Do something calm, like a song, and offer again later. A wash with a cloth in between is fine.",
           "source": "alz-bathing"
+        }
+      ],
+      "_drafted": [],
+      "reviewer": "Nishita",
+      "approved_on": "2026-11-28"
+    },
+    {
+      "slug": "restless-late-in-the-day",
+      "scenario_key": "other_situation",
+      "title": "Restless late in the day",
+      "plain_explanation": "Late afternoon and evening can be harder for some people living with dementia. Tiredness, low light or a busy room can add to it.",
+      "uncertainty_statement": "Not every idea works. That does not mean you did something wrong.",
+      "seek_help_text": "If evenings are suddenly much harder, or sleep changes a lot, contact their clinician.",
+      "match_keywords": [
+        ["evening", "sunset", "sundown", "night", "late afternoon"],
+        ["restless", "pacing", "unsettled"]
+      ],
+      "priority": 20,
+      "status": "approved",
+      "options": [
+        {
+          "position": 1,
+          "option_text": "Plan busier things, like outings and baths, for the morning or early afternoon.",
+          "source": "alz-sundowning"
+        },
+        {
+          "position": 2,
+          "option_text": "In the evening, turn the TV and noise down and keep the room well lit.",
+          "source": "alz-sundowning"
+        },
+        {
+          "position": 3,
+          "option_text": "Try something soothing: calm music, old photos, a favorite movie, or a short walk together.",
+          "source": "alz-sundowning"
+        }
+      ],
+      "_drafted": [],
+      "reviewer": "Nishita",
+      "approved_on": "2026-11-28"
+    },
+    {
+      "slug": "asks-the-same-question-again",
+      "scenario_key": "other_situation",
+      "title": "Asks the same question again",
+      "plain_explanation": "Asking again may mean they do not remember asking, or they are looking for comfort and reassurance.",
+      "uncertainty_statement": "Not every idea works. That does not mean you did something wrong.",
+      "seek_help_text": "If repeating is new, or suddenly much more often, contact their clinician.",
+      "match_keywords": [
+        ["again", "over and over"],
+        ["same question", "same thing", "keeps asking", "repeating", "repeat"]
+      ],
+      "priority": 20,
+      "status": "approved",
+      "options": [
+        {
+          "position": 1,
+          "option_text": "Answer calmly, as if it is the first time. A calm voice and a gentle touch may help them feel safe.",
+          "source": "alz-repetition"
+        },
+        {
+          "position": 2,
+          "option_text": "Think about the feeling behind the question, and answer that too: \"Maria is at work. She'll be home at six.\"",
+          "source": "alz-repetition"
+        },
+        {
+          "position": 3,
+          "option_text": "If they can still read, write the answer on a note or a calendar where they can see it.",
+          "source": "alz-repetition"
         }
       ],
       "_drafted": [],
