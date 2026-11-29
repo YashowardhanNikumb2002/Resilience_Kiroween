@@ -82,11 +82,11 @@
    - 2.5 Handoffs, the bar, and "In danger or badly hurt? Call 911 now."
 
    Suchith: is this cheap with the current step-2 screen? The four saved parts and the database stay the same.
-3. **"A hard moment?" card.** Nishita asked what it is. Kiro explained it in chat and she decides.
-4. **"Start with step 1."** Nishita asked where this would go. Kiro explained that the app already makes people do step 1 first, and suggested leaving it out.
-5. **Record flag.** In the form Nishita chose Change. Her point is that caregivers log any hard moment, not only behaviors, and fill in the details at the end of the shift, while an emergency gets its notes later. This may differ from the in-person decision (part A of `oi-1-red-flag-decisions-2026-11-28.md`). Yash and Nishita confirm which holds. Kiro's reading: they agree, because a moment saved with "just log it" is still an observation, so the rule covers it.
-6. **No match: offer a choice.** The wording stays. Nishita adds: when nothing matches, show the closest existing situations ("Is it one of these?") plus a "None of these" button. Yash: the scenario picker from 4.4 could appear under the fallback text.
-9. **Wider keyword lists. Kiro's proposals, not yet approved:**
+2. **"A hard moment?" card.** Nishita asked what it is. Kiro explained it in chat and she decides.
+3. **"Start with step 1."** Nishita asked where this would go. Kiro explained that the app already makes people do step 1 first, and suggested leaving it out.
+4. **Record flag.** In the form Nishita chose Change. Her point is that caregivers log any hard moment, not only behaviors, and fill in the details at the end of the shift, while an emergency gets its notes later. This may differ from the in-person decision (part A of `oi-1-red-flag-decisions-2026-11-28.md`). Yash and Nishita confirm which holds. Kiro's reading: they agree, because a moment saved with "just log it" is still an observation, so the rule covers it.
+5. **No match: offer a choice.** The wording stays. Nishita adds: when nothing matches, show the closest existing situations ("Is it one of these?") plus a "None of these" button. Yash: the scenario picker from 4.4 could appear under the fallback text.
+6. **Wider keyword lists. Kiro's proposals, not yet approved:**
    - Sudden change: "not the same", "different today", "came on fast", "out of nowhere", "worse today", "much more confused", "can't do it anymore today"
    - Fall or injury: "took a tumble", "slid off", "found him on the floor", "found her on the floor", "hit the ground", "knocked his head", "knocked her head", "a cut", "is bruised", "swollen"
    - New confusion: "doesn't know me", "didn't know me", "thinks I'm", "talking to people who aren't there", "very muddled", "lost track of where", "can't find the bathroom"
