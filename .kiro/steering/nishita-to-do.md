@@ -21,7 +21,7 @@ How she answers: reply on the pull request or issue in plain words ("approve", "
 
 ## Do first (due Nov 30, the screens wait on these)
 
-1. **One wording page (task 7.9).** Kiro prepares one click-to-select page with Keep, Change or Drop per line. It covers:
+1. **One wording page (task 7.9).** It is ready: `docs/review/wording-review-2026-11-29.html` (open it in a browser; 79 lines in 7 sections, with a "Keep all in this section" button, then "Copy my answers"). It covers:
    - the new handoff words ("Add to the next shift", "Don't add", "offer again", the initials prompt)
    - "Your shift" and the time-left line
    - the availability limits note
