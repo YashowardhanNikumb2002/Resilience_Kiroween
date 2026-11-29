@@ -1,6 +1,6 @@
 # OD-44: How the caregivers' work fits together (Nishita's workflow model)
 
-**Status:** Decided by Nishita and Yash on 2026-11-28. Nishita explained the model to Yash, and they answered the follow-up questions together. Spec changes: `requirements.md` (R1.6 matrix, R2.4, R4.1, R4.2, R5, R8.13, R15.8, R15.9, R16, new R19 and R20, journeys J1 and J3), `design.md` and `tasks.md`.
+**Status:** Decided by Nishita and Yash on 2026-11-28, with a second session on 2026-11-29 (below). Nishita explained the model to Yash, and they answered the follow-up questions together. Spec changes: `requirements.md` (R1.6 matrix, R2.4, R4.1, R4.2, R5, R8.13, R15.8, R15.9, R16, new R19 and R20, journeys J1 and J3), `design.md` and `tasks.md`.
 
 ## Nishita's explanation (as given to Yash)
 
@@ -41,6 +41,37 @@ These are proposals in the spec. Nothing below ships until Nishita approves it.
 1. **Default access per role (R20.2).** Family caregiver: "Can verify medication" on, the others off, and every handoff part shown. Professional helper: all switches off, so they see only what every next caregiver always sees: the note, the tasks added to their shift, and any incident that showed the urgent safety notice.
 2. **Pre-selected carry-forward choices (R5.8).** "Add" for postponed, not attempted and needs follow-up. "Don't add" for declined, offered and not recorded.
 3. **Wording.** "Add to the next shift", "Don't add", "offer again", "Your shift", the initials prompt, the time-left line ("left in this shift", S-13), and the limits field's request not to enter health details.
+
+## Second session (2026-11-29, Nishita and Yash)
+
+They went through the conflicts with Nishita's answers file (#102) one at a time, and Nishita reworked "What's happening?".
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | The demo handoff (Ruth to Noah) | **A.** Keep the story and reshape it into the new handoff. Coverage, the good moment, completed care and the bath-time incident come from the records. The walk is "Add to the next shift", the bath is "Don't add", "Add to profile" stays, and the initials are "RB". The note is approved as drafted: "Restless around 4:30, settled after tea and a song. It's cooler after 7, so a short walk then if he's up for it. Offer the bath again tomorrow before tea, with the TV off. Please check his hearing aid batteries." |
+| 2 | The "Handoff" tour card | **B, as drafted:** "At the end of a shift, the handoff shows what you recorded. Choose which unfinished tasks go to the next caregiver, add a note if you like, and sign with your initials." It replaces the line in #97. |
+| 3 | Timing | **A.** The rest of the old P0 stays due Nov 30, and the OD-44 work is due Dec 1. Yash takes some screens off Suchith: Log a moment (3.3), the handoff (3.10), time left (3.12), availability (1.12) and access (1.14). Suchith reviews them. Yash also does the database first for 3.11 and 1.13, plus the seed and screenshots. Suchith keeps 2.3, 2.4, 2.5, 5.2 and 1.7 (by Nov 30) and the screens of 3.11 and 1.13 (by Dec 1). Log a moment is due Nov 30, because it replaces old P0 screens. Nishita's part is tasks 7.9 to 7.12. |
+| 4 | How Nishita reviews | Settled. She approves by seeing results (OD-37). Kiro prepares one click-to-select page with Keep, Change and Drop (task 7.9). |
+| 5 | Old pull requests | Closed or merged after #102. #57 was closed without merging, and its usage-log entry was kept on main through #102. #58, #79 and #98 show as merged because #102 contained their commits. |
+
+**"What's happening?" becomes "Log a moment"** (Nishita's words: it works like the ABC data collection of behavior incidents in the tool she used before, and tips are her add-on for this app):
+
+- **Name:** "Log a moment". It is a text button with no icon, floating above the navigation bar on every screen.
+- **No separate behavior bar.** Its buttons move inside Log a moment. The lookup table and the rule of at least 3 positive buttons still apply, and the owner's bar settings become "the buttons shown first".
+- **The record and the tips are one feature on one screen, shown at the same time.** Nothing is an extra step.
+- **No "What happened?" wording.** The line at the top is: "Save a hard moment or a good one. You can add more later." (option B)
+- **The safety notice is always shown** at the top, in the palette's cream and orange-brown. On a red flag it turns to the palette's urgent red, pulses twice slowly (about one second) and stays red. This is an exception to the no-flashing rule (R17.2), and it is skipped when the phone asks for reduced motion. In the red state it also shows the word "Urgent" with a warning icon, so color is not the only sign.
+- **"Is anyone in danger?" stays.** A yes marks the record so it always reaches the next caregiver.
+- **Not to be named in the app:** the tool that inspired it is a third-party trademark and is never shown in the UI or the demo.
+
+**Still open from this session**
+
+1. **Summaries:** which ones should use Log a moment data? Today the record reaches the handoff summary and progress. The weekly AI summary is a stretch item.
+2. **Profile:** data from Log a moment can reach the live profile only as a suggestion the owner confirms (R3.7, P1). Is it wanted for Dec 1?
+3. **Good moments:** they show "What helped?" instead of tips. This is how the spec works today, and Nishita did not ask to change it.
+4. **Tips per button:** the proposed mapping from moment buttons to library cards is in the design, Log a moment section. Nishita sees it in task 7.10.
+5. **Wording:** the "A hard moment?" tour card wording, now for Log a moment.
+6. **Suchith** has not seen the work split yet.
 
 ## Build order if Dec 1 runs short (proposed, not decided)
 
