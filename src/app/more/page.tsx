@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { OWNER_LABELS } from "@/content/owner-labels";
 import { PROFILE_LABELS } from "@/content/profile-labels";
+import { RECOMMENDATION_LABELS } from "@/content/recommendation-labels";
 import { ROUTINE_LABELS } from "@/content/routine-labels";
 import { ONBOARDING_LABELS } from "@/content/ui-labels";
 import { ONBOARDING_STAGES } from "@/content/onboarding";
@@ -57,6 +58,11 @@ export default async function MorePage() {
       {setupFinished && draftsWaiting && (
         <Link href="/more/intake/review?from=more" className={link}>
           {INTAKE_LABELS.reviewLink}
+        </Link>
+      )}
+      {me.status === "ok" && (
+        <Link href="/more/recommendations" className={link}>
+          {RECOMMENDATION_LABELS.link}
         </Link>
       )}
       {me.status === "ok" && (

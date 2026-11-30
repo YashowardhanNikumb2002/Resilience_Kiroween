@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { loadRecommendationLabels } from "./recommendations";
 /**
  * Reads for the Today and Tasks screens (task 2.3). Row-level security decides what comes
  * back. Nothing here writes: entries are saved through POST /api/tasks/entries, and
@@ -12,6 +13,8 @@ export type PlanTask = {
   shiftLabel: string | null;
   dueTime: string | null;
   isMedication: boolean;
+  /** Set when the task came from a confirmed item the care team recommended (R13.4, R13.6). */
+  recommendedBy: { by: string; on: string } | null;
 };
 export type PlanEntry = {
   id: string;
@@ -99,6 +102,10 @@ export async function loadDayPlan(
     const template = Array.isArray(t) ? t[0] : t;
     return template?.is_active === true;
   });
+  const labels = await loadRecommendationLabels(
+    supabase,
+    inPlan.map((d) => d.id as string),
+  );
   const tasks: PlanTask[] = inPlan.map((d) => ({
     id: d.id as string,
     name: d.name as string,
@@ -106,6 +113,7 @@ export async function loadDayPlan(
     shiftLabel: (d.shift_label as string | null) ?? null,
     dueTime: d.due_time ? (d.due_time as string).slice(0, 5) : null,
     isMedication: d.is_medication_related === true,
+    recommendedBy: labels.get(d.id as string) ?? null,
   }));
   // The latest entry for each task is the one shown.
   const latest = new Map<string, PlanEntry>();
