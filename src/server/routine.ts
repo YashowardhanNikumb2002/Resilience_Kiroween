@@ -7,7 +7,9 @@ import type {
 } from "@/lib/routine-input";
 /**
  * Reads the routine the owner edits. It is the active routine, or the newest one when none is
- * active (for example a draft from the intake). Only tasks the caregiver side made are listed:
+ * active (for example a draft from the intake). For a routine that is switched off, its tasks are
+ * listed even though they are off too: submit_intake() creates them off, and the owner must see them
+ * to review and switch the routine on. Only tasks the caregiver side made are listed:
  * clinician-recommended and plan-suggested tasks are not part of the template, and
  * save_routine_template() leaves them alone.
  */

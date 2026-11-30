@@ -1,4 +1,6 @@
-// Labels for the Today plan and Tasks screens (task 2.3). Drafts for Nishita.
+// Labels for the Today plan and Tasks screens (task 2.3). Drafts for Nishita: nothing here ships
+// until she approves it. TASK_LABELS_STATUS is the marker to change at that point.
+export const TASK_LABELS_STATUS = "draft" as const;
 // Kept apart from ui-labels.ts so task 2.3 and task 3.6 do not edit the same file.
 // Status, support level and "What got in the way?" names come from LABELS in standard-texts.ts.
 export const TASK_LABELS = {
@@ -21,6 +23,8 @@ export const TASK_LABELS = {
   notRecorded: "Not recorded yet",
   dueAt: (time: string) => `Due ${time}`,
   medicationTask: "Medication-related",
+  // A medication task that is not a verified dose is never shown as "Completed" (R4.12).
+  medNotVerified: "Recorded, not verified as given",
   sheetStatus: "What happened?",
   sheetSupport: "How much help did it take?",
   supportNotRecorded: "Not recorded",
@@ -33,7 +37,7 @@ export const TASK_LABELS = {
   save: "Save",
   saving: "Saving",
   close: "Close",
-  draftKept: "Your draft is saved on this device.",
+  draftKept: "Your draft is kept until you sign out or close this tab.",
   loadError: "We could not load the plan. Check your connection and try again.",
   saveError: "We could not save this. Your answers are still here. Try again.",
   sessionExpired: "Your session ended. Sign in again. Your answers are kept.",
@@ -44,5 +48,12 @@ export const TASK_LABELS = {
   verifiedNeedsCompleted: "A verified dose needs the status Completed.",
   conflictTitle: "This entry changed",
   conflictBody:
-    "Someone else saved a change first. The latest version is shown now. Check it, then save again.",
+    "Someone else saved a change first. Your answers are still here. Compare them with the saved version, then choose.",
+  conflictSaved: "Saved version",
+  conflictMine: "Your answers",
+  conflictNoNote: "No note",
+  useSaved: "Use the saved version",
+  keepMine: "Keep my answers",
+  draftOutdated:
+    "This entry changed after you started, so your earlier draft was not restored.",
 } as const;

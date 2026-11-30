@@ -34,6 +34,7 @@ These two steering files are the only rule source. Do not invent rules. If somet
 - "patient" in user-facing text. Use the person's preferred name or "person receiving care".
 - Infantilizing wording: "good job", "cute", baby talk.
 - Diagnostic or causal wording: "diagnosis", "symptom of", "caused by", "proves", "will work". Also any stated or implied disease stage, cause of a behavior, or risk score.
+- Time-left wording (S-13): predicting how long someone has, saying someone is near the end, "end stage", "prognosis", "months to live". Wording should speak of time together and good moments.
 - Medication advice: doses, timing, missed or doubled doses, side effects. For an uncertain dose, the only allowed text is "Follow your care plan or contact the prescriber or pharmacist."
 - Claims that the product improves clinical outcomes.
 - "worse", "decline", "failed", "better", "improving", "harder" used for support needs or trends. Check trend labels against the three allowed labels and the 10 percentage point rule.

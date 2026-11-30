@@ -45,6 +45,7 @@ export function RoutineEditor({
 }) {
   const router = useRouter();
   const [name, setName] = useState(initialName);
+  const [activate, setActivate] = useState(false);
   const [rows, setRows] = useState<Row[]>(() =>
     initialTasks.map((t) => ({ ...t, key: `task-${t.id}` })),
   );
@@ -96,6 +97,7 @@ export function RoutineEditor({
           templateId,
           expectedVersion: version,
           name,
+          activate,
           tasks: rows.map((r) => ({
             id: r.id,
             name: r.name,
@@ -134,11 +136,26 @@ export function RoutineEditor({
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       {saved ? (
         <p role="status" className="card-surface font-semibold">
-          {L.saved}
+          {isActive ? L.saved : L.savedInactive}
         </p>
       ) : null}
       {!isActive && templateId ? (
-        <p className="card-surface">{L.inactiveNote}</p>
+        <div className="card-surface flex flex-col gap-2">
+          <p>{L.inactiveNote}</p>
+          <label className="flex min-h-11 items-center gap-3">
+            <input
+              type="checkbox"
+              checked={activate}
+              onChange={(e) => setActivate(e.target.checked)}
+              aria-describedby="routine-activate-help"
+              className="size-5 shrink-0"
+            />
+            <span className="font-medium">{L.activate}</span>
+          </label>
+          <p id="routine-activate-help" className="text-base text-muted">
+            {L.activateHelp}
+          </p>
+        </div>
       ) : null}
       <div className="flex flex-col gap-1">
         <label htmlFor="routine-name" className="font-bold">
@@ -177,12 +194,16 @@ export function RoutineEditor({
               </label>
               <input
                 id={`${r.key}-name`}
+                aria-describedby={`${r.key}-name-help`}
                 value={r.name}
                 maxLength={120}
                 onChange={(e) => update(r.key, { name: e.target.value })}
                 aria-invalid={p === "name_required" || p === "name_too_long"}
                 className={input}
               />
+              <p id={`${r.key}-name-help`} className="text-base text-muted">
+                {L.nameHelp}
+              </p>
             </div>
             <div className="flex flex-col gap-1">
               <label htmlFor={`${r.key}-group`} className="font-medium">

@@ -28,6 +28,8 @@ export type PlanEntry = {
 export type CareContact = { title: string; details: string | null };
 export type DayPlan = {
   circleId: string;
+  /** The signed-in person, so a draft on this device is kept for that person only. */
+  userId: string;
   date: string;
   tasks: PlanTask[];
   entries: PlanEntry[];
@@ -50,6 +52,7 @@ export function dayInZone(zone: string, now = new Date()): string {
 export async function loadDayPlan(
   supabase: SupabaseClient,
   circleId: string,
+  userId: string,
 ): Promise<DayPlan | null> {
   const circle = await supabase
     .from("care_circles")
@@ -58,11 +61,11 @@ export async function loadDayPlan(
     .maybeSingle();
   if (circle.error || !circle.data) return null;
   const date = dayInZone(circle.data.time_zone as string);
-  const [defs, entries, contacts, templates] = await Promise.all([
+  const [defs, entries, contacts] = await Promise.all([
     supabase
       .from("task_definitions")
       .select(
-        "id, name, time_group, shift_label, due_time, is_medication_related, sort_order, template_id",
+        "id, name, time_group, shift_label, due_time, is_medication_related, sort_order, template_id, routine_templates(is_active)",
       )
       .eq("circle_id", circleId)
       .eq("is_active", true)
@@ -85,25 +88,18 @@ export async function loadDayPlan(
       .eq("kind", "care_contact")
       .not("confirmed_at", "is", null)
       .order("created_at"),
-    supabase
-      .from("routine_templates")
-      .select("id")
-      .eq("circle_id", circleId)
-      .eq("is_active", true),
   ]);
-  if (defs.error || entries.error || templates.error) return null;
-  // Only tasks of the routine that is on, plus dated tasks with no routine (from a confirmed
-  // care-team item). A switched-off routine can still hold switched-on tasks: saving an intake
-  // draft in the editor switches its tasks on, and switching a routine off leaves its tasks on.
-  // Without this the plan showed those too (found 2026-11-29; the database fix is for Yash).
-  const activeTemplates = new Set(
-    (templates.data as Row[]).map((t) => t.id as string),
-  );
-  const planDefs = (defs.data as Row[]).filter(
-    (d) =>
-      d.template_id === null || activeTemplates.has(d.template_id as string),
-  );
-  const tasks: PlanTask[] = planDefs.map((d) => ({
+  if (defs.error || entries.error) return null;
+  // A task of a routine that is switched off (for example the draft from the intake) is not part
+  // of the plan, even if the task itself is on. Tasks with no routine (clinician-recommended ones)
+  // always count.
+  const inPlan = (defs.data as Row[]).filter((d) => {
+    if (d.template_id === null || d.template_id === undefined) return true;
+    const t = d.routine_templates as Row | Row[] | null;
+    const template = Array.isArray(t) ? t[0] : t;
+    return template?.is_active === true;
+  });
+  const tasks: PlanTask[] = inPlan.map((d) => ({
     id: d.id as string,
     name: d.name as string,
     timeGroup: d.time_group as PlanTask["timeGroup"],
@@ -129,11 +125,16 @@ export async function loadDayPlan(
       version: e.version as number,
     });
   }
+  const taskIds = new Set(tasks.map((t) => t.id));
   return {
     circleId,
+    userId,
     date,
     tasks,
-    entries: [...latest.values()],
+    // Only entries of tasks that are in the plan, so "x of y recorded" never exceeds y.
+    entries: [...latest.values()].filter((e) =>
+      taskIds.has(e.taskDefinitionId),
+    ),
     // A failed contact read only means no contacts are shown; the notice line still shows.
     contacts: contacts.error
       ? []

@@ -9,7 +9,7 @@ Not legal advice. A lawyer should review the agreement and the terms of use befo
 ## Checklist
 | # | Step | Owner | Status |
 |---|---|---|---|
-| 1 | Choose the license (OD-18). Nishita votes AGPL-3.0, Yash recommends AGPL-3.0 | Team | **Waiting for Suchith and Yash to confirm** |
+| 1 | Choose the license (OD-18). Decided 2026-11-29: code under `AGPL-3.0-only`. Library entries the demo uses are public under the same license. A larger reviewed library, if built, stays out of the public repo. The hackathon rules require the repo to hold all source and assets the demo needs, so the demo entries cannot be withheld | Team | Decided. **Decided by Yash and Nishita; Suchith confirms with the ownership agreement (step 5), which must be signed first** |
 | 2 | Official license text, ready to copy to the repo root as `LICENSE` | Yash, at publication | Draft: `LICENSE-AGPL-3.0.draft.txt` (official text from gnu.org) |
 | 3 | Copyright notice, README license section, file headers, "Source code" link | Yash, Suchith | Draft: `notices.md` |
 | 4 | "Not medical advice" banner and short terms of use | Suchith (banner), attorney (terms) | Draft: `notices.md`. The banner is already required by R12.4 |
@@ -29,7 +29,7 @@ Not legal advice. A lawyer should review the agreement and the terms of use befo
 
 ## Nishita's answers to Yash's answer sheet (draft, not sent)
 ```
-License choice:            [x] AGPL-3.0  (pending Suchith and Yash)
+License choice:            [x] AGPL-3.0-only  (decided 2026-11-29 by Yash and Nishita; Suchith confirms)
 Goal (question 1):         [x] a  block closed copies and misuse
 Hosted changed copy OK (3):[ ] not answered
 Owner of copyright (4):    [ ] not answered

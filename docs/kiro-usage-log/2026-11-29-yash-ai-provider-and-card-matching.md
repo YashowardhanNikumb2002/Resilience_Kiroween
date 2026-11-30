@@ -1,0 +1,5 @@
+### 2026-11-29 · Yash · AI provider and AI card matching decision
+- Yash asked where the app uses AI. Kiro read the code and specs and found none: guidance is rule-based, and the provider was open (OI-6). Kiro then read Nishita's PR #98 and listed the questions it leaves open.
+- Kiro used web fetches of the providers' own terms and pricing pages (OpenAI, Anthropic, Amazon Bedrock, Gemini) to compare data handling and cost. It found that the Gemini terms exclude medical-advice use, and that the price of OpenAI `gpt-6-luna` and Claude Haiku 5.5 is the same.
+- Kiro proposed three AI scopes. Yash and Nishita chose card matching (the model only picks an approved card). Kiro wrote the decision as OD-43, requirements R7.16 to R7.18, a design section, tasks 4.8 and 4.9, and `docs/decisions/ai-provider-and-card-matching.md`. No application code was written.
+- Not verified by Kiro: whether `gpt-6-luna` can answer without extra reasoning tokens, and whether Haiku 5.5 is a Covered Model. Both are listed as open.

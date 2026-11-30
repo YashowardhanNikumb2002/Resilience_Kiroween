@@ -21,7 +21,7 @@ export default async function TodayPage({
   const me = await loadMyCircle();
   if (me.status !== "ok") return <OwnerNotice kind="error" />;
   const { welcome } = await searchParams;
-  const plan = await loadDayPlan(me.supabase, me.circleId);
+  const plan = await loadDayPlan(me.supabase, me.circleId, me.userId);
   // The reminder is for the people who can fill in the intake.
   const canIntake = me.role === "owner" || me.role === "family_caregiver";
   const progress = canIntake

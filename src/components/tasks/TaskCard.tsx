@@ -14,10 +14,23 @@ export function TaskCard({
   entry: PlanEntry | undefined;
   onOpen: () => void;
 }) {
-  const status = entry
+  const statusWord = entry
     ? (LABELS.taskStatus[entry.status as keyof typeof LABELS.taskStatus] ??
       entry.status)
     : TASK_LABELS.notRecorded;
+  // Only a verified administration counts as given (R4.12). A reminder or an observation on a
+  // medication task shows what it is, not "Completed".
+  const status =
+    entry &&
+    task.isMedication &&
+    entry.status === "completed" &&
+    entry.medEntryType !== "administration_verified"
+      ? entry.medEntryType
+        ? (LABELS.medicationEntryType[
+            entry.medEntryType as keyof typeof LABELS.medicationEntryType
+          ] ?? TASK_LABELS.medNotVerified)
+        : TASK_LABELS.medNotVerified
+      : statusWord;
   return (
     <button
       type="button"

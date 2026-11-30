@@ -1,5 +1,5 @@
 {
-  "_note": "Dependency license policy (task 0.9). DRAFT: the project's own license is still undecided (OD-18). This policy only checks that our dependencies can sit under a copyleft or a permissive project license. Review it again when OD-18 is decided. This is not legal advice.",
+  "_note": "Dependency license policy (task 0.9). DRAFT: the project license is decided (AGPL-3.0-only, OD-18, 2026-11-29) but this policy has not been reviewed against it yet. It only checks that our dependencies can sit under a copyleft or a permissive project license. Review it against AGPL-3.0-only before the repo goes public (task 6.6). This is not legal advice.",
   "allowed": [
     "MIT",
     "MIT-0",

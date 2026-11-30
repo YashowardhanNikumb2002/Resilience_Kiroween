@@ -453,15 +453,11 @@ describe("starting a shift", () => {
 });
 
 describe("who creates and edits shifts (R5.1, matrix 1.6)", () => {
-  it("a family caregiver creates a shift only when they are on it, and cannot edit shifts", async () => {
-    const other = await rpc(
-      "familyCaregiver",
-      "save_shift",
-      shiftArgs({ p_caregiver_ids: [h.people.professionalHelper.userId] }),
-    );
-    expect(other.error?.message).toBe("You don't have access.");
-    const own = await rpc(
-      "familyCaregiver",
+  it("only the owner creates or edits shifts: a family caregiver cannot, even for their own shift (OD-44, R19)", async () => {
+    const own = await rpc("familyCaregiver", "save_shift", shiftArgs({}));
+    expect(own.error?.message).toBe("You don't have access.");
+    const mine = await rpc(
+      "owner",
       "save_shift",
       shiftArgs({
         p_shift_date: "2026-11-27",
@@ -469,19 +465,18 @@ describe("who creates and edits shifts (R5.1, matrix 1.6)", () => {
         p_ends_at: "2026-11-27T22:00:00Z",
       }),
     );
-    expect(own.error).toBeNull();
+    expect(mine.error).toBeNull();
     const edit = await rpc(
       "familyCaregiver",
       "save_shift",
       shiftArgs({
-        p_shift_id: own.data.id,
+        p_shift_id: mine.data.id,
         p_expected_version: 1,
         p_label: "x",
       }),
     );
     expect(edit.error?.message).toBe("You don't have access.");
   });
-
   it("a helper cannot create shifts, and everyone on a shift must be in the circle", async () => {
     const helper = await rpc(
       "professionalHelper",
