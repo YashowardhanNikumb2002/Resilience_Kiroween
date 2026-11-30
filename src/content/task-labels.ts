@@ -7,6 +7,9 @@ export const TASK_LABELS_STATUS = "draft" as const;
 // Status, support level and "What got in the way?" names come from LABELS in standard-texts.ts.
 export const TASK_LABELS = {
   tasksTitle: "Tasks",
+  // Draft for Nishita (2026-11-30): owner only. Opens the routine editor, so the task shows every day.
+  addTask: "Add a task",
+  backToTasks: "Back to Tasks",
   planTitle: "Today's plan",
   planEmpty: "No tasks are planned for today.",
   openTasks: "View tasks",
