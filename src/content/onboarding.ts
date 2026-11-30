@@ -1,4 +1,3 @@
-import type { NavIcon } from "@/content/ui-labels";
 import type { OnboardingPartKey } from "@/content/ui-labels";
 
 /**
@@ -12,9 +11,8 @@ import type { OnboardingPartKey } from "@/content/ui-labels";
  *   `docs/decisions/blockers-answers-2026-11-28.md`). Notice context and Coordinate care are not
  *   written yet (Nishita asked for them in small chunks, still open), so they show
  *   `ONBOARDING_SECTION_PLACEHOLDER`.
- * - Stage titles are approved. In the tour, "Little i buttons" and "Handoff" are approved
- *   (2026-11-28) and "Today" stays as it is. "A hard moment?" is still open (Nishita asked what
- *   it is) and stays a draft.
+ * - Stage titles are approved. The tour is a draft again since 2026-11-29: it now explains the
+ *   bar at the bottom (see ONBOARDING_TOUR).
  *
  * Budget (Yash, R1.5): about 1,000 words in all at 200 words a minute. The intro and the tour use
  * about 150, which leaves about 200 words for each section.
@@ -77,39 +75,40 @@ export const ONBOARDING_SECTION_TEXT: Partial<
 export const ONBOARDING_SECTION_PLACEHOLDER =
   "The text for this section is being written.";
 
-/** Tour of the app on step 2, as annotated cards (form A). Pictures and words only: nothing here saves a record. */
+/**
+ * The quick tour on step 2 (2026-11-29, Suchith): one card for each item of the bar at the bottom,
+ * in the order of NAV_ITEMS, keyed by its address. Pictures and words only: nothing here is a
+ * link or saves a record. Draft wording for Nishita, about 150 words, within the budget above.
+ *
+ * This replaced the four earlier tour cards ("Today", "A hard moment?", "Handoff" and "Little i
+ * buttons"). "Handoff" and "Little i buttons" were approved by Nishita on 2026-11-28, so the
+ * replacement needs her approval; the earlier texts are in git history and in
+ * docs/decisions/nishita-answers-in-one-place.md. The "replay this tour" line now sits on More.
+ */
 export const ONBOARDING_TOUR = {
   heading: "A quick tour",
-  cards: [
-    {
-      icon: "tasks",
+  intro:
+    "The bar at the bottom of every screen takes you around the app. Here is what each part is for.",
+  items: {
+    "/today": {
       title: "Today",
-      // Corrected wording from the safety review on #51 (support level only for tasks that were done). Draft.
-      text: "Tap a task. Choose what happened. If it was done, choose how much help it took. Support level is not a grade.",
+      text: "Your starting point. See how many of today's tasks are recorded, tasks that need follow-up, and reminders for anything left to set up.",
     },
-    {
-      icon: "suggestion",
-      title: "A hard moment?",
-      text: "Tap a button on the bar at the bottom. It saves the moment and opens a short guide. You can finish the note later.",
+    "/tasks": {
+      title: "Tasks",
+      text: "Today's plan in the morning, afternoon and evening. Tap a task and choose what happened. If it was done, choose how much help it took. Support level is not a grade.",
     },
-    {
-      icon: "schedule",
-      title: "Handoff",
-      // Nishita's wording, lightly tidied and confirmed on 2026-11-28.
-      text: "At the end of a shift, you can add notes on anything you'd like the next caregiver to know before their shift, such as tasks left to do, incidents, changes and good moments.",
+    "/shift": {
+      title: "Shift",
+      text: "Start your shift here and read what the last caregiver left for you. At the end, add notes for the next caregiver.",
     },
-    {
-      icon: "info",
-      title: "Little i buttons",
-      // Approved by Nishita on 2026-11-28.
-      text: "Tap an i to see what it is for. You can replay this tour from the menu.",
+    "/progress": {
+      title: "Progress",
+      text: "What caregivers recorded over the past days and weeks. It describes what was recorded. It does not diagnose or explain why something changed.",
     },
-  ],
-} as const satisfies {
-  heading: string;
-  cards: readonly {
-    icon: NavIcon | "suggestion" | "info";
-    title: string;
-    text: string;
-  }[];
-};
+    "/more": {
+      title: "More",
+      text: "The person's profile, items from the care team, your availability and settings. You can replay this tour from here.",
+    },
+  },
+} as const;

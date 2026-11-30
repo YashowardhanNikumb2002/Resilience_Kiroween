@@ -22,13 +22,17 @@ type Row = Record<string, unknown>;
 export async function loadRoutine(
   supabase: SupabaseClient,
   circleId: string,
+  /** A given routine, for example the intake's draft while another routine is on. */
+  templateId?: string,
 ): Promise<
   { status: "ok"; routine: EditableRoutine | null } | { status: "error" }
 > {
-  const templates = await supabase
+  let query = supabase
     .from("routine_templates")
     .select("id, name, is_active, version")
-    .eq("circle_id", circleId)
+    .eq("circle_id", circleId);
+  if (templateId) query = query.eq("id", templateId);
+  const templates = await query
     .order("is_active", { ascending: false })
     .order("created_at", { ascending: false })
     .limit(1);

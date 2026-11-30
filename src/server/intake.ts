@@ -149,6 +149,22 @@ export async function loadDraftRoutine(
     },
   };
 }
+/**
+ * Is anything from the intake waiting for the owner: draft details, or the intake's routine while
+ * it is still switched off? True when it cannot be loaded, so the "Review the drafts" way in is
+ * never lost (2026-11-29).
+ */
+export async function ownerDraftsWaiting(
+  supabase: SupabaseClient,
+  circleId: string,
+): Promise<boolean> {
+  const review = await loadIntakeReview(supabase, circleId);
+  return (
+    review.status !== "ok" ||
+    review.data.drafts.length > 0 ||
+    (review.data.routine !== null && !review.data.routine.isActive)
+  );
+}
 /** Profile details written by the intake that the owner has not confirmed yet (owner only). */
 export async function loadIntakeReview(
   supabase: SupabaseClient,

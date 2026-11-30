@@ -86,52 +86,59 @@ export function IntakeSummary({
                 {L.checkEdit}
               </Link>
             </div>
-            <dl className="flex flex-col gap-3">
-              {def.preferredName ? (
-                <Row label={L.preferredNameLabel}>
-                  {text(answers.preferred_name) || empty}
-                </Row>
-              ) : null}
-              {def.fields.map((f) => (
-                <Row key={f.key} label={f.label}>
-                  {text(fields[f.key]) || empty}
-                </Row>
-              ))}
-              {def.situations ? (
-                <>
-                  <Row label={L.situationsLegend}>
-                    {picked.length === 0
-                      ? empty
-                      : SITUATION_OPTIONS.filter((o) => picked.includes(o.key))
-                          .map((o) => o.label)
+            {answers.nothing_to_add === true ? (
+              <p>{L.checkNothingToAdd}</p>
+            ) : (
+              <dl className="flex flex-col gap-3">
+                {def.preferredName ? (
+                  <Row label={L.preferredNameLabel}>
+                    {text(answers.preferred_name) || empty}
+                  </Row>
+                ) : null}
+                {def.fields.map((f) => (
+                  <Row key={f.key} label={f.label}>
+                    {text(fields[f.key]) || empty}
+                  </Row>
+                ))}
+                {def.situations ? (
+                  <>
+                    <Row label={L.situationsLegend}>
+                      {picked.length === 0
+                        ? empty
+                        : SITUATION_OPTIONS.filter((o) =>
+                            picked.includes(o.key),
+                          )
+                            .map((o) => o.label)
+                            .join("\n")}
+                    </Row>
+                    <Row label={L.otherSituations}>
+                      {text(answers.other) || empty}
+                    </Row>
+                  </>
+                ) : null}
+                {def.notes ? (
+                  <Row label={L.notesLabel}>{text(answers.notes) || empty}</Row>
+                ) : null}
+                {def.routine ? (
+                  <Row label={L.routineHeading}>
+                    {tasks.length === 0
+                      ? L.checkNoTasks
+                      : tasks
+                          .map(
+                            (t) =>
+                              `${t.name || "(no name)"} · ${
+                                L.groups[
+                                  t.timeGroup as keyof typeof L.groups
+                                ] ?? t.timeGroup
+                              }${t.dueTime ? ` · ${t.dueTime}` : ""}${
+                                t.medication ? " · Medication reminder" : ""
+                              }`,
+                          )
                           .join("\n")}
                   </Row>
-                  <Row label={L.otherSituations}>
-                    {text(answers.other) || empty}
-                  </Row>
-                </>
-              ) : null}
-              {def.notes ? (
-                <Row label={L.notesLabel}>{text(answers.notes) || empty}</Row>
-              ) : null}
-              {def.routine ? (
-                <Row label={L.routineHeading}>
-                  {tasks.length === 0
-                    ? L.checkNoTasks
-                    : tasks
-                        .map(
-                          (t) =>
-                            `${t.name || "(no name)"} · ${
-                              L.groups[t.timeGroup as keyof typeof L.groups] ??
-                              t.timeGroup
-                            }${t.dueTime ? ` · ${t.dueTime}` : ""}${
-                              t.medication ? " · Medication reminder" : ""
-                            }`,
-                        )
-                        .join("\n")}
-                </Row>
-              ) : null}
-            </dl>
+                ) : null}
+              </dl>
+            )}
           </section>
         );
       })}

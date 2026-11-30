@@ -37,11 +37,14 @@ export function IntakeReview({
   drafts,
   routine,
   replacesActive,
+  reviewPath = "/more/intake/review",
 }: {
   circleId: string;
   drafts: DraftField[];
   routine: DraftRoutine | null;
   replacesActive: boolean;
+  /** This page's address, so the routine editor's Back can come back to it. */
+  reviewPath?: string;
 }) {
   const router = useRouter();
   const [ticked, setTicked] = useState<Set<string>>(
@@ -87,8 +90,10 @@ export function IntakeReview({
         expectedVersion: routine.version,
       });
       if (ok) {
+        // Turning the routine on is the last setup step, so the owner goes on to Today, where the
+        // tasks now show (2026-11-29). Draft details left, if any, stay under More.
         setRoutineResult(L.routineActivated);
-        router.refresh();
+        router.push(HOME_PATH);
       } else setRoutineMessage(ownerErrorText(data?.code));
     } catch {
       setRoutineMessage(ownerErrorText("SAVE_FAILED"));
@@ -210,7 +215,11 @@ export function IntakeReview({
                 ) : null}
                 <div className="flex flex-wrap gap-2">
                   <Button asChild variant="outline">
-                    <Link href="/more/routine">{L.routineEdit}</Link>
+                    <Link
+                      href={`/more/intake/routine${reviewPath.slice("/more/intake/review".length)}`}
+                    >
+                      {L.routineEdit}
+                    </Link>
                   </Button>
                   <Button
                     type="button"

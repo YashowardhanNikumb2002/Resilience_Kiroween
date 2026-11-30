@@ -18,6 +18,11 @@ export const NO_NAV_SCREENS = [
   /^\/invite(\/|$)/,
   /^\/onboarding(\/|$)/,
   /^\/more\/intake(\/|$)/,
+  // Availability is a setup step too: after onboarding it has "Skip for now", and from More it
+  // has its own Back link (2026-11-29).
+  /^\/more\/availability(\/|$)/,
+  // Sign out has one job. With the navigation it became a way around the intake (2026-11-29).
+  /^\/sign-out(\/|$)/,
   /^\/safety(\/|$)/,
 ];
 

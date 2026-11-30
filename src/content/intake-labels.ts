@@ -185,6 +185,11 @@ export const INTAKE_LABELS = {
   routineStillDraft:
     'The routine is not on yet. Turn it on from "Review the drafts" when you are ready.',
   goToToday: "Go to Today",
+  // Draft for Nishita (2026-11-29): the "later" link under "Review the drafts".
+  doThisLater: "Do this later and go to Today",
+  // Draft for Nishita (2026-11-29): the intake list once everything is sent and nothing waits.
+  setupDone:
+    "Setup is finished. Change any detail on the profile screen, or the routine in More.",
   // Check your answers (draft wording, Nishita approves).
   checkLink: "Check your answers",
   checkLinkHelp:
@@ -203,6 +208,15 @@ export const INTAKE_LABELS = {
   keptName:
     "The profile already has a preferred name, so the name you typed was not used. Change the name in the profile.",
   reviewLink: "Review the drafts",
+  backToReview: "Back to the drafts",
+  // Drafts for Nishita (2026-11-29).
+  nothingToAdd: "Nothing to add here",
+  nothingToAddHelp:
+    "Tick this if nothing in this section applies right now. You can fill it in later.",
+  checkNothingToAdd: "Nothing to add.",
+  // Draft for Nishita (2026-11-29): shown once everything is saved and only the drafts wait.
+  draftsWaiting:
+    "Your answers are saved. Review the drafts to turn on the routine and finish setting up.",
   reviewNote: "The owner reviews the drafts and turns on the routine.",
   ownerOnlyNote: "Only the owner can review the drafts.",
   lockedHeading: "Set up the profile",

@@ -16,9 +16,9 @@ export default async function RoutinePage({
 }) {
   const owner = await loadOwnerCircle();
   if (owner.status !== "ok") return <OwnerNotice kind={owner.status} />;
+  const { saved } = await searchParams;
   const loaded = await loadRoutine(owner.supabase, owner.circleId);
   if (loaded.status !== "ok") return <OwnerNotice kind="error" />;
-  const { saved } = await searchParams;
   const routine = loaded.routine;
   return (
     <div className="flex flex-col gap-4">

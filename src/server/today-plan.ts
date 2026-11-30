@@ -58,11 +58,11 @@ export async function loadDayPlan(
     .maybeSingle();
   if (circle.error || !circle.data) return null;
   const date = dayInZone(circle.data.time_zone as string);
-  const [defs, entries, contacts] = await Promise.all([
+  const [defs, entries, contacts, templates] = await Promise.all([
     supabase
       .from("task_definitions")
       .select(
-        "id, name, time_group, shift_label, due_time, is_medication_related, sort_order",
+        "id, name, time_group, shift_label, due_time, is_medication_related, sort_order, template_id",
       )
       .eq("circle_id", circleId)
       .eq("is_active", true)
@@ -85,9 +85,25 @@ export async function loadDayPlan(
       .eq("kind", "care_contact")
       .not("confirmed_at", "is", null)
       .order("created_at"),
+    supabase
+      .from("routine_templates")
+      .select("id")
+      .eq("circle_id", circleId)
+      .eq("is_active", true),
   ]);
-  if (defs.error || entries.error) return null;
-  const tasks: PlanTask[] = (defs.data as Row[]).map((d) => ({
+  if (defs.error || entries.error || templates.error) return null;
+  // Only tasks of the routine that is on, plus dated tasks with no routine (from a confirmed
+  // care-team item). A switched-off routine can still hold switched-on tasks: saving an intake
+  // draft in the editor switches its tasks on, and switching a routine off leaves its tasks on.
+  // Without this the plan showed those too (found 2026-11-29; the database fix is for Yash).
+  const activeTemplates = new Set(
+    (templates.data as Row[]).map((t) => t.id as string),
+  );
+  const planDefs = (defs.data as Row[]).filter(
+    (d) =>
+      d.template_id === null || activeTemplates.has(d.template_id as string),
+  );
+  const tasks: PlanTask[] = planDefs.map((d) => ({
     id: d.id as string,
     name: d.name as string,
     timeGroup: d.time_group as PlanTask["timeGroup"],

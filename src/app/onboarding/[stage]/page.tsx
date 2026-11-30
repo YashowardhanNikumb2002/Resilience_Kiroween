@@ -12,7 +12,11 @@ import {
   ONBOARDING_TOUR,
   STAGE_ONE_INTRO,
 } from "@/content/onboarding";
-import { ONBOARDING_LABELS, ONBOARDING_PARTS } from "@/content/ui-labels";
+import {
+  NAV_ITEMS,
+  ONBOARDING_LABELS,
+  ONBOARDING_PARTS,
+} from "@/content/ui-labels";
 import { serverClient } from "@/server/supabase";
 
 // One onboarding step (task 1.7, decision record on #51). Step 1 "Your role" holds Understand
@@ -104,21 +108,26 @@ export default async function OnboardingStagePage({
             <h2 id="tour-heading" className="text-2xl font-bold text-primary">
               {ONBOARDING_TOUR.heading}
             </h2>
+            <p>{ONBOARDING_TOUR.intro}</p>
+            {/* A picture of the bar, not the bar: no links, so the tour cannot be skipped. */}
             <ol className="flex flex-col gap-3">
-              {ONBOARDING_TOUR.cards.map((card) => (
-                <li key={card.title} className="card-surface flex gap-4">
-                  <span
-                    aria-hidden="true"
-                    className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"
-                  >
-                    <Icon name={card.icon} className="size-7" />
-                  </span>
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <h3 className="text-lg font-bold">{card.title}</h3>
-                    <p>{card.text}</p>
-                  </div>
-                </li>
-              ))}
+              {NAV_ITEMS.map((item) => {
+                const card = ONBOARDING_TOUR.items[item.href];
+                return (
+                  <li key={item.href} className="card-surface flex gap-4">
+                    <span
+                      aria-hidden="true"
+                      className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"
+                    >
+                      <Icon name={item.icon} className="size-7" />
+                    </span>
+                    <div className="flex min-w-0 flex-col gap-1">
+                      <h3 className="text-lg font-bold">{card.title}</h3>
+                      <p>{card.text}</p>
+                    </div>
+                  </li>
+                );
+              })}
             </ol>
           </section>
         )}

@@ -8,6 +8,7 @@ import {
 import { RoleSelect } from "@/components/owner/RoleSelect";
 import { Button } from "@/components/ui/button";
 import {
+  ESSENTIAL_SECTIONS,
   INTAKE_LABELS as L,
   SITUATION_OPTIONS,
   type IntakeSectionDef,
@@ -35,6 +36,8 @@ type State = {
   other: string;
   notes: string;
   routine: TaskRow[];
+  /** "Nothing to add here": the section is saved with no answers, so step 1 can be sent. */
+  nothingToAdd: boolean;
 };
 const isObject = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
@@ -76,10 +79,23 @@ function fromAnswers(
     other: typeof answers.other === "string" ? answers.other : "",
     notes: typeof answers.notes === "string" ? answers.notes : "",
     routine,
+    nothingToAdd: answers.nothing_to_add === true,
   };
+}
+/**
+ * Step 1 sections other than the first can be sent with nothing in them. The first section holds
+ * the preferred name, which the person's profile needs, so it always needs an answer.
+ */
+function canSendEmpty(def: IntakeSectionDef): boolean {
+  return (
+    ESSENTIAL_SECTIONS.includes(def.key) && def.key !== "identity_connection"
+  );
 }
 /** Builds the answers the database expects for this section. */
 function toAnswers(def: IntakeSectionDef, s: State): Record<string, unknown> {
+  // Only the flag is sent, so no earlier answer of this section reaches the profile. What was
+  // typed stays on the screen until reload, so unticking brings it back (2026-11-29).
+  if (s.nothingToAdd && canSendEmpty(def)) return { nothing_to_add: true };
   const out: Record<string, unknown> = {};
   if (def.preferredName && s.preferredName.trim() !== "")
     out.preferred_name = s.preferredName.trim();
@@ -118,11 +134,14 @@ export function IntakeSection({
   def,
   initialAnswers,
   initialVersion,
+  backHref = "/more/intake",
 }: {
   circleId: string;
   def: IntakeSectionDef;
   initialAnswers: Record<string, unknown>;
   initialVersion: number | null;
+  /** Where "Save and go back" leads. */
+  backHref?: string;
 }) {
   const router = useRouter();
   const [state, setState] = useState<State>(() =>
@@ -135,6 +154,7 @@ export function IntakeSection({
     answers: Record<string, unknown>;
   } | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const canBeEmpty = canSendEmpty(def);
   const answers = toAnswers(def, state);
   const answersJson = JSON.stringify(answers);
   const answersRef = useRef(answers);
@@ -238,7 +258,7 @@ export function IntakeSection({
   async function saveAndBack() {
     setLeaving(true);
     const saved = await flush();
-    if (saved) router.push("/more/intake");
+    if (saved) router.push(backHref);
     else setLeaving(false);
   }
   const setField = (key: string, value: string) =>
@@ -275,256 +295,290 @@ export function IntakeSection({
           </div>
         </div>
       ) : null}
-      {def.preferredName ? (
-        <div className="flex flex-col gap-1">
-          <label htmlFor="preferred-name" className="font-bold">
-            {L.preferredNameLabel}
-          </label>
-          <p id="preferred-name-help" className="text-muted">
-            {L.preferredNameHelp}
-          </p>
+      {canBeEmpty ? (
+        <label className="flex min-h-11 items-start gap-3 card-surface">
           <input
-            id="preferred-name"
-            value={state.preferredName}
-            maxLength={60}
-            aria-describedby="preferred-name-help"
+            type="checkbox"
+            checked={state.nothingToAdd}
             onChange={(e) =>
-              setState((s) => ({ ...s, preferredName: e.target.value }))
+              setState((s) => ({ ...s, nothingToAdd: e.target.checked }))
             }
-            className={inputClass}
+            className="mt-1 size-5 shrink-0"
           />
-        </div>
+          <span className="flex flex-col gap-1">
+            <span className="font-bold">{L.nothingToAdd}</span>
+            <span className="text-muted">{L.nothingToAddHelp}</span>
+          </span>
+        </label>
       ) : null}
-      {def.fields.map((f) => (
-        <div key={f.key} className="flex flex-col gap-1">
-          <label htmlFor={`f-${f.key}`} className="font-bold">
-            {f.label}
-          </label>
-          {f.help ? (
-            <p id={`f-${f.key}-help`} className="text-muted">
-              {f.help}
-            </p>
-          ) : null}
-          {f.multiline ? (
-            <textarea
-              id={`f-${f.key}`}
-              rows={3}
-              maxLength={2000}
-              value={state.fields[f.key] ?? ""}
-              aria-describedby={f.help ? `f-${f.key}-help` : undefined}
-              onChange={(e) => setField(f.key, e.target.value)}
-              className={inputClass}
-            />
-          ) : (
-            <input
-              id={`f-${f.key}`}
-              maxLength={2000}
-              value={state.fields[f.key] ?? ""}
-              aria-describedby={f.help ? `f-${f.key}-help` : undefined}
-              onChange={(e) => setField(f.key, e.target.value)}
-              className={inputClass}
-            />
-          )}
-        </div>
-      ))}
-      {def.situations ? (
+      {state.nothingToAdd ? null : (
         <>
-          <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 font-bold">{L.situationsLegend}</legend>
-            {SITUATION_OPTIONS.map((o) => (
-              <label key={o.key} className="flex min-h-11 items-center gap-3">
-                <input
-                  type="checkbox"
-                  checked={state.situations.includes(o.key)}
-                  onChange={(e) =>
-                    setState((s) => ({
-                      ...s,
-                      situations: e.target.checked
-                        ? [...s.situations, o.key]
-                        : s.situations.filter((k) => k !== o.key),
-                    }))
-                  }
-                  className="size-5 shrink-0"
-                />
-                <span className="font-medium">{o.label}</span>
+          {def.preferredName ? (
+            <div className="flex flex-col gap-1">
+              <label htmlFor="preferred-name" className="font-bold">
+                {L.preferredNameLabel}
               </label>
-            ))}
-          </fieldset>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="other-situations" className="font-bold">
-              {L.otherSituations}
-            </label>
-            <textarea
-              id="other-situations"
-              rows={3}
-              maxLength={2000}
-              value={state.other}
-              onChange={(e) =>
-                setState((s) => ({ ...s, other: e.target.value }))
-              }
-              className={inputClass}
-            />
-          </div>
-        </>
-      ) : null}
-      {def.notes ? (
-        <div className="flex flex-col gap-1">
-          <label htmlFor="care-notes" className="font-bold">
-            {L.notesLabel}
-          </label>
-          <p id="care-notes-help" className="text-muted">
-            {L.notesHelp}
-          </p>
-          <textarea
-            id="care-notes"
-            rows={6}
-            maxLength={4000}
-            value={state.notes}
-            aria-describedby="care-notes-help"
-            onChange={(e) => setState((s) => ({ ...s, notes: e.target.value }))}
-            className={inputClass}
-          />
-        </div>
-      ) : null}
-      {def.routine ? (
-        <section className="flex flex-col gap-3" aria-labelledby="routine-h">
-          <h2 id="routine-h" className="text-2xl font-bold text-primary">
-            {L.routineHeading}
-          </h2>
-          <p>{L.routineHelp}</p>
-          {state.routine.map((t, i) => (
-            <div
-              key={t.key}
-              role="group"
-              aria-labelledby={`${t.key}-h`}
-              className="card-surface flex flex-col gap-3"
-            >
-              <h3 id={`${t.key}-h`} className="text-lg font-bold">
-                {L.routineTask(i + 1)}
-              </h3>
-              <div className="flex flex-col gap-1">
-                <label htmlFor={`${t.key}-name`} className="font-medium">
-                  {L.taskName}
-                </label>
+              <p id="preferred-name-help" className="text-muted">
+                {L.preferredNameHelp}
+              </p>
+              <input
+                id="preferred-name"
+                value={state.preferredName}
+                maxLength={60}
+                aria-describedby="preferred-name-help"
+                onChange={(e) =>
+                  setState((s) => ({ ...s, preferredName: e.target.value }))
+                }
+                className={inputClass}
+              />
+            </div>
+          ) : null}
+          {def.fields.map((f) => (
+            <div key={f.key} className="flex flex-col gap-1">
+              <label htmlFor={`f-${f.key}`} className="font-bold">
+                {f.label}
+              </label>
+              {f.help ? (
+                <p id={`f-${f.key}-help`} className="text-muted">
+                  {f.help}
+                </p>
+              ) : null}
+              {f.multiline ? (
+                <textarea
+                  id={`f-${f.key}`}
+                  rows={3}
+                  maxLength={2000}
+                  value={state.fields[f.key] ?? ""}
+                  aria-describedby={f.help ? `f-${f.key}-help` : undefined}
+                  onChange={(e) => setField(f.key, e.target.value)}
+                  className={inputClass}
+                />
+              ) : (
                 <input
-                  id={`${t.key}-name`}
-                  value={t.name}
-                  maxLength={120}
-                  onChange={(e) => updateTask(t.key, { name: e.target.value })}
+                  id={`f-${f.key}`}
+                  maxLength={2000}
+                  value={state.fields[f.key] ?? ""}
+                  aria-describedby={f.help ? `f-${f.key}-help` : undefined}
+                  onChange={(e) => setField(f.key, e.target.value)}
+                  className={inputClass}
+                />
+              )}
+            </div>
+          ))}
+          {def.situations ? (
+            <>
+              <fieldset className="flex flex-col gap-1">
+                <legend className="mb-1 font-bold">{L.situationsLegend}</legend>
+                {SITUATION_OPTIONS.map((o) => (
+                  <label
+                    key={o.key}
+                    className="flex min-h-11 items-center gap-3"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={state.situations.includes(o.key)}
+                      onChange={(e) =>
+                        setState((s) => ({
+                          ...s,
+                          situations: e.target.checked
+                            ? [...s.situations, o.key]
+                            : s.situations.filter((k) => k !== o.key),
+                        }))
+                      }
+                      className="size-5 shrink-0"
+                    />
+                    <span className="font-medium">{o.label}</span>
+                  </label>
+                ))}
+              </fieldset>
+              <div className="flex flex-col gap-1">
+                <label htmlFor="other-situations" className="font-bold">
+                  {L.otherSituations}
+                </label>
+                <textarea
+                  id="other-situations"
+                  rows={3}
+                  maxLength={2000}
+                  value={state.other}
+                  onChange={(e) =>
+                    setState((s) => ({ ...s, other: e.target.value }))
+                  }
                   className={inputClass}
                 />
               </div>
-              <div className="flex flex-col gap-1">
-                <label htmlFor={`${t.key}-group`} className="font-medium">
-                  {L.taskTime}
-                </label>
-                <RoleSelect
-                  id={`${t.key}-group`}
-                  value={t.timeGroup}
-                  onChange={(e) =>
-                    updateTask(t.key, { timeGroup: e.target.value as Group })
-                  }
-                >
-                  {GROUPS.map((g) => (
-                    <option key={g} value={g}>
-                      {L.groups[g]}
-                    </option>
-                  ))}
-                </RoleSelect>
-              </div>
-              {t.isMedication ? null : (
-                <div className="flex flex-col gap-1">
-                  <label htmlFor={`${t.key}-time`} className="font-medium">
-                    {L.taskExactTime}
-                  </label>
-                  <input
-                    id={`${t.key}-time`}
-                    type="time"
-                    value={t.dueTime}
-                    onChange={(e) =>
-                      updateTask(t.key, { dueTime: e.target.value })
-                    }
-                    className={inputClass}
-                  />
-                </div>
-              )}
-              <div className="flex flex-col gap-1">
-                <label htmlFor={`${t.key}-cat`} className="font-medium">
-                  {L.taskCategory}
-                </label>
-                <RoleSelect
-                  id={`${t.key}-cat`}
-                  value={t.category}
-                  onChange={(e) =>
-                    updateTask(t.key, { category: e.target.value as Category })
-                  }
-                >
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {L.categories[c]}
-                    </option>
-                  ))}
-                </RoleSelect>
-              </div>
-              <label className="flex min-h-11 items-center gap-3">
-                <input
-                  type="checkbox"
-                  checked={t.isMedication}
-                  onChange={(e) =>
-                    updateTask(t.key, {
-                      isMedication: e.target.checked,
-                      dueTime: e.target.checked ? "" : t.dueTime,
-                    })
-                  }
-                  className="size-5 shrink-0"
-                />
-                <span className="font-medium">{L.taskMedication}</span>
-              </label>
-              {t.isMedication ? (
-                <p className="text-muted">{L.medicationNote}</p>
-              ) : null}
-              <Button
-                type="button"
-                variant="outline"
-                className="self-start"
-                onClick={() =>
-                  setState((s) => ({
-                    ...s,
-                    routine: s.routine.filter((x) => x.key !== t.key),
-                  }))
-                }
-              >
-                {L.routineRemove}
-              </Button>
-            </div>
-          ))}
-          {state.routine.length < MAX_TASKS ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="self-start"
-              onClick={() =>
-                setState((s) => ({
-                  ...s,
-                  routine: [
-                    ...s.routine,
-                    {
-                      key: crypto.randomUUID(),
-                      name: "",
-                      timeGroup: "morning",
-                      dueTime: "",
-                      category: "other",
-                      isMedication: false,
-                    },
-                  ],
-                }))
-              }
-            >
-              {L.routineAdd}
-            </Button>
+            </>
           ) : null}
-        </section>
-      ) : null}
+          {def.notes ? (
+            <div className="flex flex-col gap-1">
+              <label htmlFor="care-notes" className="font-bold">
+                {L.notesLabel}
+              </label>
+              <p id="care-notes-help" className="text-muted">
+                {L.notesHelp}
+              </p>
+              <textarea
+                id="care-notes"
+                rows={6}
+                maxLength={4000}
+                value={state.notes}
+                aria-describedby="care-notes-help"
+                onChange={(e) =>
+                  setState((s) => ({ ...s, notes: e.target.value }))
+                }
+                className={inputClass}
+              />
+            </div>
+          ) : null}
+          {def.routine ? (
+            <section
+              className="flex flex-col gap-3"
+              aria-labelledby="routine-h"
+            >
+              <h2 id="routine-h" className="text-2xl font-bold text-primary">
+                {L.routineHeading}
+              </h2>
+              <p>{L.routineHelp}</p>
+              {state.routine.map((t, i) => (
+                <div
+                  key={t.key}
+                  role="group"
+                  aria-labelledby={`${t.key}-h`}
+                  className="card-surface flex flex-col gap-3"
+                >
+                  <h3 id={`${t.key}-h`} className="text-lg font-bold">
+                    {L.routineTask(i + 1)}
+                  </h3>
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor={`${t.key}-name`} className="font-medium">
+                      {L.taskName}
+                    </label>
+                    <input
+                      id={`${t.key}-name`}
+                      value={t.name}
+                      maxLength={120}
+                      onChange={(e) =>
+                        updateTask(t.key, { name: e.target.value })
+                      }
+                      className={inputClass}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor={`${t.key}-group`} className="font-medium">
+                      {L.taskTime}
+                    </label>
+                    <RoleSelect
+                      id={`${t.key}-group`}
+                      value={t.timeGroup}
+                      onChange={(e) =>
+                        updateTask(t.key, {
+                          timeGroup: e.target.value as Group,
+                        })
+                      }
+                    >
+                      {GROUPS.map((g) => (
+                        <option key={g} value={g}>
+                          {L.groups[g]}
+                        </option>
+                      ))}
+                    </RoleSelect>
+                  </div>
+                  {t.isMedication ? null : (
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor={`${t.key}-time`} className="font-medium">
+                        {L.taskExactTime}
+                      </label>
+                      <input
+                        id={`${t.key}-time`}
+                        type="time"
+                        value={t.dueTime}
+                        onChange={(e) =>
+                          updateTask(t.key, { dueTime: e.target.value })
+                        }
+                        className={inputClass}
+                      />
+                    </div>
+                  )}
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor={`${t.key}-cat`} className="font-medium">
+                      {L.taskCategory}
+                    </label>
+                    <RoleSelect
+                      id={`${t.key}-cat`}
+                      value={t.category}
+                      onChange={(e) =>
+                        updateTask(t.key, {
+                          category: e.target.value as Category,
+                        })
+                      }
+                    >
+                      {CATEGORIES.map((c) => (
+                        <option key={c} value={c}>
+                          {L.categories[c]}
+                        </option>
+                      ))}
+                    </RoleSelect>
+                  </div>
+                  <label className="flex min-h-11 items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={t.isMedication}
+                      onChange={(e) =>
+                        updateTask(t.key, {
+                          isMedication: e.target.checked,
+                          dueTime: e.target.checked ? "" : t.dueTime,
+                        })
+                      }
+                      className="size-5 shrink-0"
+                    />
+                    <span className="font-medium">{L.taskMedication}</span>
+                  </label>
+                  {t.isMedication ? (
+                    <p className="text-muted">{L.medicationNote}</p>
+                  ) : null}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="self-start"
+                    onClick={() =>
+                      setState((s) => ({
+                        ...s,
+                        routine: s.routine.filter((x) => x.key !== t.key),
+                      }))
+                    }
+                  >
+                    {L.routineRemove}
+                  </Button>
+                </div>
+              ))}
+              {state.routine.length < MAX_TASKS ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="self-start"
+                  onClick={() =>
+                    setState((s) => ({
+                      ...s,
+                      routine: [
+                        ...s.routine,
+                        {
+                          key: crypto.randomUUID(),
+                          name: "",
+                          timeGroup: "morning",
+                          dueTime: "",
+                          category: "other",
+                          isMedication: false,
+                        },
+                      ],
+                    }))
+                  }
+                >
+                  {L.routineAdd}
+                </Button>
+              ) : null}
+            </section>
+          ) : null}
+        </>
+      )}
       {message ? (
         <p role="alert" className="font-semibold text-urgent">
           {message}

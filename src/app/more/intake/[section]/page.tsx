@@ -14,10 +14,14 @@ export const dynamic = "force-dynamic";
 // a person can leave and come back on any device.
 export default async function IntakeSectionPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ section: string }>;
+  searchParams: Promise<{ welcome?: string }>;
 }) {
   const { section } = await params;
+  const { welcome } = await searchParams;
+  const back = welcome === "1" ? "/more/intake?welcome=1" : "/more/intake";
   if (!isIntakeSection(section)) notFound();
   const me = await loadMyCircle();
   if (me.status !== "ok") return <OwnerNotice kind="error" />;
@@ -29,7 +33,7 @@ export default async function IntakeSectionPage({
   const form = loaded.forms[section];
   return (
     <div className="flex flex-col gap-4">
-      <BackLink href="/more/intake" label={L.back} />
+      <BackLink href={back} label={L.back} />
       <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
         {def.title}
       </h1>
@@ -41,6 +45,7 @@ export default async function IntakeSectionPage({
         def={def}
         initialAnswers={form.answers}
         initialVersion={form.version}
+        backHref={back}
       />
     </div>
   );

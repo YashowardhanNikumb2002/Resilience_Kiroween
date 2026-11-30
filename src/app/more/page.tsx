@@ -5,7 +5,7 @@ import { ROUTINE_LABELS } from "@/content/routine-labels";
 import { ONBOARDING_LABELS } from "@/content/ui-labels";
 import { ONBOARDING_STAGES } from "@/content/onboarding";
 import { INTAKE_LABELS, INTAKE_SECTION_KEYS } from "@/content/intake-labels";
-import { loadIntakeForms } from "@/server/intake";
+import { loadIntakeForms, ownerDraftsWaiting } from "@/server/intake";
 import { loadMyCircle } from "@/server/my-circle";
 import { loadOwnerCircle } from "@/server/owner-circle";
 
@@ -20,15 +20,26 @@ export default async function MorePage() {
   const canIntake =
     me.status === "ok" &&
     (me.role === "owner" || me.role === "family_caregiver");
-  // Once every section has been reviewed by the owner, the setup is finished and the link goes
-  // away. After that, details are changed on the profile screen. If the progress cannot be
-  // loaded, the link stays.
+  // "Set up the profile" goes away once the intake is done: every section sent or saved to the
+  // profile (2026-11-29). After that, details are changed on the profile screen. If the progress
+  // cannot be loaded, the link stays.
   let setupFinished = false;
+  // What the intake left for the owner to review: draft details a family caregiver sent, or the
+  // routine the intake made, which stays off until the owner turns it on. The owner gets a
+  // "Review the drafts" link for it instead of the setup link. If it cannot be loaded, the link
+  // shows, so the owner never loses the way to turn the routine on.
+  let draftsWaiting = false;
   if (canIntake) {
     const loaded = await loadIntakeForms(me.supabase, me.circleId);
     setupFinished =
       loaded.status === "ok" &&
-      INTAKE_SECTION_KEYS.every((k) => loaded.forms[k].status === "reviewed");
+      INTAKE_SECTION_KEYS.every(
+        (k) =>
+          loaded.forms[k].status === "submitted" ||
+          loaded.forms[k].status === "reviewed",
+      );
+    if (me.role === "owner")
+      draftsWaiting = await ownerDraftsWaiting(me.supabase, me.circleId);
   }
   return (
     <div className="flex flex-col gap-4">
@@ -41,6 +52,11 @@ export default async function MorePage() {
       {canIntake && !setupFinished && (
         <Link href="/more/intake" className={link}>
           {INTAKE_LABELS.menuLink}
+        </Link>
+      )}
+      {setupFinished && draftsWaiting && (
+        <Link href="/more/intake/review?from=more" className={link}>
+          {INTAKE_LABELS.reviewLink}
         </Link>
       )}
       {me.status === "ok" && (

@@ -24,10 +24,16 @@ export function IntakeSubmit({
   circleId,
   canSend,
   isOwner,
+  reviewHref = null,
+  setupDone = false,
 }: {
   circleId: string;
   canSend: boolean;
   isOwner: boolean;
+  /** Set when nothing is left to send but drafts wait for the owner: show the way on instead. */
+  reviewHref?: string | null;
+  /** Everything is sent and nothing waits: show the way to Today instead of a dead button. */
+  setupDone?: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -95,24 +101,39 @@ export function IntakeSubmit({
           ) : null}
           {result.fieldsKept > 0 ? <p>{L.keptConfirmed}</p> : null}
           {result.preferredNameKept ? <p>{L.keptName}</p> : null}
-          {isOwner ? (
-            <Link
-              href="/more/intake/review"
-              className="font-semibold text-primary underline"
-            >
-              {L.reviewLink}
-            </Link>
+          {/* Something left to review (the draft routine, or details a caregiver sent): the review
+              is the next step, so it is the main button, and Today is a small "later" link. With
+              nothing left, only Today (2026-11-29). */}
+          {isOwner &&
+          (result.routineTasks > 0 ||
+            result.confirmed < result.fieldsNew + result.fieldsUpdated) ? (
+            <>
+              <Link
+                href="/more/intake/review"
+                className="btn-primary inline-flex min-h-11 items-center justify-center self-start px-5 font-semibold"
+              >
+                {L.reviewLink}
+              </Link>
+              <Link
+                href={HOME_PATH}
+                className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
+              >
+                {L.doThisLater}
+              </Link>
+            </>
           ) : (
-            <p>{L.reviewNote}</p>
+            <>
+              {isOwner ? null : <p>{L.reviewNote}</p>}
+              {result.confirmed > 0 ? (
+                <Link
+                  href={HOME_PATH}
+                  className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
+                >
+                  {L.goToToday}
+                </Link>
+              ) : null}
+            </>
           )}
-          {result.confirmed > 0 ? (
-            <Link
-              href={HOME_PATH}
-              className="font-semibold text-primary underline"
-            >
-              {L.goToToday}
-            </Link>
-          ) : null}
         </div>
       ) : null}
       {message ? (
@@ -120,21 +141,51 @@ export function IntakeSubmit({
           {message}
         </p>
       ) : null}
-      {canSend ? null : <p className="text-muted">{L.nothingToSend}</p>}
-      <Button
-        type="button"
-        onClick={send}
-        disabled={busy || !canSend}
-        className="btn-primary self-start"
-      >
-        {busy
-          ? isOwner
-            ? L.ownerSubmitting
-            : L.submitting
-          : isOwner
-            ? L.ownerSubmit
-            : L.submit}
-      </Button>
+      {!canSend && setupDone && !reviewHref && !result ? (
+        <>
+          <p>{L.setupDone}</p>
+          <Link
+            href={HOME_PATH}
+            className="btn-primary inline-flex min-h-11 items-center justify-center self-start px-5 font-semibold"
+          >
+            {L.goToToday}
+          </Link>
+        </>
+      ) : !canSend && reviewHref && !result ? (
+        <>
+          <p>{L.draftsWaiting}</p>
+          <Link
+            href={reviewHref}
+            className="btn-primary inline-flex min-h-11 items-center justify-center self-start px-5 font-semibold"
+          >
+            {L.reviewLink}
+          </Link>
+          <Link
+            href={HOME_PATH}
+            className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
+          >
+            {L.doThisLater}
+          </Link>
+        </>
+      ) : (
+        <>
+          {canSend ? null : <p className="text-muted">{L.nothingToSend}</p>}
+          <Button
+            type="button"
+            onClick={send}
+            disabled={busy || !canSend}
+            className="btn-primary self-start"
+          >
+            {busy
+              ? isOwner
+                ? L.ownerSubmitting
+                : L.submitting
+              : isOwner
+                ? L.ownerSubmit
+                : L.submit}
+          </Button>
+        </>
+      )}
     </section>
   );
 }

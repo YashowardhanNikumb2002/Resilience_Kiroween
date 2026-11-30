@@ -31,6 +31,7 @@ export function RoutineEditor({
   initialTasks,
   isActive,
   saved,
+  returnTo = null,
 }: {
   circleId: string;
   templateId: string | null;
@@ -39,6 +40,8 @@ export function RoutineEditor({
   initialTasks: RoutineTaskInput[];
   isActive: boolean;
   saved: boolean;
+  /** Set when opened from "Review the drafts": a save goes back there. */
+  returnTo?: string | null;
 }) {
   const router = useRouter();
   const [name, setName] = useState(initialName);
@@ -109,7 +112,13 @@ export function RoutineEditor({
         unknown
       > | null;
       if (res.ok && data?.status === "ok") {
-        // Reload with the saved data, so new tasks get their ids for the next save.
+        // From the intake's review, a save goes back to the review, where the owner turns the
+        // routine on. Otherwise reload with the saved data, so new tasks get their ids.
+        if (returnTo) {
+          router.push(returnTo);
+          router.refresh();
+          return;
+        }
         router.replace("/more/routine?saved=1");
         router.refresh();
         return;

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HOME_PATH } from "@/lib/home";
 import { OwnerNotice } from "@/components/owner/OwnerNotice";
 import { Icon } from "@/components/icons";
 import { BackLink } from "@/components/shell/BackLink";
@@ -9,7 +10,7 @@ import {
   INTAKE_SECTION_KEYS,
 } from "@/content/intake-labels";
 import { OWNER_LABELS } from "@/content/owner-labels";
-import { loadIntakeForms } from "@/server/intake";
+import { loadIntakeForms, ownerDraftsWaiting } from "@/server/intake";
 import { loadMyCircle } from "@/server/my-circle";
 // Always read fresh: a saved section must show at once.
 export const dynamic = "force-dynamic";
@@ -43,6 +44,19 @@ export default async function IntakePage({
   const loaded = await loadIntakeForms(me.supabase, me.circleId);
   if (loaded.status !== "ok") return <OwnerNotice kind="error" />;
   const forms = loaded.forms;
+  // Setup mode: straight after onboarding, or an owner whose step 1 is not sent yet (Today sends
+  // that owner here, task 2.4 gate). Decided from the saved answers, not only the address, so
+  // signing out and in again, or opening /more/intake by hand, still shows no Back to More.
+  const essentialsDone = ESSENTIAL_SECTIONS.every(
+    (k) => forms[k].status === "submitted" || forms[k].status === "reviewed",
+  );
+  const setupMode = welcome === "1" || (me.role === "owner" && !essentialsDone);
+  // "Review the drafts" shows to the owner only when there is something to review: draft details
+  // or a switched-off routine from the intake (2026-11-29).
+  const hasDrafts =
+    me.role === "owner" && (await ownerDraftsWaiting(me.supabase, me.circleId));
+  // The flag stays on every intake screen, so Back never leads to More.
+  const flag = setupMode ? "?welcome=1" : "";
   const canSend = INTAKE_SECTION_KEYS.some(
     (k) => forms[k].status === "in_progress",
   );
@@ -51,7 +65,7 @@ export default async function IntakePage({
     const status = forms[key].status;
     return (
       <li key={key}>
-        <Link href={`/more/intake/${key}`} className={row}>
+        <Link href={`/more/intake/${key}${flag}`} className={row}>
           <span>{def.title}</span>
           <span className="flex items-center gap-1 text-base font-medium text-muted">
             <Icon
@@ -70,7 +84,11 @@ export default async function IntakePage({
   };
   return (
     <div className="flex flex-col gap-4">
-      <BackLink href="/more" label={OWNER_LABELS.backToMore} />
+      {/* Straight after onboarding there is no Back link, as on the availability screen: the
+          person did not come from More, and the way on is to fill in the intake. */}
+      {setupMode ? null : (
+        <BackLink href="/more" label={OWNER_LABELS.backToMore} />
+      )}
       <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
         {L.heading}
       </h1>
@@ -106,21 +124,68 @@ export default async function IntakePage({
           ).map(sectionLink)}
         </ul>
       </section>
-      <section className="card-surface flex flex-col gap-3">
-        <p>{L.checkLinkHelp}</p>
-        {canSend ? null : <p className="text-muted">{L.nothingToSend}</p>}
-        <Link
-          href="/more/intake/check"
-          className="btn-primary inline-flex min-h-11 items-center justify-center self-start px-5 font-semibold"
-        >
-          {L.checkLink}
-        </Link>
-      </section>
-      {me.role === "owner" ? (
-        <Link href="/more/intake/review" className={row}>
-          {L.reviewLink}
-        </Link>
-      ) : null}
+      {/* Once everything is saved and only the drafts wait, the next step is the review, so it is
+          the main button; checking the answers again stays as a plain link (2026-11-29). */}
+      {/* Everything sent and nothing waiting (for example the routine is already on): the intake is
+          finished, so the way on is Today, not a button that cannot be pressed (2026-11-29). */}
+      {!canSend && !hasDrafts && essentialsDone ? (
+        <section className="card-surface flex flex-col gap-3">
+          <p>{L.setupDone}</p>
+          <Link
+            href={HOME_PATH}
+            className="btn-primary inline-flex min-h-11 items-center justify-center self-start px-5 font-semibold"
+          >
+            {L.goToToday}
+          </Link>
+          <Link
+            href={`/more/intake/check${flag}`}
+            className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
+          >
+            {L.checkLink}
+          </Link>
+        </section>
+      ) : !canSend && hasDrafts ? (
+        <section className="card-surface flex flex-col gap-3">
+          <p>{L.draftsWaiting}</p>
+          <Link
+            href={`/more/intake/review${flag}`}
+            className="btn-primary inline-flex min-h-11 items-center justify-center self-start px-5 font-semibold"
+          >
+            {L.reviewLink}
+          </Link>
+          {/* Same choice as after the save: the routine can be turned on later (2026-11-29). */}
+          <Link
+            href={HOME_PATH}
+            className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
+          >
+            {L.doThisLater}
+          </Link>
+          <Link
+            href={`/more/intake/check${flag}`}
+            className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
+          >
+            {L.checkLink}
+          </Link>
+        </section>
+      ) : (
+        <>
+          <section className="card-surface flex flex-col gap-3">
+            <p>{L.checkLinkHelp}</p>
+            {canSend ? null : <p className="text-muted">{L.nothingToSend}</p>}
+            <Link
+              href={`/more/intake/check${flag}`}
+              className="btn-primary inline-flex min-h-11 items-center justify-center self-start px-5 font-semibold"
+            >
+              {L.checkLink}
+            </Link>
+          </section>
+          {hasDrafts ? (
+            <Link href={`/more/intake/review${flag}`} className={row}>
+              {L.reviewLink}
+            </Link>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }
