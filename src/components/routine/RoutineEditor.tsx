@@ -1,24 +1,33 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import { RoleSelect } from "@/components/owner/RoleSelect";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  RoutineTaskFields,
+  routineInput as input,
+} from "@/components/routine/RoutineTaskFields";
 import { Button } from "@/components/ui/button";
 import { ownerErrorText } from "@/content/owner-labels";
 import { ROUTINE_LABELS as L } from "@/content/routine-labels";
 import {
-  CATEGORIES,
-  MAX_DETAILS,
   MAX_TASKS,
-  TIME_GROUPS,
   taskProblem,
-  type Category,
   type RoutineTaskInput,
   type TaskProblem,
-  type TimeGroup,
 } from "@/lib/routine-input";
 type Row = RoutineTaskInput & { key: string };
-const input =
-  "min-h-11 w-full surface-tint rounded-xl border-2 border-primary/30 px-3 py-2 shadow-sm focus-visible:border-primary";
+/** Key of the empty task added when the editor opens from "Add a task" on Tasks. */
+const NEW_FROM_TASKS = "task-new-from-tasks";
+const blankRow = (): Row => ({
+  key: crypto.randomUUID(),
+  id: null,
+  name: "",
+  timeGroup: "morning",
+  shiftLabel: null,
+  dueTime: null,
+  isMedicationRelated: false,
+  category: "other",
+  details: null,
+});
 /**
  * The owner's routine editor (R4.1, R4.14). Nothing is saved until the owner presses Save.
  * What was typed stays on the screen when a save fails (E-2). Removing a task only switches it
@@ -33,6 +42,7 @@ export function RoutineEditor({
   isActive,
   saved,
   returnTo = null,
+  startWithNewTask = false,
 }: {
   circleId: string;
   templateId: string | null;
@@ -43,13 +53,23 @@ export function RoutineEditor({
   saved: boolean;
   /** Set when opened from "Review the drafts": a save goes back there. */
   returnTo?: string | null;
+  /** Opened from "Add a task" on Tasks: the editor starts with one empty task at the end. */
+  startWithNewTask?: boolean;
 }) {
   const router = useRouter();
   const [name, setName] = useState(initialName);
   const [activate, setActivate] = useState(false);
-  const [rows, setRows] = useState<Row[]>(() =>
-    initialTasks.map((t) => ({ ...t, key: `task-${t.id}` })),
-  );
+  // Move the focus to a new task's name, so the screen reader and the scroll both go there.
+  const focusKey = useRef<string | null>(null);
+  const [rows, setRows] = useState<Row[]>(() => {
+    const list: Row[] = initialTasks.map((t) => ({
+      ...t,
+      key: `task-${t.id}`,
+    }));
+    if (startWithNewTask && list.length < MAX_TASKS)
+      list.push({ ...blankRow(), key: NEW_FROM_TASKS });
+    return list;
+  });
   const [problems, setProblems] = useState<Record<string, TaskProblem>>({});
   const [nameProblem, setNameProblem] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -58,23 +78,22 @@ export function RoutineEditor({
     setRows((list) =>
       list.map((r) => (r.key === key ? { ...r, ...patch } : r)),
     );
+  useEffect(() => {
+    if (!focusKey.current) return;
+    document.getElementById(`${focusKey.current}-name`)?.focus();
+    focusKey.current = null;
+  }, [rows]);
+  // Opened from Tasks: go straight to the empty task at the end.
+  useEffect(() => {
+    if (startWithNewTask)
+      document.getElementById(`${NEW_FROM_TASKS}-name`)?.focus();
+  }, [startWithNewTask]);
   function add() {
     if (rows.length >= MAX_TASKS) return setMessage(L.tooMany);
     setMessage(null);
-    setRows((list) => [
-      ...list,
-      {
-        key: crypto.randomUUID(),
-        id: null,
-        name: "",
-        timeGroup: "morning",
-        shiftLabel: null,
-        dueTime: null,
-        isMedicationRelated: false,
-        category: "other",
-        details: null,
-      },
-    ]);
+    const row = blankRow();
+    focusKey.current = row.key;
+    setRows((list) => [...list, row]);
   }
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -192,140 +211,12 @@ export function RoutineEditor({
             <h2 id={`${r.key}-heading`} className="text-lg font-bold">
               {L.taskHeading(i + 1)}
             </h2>
-            <div className="flex flex-col gap-1">
-              <label htmlFor={`${r.key}-name`} className="font-medium">
-                {L.name}
-              </label>
-              <input
-                id={`${r.key}-name`}
-                aria-describedby={`${r.key}-name-help`}
-                value={r.name}
-                maxLength={120}
-                onChange={(e) => update(r.key, { name: e.target.value })}
-                aria-invalid={p === "name_required" || p === "name_too_long"}
-                className={input}
-              />
-              <p id={`${r.key}-name-help`} className="text-base text-muted">
-                {L.nameHelp}
-              </p>
-            </div>
-            <div className="flex flex-col gap-1">
-              <label htmlFor={`${r.key}-group`} className="font-medium">
-                {L.timeGroup}
-              </label>
-              <RoleSelect
-                id={`${r.key}-group`}
-                value={r.timeGroup}
-                onChange={(e) =>
-                  update(r.key, {
-                    timeGroup: e.target.value as TimeGroup,
-                    shiftLabel:
-                      e.target.value === "named_shift"
-                        ? (r.shiftLabel ?? "")
-                        : null,
-                  })
-                }
-              >
-                {TIME_GROUPS.map((g) => (
-                  <option key={g} value={g}>
-                    {L.groups[g]}
-                  </option>
-                ))}
-              </RoleSelect>
-            </div>
-            {r.timeGroup === "named_shift" ? (
-              <div className="flex flex-col gap-1">
-                <label htmlFor={`${r.key}-shift`} className="font-medium">
-                  {L.shiftLabel}
-                </label>
-                <input
-                  id={`${r.key}-shift`}
-                  value={r.shiftLabel ?? ""}
-                  maxLength={60}
-                  onChange={(e) =>
-                    update(r.key, { shiftLabel: e.target.value })
-                  }
-                  className={input}
-                />
-              </div>
-            ) : null}
-            {r.isMedicationRelated ? null : (
-              <div className="flex flex-col gap-1">
-                <label htmlFor={`${r.key}-time`} className="font-medium">
-                  {L.dueTime}
-                </label>
-                <input
-                  id={`${r.key}-time`}
-                  type="time"
-                  value={r.dueTime ?? ""}
-                  onChange={(e) =>
-                    update(r.key, { dueTime: e.target.value || null })
-                  }
-                  className={input}
-                />
-              </div>
-            )}
-            <div className="flex flex-col gap-1">
-              <label htmlFor={`${r.key}-category`} className="font-medium">
-                {L.category}
-              </label>
-              <RoleSelect
-                id={`${r.key}-category`}
-                value={r.category}
-                onChange={(e) =>
-                  update(r.key, { category: e.target.value as Category })
-                }
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {L.categories[c]}
-                  </option>
-                ))}
-              </RoleSelect>
-            </div>
-            <label className="flex min-h-11 items-center gap-3">
-              <input
-                type="checkbox"
-                checked={r.isMedicationRelated}
-                onChange={(e) =>
-                  update(r.key, {
-                    isMedicationRelated: e.target.checked,
-                    // A medication task has no time (S-4).
-                    dueTime: e.target.checked ? null : r.dueTime,
-                  })
-                }
-                className="size-5 shrink-0"
-              />
-              <span className="font-medium">{L.medication}</span>
-            </label>
-            {r.isMedicationRelated ? (
-              <p className="text-muted">{L.medicationHelp}</p>
-            ) : null}
-            <div className="flex flex-col gap-1">
-              <label htmlFor={`${r.key}-details`} className="font-medium">
-                {L.details}
-              </label>
-              <span id={`${r.key}-details-help`} className="text-muted">
-                {L.detailsHelp}
-              </span>
-              <textarea
-                id={`${r.key}-details`}
-                value={r.details ?? ""}
-                maxLength={MAX_DETAILS}
-                rows={3}
-                aria-describedby={`${r.key}-details-help`}
-                aria-invalid={p === "details_too_long"}
-                onChange={(e) =>
-                  update(r.key, { details: e.target.value || null })
-                }
-                className={`${input} min-h-20`}
-              />
-            </div>
-            {p ? (
-              <p role="alert" className="font-semibold text-urgent">
-                {L.problems[p]}
-              </p>
-            ) : null}
+            <RoutineTaskFields
+              idPrefix={r.key}
+              row={r}
+              problem={p}
+              onChange={(patch) => update(r.key, patch)}
+            />
             <Button
               type="button"
               variant="outline"
