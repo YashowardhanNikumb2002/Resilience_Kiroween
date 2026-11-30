@@ -128,6 +128,20 @@ export default async function OnboardingStagePage({
                   </li>
                 );
               })}
+              <li className="card-surface flex gap-4">
+                <span
+                  aria-hidden="true"
+                  className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"
+                >
+                  <Icon name="suggestion" className="size-7" />
+                </span>
+                <div className="flex min-w-0 flex-col gap-1">
+                  <h3 className="text-lg font-bold">
+                    {ONBOARDING_TOUR.logAMoment.title}
+                  </h3>
+                  <p>{ONBOARDING_TOUR.logAMoment.text}</p>
+                </div>
+              </li>
             </ol>
           </section>
         )}
