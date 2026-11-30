@@ -1,0 +1,4 @@
+### 2026-11-29 · Yash and Nishita · The wording page answered and applied
+- Nishita answered the 79-line wording page with Yash. Kiro generated the record from the page's own text and her pasted answers, and the script checks that every answer matches one line and the counts add up: 53 kept, 18 changed to her own wording, 1 dropped, 7 open.
+- Kiro applied the changes for screens that already exist (the shift start labels and the profile note title) and left the seven lines she did not understand as drafts, with a plain description and a proposal for each. It flagged five places where her wording needs a check, for example a tour card that promises ideas for every moment when only hard moments show ideas.
+- Kiro's first draft of the record said "the same word is in two other messages". Checking the code showed it is one sentence used in two places, and Kiro corrected it.

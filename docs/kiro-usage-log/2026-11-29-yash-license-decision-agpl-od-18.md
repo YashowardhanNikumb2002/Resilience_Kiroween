@@ -1,0 +1,4 @@
+### 2026-11-29 · Yash · License decision (OD-18): AGPL-3.0-only
+- Kiro read our license options and legal notes, then fetched the official Kiroween rules page to check what the license must cover. The rules require the repo to hold all source code and assets the demo needs, with an open-source license file. That changed our plan for the knowledge library: the demo entries stay public, and only a future larger library can stay private.
+- Kiro compared AGPL-3.0, Apache-2.0 and MIT against our goals and recommended AGPL-3.0-only with a signed relicense clause. Yash and Nishita decided on it. Kiro updated OD-18 in `requirements.md`, `tasks.md` (0.9, 6.6, 7.5, 7.7), the README license section, `nishita-to-do.md`, `scripts/license-policy.json` and the two files in `docs/legal/`.
+- What did not get done: Kiro could not check the AWS and Kiro terms on generated code, so that stays open as a condition. Suchith's confirmation is still needed.

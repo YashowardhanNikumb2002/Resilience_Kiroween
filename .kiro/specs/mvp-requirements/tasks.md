@@ -10,7 +10,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-44
 - Tests marked **(required)** are part of the task. Optional property tests are tagged `*`. We never cut the security-rule tests.
 - Fallback tags, in the cut order agreed in OD-35: **[F1]** night view, **[F2]** live bar cards, **[F3]** helper view polish, **[F4]** R13 caregiver entry down to seed only. **Never cut:** security-rule tests, the escalation notice, the two OD-2 scenarios, seed and reset, scenario-card guidance.
 - All data is fictional. No secrets in the repo. All text follows `terminology-and-copy.md` and `product-safety.md`.
-- Blocked by a decision: **OD-18** (license) affects 0.9 and 6.6. **OI-1** (red-flag rules) and **OI-13** (wording) are needed before 4.3 and 4.4 are final. Build with the safe defaults in `design.md` until Nishita answers.
+- Decided 2026-11-29: **OD-18** (license is `AGPL-3.0-only`) leaves actions in 0.9 and 6.6. Blocked by a decision: **OI-1** (red-flag rules) and **OI-13** (wording) are needed before 4.3 and 4.4 are final. Build with the safe defaults in `design.md` until Nishita answers.
 - **OD-44 (2026-11-28 and 2026-11-29), Nishita's workflow model.** Dates (Nishita and Yash, 2026-11-29, option A): the rest of the old P0 stays due **Nov 30**, and the OD-44 tasks (1.12 to 1.14, 3.10 to 3.12) are due **Dec 1**. Yash takes some screens off Suchith (3.3, 3.10, 3.12, 1.12, 1.14), and Suchith reviews them. Suchith keeps 2.3, 2.4, 2.5, 5.2 and 1.7 (by Nov 30) and the screens of 3.11 and 1.13 (by Dec 1). Log a moment (3.3) is due Nov 30, as agreed in the split, because it replaces old P0 screens (the ABC form, the bar and guidance). Yash also does the database and loaders first for 3.11 and 1.13, the seed (a week of shifts, each caregiver's availability, the reshaped Ruth-to-Noah handoff, the default access), 360 px screenshots for Nishita, and reviews Suchith's pull requests within hours. Nishita's part is 7.9 to 7.12. If time runs short, build in this order: 3.10, 3.11, 3.12, 1.12, 1.14, 1.13 (the demo can start from the seeded owner). Proposed defaults and wording in `docs/decisions/od-44-caregiver-workflow.md` wait for Nishita.
 
 ## Tasks
@@ -63,9 +63,9 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-44
     - _Requirements: P-4, E-8_
 
   - [x] 0.9 Set up CI checks (Yash)
-    - GitHub Actions: lint, type check, unit tests, secret scan, a banned-wording scan (diagnosis, medication advice, deception, outcome claims, judgmental labels), and a dependency-license scan. The license rule is finished once OD-18 is decided.
+    - GitHub Actions: lint, type check, unit tests, secret scan, a banned-wording scan (diagnosis, medication advice, deception, outcome claims, judgmental labels), and a dependency-license scan. OD-18 is decided (`AGPL-3.0-only`): finish the license rule by updating `scripts/license-policy.json` to that license.
     - Done when: a pull request with a fake secret fails CI, and a clean pull request passes.
-    - Status 2026-11-23: done and tested on GitHub. Pull request #4 (clean) passed both jobs. Pull request #5 (a fake `sb_secret_` string and a banned phrase) failed the Secret scan job and the Banned-wording step, and was closed without merging. Actions are pinned to commits and gitleaks 8.30.1 is checksum-verified. **Still open:** (1) the dependency-license policy is a draft until OD-18 is decided, (2) the repository is private on a free plan, so GitHub cannot require these checks before a merge, (3) gitleaks skips obviously sequential placeholder text, so a real secret is caught but a fake like `abcdef0123…` is not, (4) no deployment workflow is planned: the host deploys from GitHub, and production should be published only from a `release` branch or by hand (see 0.12).
+    - Status 2026-11-23: done and tested on GitHub. Pull request #4 (clean) passed both jobs. Pull request #5 (a fake `sb_secret_` string and a banned phrase) failed the Secret scan job and the Banned-wording step, and was closed without merging. Actions are pinned to commits and gitleaks 8.30.1 is checksum-verified. **Still open:** (1) the dependency-license policy is a draft until it is updated for `AGPL-3.0-only` (OD-18, decided 2026-11-29), (2) the repository is private on a free plan, so GitHub cannot require these checks before a merge, (3) gitleaks skips obviously sequential placeholder text, so a real secret is caught but a fake like `abcdef0123…` is not, (4) no deployment workflow is planned: the host deploys from GitHub, and production should be published only from a `release` branch or by hand (see 0.12).
     - _Requirements: HC-10, HC-12, S-2, S-9_
 
   - [x] 0.10 Add Kiro hooks and a git pre-commit backup (Yash)
@@ -475,13 +475,14 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-44
     - _Requirements: HC-4, R12.3, 12.4, 1.1_
 
   - [ ] 6.6 Prepare the repository for going public (Yash, Team)
-    - Run the secret and fictional-data scan on the working tree and full history. Complete the license decision (OD-18) and add the `LICENSE` file. Follow the public-repo checklist, including the case study summary (OD-19) and the git-history decision (OI-21). Confirm `.kiro/` is committed and `git check-ignore -q --no-index .kiro` exits with 1. Open the repo signed out and follow the README. Do not make the repo public without all three members agreeing.
+    - Run the secret and fictional-data scan on the working tree and full history. Add the `LICENSE` file (`AGPL-3.0-only`, OD-18 decided 2026-11-29; official text is in `docs/legal/LICENSE-AGPL-3.0.draft.txt`), the copyright line, the file headers and the footer "Source code" link from `docs/legal/notices.md`, and the library notice for `content/library/`. Keep any larger reviewed library out of the public repo. Follow the public-repo checklist, including the case study summary (OD-19) and the git-history decision (OI-21). Confirm `.kiro/` is committed and `git check-ignore -q --no-index .kiro` exits with 1. Open the repo signed out and follow the README. Do not make the repo public without all three members agreeing.
     - **Commit email (Yash, added 2026-11-27, OI-21):** older commits were made with an old email address. The history is cleaned before the repo goes public.
     - Done when: the checklist in `design.md` is complete and the three members have said yes.
     - _Requirements: HC-1, HC-2, HC-3, HC-10, HC-12, P-1, P-2_
 
   - [ ] 6.7 Record the demo video (Suchith)
     - Under 3 minutes, public on YouTube, at mobile width, following J1, J2 and J7. No third-party logos (including CentralReach) and no copyrighted music. Keep a copy and screenshots as a backup.
+    - **Video tooling (Yash, added 2026-11-28):** use an outside repo to help produce the video. The repo is not chosen yet; pick it when this task starts. Before using it, check its license and terms (HC-9) and make sure nothing it adds puts a third-party logo or music in the video.
     - Done when: a signed-out viewer can play it, and a frame check finds no logo or music.
     - _Requirements: HC-5, HC-11_
 
@@ -502,12 +503,14 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-44
   - [ ] 7.3 Nishita: red-flag categories and keywords (OI-1), the wording for tags and enums (OI-13), and the minimum entries for a trend (OI-8). Due Nov 27.
   - [ ] 7.4 Nishita: approve library entries and write the two scenario card sets. Due Nov 28.
     - Status 2026-11-28 (evening): done for the first build. 9 entries are approved (Nishita, #78 and #93). More can be added after J1.
-  - [ ] 7.5 Nishita: answer the license page (OD-18) (Cuts 3 and 4 and the "choices offered" tile are settled), and write the theme-fit paragraph. Due Nov 26.
+  - [ ] 7.5 Nishita: write the theme-fit paragraph. Due Nov 26.
+    - License part done 2026-11-29: Yash and Nishita decided `AGPL-3.0-only` (OD-18). Demo library entries are public under the same license; a larger reviewed library stays out of the public repo. Cuts 3 and 4 and the "choices offered" tile are settled.
   - [x] 7.6 Team: decide hosting (OD-34). Due Nov 25, before task 0.12.
     - Done 2026-11-25: Netlify Personal ($9 per month) and Supabase Pro ($25 per month), on Yash's account.
   - [ ] 7.7 Team: write the ownership agreement before the repo goes public. Due Dec 1.
+    - Needed for OD-18: it must include the right to relicense each person's contributions, and a contributor agreement for outsiders (`docs/legal/team-agreement-outline.md`). Also before going public: each member confirms their contributions are theirs to license, someone reads the AWS and Kiro terms on generated code, and Nishita checks the name (`docs/legal/README.md` steps 6, 9 and 11).
   - [ ] 7.8 Suchith: finish the literature review fixes, then open a pull request (per-source table, AA claim, library candidates). Due Nov 27.
-  - [ ] 7.9 Nishita: approve the open wording in one click-to-select page (ready: `docs/review/wording-review-2026-11-29.html`, 79 lines in 7 sections, Keep, Change or Drop per line). It covers the OD-44 handoff words ("Add to the next shift", "Don't add", "offer again", the initials prompt), "Your shift", the time-left line, the availability limits note, the Log a moment texts and the "A hard moment?" tour card, and the 10 draft labels from #81 and the 3.7 labels on #83. Due Nov 30. **[OD-44]**
+  - [ ] 7.9 Nishita: approve the open wording in one click-to-select page (**answered 2026-11-29: 72 of 79 lines; 7 lines and 5 checks are left, see `docs/decisions/wording-review-answers-2026-11-29.md`**; ready: `docs/review/wording-review-2026-11-29.html`, 79 lines in 7 sections, Keep, Change or Drop per line). It covers the OD-44 handoff words ("Add to the next shift", "Don't add", "offer again", the initials prompt), "Your shift", the time-left line, the availability limits note, the Log a moment texts and the "A hard moment?" tour card, and the 10 draft labels from #81 and the 3.7 labels on #83. Due Nov 30. **[OD-44]**
   - [ ] 7.10 Nishita: choose the Log a moment buttons shown first by default (from the lookup table, at least 3 positive), and see the proposed tag-to-tips mapping (design, Log a moment section). Due Nov 30. **[OD-44]**
   - [ ] 7.11 Nishita: confirm the onboarding chunk split 2.1 to 2.5 (`blockers-answers-2026-11-28.md`), so Suchith builds final text. Due Nov 30.
   - [ ] 7.12 Nishita: decide the default access per role (R20.2) and the pre-selected carry choices (R5.8), and reply Keep or Change on each screenshot within the hour, saying where a screen adds work. Due Dec 1. **[OD-44]**

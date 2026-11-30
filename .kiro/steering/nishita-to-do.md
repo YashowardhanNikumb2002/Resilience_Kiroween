@@ -21,14 +21,15 @@ How she answers: reply on the pull request or issue in plain words ("approve", "
 
 ## Do first (due Nov 30, the screens wait on these)
 
-1. **One wording page (task 7.9).** It is ready: `docs/review/wording-review-2026-11-29.html` (open it in a browser; 79 lines in 7 sections, with a "Keep all in this section" button, then "Copy my answers"). It covers:
-   - the new handoff words ("Add to the next shift", "Don't add", "offer again", the initials prompt)
-   - "Your shift" and the time-left line
-   - the availability limits note
-   - the Log a moment texts, and the "A hard moment?" tour card, which now introduces Log a moment
-   - the draft labels from #81 and #83
+1. **Wording page, the rest (task 7.9).** You answered 72 of 79 lines on 2026-11-29 (`docs/decisions/wording-review-answers-2026-11-29.md`). What is left, in plain words (the record has the details and Kiro's proposals):
+   - **Seven lines you asked about.** The end-of-shift link, the "Mark done" button, the button that closes a task you will not do, its reason box, its confirm and cancel buttons, and the message with the word "addendum" (it means a note added to a handoff after it was submitted). Each has a plain description and a proposal.
+   - **Five checks of your wording.**
+     - The carried-over line, read as "Carried over from {name}, {when}".
+     - "Restricted content" as the label of the availability limits box. It may read like a content warning.
+     - The tour card says ideas show for "any moments", but only hard moments show ideas.
+     - Dropping the "sent for approval" line leaves a helper with no confirmation.
+     - Three small grammar fixes ("the owner", "part of a care circle").
 
-   Safe default: keep a proposal only if it reads right to you, and write your own words otherwise.
 2. **Log a moment buttons shown first (task 7.10).** Choose which moment buttons show first by default, from your lookup table, with at least 3 positive. Also look at which tips go with which button (`design.md`, section "Log a moment"). Safe default: the default eight.
 3. **Onboarding chunks (task 7.11).** Confirm the split of "Notice context" and "Coordinate care" into 2.1 to 2.5 (`docs/decisions/blockers-answers-2026-11-28.md`), so Suchith builds final text.
 
@@ -53,7 +54,7 @@ How she answers: reply on the pull request or issue in plain words ("approve", "
 
 ## Before the repo goes public (not blocking J1)
 
-13. **License and ownership (OD-18, task 7.5).** Answer the license page `docs/decisions/license-and-ownership-for-nishita.md`. You decided: later, before the repo goes public. Yash and Suchith still confirm AGPL-3.0, and each checks their legal name in `docs/legal/notices.md`.
+13. **License and ownership (OD-18, task 7.5).** Decided 2026-11-29 by you and Yash: code under `AGPL-3.0-only`. The demo library entries are public under the same license, and any larger reviewed library stays out of the public repo. Still for you: check your legal name in `docs/legal/notices.md`, and check that "Project Resilience" is free to use (`docs/legal/README.md` step 9). Suchith confirms, and the ownership agreement (item 14) comes first.
 14. **Private details in the public copy.** Handled before publishing.
 15. **Two small out-of-date facts in the case study.** The literature review is on `main` (not `dev-sp`), and the license scan runs in CI (`npm run scan:licenses`). Edit the case study only when you choose to, and list the revision in `docs/kiro-usage-log.md`.
 

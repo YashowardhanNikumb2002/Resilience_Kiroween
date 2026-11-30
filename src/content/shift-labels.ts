@@ -10,11 +10,14 @@ export const SHIFT_LABELS = {
   noShiftOwner: "No shift is planned right now.",
   opensAt: (time: string) => `You can start this shift from ${time}.`,
   recordedBy: (name: string, when: string) => `Recorded by ${name}, ${when}`,
-  carriedOn: (when: string) => `Carried over ${when}`,
+  // Nishita, 2026-11-29: name the person the item is carried over from, when it is known.
+  carriedOn: (when: string, from?: string) =>
+    from ? `Carried over from ${from}, ${when}` : `Carried over ${when}`,
   errorTitle: "The shift did not load",
   errorBody: "Check your connection and try again.",
-  tryAgain: "Try again",
-  notMemberTitle: "You are not in a care circle yet",
+  tryAgain: "Refresh page and try again.",
+  notMemberTitle:
+    "You are not a part of care circle. Please reach out to owner for access.",
   notMemberBody:
     "Open the invite link the owner of the care circle sent you. If you cannot find it, ask them for a new one.",
   startButton: "Start shift",
@@ -55,14 +58,15 @@ export const SHIFT_LABELS = {
   noFollowUps: "No open follow-ups.",
   profileUpdates: "Recent profile updates",
   fromHandoff: "From a handoff",
-  handoffNoteLabel: "Note from a handoff",
+  handoffNoteLabel: (name: string, when: string) =>
+    `Note from ${name}, ${when}`,
   noProfileUpdates: "No recent profile updates.",
   moreProfileUpdates: (n: number) =>
     `And ${n} more. See the profile for everything.`,
   openProfile: "Open the profile",
   someone: "A former member",
   // Task 3.7 additions to the start screen. Drafts.
-  tasksHeading: "Tasks this shift",
+  tasksHeading: "Tasks",
   writeHandoff: "End of shift: write the handoff",
   markDone: "Mark done",
   closeWithReason: "Close without doing it",
@@ -70,7 +74,7 @@ export const SHIFT_LABELS = {
   closeConfirm: "Close it",
   cancel: "Cancel",
   closing: "Saving…",
-  notesWaiting: "Profile notes waiting for you",
+  notesWaiting: "Notes about profile awaiting your review and approval",
   notesWaitingIntro:
     "A professional helper wrote these in a handoff. Nothing is added to the profile until you confirm.",
   proposedBy: (name: string, date: string) => `From ${name}, ${date}`,
@@ -157,16 +161,16 @@ export const HANDOFF_LABELS = {
   addendumSaved: "Note added.",
   profileHeading: "Add to the profile",
   profileHelp:
-    "Something the next caregiver should always know, such as what helps or what to avoid. Medication information belongs in Care instructions, entered from the care team.",
+    "Information about the person you are providing care for, such as what helps or what to avoid. If anything has changed or needs to be updated, you can add it here and it will be sent to owner for approval.",
   profileGroup: "Part of the profile",
   profileText: "Note",
   profileButton: "Add to profile",
   profileSaved:
-    "Added to the profile. The next caregiver sees it at shift start.",
+    "Added to the profile. The next caregiver will see the updates at the start of their shift.",
   profileProposed:
     "Sent to the owner or a family caregiver. It is added to the profile when they confirm it.",
   saving: "Saving…",
-  tasksHeading: "Tasks this shift",
+  tasksHeading: "Tasks",
   supportLevel: "Support",
 } as const;
 

@@ -58,5 +58,12 @@ Show on first sign-in and link from the footer:
 ## 7. Trademark mark
 Write "Project Resilience (TM)" in the README and the app title bar. The TM symbol means we claim the name. It does not register it. Check that the name is free for software first (checklist step 9).
 
-## 8. What stays out of the public repo
+## 8. Library content notice (OD-18)
+Add to `content/library/README.md` when the repo is published:
+```
+The paraphrases in library.json were written by the Project Resilience team and are under the same license as the code (AGPL-3.0-only). Each source links to a publisher. The publisher's own text, name and terms are not covered by this license and stay with the publisher.
+```
+The rules require the repo to hold everything the demo needs, so the entries the demo uses are public. Any larger reviewed library built later goes in a private repository or database, not in `content/library/`. Do not use a non-commercial license on files the app needs, because that may not count as open source for the hackathon.
+
+## 9. What stays out of the public repo
 See the "Keep private" list in `README.md` in this folder.
