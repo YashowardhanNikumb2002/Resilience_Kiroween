@@ -23,12 +23,13 @@ How she answers: reply on the pull request or issue in plain words ("approve", "
 
 1. **Wording page, the rest (task 7.9).** You answered 72 of 79 lines on 2026-11-29 (`docs/decisions/wording-review-answers-2026-11-29.md`). What is left, in plain words (the record has the details and Kiro's proposals):
    - **Seven lines you asked about.** The end-of-shift link, the "Mark done" button, the button that closes a task you will not do, its reason box, its confirm and cancel buttons, and the message with the word "addendum" (it means a note added to a handoff after it was submitted). Each has a plain description and a proposal.
-   - **Five checks of your wording.**
+   - **Six checks of your wording.**
      - The carried-over line, read as "Carried over from {name}, {when}".
      - "Restricted content" as the label of the availability limits box. It may read like a content warning.
      - The tour card says ideas show for "any moments", but only hard moments show ideas.
      - Dropping the "sent for approval" line leaves a helper with no confirmation.
      - Three small grammar fixes ("the owner", "part of a care circle").
+     - "Add to profile" help says every note is sent to the owner for approval. That is true only for a helper, and the medication reminder sentence is gone.
 
 2. **Log a moment buttons shown first (task 7.10).** Choose which moment buttons show first by default, from your lookup table, with at least 3 positive. Also look at which tips go with which button (`design.md`, section "Log a moment"). Safe default: the default eight.
 3. **Onboarding chunks (task 7.11).** Confirm the split of "Notice context" and "Coordinate care" into 2.1 to 2.5 (`docs/decisions/blockers-answers-2026-11-28.md`), so Suchith builds final text.
