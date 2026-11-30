@@ -44,7 +44,7 @@ How she answers: reply on the pull request or issue in plain words ("approve", "
    - Which summaries should use Log a moment data: the handoff summary, progress, or the weekly AI summary?
    - Are owner-confirmed profile suggestions from Log a moment needed for Dec 1? They are P1 today (R3.7). Safe default: later.
 7. **Support for you and check-in (OD-38).** You wanted both in the first build. A clinician must review the wording, and you must approve the helpline and 988 sources, before either ships. If that has not happened by Dec 1, they are cut from the first build.
-8. **Kiro credit request and the team ownership agreement (task 7.7).** Both are due Dec 1.
+8. **Team ownership agreement (task 7.7).** Due Dec 1. It must exist before the repo goes public. (Everyone already has their Kiro credits, confirmed 2026-11-21, so there is no credit request to file.)
 
 ## Next (not blocking the build)
 
