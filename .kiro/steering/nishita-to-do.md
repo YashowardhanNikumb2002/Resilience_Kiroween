@@ -30,6 +30,7 @@ How she answers: reply on the pull request or issue in plain words ("approve", "
      - Dropping the "sent for approval" line leaves a helper with no confirmation.
      - Three small grammar fixes ("the owner", "part of a care circle").
      - "Add to profile" help says every note is sent to the owner for approval. That is true only for a helper, and the medication reminder sentence is gone.
+   - **Four texts the page did not cover.** The tip flow in Log a moment still has four draft texts ("I tried this", "You tried:", "Record what happened", "What did you see or hear afterwards?"). The third conflicts with your decision that there is no "What happened" wording. They are listed in the record, section C.
 
 2. **Log a moment buttons shown first (task 7.10).** Choose which moment buttons show first by default, from your lookup table, with at least 3 positive. Also look at which tips go with which button (`design.md`, section "Log a moment"). Safe default: the default eight.
 3. **Onboarding chunks (task 7.11).** Confirm the split of "Notice context" and "Coordinate care" into 2.1 to 2.5 (`docs/decisions/blockers-answers-2026-11-28.md`), so Suchith builds final text.
