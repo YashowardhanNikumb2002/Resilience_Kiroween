@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { STANDARD_TEXTS } from "@/content/standard-texts";
 import { TASK_LABELS } from "@/content/task-labels";
 import type { DayPlan, PlanTask } from "@/server/today-plan";
 import { TaskCard } from "./TaskCard";
@@ -54,7 +55,7 @@ export function TaskList({ plan }: { plan: DayPlan }) {
           ))}
         </section>
       ))}
-      <p className="text-muted">{TASK_LABELS.fewerTasksLine}</p>
+      <p className="text-muted">{STANDARD_TEXTS.fewerTasksLine.text}</p>
       {open ? (
         <TaskEntrySheet
           // A new key resets the sheet for another task.
