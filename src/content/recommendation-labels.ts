@@ -77,7 +77,7 @@ export const RECOMMENDATION_LABELS = {
   declineButton: "Decline",
   confirmHeading: "Add this to the daily plan",
   confirmIntro:
-    "Choose when this happens. It becomes a task labeled with who recommended it.",
+    "Choose when this happens. It becomes a task labeled with who recommended it. The details go with the task as extra details, and everyone in the care circle sees them.",
   timeGroupLabel: "Time of day",
   chooseTimeGroup: "Choose a time of day",
   timeGroups: {

@@ -194,6 +194,7 @@ export const OWNER_ERRORS = {
   RECOMMENDATION_TIME_REQUIRED: "Choose when in the day this happens.",
   RECOMMENDATION_SHIFT_NAME: "A named shift needs its name.",
   RECOMMENDATION_DATES_INVALID: "The end date is before the start date.",
+  TASK_DETAILS_TOO_LONG: "Extra details can be up to 2000 characters.",
   ANSWERS_INVALID:
     "Check the answers and try again. Each answer is short text.",
   PREFERRED_NAME_INVALID:

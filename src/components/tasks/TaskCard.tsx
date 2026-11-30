@@ -60,6 +60,11 @@ export function TaskCard({
         {task.dueTime && task.isMedication ? " · " : null}
         {task.isMedication ? TASK_LABELS.medicationTask : null}
       </span>
+      {task.details ? (
+        <span className="line-clamp-2 whitespace-pre-wrap text-base">
+          {task.details}
+        </span>
+      ) : null}
       <span className="font-semibold">{status}</span>
     </button>
   );

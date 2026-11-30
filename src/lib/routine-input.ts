@@ -27,13 +27,18 @@ export type RoutineTaskInput = {
   dueTime: string | null;
   isMedicationRelated: boolean;
   category: Category;
+  /** Extra details shown with the task to everyone in the care circle. Null when empty. */
+  details: string | null;
 };
+/** Same limit as the database (task_definitions.details). */
+export const MAX_DETAILS = 2000;
 export type TaskProblem =
   | "name_required"
   | "name_too_long"
   | "shift_label_required"
   | "shift_label_too_long"
   | "time_invalid"
+  | "details_too_long"
   | "invalid";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TIME = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
@@ -55,6 +60,8 @@ export function taskProblem(t: RoutineTaskInput): TaskProblem | null {
   // A medication reminder gets no time (S-4): the app never suggests when to give a dose.
   if (t.isMedicationRelated && t.dueTime) return "invalid";
   if (t.dueTime !== null && !TIME.test(t.dueTime)) return "time_invalid";
+  if (t.details !== null && t.details.length > MAX_DETAILS)
+    return "details_too_long";
   return null;
 }
 export type RoutineInput = {
@@ -112,6 +119,7 @@ export function parseRoutineInput(body: unknown): ParsedRoutine {
       dueTime: asText(r.dueTime) || null,
       isMedicationRelated: r.isMedicationRelated === true,
       category: (r.category ?? "other") as Category,
+      details: asText(r.details)?.trim() || null,
     };
     const problem = taskProblem(task);
     if (problem) return { ...bad, taskIndex: i, problem };
@@ -146,6 +154,8 @@ export function toRpcTasks(tasks: RoutineTaskInput[]) {
     due_time: t.dueTime,
     is_medication_related: t.isMedicationRelated,
     category: t.category,
+    // Always sent, so clearing the box clears the stored text.
+    details: t.details ?? "",
     sort_order: i + 1,
   }));
 }

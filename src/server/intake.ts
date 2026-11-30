@@ -72,6 +72,7 @@ export type DraftTask = {
   dueTime: string | null;
   isMedicationRelated: boolean;
   category: Category;
+  details: string | null;
 };
 export type DraftRoutine = {
   templateId: string;
@@ -115,7 +116,7 @@ export async function loadDraftRoutine(
   const defs = await supabase
     .from("task_definitions")
     .select(
-      "id, name, time_group, shift_label, due_time, is_medication_related, category",
+      "id, name, time_group, shift_label, due_time, is_medication_related, category, details",
     )
     .eq("template_id", templateId)
     .eq("origin", "caregiver")
@@ -145,6 +146,7 @@ export async function loadDraftRoutine(
         dueTime: d.due_time ? (d.due_time as string).slice(0, 5) : null,
         isMedicationRelated: d.is_medication_related === true,
         category: d.category as Category,
+        details: (d.details as string | null) ?? null,
       })),
     },
   };

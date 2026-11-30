@@ -37,6 +37,7 @@ const BY_HINT: Record<string, [number, OwnerErrorCode]> = {
   time_group_required: [422, "RECOMMENDATION_TIME_REQUIRED"],
   shift_label_invalid: [422, "RECOMMENDATION_SHIFT_NAME"],
   dates_invalid: [422, "RECOMMENDATION_DATES_INVALID"],
+  task_details_too_long: [422, "TASK_DETAILS_TOO_LONG"],
   answers_invalid: [422, "ANSWERS_INVALID"],
   situations_invalid: [422, "ANSWERS_INVALID"],
   preferred_name_invalid: [422, "PREFERRED_NAME_INVALID"],

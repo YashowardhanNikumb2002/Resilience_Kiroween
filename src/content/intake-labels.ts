@@ -259,6 +259,9 @@ export const INTAKE_LABELS = {
   taskExactTime: "Time (optional)",
   taskCategory: "Kind of task",
   taskMedication: "This task is about medication",
+  taskDetails: "Extra details (optional)",
+  taskDetailsHelp:
+    "Everyone in the care circle sees this with the task. For example: use the blue cup. No medication information.",
   medicationNote:
     "A medication task is a reminder and a record only. It gets no time, and the app never says when or how much to give.",
   groups: { morning: "Morning", afternoon: "Afternoon", evening: "Evening" },

@@ -193,6 +193,15 @@ export function TaskEntrySheet({
           <DialogTitle className="text-xl font-bold">{task.name}</DialogTitle>
           <DialogDescription>{TASK_LABELS.draftKept}</DialogDescription>
         </DialogHeader>
+        {task.details ? (
+          <section
+            aria-label={TASK_LABELS.extraDetails}
+            className="rounded-2xl border-2 border-primary/30 p-3"
+          >
+            <p className="font-semibold">{TASK_LABELS.extraDetails}</p>
+            <p className="whitespace-pre-wrap">{task.details}</p>
+          </section>
+        ) : null}
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
           {saved ? (
             <div

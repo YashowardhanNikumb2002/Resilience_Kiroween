@@ -13,6 +13,8 @@ export type PlanTask = {
   shiftLabel: string | null;
   dueTime: string | null;
   isMedication: boolean;
+  /** Extra details for everyone in the care circle (helpers too). Null when empty. */
+  details: string | null;
   /** Set when the task came from a confirmed item the care team recommended (R13.4, R13.6). */
   recommendedBy: { by: string; on: string } | null;
 };
@@ -68,7 +70,7 @@ export async function loadDayPlan(
     supabase
       .from("task_definitions")
       .select(
-        "id, name, time_group, shift_label, due_time, is_medication_related, sort_order, template_id, routine_templates(is_active)",
+        "id, name, time_group, shift_label, due_time, is_medication_related, sort_order, details, template_id, routine_templates(is_active)",
       )
       .eq("circle_id", circleId)
       .eq("is_active", true)
@@ -113,6 +115,7 @@ export async function loadDayPlan(
     shiftLabel: (d.shift_label as string | null) ?? null,
     dueTime: d.due_time ? (d.due_time as string).slice(0, 5) : null,
     isMedication: d.is_medication_related === true,
+    details: (d.details as string | null) ?? null,
     recommendedBy: labels.get(d.id as string) ?? null,
   }));
   // The latest entry for each task is the one shown.

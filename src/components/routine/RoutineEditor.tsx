@@ -7,6 +7,7 @@ import { ownerErrorText } from "@/content/owner-labels";
 import { ROUTINE_LABELS as L } from "@/content/routine-labels";
 import {
   CATEGORIES,
+  MAX_DETAILS,
   MAX_TASKS,
   TIME_GROUPS,
   taskProblem,
@@ -71,6 +72,7 @@ export function RoutineEditor({
         dueTime: null,
         isMedicationRelated: false,
         category: "other",
+        details: null,
       },
     ]);
   }
@@ -106,6 +108,8 @@ export function RoutineEditor({
             dueTime: r.dueTime,
             isMedicationRelated: r.isMedicationRelated,
             category: r.category,
+            // Without this, every save cleared the extra details (found 2026-11-29).
+            details: r.details,
           })),
         }),
       });
@@ -297,6 +301,26 @@ export function RoutineEditor({
             {r.isMedicationRelated ? (
               <p className="text-muted">{L.medicationHelp}</p>
             ) : null}
+            <div className="flex flex-col gap-1">
+              <label htmlFor={`${r.key}-details`} className="font-medium">
+                {L.details}
+              </label>
+              <span id={`${r.key}-details-help`} className="text-muted">
+                {L.detailsHelp}
+              </span>
+              <textarea
+                id={`${r.key}-details`}
+                value={r.details ?? ""}
+                maxLength={MAX_DETAILS}
+                rows={3}
+                aria-describedby={`${r.key}-details-help`}
+                aria-invalid={p === "details_too_long"}
+                onChange={(e) =>
+                  update(r.key, { details: e.target.value || null })
+                }
+                className={`${input} min-h-20`}
+              />
+            </div>
             {p ? (
               <p role="alert" className="font-semibold text-urgent">
                 {L.problems[p]}

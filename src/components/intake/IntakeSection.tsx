@@ -28,6 +28,7 @@ type TaskRow = {
   dueTime: string;
   category: Category;
   isMedication: boolean;
+  details: string;
 };
 type State = {
   preferredName: string;
@@ -65,6 +66,7 @@ function fromAnswers(
           ? (t.category as Category)
           : "other",
         isMedication: t.is_medication_related === true,
+        details: typeof t.details === "string" ? t.details : "",
       }))
     : [];
   return {
@@ -119,6 +121,7 @@ function toAnswers(def: IntakeSectionDef, s: State): Record<string, unknown> {
         ...(!t.isMedication && t.dueTime !== "" ? { due_time: t.dueTime } : {}),
         category: t.category,
         is_medication_related: t.isMedication,
+        ...(t.details.trim() !== "" ? { details: t.details.trim() } : {}),
       }));
   }
   return out;
@@ -535,6 +538,25 @@ export function IntakeSection({
                   {t.isMedication ? (
                     <p className="text-muted">{L.medicationNote}</p>
                   ) : null}
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor={`${t.key}-details`} className="font-medium">
+                      {L.taskDetails}
+                    </label>
+                    <span id={`${t.key}-details-help`} className="text-muted">
+                      {L.taskDetailsHelp}
+                    </span>
+                    <textarea
+                      id={`${t.key}-details`}
+                      value={t.details}
+                      maxLength={2000}
+                      rows={3}
+                      aria-describedby={`${t.key}-details-help`}
+                      onChange={(e) =>
+                        updateTask(t.key, { details: e.target.value })
+                      }
+                      className={`${inputClass} min-h-20`}
+                    />
+                  </div>
                   <Button
                     type="button"
                     variant="outline"
@@ -567,6 +589,7 @@ export function IntakeSection({
                           dueTime: "",
                           category: "other",
                           isMedication: false,
+                          details: "",
                         },
                       ],
                     }))

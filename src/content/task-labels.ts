@@ -25,6 +25,7 @@ export const TASK_LABELS = {
   medicationTask: "Medication-related",
   // A medication task that is not a verified dose is never shown as "Completed" (R4.12).
   medNotVerified: "Recorded, not verified as given",
+  extraDetails: "Extra details",
   sheetStatus: "What happened?",
   sheetSupport: "How much help did it take?",
   supportNotRecorded: "Not recorded",

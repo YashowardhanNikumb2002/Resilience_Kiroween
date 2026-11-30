@@ -196,6 +196,11 @@ export function IntakeReview({
                       {t.dueTime ? ` · ${t.dueTime}` : ""}
                       {t.isMedicationRelated ? " · Medication reminder" : ""}
                     </span>
+                    {t.details ? (
+                      <span className="block whitespace-pre-wrap text-muted">
+                        {t.details}
+                      </span>
+                    ) : null}
                   </li>
                 ))}
               </ul>
