@@ -10,11 +10,14 @@ export const SHIFT_LABELS = {
   noShiftOwner: "No shift is planned right now.",
   opensAt: (time: string) => `You can start this shift from ${time}.`,
   recordedBy: (name: string, when: string) => `Recorded by ${name}, ${when}`,
-  carriedOn: (when: string) => `Carried over ${when}`,
+  // Nishita, 2026-11-29: name the person the item is carried over from, when it is known.
+  carriedOn: (when: string, from?: string) =>
+    from ? `Carried over from ${from}, ${when}` : `Carried over ${when}`,
   errorTitle: "The shift did not load",
   errorBody: "Check your connection and try again.",
-  tryAgain: "Try again",
-  notMemberTitle: "You are not in a care circle yet",
+  tryAgain: "Refresh page and try again.",
+  notMemberTitle:
+    "You are not a part of care circle. Please reach out to owner for access.",
   notMemberBody:
     "Open the invite link the owner of the care circle sent you. If you cannot find it, ask them for a new one.",
   startButton: "Start shift",
@@ -54,7 +57,8 @@ export const SHIFT_LABELS = {
   noFollowUps: "No open follow-ups.",
   profileUpdates: "Recent profile updates",
   fromHandoff: "From a handoff",
-  handoffNoteLabel: "Note from a handoff",
+  handoffNoteLabel: (name: string, when: string) =>
+    `Note from ${name}, ${when}`,
   noProfileUpdates: "No recent profile updates.",
   moreProfileUpdates: (n: number) =>
     `And ${n} more. See the profile for everything.`,
