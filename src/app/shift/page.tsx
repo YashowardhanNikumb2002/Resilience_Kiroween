@@ -47,10 +47,10 @@ const FIELD_LABELS = new Map(
     .map((f) => [f.key, f.label]),
 );
 // A field key with no label yet (for example from the seed) still reads as words.
-// A note added from a handoff is stored as "handoff_note:<id>"; it reads as words.
+// A note added from a handoff is stored as "handoff_note:<id>". Its title is "Note from {name},
+// {when}" (Nishita, 2026-11-29), made where the person and the date are known.
 const isHandoffNote = (key: string) => key.startsWith("handoff_note:");
 const fieldLabel = (key: string) =>
-  (isHandoffNote(key) ? SHIFT_LABELS.handoffNoteLabel : undefined) ??
   FIELD_LABELS.get(key) ??
   key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 // Updates from a handoff come first (shift_start_panel orders them so); the list stays short.
@@ -95,12 +95,19 @@ function ItemCard({
       )}
       {when && (
         <p className="text-sm text-muted">
-          {item.recorded_by
-            ? SHIFT_LABELS.recordedBy(
-                names.get(item.recorded_by) ?? SHIFT_LABELS.someone,
+          {item.carried_over_item_id
+            ? SHIFT_LABELS.carriedOn(
                 when,
+                item.recorded_by
+                  ? (names.get(item.recorded_by) ?? SHIFT_LABELS.someone)
+                  : undefined,
               )
-            : SHIFT_LABELS.carriedOn(when)}
+            : item.recorded_by
+              ? SHIFT_LABELS.recordedBy(
+                  names.get(item.recorded_by) ?? SHIFT_LABELS.someone,
+                  when,
+                )
+              : SHIFT_LABELS.carriedOn(when)}
         </p>
       )}
     </li>
@@ -321,7 +328,14 @@ export default async function ShiftPage() {
           <ul className="flex flex-col gap-2">
             {data.profileUpdates.slice(0, MAX_PROFILE_UPDATES).map((p) => (
               <li key={p.profile_field_id} className="card-surface">
-                <p className="font-semibold">{fieldLabel(p.field_key)}</p>
+                <p className="font-semibold">
+                  {isHandoffNote(p.field_key)
+                    ? SHIFT_LABELS.handoffNoteLabel(
+                        nameOf(p.updated_by),
+                        fmt.date(p.updated_at),
+                      )
+                    : fieldLabel(p.field_key)}
+                </p>
                 <p className="text-sm text-muted">
                   {(
                     PROFILE_GROUP_LABELS as Record<
@@ -329,9 +343,15 @@ export default async function ShiftPage() {
                       { title: string } | undefined
                     >
                   )[p.group]?.title ?? p.group}
-                  {" · "}
-                  {nameOf(p.updated_by)}, {fmt.date(p.updated_at)}
-                  {p.from_handoff && ` · ${SHIFT_LABELS.fromHandoff}`}
+                  {!isHandoffNote(p.field_key) && (
+                    <>
+                      {" · "}
+                      {nameOf(p.updated_by)}, {fmt.date(p.updated_at)}
+                    </>
+                  )}
+                  {p.from_handoff &&
+                    !isHandoffNote(p.field_key) &&
+                    ` · ${SHIFT_LABELS.fromHandoff}`}
                 </p>
               </li>
             ))}
