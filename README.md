@@ -174,4 +174,8 @@ Good to know:
 
 ## License
 
-To be decided before the repository becomes public (open decision OD-18 in the requirements).
+The code is licensed under the GNU Affero General Public License v3.0 only (`AGPL-3.0-only`), decided on 2026-11-29 (OD-18). If you run a modified version as a service that other people use over a network, you must offer those users the source of your version under the same license. The `LICENSE` file and the file headers are added when the repository is published (task 6.6). The wording is drafted in [`docs/legal/notices.md`](docs/legal/notices.md).
+
+- The knowledge-library entries the demo uses are public under the same license. Each source links to a publisher, and the publisher's own text and terms are not covered by our license.
+- "Project Resilience" is a project name. The license does not grant any right to the name or a logo.
+- This is a hackathon prototype with fictional data. It is not medical advice and it is not a medical device.
