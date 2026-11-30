@@ -1,0 +1,5 @@
+### 2026-11-30 · suchith · Task 2.9 follow-ups, owner-only intake and "Add a task" on Tasks
+- Used Kiro in vibe-coding mode, screen by screen, with no spec change: step 1 closes in the intake once sent, the "Finish the profile" title while step 2 is open, the setup reminders first on Today, an owner-only intake, and an owner-only "Add a task" on Tasks that opens the routine with a new empty task.
+- Kiro checked each request against the spec and flagged conflicts instead of working around them: the owner-only intake against the 2.4 note, the Today block against R15.7, and caregiver-entered medication references as P1 work that the workflow rule keeps out until P0 works end to end.
+- Kiro also cleaned and reseeded the local demo data (intake, profile, onboarding, availability) for testing, and ran `npm run demo:reset` after the demo accounts went missing. It did not find what removed them; a parallel database test run is the likely cause.
+- Did not work well: a bottom-sheet version of "Add a task" was half built and then dropped when the request changed. Kiro ran lint, typecheck and the unit tests, but did not check the screens in a browser.

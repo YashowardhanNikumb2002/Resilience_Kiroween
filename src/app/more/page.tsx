@@ -5,7 +5,11 @@ import { RECOMMENDATION_LABELS } from "@/content/recommendation-labels";
 import { ROUTINE_LABELS } from "@/content/routine-labels";
 import { ONBOARDING_LABELS } from "@/content/ui-labels";
 import { ONBOARDING_STAGES } from "@/content/onboarding";
-import { INTAKE_LABELS, INTAKE_SECTION_KEYS } from "@/content/intake-labels";
+import {
+  ESSENTIAL_SECTIONS,
+  INTAKE_LABELS,
+  INTAKE_SECTION_KEYS,
+} from "@/content/intake-labels";
 import { loadIntakeForms, ownerDraftsWaiting } from "@/server/intake";
 import { loadMyCircle } from "@/server/my-circle";
 import { loadOwnerCircle } from "@/server/owner-circle";
@@ -18,13 +22,14 @@ const link =
 export default async function MorePage() {
   const owner = await loadOwnerCircle();
   const me = await loadMyCircle();
-  const canIntake =
-    me.status === "ok" &&
-    (me.role === "owner" || me.role === "family_caregiver");
+  // The intake is the owner's (R15, R15.7). Joining caregivers do not fill it in (R15.9).
+  const canIntake = me.status === "ok" && me.role === "owner";
   // "Set up the profile" goes away once the intake is done: every section sent or saved to the
   // profile (2026-11-29). After that, details are changed on the profile screen. If the progress
   // cannot be loaded, the link stays.
   let setupFinished = false;
+  // Step 1 sent, step 2 open: the link says "Finish the profile" (draft wording).
+  let essentialsSent = false;
   // What the intake left for the owner to review: draft details a family caregiver sent, or the
   // routine the intake made, which stays off until the owner turns it on. The owner gets a
   // "Review the drafts" link for it instead of the setup link. If it cannot be loaded, the link
@@ -32,6 +37,13 @@ export default async function MorePage() {
   let draftsWaiting = false;
   if (canIntake) {
     const loaded = await loadIntakeForms(me.supabase, me.circleId);
+    essentialsSent =
+      loaded.status === "ok" &&
+      ESSENTIAL_SECTIONS.every(
+        (k) =>
+          loaded.forms[k].status === "submitted" ||
+          loaded.forms[k].status === "reviewed",
+      );
     setupFinished =
       loaded.status === "ok" &&
       INTAKE_SECTION_KEYS.every(
@@ -52,7 +64,9 @@ export default async function MorePage() {
       </Link>
       {canIntake && !setupFinished && (
         <Link href="/more/intake" className={link}>
-          {INTAKE_LABELS.menuLink}
+          {essentialsSent
+            ? INTAKE_LABELS.menuLinkLater
+            : INTAKE_LABELS.menuLink}
         </Link>
       )}
       {setupFinished && draftsWaiting && (

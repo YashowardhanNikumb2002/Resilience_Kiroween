@@ -22,7 +22,7 @@ export default async function IntakeCheckPage({
   const { welcome } = await searchParams;
   const me = await loadMyCircle();
   if (me.status !== "ok") return <OwnerNotice kind="error" />;
-  if (me.role !== "owner" && me.role !== "family_caregiver") {
+  if (me.role !== "owner") {
     return (
       <div className="flex flex-col gap-4">
         <BackLink href="/more" label={OWNER_LABELS.backToMore} />

@@ -1,8 +1,9 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { IntakeSection } from "@/components/intake/IntakeSection";
 import { OwnerNotice } from "@/components/owner/OwnerNotice";
 import { BackLink } from "@/components/shell/BackLink";
 import {
+  ESSENTIAL_SECTIONS,
   INTAKE_LABELS as L,
   INTAKE_SECTIONS,
   isIntakeSection,
@@ -25,10 +26,16 @@ export default async function IntakeSectionPage({
   if (!isIntakeSection(section)) notFound();
   const me = await loadMyCircle();
   if (me.status !== "ok") return <OwnerNotice kind="error" />;
-  if (me.role !== "owner" && me.role !== "family_caregiver")
-    return <OwnerNotice kind="not_owner" />;
+  if (me.role !== "owner") return <OwnerNotice kind="not_owner" />;
   const loaded = await loadIntakeForms(me.supabase, me.circleId);
   if (loaded.status !== "ok") return <OwnerNotice kind="error" />;
+  // Once step 1 is sent, its sections are closed here: the way on is step 2.
+  const essentialsDone = ESSENTIAL_SECTIONS.every(
+    (k) =>
+      loaded.forms[k].status === "submitted" ||
+      loaded.forms[k].status === "reviewed",
+  );
+  if (essentialsDone && ESSENTIAL_SECTIONS.includes(section)) redirect(back);
   const def = INTAKE_SECTIONS[section];
   const form = loaded.forms[section];
   return (

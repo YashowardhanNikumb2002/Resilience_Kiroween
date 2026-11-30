@@ -26,7 +26,8 @@ export default async function IntakePage({
   const { welcome } = await searchParams;
   const me = await loadMyCircle();
   if (me.status !== "ok") return <OwnerNotice kind="error" />;
-  const canUse = me.role === "owner" || me.role === "family_caregiver";
+  // The intake is the owner's (R15, R15.7). Family caregivers and helpers do not fill it in (R15.9).
+  const canUse = me.role === "owner";
   if (!canUse) {
     return (
       <div className="flex flex-col gap-4">
@@ -50,6 +51,13 @@ export default async function IntakePage({
   const essentialsDone = ESSENTIAL_SECTIONS.every(
     (k) => forms[k].status === "submitted" || forms[k].status === "reviewed",
   );
+  // Step 1 is sent but step 2 is still open: the screen is about step 2 only.
+  const step2Only =
+    essentialsDone &&
+    INTAKE_SECTION_KEYS.some(
+      (k) =>
+        forms[k].status === "not_started" || forms[k].status === "in_progress",
+    );
   const setupMode = welcome === "1" || (me.role === "owner" && !essentialsDone);
   // "Review the drafts" shows to the owner only when there is something to review: draft details
   // or a switched-off routine from the intake (2026-11-29).
@@ -90,7 +98,7 @@ export default async function IntakePage({
         <BackLink href="/more" label={OWNER_LABELS.backToMore} />
       )}
       <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
-        {L.heading}
+        {step2Only ? L.headingLater : L.heading}
       </h1>
       {welcome === "1" ? (
         <section
@@ -103,15 +111,21 @@ export default async function IntakePage({
           <p>{L.welcomeBody}</p>
         </section>
       ) : null}
-      <p>{L.intro}</p>
+      <p>{step2Only ? L.introLater : L.intro}</p>
       <section className="flex flex-col gap-2" aria-labelledby="essentials-h">
         <h2 id="essentials-h" className="text-2xl font-bold text-primary">
           {L.essentialsHeading}
         </h2>
-        <p>{L.essentialsHelp}</p>
-        <ul className="flex flex-col gap-2">
-          {ESSENTIAL_SECTIONS.map(sectionLink)}
-        </ul>
+        {essentialsDone ? (
+          <p className="card-surface">{L.essentialsSentNote}</p>
+        ) : (
+          <>
+            <p>{L.essentialsHelp}</p>
+            <ul className="flex flex-col gap-2">
+              {ESSENTIAL_SECTIONS.map(sectionLink)}
+            </ul>
+          </>
+        )}
       </section>
       <section className="flex flex-col gap-2" aria-labelledby="later-h">
         <h2 id="later-h" className="text-2xl font-bold text-primary">

@@ -22,8 +22,8 @@ export default async function TodayPage({
   if (me.status !== "ok") return <OwnerNotice kind="error" />;
   const { welcome } = await searchParams;
   const plan = await loadDayPlan(me.supabase, me.circleId, me.userId);
-  // The reminder is for the people who can fill in the intake.
-  const canIntake = me.role === "owner" || me.role === "family_caregiver";
+  // The reminder is for the owner, who fills in the intake (R15.7, R15.9).
+  const canIntake = me.role === "owner";
   const progress = canIntake
     ? await loadIntakeProgress(me.supabase, me.circleId)
     : null;
@@ -53,12 +53,14 @@ export default async function TodayPage({
         {UI_LABELS.todayTitle}
       </h1>
       {/* 3.6: <ShiftStartSection /> goes here */}
-      {plan ? <TodaySummary plan={plan} /> : <OwnerNotice kind="error" />}
+      {/* The setup reminders come before the day's summary, so they are seen first (2026-11-30).
+          They stay below the shift start section: carried-over items show first (R5.2). */}
       {/* Step 1 has the bar at the top of every screen. This card is the step 2 reminder. */}
       {progress && progress.essentialsDone && !progress.laterDone ? (
         <IntakePrompt essentialsDone />
       ) : null}
       {needsAvailability ? <AvailabilityPrompt /> : null}
+      {plan ? <TodaySummary plan={plan} /> : <OwnerNotice kind="error" />}
     </div>
   );
 }

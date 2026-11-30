@@ -153,9 +153,17 @@ export const INTAKE_LABELS = {
   intro:
     "Answer a few questions about the person. Your answers are saved as you type. Nothing is used for guidance or shown to the care circle until the owner reviews it.",
   menuLink: "Set up the profile",
+  // Draft for Nishita (2026-11-30): shown once step 1 is sent and step 2 is still open. Step 2
+  // never blocks anything (R15.7), so the title asks for no "completing".
+  headingLater: "Finish the profile",
+  menuLinkLater: "Finish the profile",
+  introLater: "Step 1 is sent. Step 2 can be done any time.",
   essentialsHeading: "Step 1: Essentials",
   essentialsHelp:
     "Do these first. The app is ready to use once step 1 is sent.",
+  // Draft for Nishita (2026-11-30): once step 1 is sent, the list no longer opens its sections.
+  essentialsSentNote:
+    "Step 1 is sent. You can change those details on the profile screen later.",
   laterHeading: "Step 2: Later",
   laterHelp:
     "You can do these any time. The app works without them, and nothing waits for them.",
@@ -221,7 +229,8 @@ export const INTAKE_LABELS = {
   ownerOnlyNote: "Only the owner can review the drafts.",
   lockedHeading: "Set up the profile",
   noAccess:
-    "The profile setup is for the owner and family caregivers of this care circle.",
+    // Draft for Nishita (2026-11-30): family caregivers no longer fill in the intake.
+    "The profile setup is done by the owner of this care circle.",
   welcomeTitle: "Welcome. One more thing before you start.",
   welcomeBody:
     "Answer the questions in step 1 so the app knows who it is helping. You can change any answer later, any time. Step 2 can wait.",

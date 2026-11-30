@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  ESSENTIAL_SECTIONS,
   INTAKE_LABELS as L,
   INTAKE_SECTIONS,
   INTAKE_SECTION_KEYS,
@@ -52,11 +53,16 @@ export function IntakeSummary({
 }: {
   forms: Record<IntakeSectionKey, IntakeForm>;
 }) {
+  // Once step 1 is sent, its sections cannot be opened from the intake (profile screen instead).
+  const essentialsDone = ESSENTIAL_SECTIONS.every(
+    (k) => forms[k].status === "submitted" || forms[k].status === "reviewed",
+  );
   return (
     <div className="flex flex-col gap-4">
       {INTAKE_SECTION_KEYS.map((key) => {
         const def = INTAKE_SECTIONS[key];
         const form = forms[key];
+        const locked = essentialsDone && ESSENTIAL_SECTIONS.includes(key);
         const answers = form.answers;
         const fields = isObject(answers.fields) ? answers.fields : {};
         const picked = Array.isArray(answers.situations)
@@ -81,12 +87,14 @@ export function IntakeSummary({
                   {L.status[form.status]}
                 </span>
               </div>
-              <Link
-                href={`/more/intake/${key}`}
-                className="inline-flex min-h-11 items-center px-2 font-semibold text-primary underline"
-              >
-                {L.checkEdit}
-              </Link>
+              {locked ? null : (
+                <Link
+                  href={`/more/intake/${key}`}
+                  className="inline-flex min-h-11 items-center px-2 font-semibold text-primary underline"
+                >
+                  {L.checkEdit}
+                </Link>
+              )}
             </div>
             {answers.nothing_to_add === true ? (
               <p>{L.checkNothingToAdd}</p>
