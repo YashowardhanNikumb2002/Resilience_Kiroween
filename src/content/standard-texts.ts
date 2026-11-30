@@ -86,6 +86,12 @@ export const STANDARD_TEXTS = {
   ),
   carriedOverHeading: approved("Carried over", "R5.8, OD-27"),
   markReadButton: approved("I've read this", "R5.9, OD-27"),
+  // Approved by Nishita (OD-38, decided with Yash 2026-11-25; R4.16, task 2.8). Shown on the Today
+  // and Tasks screens.
+  fewerTasksLine: approved(
+    "A day with fewer tasks done can still be a good day.",
+    "R4.16, OD-38",
+  ),
   // Task 4.5 (draft until Nishita approves). Neutral on purpose: a tip and what happened next
   // are shown side by side, never as cause and result (R7.11, R14.8). No "worked", "result" or
   // "effective" anywhere in this flow.

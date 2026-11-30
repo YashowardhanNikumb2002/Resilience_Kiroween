@@ -257,6 +257,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-44
   - [ ] 2.8 Show the "good day" line on the day screen (Suchith) (OD-38, decided by Nishita and Yash 2026-11-25; assigned to Suchith by Yash)
     - Add the line "A day with fewer tasks done can still be a good day." to the shared standard texts (approved by Nishita) and show it on the day screen.
     - Done when: the line renders on the day screen from the constants file, and `npm run texts:report` finds no copy of it elsewhere.
+    - Status 2026-11-30 (Suchith): **built, in review, so unticked.** The line was already on screen as a draft copy in `TASK_LABELS` (task 2.3). It now lives in `STANDARD_TEXTS.fewerTasksLine` (marked approved, source R4.16 and OD-38), the copy in `task-labels.ts` is gone, and Today (`TodaySummary`) and Tasks (`TaskList`) render it from the constants file. `npm run texts:report` finds 0 copies elsewhere. Stacked on 2.7 (#115). **Open:** Nishita's approval is stated in R4.16 and this task but is not in `docs/decisions/approved-wording-2026-11-25.md`, so the record is still to be found; not checked in a browser.
     - _Requirements: 4.16_
   - [ ] 2.9 Split the intake into Essentials and Later (Suchith) (OD-38, decided by Nishita and Yash 2026-11-25; assigned to Suchith by Yash)
     - Essentials: identity and connection, daily support, hearing and vision, known stressful situations. Later: strengths and goals, care instructions. Each caregiver's availability and limits moved to joiner onboarding (OD-44, task 1.12, R15.9). Builds on 2.4.

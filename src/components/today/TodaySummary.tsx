@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LABELS } from "@/content/standard-texts";
+import { LABELS, STANDARD_TEXTS } from "@/content/standard-texts";
 import { TASK_LABELS } from "@/content/task-labels";
 import type { DayPlan } from "@/server/today-plan";
 /**
@@ -27,7 +27,7 @@ export function TodaySummary({ plan }: { plan: DayPlan }) {
             ? TASK_LABELS.planEmpty
             : TASK_LABELS.recordedCount(recorded, plan.tasks.length)}
         </p>
-        <p className="text-muted">{TASK_LABELS.fewerTasksLine}</p>
+        <p className="text-muted">{STANDARD_TEXTS.fewerTasksLine.text}</p>
         <Link
           href="/tasks"
           className="btn-primary inline-flex min-h-11 items-center justify-center self-start px-5"
