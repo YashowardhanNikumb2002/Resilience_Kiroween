@@ -1,0 +1,3 @@
+### 2026-11-29 · Yash · Schedule migrations and demo reset on the hosted project
+- Kiro ran a read-only dry run against the hosted project first, which showed three schedule migrations pending. After Yash said yes, Kiro pushed them and a second dry run said the remote was up to date.
+- Kiro ran the hosted demo reset twice from a clean copy of `main`, so it used the new seed. It first tried to count rows with the service key and found that key cannot read tables on hosted, so it signed in as the demo owner instead and counted through the normal access rules. Both resets gave 42 shifts, 140 shift tasks and 4 availability rows, the same both times. The env file copy was deleted afterwards.
