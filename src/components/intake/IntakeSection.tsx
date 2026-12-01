@@ -14,6 +14,7 @@ import {
   type IntakeSectionDef,
 } from "@/content/intake-labels";
 import { ownerErrorText } from "@/content/owner-labels";
+import { ROUTINE_LABELS } from "@/content/routine-labels";
 import type { Category } from "@/lib/routine-input";
 import { CATEGORIES } from "@/lib/routine-input";
 const inputClass =
@@ -540,10 +541,10 @@ export function IntakeSection({
                   ) : null}
                   <div className="flex flex-col gap-1">
                     <label htmlFor={`${t.key}-details`} className="font-medium">
-                      {L.taskDetails}
+                      {ROUTINE_LABELS.details}
                     </label>
                     <span id={`${t.key}-details-help`} className="text-muted">
-                      {L.taskDetailsHelp}
+                      {ROUTINE_LABELS.detailsHelp}
                     </span>
                     <textarea
                       id={`${t.key}-details`}

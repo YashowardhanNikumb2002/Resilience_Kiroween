@@ -61,7 +61,7 @@ export function TaskCard({
         {task.isMedication ? TASK_LABELS.medicationTask : null}
       </span>
       {task.details ? (
-        <span className="line-clamp-2 whitespace-pre-wrap text-base">
+        <span className="whitespace-pre-wrap break-words text-base">
           {task.details}
         </span>
       ) : null}
