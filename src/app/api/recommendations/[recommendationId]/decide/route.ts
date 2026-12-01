@@ -10,7 +10,7 @@ import { parseSchedule, scheduleArgs } from "@/server/recommendation-input";
 
 // POST /api/recommendations/[recommendationId]/decide (task 2.5, R13.3, R13.4, R13.8). The owner
 // confirms or declines one proposed item; only the owner decides (2026-11-29, migration
-// 20261129020000). Confirming makes one dated plan task labeled with who recommended it, in the
+// 20261201073000). Confirming makes one dated plan task labeled with who recommended it, in the
 // time group the owner picks. Declining keeps the item with who declined it and when. The
 // database checks the role and the version, and writes one audit entry. Listed in
 // ALLOWED_WRITERS (scripts/lib/care-instructions-guard.mjs).
