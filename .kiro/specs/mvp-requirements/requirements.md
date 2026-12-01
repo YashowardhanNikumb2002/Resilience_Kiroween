@@ -166,6 +166,7 @@ Formerly section 3, user stories and acceptance criteria.
 15. WHEN a task is saved as declined, postponed, not attempted or needs follow-up, THE SYSTEM SHALL ask the optional question "What got in the way?" with short choices (for example tired, in pain, not interested, confused by the steps, too noisy, other) and a note. THE answer SHALL be stored with the task entry. (P1) A repeated answer MAY create a proposal under R3.7, which waits for confirmation.
 16. THE day screen SHALL show the line "A day with fewer tasks done can still be a good day." (wording approved by Nishita).
 17. (P1) THE routine template MAY hold "moments", plan items such as listening to old songs together, that carry no status, no support level and no carry-forward.
+18. (Proposed 2026-11-29, not approved. Nishita approves the wording, and the team decides whether professional helpers see the details; see #115.) A task MAY have optional extra details, up to 2000 characters, set in the routine editor or the intake's first routine, or copied from a confirmed clinician-recommended item (R13.4). THE extra details SHALL show with the task. THE SYSTEM SHALL refuse medication information, a diagnosis or a stage in them for every writer (S-4).
 
 ### Requirement 5: Shifts, handoffs and carrying work forward (P0) · RD §7, 7.1, 7.2
 

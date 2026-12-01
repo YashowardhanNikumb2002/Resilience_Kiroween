@@ -261,7 +261,8 @@ export const INTAKE_LABELS = {
   taskMedication: "This task is about medication",
   taskDetails: "Extra details (optional)",
   taskDetailsHelp:
-    "Everyone in the care circle sees this with the task. For example: use the blue cup. No medication information.",
+    // Draft for Nishita (review on #115): the box also refuses a diagnosis or a stage.
+    "Everyone in the care circle sees this with the task. For example: use the blue cup. No medication information, diagnosis or stage.",
   medicationNote:
     "A medication task is a reminder and a record only. It gets no time, and the app never says when or how much to give.",
   groups: { morning: "Morning", afternoon: "Afternoon", evening: "Evening" },

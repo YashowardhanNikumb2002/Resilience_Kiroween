@@ -195,6 +195,9 @@ export const OWNER_ERRORS = {
   RECOMMENDATION_SHIFT_NAME: "A named shift needs its name.",
   RECOMMENDATION_DATES_INVALID: "The end date is before the start date.",
   TASK_DETAILS_TOO_LONG: "Extra details can be up to 2000 characters.",
+  // Draft for Nishita (review on #115): a diagnosis or a stage typed in a task's extra details.
+  DIAGNOSIS_WORDS:
+    "A diagnosis or a stage does not belong here. Write what helps with the task instead.",
   ANSWERS_INVALID:
     "Check the answers and try again. Each answer is short text.",
   PREFERRED_NAME_INVALID:

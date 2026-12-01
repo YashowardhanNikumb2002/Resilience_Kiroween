@@ -1,0 +1,5 @@
+### 2026-12-01 · suchith · Extra details on tasks: renumbered 2.11, R4.18 drafted, diagnosis words refused
+- Used Kiro to work on the first three points of Yash's review of #115. Yash had asked for no more work on #115 before the Dec 1 checkpoint; Suchith chose to go ahead.
+- Kiro found that task 2.7 was used twice and renumbered the extra-details task to 2.11, the next free number on every open branch, and moved it to the end of phase 2. It drafted R4.18 as proposed and not approved, for Nishita and the team.
+- Kiro wrote a migration with `mentions_diagnosis()` so the extra details also refuse a diagnosis or a stage, and checked the word list against 15 sample sentences and the trigger on a real task row, in rolled-back transactions. The list is a proposal for Yash. It lets "He has dementia, so speak slowly." through, which the team still needs to decide on.
+- Not done: who sees the details (helpers), tests, the copied database functions (#131), and drug names in the medication check.
