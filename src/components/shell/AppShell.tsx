@@ -3,7 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import { CircleBadge } from "@/components/shell/CircleBadge";
 import { BottomNav } from "@/components/shell/BottomNav";
 import { DemoBanner } from "@/components/shell/DemoBanner";
-import { WhatsHappeningButton } from "@/components/shell/WhatsHappeningButton";
+import { LogMomentButton } from "@/components/moments/LogMomentButton";
 import { BRAND_WORDMARK, UI_LABELS } from "@/content/ui-labels";
 import { HOME_PATH } from "@/lib/home";
 
@@ -43,7 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         {children}
       </main>
-      <WhatsHappeningButton />
+      <LogMomentButton />
       <BottomNav />
     </div>
   );
