@@ -8,6 +8,12 @@
 //   node scripts/make-public-copy.mjs                 plan only, nothing is written
 //   node scripts/make-public-copy.mjs --out ../copy   write the tree into ../copy (must be empty or new)
 //
+// --out is refused while scripts/public-copy-policy.json still lists files under
+// "reviewBeforePublishing", because those files are copied as they are and some hold private
+// details (review on #143). Resolve each one (move it to "exclude", or remove it from the list once
+// Nishita and the team have decided), or add --include-undecided to write anyway, for a dry look at
+// the tree only. --out also needs a clean working tree, so uncommitted edits are never copied.
+//
 // Nothing here publishes anything. The repo stays private until all three members agree (HC-2).
 import { execFileSync } from "node:child_process";
 import {
@@ -43,14 +49,33 @@ const COPYRIGHT_LINE = noticeBlock(1).split("\n")[1];
 const README_LICENSE = noticeBlock(2);
 const LIBRARY_NOTICE = noticeBlock(8);
 const HEADER_LINES = noticeBlock(3).split("\n");
+// The blocks are found by position in notices.md. Stop if an edit there moved them.
+function expect(ok, what) {
+  if (!ok) {
+    console.error(`notices.md changed shape: ${what}. Check the section numbers.`);
+    process.exit(1);
+  }
+}
+expect(COPYRIGHT_LINE?.startsWith("Copyright"), "section 1, line 2 is not the copyright line");
+expect(README_LICENSE.includes("AGPL"), "section 2 is not the README license section");
+expect(HEADER_LINES.some((l) => l.includes("SPDX-License-Identifier")), "section 3 has no SPDX line");
+expect(LIBRARY_NOTICE.includes("license"), "section 8 is not the library notice");
 
 const args = process.argv.slice(2);
+const KNOWN = new Set(["--out", "--include-undecided"]);
 const outIndex = args.indexOf("--out");
-const out = outIndex >= 0 ? resolve(args[outIndex + 1] ?? "") : null;
-if (outIndex >= 0 && !args[outIndex + 1]) {
+const outArg = outIndex >= 0 ? args[outIndex + 1] : undefined;
+if (outIndex >= 0 && (!outArg || outArg.startsWith("--"))) {
   console.error("--out needs a folder.");
   process.exit(2);
 }
+const unknown = args.filter((a, i) => a.startsWith("--") && !KNOWN.has(a) && !(outIndex >= 0 && i === outIndex + 1));
+if (unknown.length > 0) {
+  console.error(`Unknown option: ${unknown.join(", ")}`);
+  process.exit(2);
+}
+const out = outArg ? resolve(outArg) : null;
+const includeUndecided = args.includes("--include-undecided");
 
 const tracked = execFileSync("git", ["ls-files", "-z"], {
   cwd: root,
@@ -116,6 +141,22 @@ if (!out) {
   console.log("\nPlan only. Run again with --out <folder> to write the tree.");
   process.exit(0);
 }
+const undecided = policy.reviewBeforePublishing ?? [];
+if (undecided.length > 0 && !includeUndecided) {
+  console.error(
+    `\nNot written: ${undecided.length} item(s) are still to decide (listed above), and they would be copied as they are.` +
+      "\nResolve them in scripts/public-copy-policy.json first. To write a tree for a private look only, add --include-undecided.",
+  );
+  process.exit(1);
+}
+const dirty = execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], {
+  cwd: root,
+  encoding: "utf8",
+}).trim();
+if (dirty) {
+  console.error("\nNot written: tracked files have uncommitted changes. Commit or stash them, so only committed content is copied.");
+  process.exit(1);
+}
 if (existsSync(out) && readdirSync(out).length > 0) {
   console.error(`\n${out} is not empty. Use a new or empty folder.`);
   process.exit(1);
@@ -157,3 +198,7 @@ writeFileSync(
   `${existsSync(libReadme) ? `${readFileSync(libReadme, "utf8").trimEnd()}\n\n` : ""}${LIBRARY_NOTICE}\n`,
 );
 console.log(`\nWritten to ${out}`);
+if (includeUndecided)
+  console.log(
+    "This tree still holds the undecided files listed above. Do not publish it.",
+  );
