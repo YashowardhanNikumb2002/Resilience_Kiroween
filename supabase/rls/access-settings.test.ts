@@ -134,6 +134,7 @@ beforeAll(async () => {
   ids.meds = await task("Morning medicines", true);
   ids.lunch = await task("Lunch", false);
   ids.walk = await task("Walk", false);
+  ids.bath = await task("Bath", false);
   const shift = async (date: string, caregiver: Persona) =>
     (
       (await must("owner", "save_shift", {
@@ -168,7 +169,7 @@ beforeAll(async () => {
     [abc, c],
   );
   // A good moment (positive tag, no urgent notice) and a postponed walk, so the OD-44 parts have
-  // something to show: the walk is pre-selected "Add", the medicines "Don't add" (R5.8).
+  // something to show: the walk is pre-selected "Add", the declined bath "Don't add" (R5.8).
   const [{ id: good }] = await as(
     "owner",
     "insert into public.abc_observations (circle_id, client_id, shift_id, source, behavior, escalation_shown, outcome, source_type) values ($1, gen_random_uuid(), $2, 'form', 'Sang along to the radio.', false, null, 'caregiver') returning id",
@@ -183,6 +184,12 @@ beforeAll(async () => {
     "insert into public.task_entries (circle_id, task_definition_id, entry_date, shift_id, client_id, status, support_level, source_type) values ($1, $2, $3, $4, $5, 'postponed', null, 'caregiver')",
     [c, ids.walk, DAY, ids.yesterday, randomUUID()],
   );
+  await as(
+    "owner",
+    "insert into public.task_entries (circle_id, task_definition_id, entry_date, shift_id, client_id, status, support_level, source_type) values ($1, $2, $3, $4, $5, 'declined', null, 'caregiver')",
+    [c, ids.bath, DAY, ids.yesterday, randomUUID()],
+  );
+
   const d = (await must("owner", "save_handoff_draft", {
     p_circle_id: c,
     p_client_id: randomUUID(),
@@ -578,7 +585,7 @@ describe("OD-44 handoff under the parts (task 3.10 with R20, review on #138)", (
     await parts("familyCaregiver", ["task_summary"]);
     const t = await signoff("familyCaregiver");
     expect(names(t.added)).toEqual(["Walk"]);
-    expect(names(t.not_added)).toContain("Morning medicines");
+    expect(names(t.not_added)).toEqual(["Bath"]);
     expect(t.hidden_parts).toEqual([]);
   });
 
@@ -592,7 +599,7 @@ describe("OD-44 handoff under the parts (task 3.10 with R20, review on #138)", (
   it("the owner and the author get both lists", async () => {
     const s = await signoff("owner");
     expect(names(s.added)).toEqual(["Walk"]);
-    expect(names(s.not_added)).toContain("Morning medicines");
+    expect(names(s.not_added)).toEqual(["Bath"]);
   });
 
   it("good moments follow the good moments part, incidents the incident details part", async () => {
