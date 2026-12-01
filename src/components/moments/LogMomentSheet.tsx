@@ -1,4 +1,5 @@
 "use client";
+import { CheckIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   Dialog,
@@ -424,11 +425,14 @@ export function LogMomentSheet({ onClose }: { onClose: () => void }) {
   }
 
   async function close() {
-    // Closing keeps the moment. Unsaved details are saved first; if that fails, the words stay
-    // and a second Close leaves without them.
-    if (dirty && moment.id && !closeAnyway) {
+    // Closing keeps the moment. Unsaved details are saved first, also typed words with no moment
+    // button tapped (review on #137); if that fails, the words stay and a second Close leaves
+    // without them.
+    if (dirty && !closeAnyway && (moment.id || latest.current.words.trim())) {
       setBusy(true);
-      const m = await saveDetails();
+      const m = await saveDetails({
+        escalationShown: latest.current.escalationShown || danger === "yes",
+      });
       setBusy(false);
       if (!m) {
         setCloseAnyway(true);
@@ -468,6 +472,10 @@ export function LogMomentSheet({ onClose }: { onClose: () => void }) {
               : "border-primary/50 bg-surface text-primary"
           }`}
         >
+          {/* Not color alone (R17.4, WCAG 1.4.1): a check mark shows the choice. */}
+          {selected && (
+            <CheckIcon aria-hidden="true" className="mr-1 size-4 shrink-0" />
+          )}
           {BEHAVIOR_TAGS[k as BehaviorTagKey].label}
         </button>
       </li>
@@ -555,6 +563,12 @@ export function LogMomentSheet({ onClose }: { onClose: () => void }) {
                         : "border-primary/50 text-primary"
                     }`}
                   >
+                    {danger === a && (
+                      <CheckIcon
+                        aria-hidden="true"
+                        className="mr-1 size-4 shrink-0"
+                      />
+                    )}
                     {a === "yes" ? L.dangerYes : L.dangerNo}
                   </button>
                 ))}

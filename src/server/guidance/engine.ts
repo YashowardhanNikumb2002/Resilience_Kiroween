@@ -28,7 +28,7 @@ export type RedFlagRule = {
   kind: "keyword" | "record" | "answer";
   pattern_or_params: Record<string, unknown>;
 };
-/** Record-based signals from guidance_record_signals(), plus the the danger question (`dangerQuestion`) answer. */
+/** Record-based signals from guidance_record_signals(), plus the danger question (`dangerQuestion`) answer. */
 export type Signals = {
   unresolved_tasks?: boolean;
   escalating_support?: boolean;
