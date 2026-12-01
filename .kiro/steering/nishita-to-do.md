@@ -63,7 +63,7 @@ How she answers: reply on the pull request or issue in plain words ("approve", "
 
 16. **Feature description (HC-6) and the Frankenstein theme-fit paragraph (HC-8).** Yash drafted both in `docs/decisions/submission-feature-description-and-theme-fit.md`. Edit and approve the wording, then tell Yash. Check the "Notes for Nishita" at the end of that file.
 17. **Best Startup Project (task 8.5).** Your call: only if a real company and a website exist. Otherwise we do not claim it.
-18. **Blog and social posts (8.1, 8.2).** Yash writes the blog post (taken over from Suchith, 2026-11-29). You and Yash work on the Social Blitz post together, both by Dec 4. Write both by hand. Kiro only checks facts and the rules, and does not draft wording. The Social Blitz is judged on original thoughts versus AI writing.
+18. **Blog and social posts (8.1, 8.2).** The blog post is published (Yash, 2026-11-30, task 8.1). You and Yash work on the Social Blitz post together, both by Dec 4. Write both by hand. Kiro only checks facts and the rules, and does not draft wording. The Social Blitz is judged on original thoughts versus AI writing.
 19. **Demo video review (8.3).** Someone other than Suchith reviews it before it is final.
 20. **Issue 1 (design questions).** Answered (OD-28, OD-31 and others). Close it if nothing is left.
 
