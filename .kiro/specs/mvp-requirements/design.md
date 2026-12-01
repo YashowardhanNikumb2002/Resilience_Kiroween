@@ -739,7 +739,7 @@ Each tile has a minimum entry count (proposed 3 entries in the period, OI-8). Be
 | `/handoff/draft`, `/handoff/[id]` | Shift summary from the records, a pre-selected "Add to the next shift" or "Don't add" per unfinished task, one note, initials, submit; then view, carried-over list, "I've read this", add to profile, addendum (OD-44) | R5 |
 | `/progress` | Overview with evidence drawers. Shown to the owner, and to members with `can_see_trends` | R8, R8.13 |
 | `/schedule` | Shifts as time blocks by day. The owner opens and edits any shift and its tasks, and sees availability and open suggestions. Others open only their own shifts ("Your shift") and can send a suggestion | R19 |
-| `/setup` | The owner's first-time setup: circle, profile and intake Essentials, caregivers and invite links, then schedule and access. Can be left and resumed | R15.8 |
+| `/setup` | The owner's first-time setup: circle, profile and intake Essentials, caregivers and invite links, then schedule and access. Can be left and resumed. Each step is read from the records by `owner_setup_progress()` (owner only), so nothing about a step is stored; `finish_owner_setup()` sets `care_circles.setup_finished_at` once the four required steps are done (access is optional). A circle with a `demo_key` skips it (task 1.13) | R15.8 |
 | `/more/members/[memberId]/access` | The owner's access switches for one member | R20 |
 | `/settings/members`, `/settings/consent`, `/settings/audit` | Owner screens | R2 |
 | `/previews/forum` | Labelled read-only preview (P2, built last) | R10 |

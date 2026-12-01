@@ -758,6 +758,17 @@ Object.assign(WRITERS, {
     }),
   },
 });
+// Task 1.13 (R15.8): only the owner reads and finishes the first-time setup.
+Object.assign(WRITERS, {
+  owner_setup_progress: {
+    allowed: ["owner"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+  finish_owner_setup: {
+    allowed: ["owner"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+});
 // accept_invitation is open to every signed-in person by design: the code is the permission.
 const OPEN_FUNCTIONS = [
   "accept_invitation",
