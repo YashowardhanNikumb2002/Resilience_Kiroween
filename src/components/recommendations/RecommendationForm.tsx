@@ -16,6 +16,8 @@ import {
   scheduleBody,
   scheduleProblems,
   type ScheduleValues,
+  focusFirstProblem,
+  scheduleFieldIds,
 } from "./ScheduleFields";
 
 /**
@@ -60,7 +62,16 @@ export function RecommendationForm({
     if (!on) next.on = L.onRequired;
     if (isOwner) Object.assign(next, scheduleProblems(schedule));
     setProblems(next);
-    if (Object.keys(next).length > 0) return;
+    if (Object.keys(next).length > 0) {
+      focusFirstProblem(next, [
+        { key: "kind", id: "rec-kind" },
+        { key: "title", id: "rec-title" },
+        { key: "by", id: "rec-by" },
+        { key: "on", id: "rec-on" },
+        ...scheduleFieldIds("rec-new"),
+      ]);
+      return;
+    }
     const item = {
       circleId,
       kind,
@@ -137,6 +148,7 @@ export function RecommendationForm({
           id="rec-kind"
           value={kind}
           aria-invalid={problems.kind ? true : undefined}
+          aria-describedby={problems.kind ? "rec-kind-error" : undefined}
           onChange={(e) => setKind(e.target.value)}
         >
           <option value="" disabled>
@@ -149,7 +161,9 @@ export function RecommendationForm({
           ))}
         </RoleSelect>
         {problems.kind && (
-          <span className="text-base text-urgent">{problems.kind}</span>
+          <span id="rec-kind-error" className="text-base text-urgent">
+            {problems.kind}
+          </span>
         )}
       </div>
       <TextField
@@ -198,11 +212,14 @@ export function RecommendationForm({
           max={today}
           value={on}
           aria-invalid={problems.on ? true : undefined}
+          aria-describedby={problems.on ? "rec-on-error" : undefined}
           onChange={(e) => setOn(e.target.value)}
           className="min-h-11 surface-tint rounded-xl border-2 border-primary/30 shadow-sm focus-visible:border-primary px-3"
         />
         {problems.on && (
-          <span className="text-base text-urgent">{problems.on}</span>
+          <span id="rec-on-error" className="text-base text-urgent">
+            {problems.on}
+          </span>
         )}
       </div>
       {isOwner && (

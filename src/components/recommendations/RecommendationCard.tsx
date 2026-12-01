@@ -10,6 +10,8 @@ import {
   scheduleBody,
   scheduleProblems,
   type ScheduleValues,
+  focusFirstProblem,
+  scheduleFieldIds,
 } from "./ScheduleFields";
 import {
   RECOMMENDATION_KINDS,
@@ -71,7 +73,10 @@ export function RecommendationCard({
     event.preventDefault();
     const next = scheduleProblems(schedule);
     setProblems(next);
-    if (Object.keys(next).length > 0) return;
+    if (Object.keys(next).length > 0) {
+      focusFirstProblem(next, scheduleFieldIds(id));
+      return;
+    }
     void decide({ decision: "confirm", ...scheduleBody(schedule) });
   }
 
