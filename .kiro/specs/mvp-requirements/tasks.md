@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-44) and `design.md`. Status: DRAFT for team review. Yash asked on 2026-11-23 to move to implementation. Nishita's review items (OD-35 Cuts 3 and 4, OI-14 and others) are tracked on GitHub issue 1, and none of them blocks the first phases.
+Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-45) and `design.md`. Status: DRAFT for team review. Yash asked on 2026-11-23 to move to implementation. Nishita's review items (OD-35 Cuts 3 and 4, OI-14 and others) are tracked on GitHub issue 1, and none of them blocks the first phases.
 
 ## How to use this plan
 
@@ -441,7 +441,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-44
     - _Requirements: 8.1, 8.2, 8.4, 8.5, 8.7, 4.9_
 
   - [ ] 5.2 Build the progress screens (Suchith)
-    - OD-44: the Progress tab and screens are shown to the owner, and to members with "Can see trends" (R8.13, task 1.14).
+    - OD-44: the Trends tab and screens are shown to the owner, and to members with "Can see trends" (R8.13, task 1.14).
     - ProgressTile, EvidenceDrawer (each figure links to the entries and who recorded them), NotEnoughEntries, the trend note, and a first tile "Comfort and participation". Items are labeled Recorded.
     - Done when: a period with too little data shows "Not enough entries to show a trend" and fills nothing in.
     - From Suchith's review of #56: read each view filtered on `circle_id` and its date column (`entry_date`, `observed_on`, `event_on`, all in the circle's time zone). Helpers get empty results from every detailed view, which looks like "no data", so branch on role and call `progress_summary_counts` for them (it now also counts `handoffs_read`). `progress_task_support_v` keeps only the latest completed entry per task and day; say "latest of N entries" or open `task_entries` in the evidence drawer, which also serves `progress_status_counts_v` (grouped, no ids). `recorded_by` is a user id (for `handoff_read` rows, the reader), so look up the display name. Decide whether to show `is_medication_related`. Trend minimum: 3 entries (OI-8, Nishita, #57).
