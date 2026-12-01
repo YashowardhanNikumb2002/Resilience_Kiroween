@@ -666,3 +666,109 @@ describe("routine template: explicit save (R4.14)", () => {
     ).toBe(1);
   });
 });
+describe("the kind of dose concern is saved (task 2.10, R4.13)", () => {
+  const medArgs = (over: Record<string, unknown> = {}) =>
+    entryArgs({
+      p_task_definition_id: task.meds,
+      p_status: "offered",
+      p_support_level: null,
+      ...over,
+    });
+  const stored = async (clientId: string) =>
+    (
+      await db.query(
+        "select medication_concern, medication_concern_kind from public.task_entries where client_id = $1",
+        [clientId],
+      )
+    ).rows[0];
+  it("each of the three kinds is saved and read back", async () => {
+    for (const kind of ["unsure", "missed", "double"]) {
+      const clientId = randomUUID();
+      const r = await rpc(
+        "familyCaregiver",
+        "save_task_entry",
+        medArgs({
+          p_client_id: clientId,
+          p_medication_concern: true,
+          p_medication_concern_kind: kind,
+        }),
+      );
+      expect(r.error).toBeNull();
+      expect(await stored(clientId)).toEqual({
+        medication_concern: true,
+        medication_concern_kind: kind,
+      });
+    }
+  });
+  it("a concern sent without a kind is saved as unsure", async () => {
+    const clientId = randomUUID();
+    const r = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      medArgs({ p_client_id: clientId, p_medication_concern: true }),
+    );
+    expect(r.error).toBeNull();
+    expect((await stored(clientId)).medication_concern_kind).toBe("unsure");
+  });
+  it("a kind sent without a concern is dropped, and an edit that clears the concern clears the kind", async () => {
+    const clientId = randomUUID();
+    const first = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      medArgs({
+        p_client_id: clientId,
+        p_medication_concern: false,
+        p_medication_concern_kind: "missed",
+      }),
+    );
+    expect(first.error).toBeNull();
+    expect(await stored(clientId)).toEqual({
+      medication_concern: false,
+      medication_concern_kind: null,
+    });
+    const set = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      medArgs({
+        p_client_id: clientId,
+        p_expected_version: first.data.version,
+        p_medication_concern: true,
+        p_medication_concern_kind: "double",
+      }),
+    );
+    expect(set.error).toBeNull();
+    expect((await stored(clientId)).medication_concern_kind).toBe("double");
+    const cleared = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      medArgs({
+        p_client_id: clientId,
+        p_expected_version: set.data.version,
+        p_medication_concern: false,
+      }),
+    );
+    expect(cleared.error).toBeNull();
+    expect(await stored(clientId)).toEqual({
+      medication_concern: false,
+      medication_concern_kind: null,
+    });
+  });
+  it("any other kind is refused with a hint", async () => {
+    const r = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      medArgs({
+        p_medication_concern: true,
+        p_medication_concern_kind: "take_extra",
+      }),
+    );
+    expect(r.error?.hint).toBe("dose_concern_kind_invalid");
+  });
+  it("the table refuses a kind without a concern, even for a direct write", async () => {
+    await expect(
+      db.query(
+        "update public.task_entries set medication_concern = false, medication_concern_kind = 'missed' where id = (select id from public.task_entries where medication_concern limit 1)",
+      ),
+    ).rejects.toThrow(/task_entries_concern_kind_check/);
+  });
+});

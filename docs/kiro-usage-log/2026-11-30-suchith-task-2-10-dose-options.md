@@ -1,0 +1,5 @@
+### 2026-11-30 · Suchith · Task 2.10 dose options, stacked on #115
+- Asked Kiro which open tasks could be built. It read `tasks.md` and the code, and found 2.10 was not in the 2.5 or 2.7 pull requests (checked branches and diffs).
+- Kiro added "A dose may have been missed" and "A dose may have been given twice" next to "I am unsure about a dose" in `TaskEntrySheet`, on a branch stacked on the 2.7 branch. Each choice shows the same approved line and care contacts.
+- The first version saved only the yes or no, so a saved "missed" reopened as "unsure". We chose to fix it (option B): migration `20261130010000_dose_concern_kind.sql` adds `medication_concern_kind`, with a check, and replaces `save_task_entry()` with a version that takes the kind. This is a database change in Yash's area, so he reviews it.
+- Kiro added 5 database tests (each kind saved, default "unsure", kind dropped without a concern, bad kind refused, table check). `npm run db:test:rls` (723 tests), `db:test`, the unit tests, typecheck and the wording scan pass. Not checked in a browser yet.

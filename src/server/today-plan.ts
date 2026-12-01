@@ -26,6 +26,8 @@ export type PlanEntry = {
   supportLevel: string | null;
   medEntryType: string | null;
   medicationConcern: boolean;
+  /** Null for a concern saved before the kind was stored; the screen reads it as "unsure". */
+  medicationConcernKind: string | null;
   notDoneChoices: string[];
   contextNote: string | null;
   version: number;
@@ -81,7 +83,7 @@ export async function loadDayPlan(
     supabase
       .from("task_entries")
       .select(
-        "id, client_id, task_definition_id, status, support_level, med_entry_type, medication_concern, not_done_choices, context_note, version, updated_at",
+        "id, client_id, task_definition_id, status, support_level, med_entry_type, medication_concern, medication_concern_kind, not_done_choices, context_note, version, updated_at",
       )
       .eq("circle_id", circleId)
       .eq("entry_date", date)
@@ -131,6 +133,8 @@ export async function loadDayPlan(
       supportLevel: (e.support_level as string | null) ?? null,
       medEntryType: (e.med_entry_type as string | null) ?? null,
       medicationConcern: e.medication_concern === true,
+      medicationConcernKind:
+        (e.medication_concern_kind as string | null) ?? null,
       notDoneChoices: (e.not_done_choices as string[] | null) ?? [],
       contextNote: (e.context_note as string | null) ?? null,
       version: e.version as number,

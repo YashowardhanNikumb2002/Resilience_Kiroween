@@ -33,7 +33,12 @@ export const TASK_LABELS = {
   sheetNotDone: "What got in the way? (optional, up to 3)",
   sheetNote: "Note (optional)",
   sheetMedType: "What are you recording?",
-  medConcern: "I am unsure about a dose",
+  doseConcernTitle: "Dose concern",
+  doseConcern: {
+    unsure: "I am unsure about a dose",
+    missed: "A dose may have been missed",
+    double: "A dose may have been given twice",
+  },
   medContactsTitle: "Care contacts",
   save: "Save",
   saving: "Saving",
