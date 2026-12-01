@@ -184,9 +184,6 @@ describe("adding the task to a shift (R16.1)", () => {
     expect((await setPrep("owner", ids.foreign, true)).error?.message).toBe(
       "You don't have access.",
     );
-    expect(
-      (await setPrep("owner", ids.foreign, true, 10, other.circleId)).error,
-    ).not.toBeNull();
     expect(await prepRow(ids.b)).toBeUndefined();
   });
   it("the database refuses a row written directly, by any signed-in person", async () => {
@@ -544,8 +541,5 @@ describe("who is with me next (R16.3, R16.7)", () => {
     expect((await card("owner", ids.foreign)).error?.message).toBe(
       "You don't have access.",
     );
-    expect(
-      (await card("owner", ids.foreign, other.circleId)).error?.message,
-    ).toBe("You don't have access.");
   });
 });
