@@ -14,6 +14,7 @@ import {
   type Persona,
   type SeededCircle,
 } from "./harness";
+import { signAndSubmit } from "./handoff-helpers";
 let h: Harness;
 let circle: SeededCircle;
 let db: pg.Client;
@@ -132,6 +133,7 @@ beforeAll(async () => {
     )[0].id as string;
   ids.meds = await task("Morning medicines", true);
   ids.lunch = await task("Lunch", false);
+  ids.walk = await task("Walk", false);
   const shift = async (date: string, caregiver: Persona) =>
     (
       (await must("owner", "save_shift", {
@@ -165,6 +167,22 @@ beforeAll(async () => {
     "insert into public.abc_observation_tags (abc_id, tag_key, circle_id) values ($1, 'agitation', $2)",
     [abc, c],
   );
+  // A good moment (positive tag, no urgent notice) and a postponed walk, so the OD-44 parts have
+  // something to show: the walk is pre-selected "Add", the medicines "Don't add" (R5.8).
+  const [{ id: good }] = await as(
+    "owner",
+    "insert into public.abc_observations (circle_id, client_id, shift_id, source, behavior, escalation_shown, outcome, source_type) values ($1, gen_random_uuid(), $2, 'form', 'Sang along to the radio.', false, null, 'caregiver') returning id",
+    [c, ids.yesterday],
+  );
+  await db.query(
+    "insert into public.abc_observation_tags (abc_id, tag_key, circle_id) values ($1, 'enjoyable_activity', $2)",
+    [good, c],
+  );
+  await as(
+    "owner",
+    "insert into public.task_entries (circle_id, task_definition_id, entry_date, shift_id, client_id, status, support_level, source_type) values ($1, $2, $3, $4, $5, 'postponed', null, 'caregiver')",
+    [c, ids.walk, DAY, ids.yesterday, randomUUID()],
+  );
   const d = (await must("owner", "save_handoff_draft", {
     p_circle_id: c,
     p_client_id: randomUUID(),
@@ -180,10 +198,8 @@ beforeAll(async () => {
     p_incidents_response: "Slipped from the chair at 3 pm, sat with him.",
     p_next_shift_priorities: "Offer the walk after lunch.",
   })) as { id: string; version: number };
-  await must("owner", "submit_handoff", {
-    p_handoff_id: d.id,
-    p_expected_version: d.version,
-  });
+  // Task 3.10: submit with the pre-selected choices and initials, as the screen does.
+  await signAndSubmit(h.people.owner.client, d.id, "MO");
   ids.handoff = d.id;
 }, 60_000);
 afterAll(async () => {
@@ -523,5 +539,84 @@ describe("handoff parts (R5.12, R20)", () => {
       p_user_id: h.people.professionalHelper.userId,
     });
     expect(outsider.error?.message).toBe("You don't have access.");
+  });
+});
+describe("OD-44 handoff under the parts (task 3.10 with R20, review on #138)", () => {
+  type Signoff = {
+    added: { task_name: string }[];
+    not_added: { task_name: string }[] | null;
+    hidden_parts: string[];
+  };
+  type Obs = {
+    behavior: string;
+    good_moment: boolean;
+    shared_for_safety: boolean;
+  };
+  const signoff = (persona: Persona) =>
+    must(persona, "handoff_signoff", {
+      p_handoff_id: ids.handoff,
+    }) as Promise<Signoff>;
+  const parts = (persona: Persona, list: string[]) =>
+    must("owner", "set_member_access", {
+      p_circle_id: circle.circleId,
+      p_user_id: h.people[persona].userId,
+      p_changes: { handoff_sections: list },
+    });
+  const names = (l: { task_name: string }[] | null) =>
+    (l ?? []).map((t) => t.task_name);
+  const behaviors = async (persona: Persona) =>
+    ((await readHandoff(persona)).observations as Obs[])
+      .map((o) => o.behavior)
+      .sort();
+
+  it("a family caregiver without the task summary gets neither task list", async () => {
+    await parts("familyCaregiver", ["good_moments", "incident_details"]);
+    const s = await signoff("familyCaregiver");
+    expect(s.added).toEqual([]);
+    expect(s.not_added).toBeNull();
+    expect(s.hidden_parts).toEqual(["task_summary"]);
+    await parts("familyCaregiver", ["task_summary"]);
+    const t = await signoff("familyCaregiver");
+    expect(names(t.added)).toEqual(["Walk"]);
+    expect(names(t.not_added)).toContain("Morning medicines");
+    expect(t.hidden_parts).toEqual([]);
+  });
+
+  it("the next caregiver always gets the added tasks, never the tasks not added without the part", async () => {
+    await parts("professionalHelper", []);
+    const s = await signoff("professionalHelper");
+    expect(names(s.added)).toEqual(["Walk"]);
+    expect(s.not_added).toBeNull();
+  });
+
+  it("the owner and the author get both lists", async () => {
+    const s = await signoff("owner");
+    expect(names(s.added)).toEqual(["Walk"]);
+    expect(names(s.not_added)).toContain("Morning medicines");
+  });
+
+  it("good moments follow the good moments part, incidents the incident details part", async () => {
+    const incident = "Slipped getting up. No injury seen.";
+    const good = "Sang along to the radio.";
+    await parts("professionalHelper", []);
+    expect(await behaviors("professionalHelper")).toEqual([incident]); // safety exception only
+    await parts("professionalHelper", ["good_moments"]);
+    expect(await behaviors("professionalHelper")).toEqual(
+      [good, incident].sort(),
+    );
+    const view = (await readHandoff("professionalHelper"))
+      .observations as Obs[];
+    expect(view.find((o) => o.behavior === good)).toMatchObject({
+      good_moment: true,
+      shared_for_safety: false,
+    });
+    expect(view.find((o) => o.behavior === incident)).toMatchObject({
+      good_moment: false,
+      shared_for_safety: true,
+    });
+    await parts("familyCaregiver", ["incident_details"]);
+    expect(await behaviors("familyCaregiver")).toEqual([good, incident].sort());
+    await parts("familyCaregiver", ["task_summary"]);
+    expect(await behaviors("familyCaregiver")).toEqual([incident]);
   });
 });

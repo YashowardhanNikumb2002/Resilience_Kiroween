@@ -47,6 +47,8 @@ export type Handoff = {
   observation_highlights?: string | null;
   incidents_response?: string | null;
   hidden_sections?: string[] | null;
+  /** The handoff parts left out for this reader (R20): task_summary, good_moments, incident_details. */
+  hidden_parts?: string[] | null;
   /** True when the author ticked "Nothing to report?" for an empty section (R5.6). */
   confirmed_nothing_in_priorities?: boolean | null;
   confirmed_nothing_in_exceptions?: boolean | null;
@@ -65,6 +67,8 @@ export type Handoff = {
     behavior: string;
     needs_finishing: boolean;
     escalation_shown: boolean;
+    /** A positive tag and no concern tag (R5.15). */
+    good_moment?: boolean;
   }[];
   addenda?: { author_id: string; created_at: string; text: string }[];
   read_by?: { user_id: string; read_at: string }[] | null;

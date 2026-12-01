@@ -10,8 +10,8 @@ import type { Fmt } from "./format";
 
 /**
  * A submitted handoff as this person may see it (tasks 3.6 and 3.7, R5.5, R5.7, R5.11, R5.12).
- * The data comes from read_handoff(), which leaves out what a helper may not see; this view only
- * says that some parts are not shared. Each task shows its status and its support level, and a
+ * The data comes from read_handoff() and handoff_signoff(), which leave out the parts this reader
+ * may not see (R20); this view only says that some parts are not shared. Each task shows its status and its support level, and a
  * support level only where the database recorded one. Addenda come last, with author and time.
  */
 const tagLabel = (key: string) =>
@@ -56,6 +56,11 @@ export function HandoffView({
       : HANDOFF_LABELS.notRecorded;
     return reasons ? `${status} (${reasons})` : status;
   };
+  // Something is left out for this reader: an old section, or an OD-44 part (R20).
+  const somethingHidden =
+    (handoff.hidden_sections ?? []).length > 0 ||
+    (handoff.hidden_parts ?? []).length > 0 ||
+    (signoff?.hidden_parts ?? []).length > 0;
   const toFinish = (handoff.observations ?? []).filter(
     (o) => o.needs_finishing,
   );
@@ -189,7 +194,7 @@ export function HandoffView({
           {SHIFT_LABELS.observationsToFinish}: {toFinish.length}
         </p>
       )}
-      {(handoff.hidden_sections ?? []).length > 0 && (
+      {somethingHidden && (
         <p className="text-sm text-muted">{SHIFT_LABELS.hiddenSections}</p>
       )}
       {(handoff.addenda ?? []).length > 0 && (

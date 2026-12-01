@@ -43,6 +43,8 @@ export type Signoff = {
   added: SignoffTask[];
   /** Only for readers of the whole handoff; null otherwise. */
   not_added: SignoffTask[] | null;
+  /** The parts this reader does not get from handoff_signoff() (R20). */
+  hidden_parts?: string[];
 };
 export type SignoffTask = {
   task_name: string;
