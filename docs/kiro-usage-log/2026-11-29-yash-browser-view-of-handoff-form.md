@@ -1,0 +1,4 @@
+### 2026-11-29 · Yash · Viewing the handoff form with the Playwright MCP server
+- Kiro ran the app against the local database (own throwaway environment file outside the repo, demo reset on the local stack only) and used the Playwright MCP server at 360 px to open `/shift/handoff` as Ruth, so Yash could see the screen after the review fixes on #83.
+- The seed has no shifts, so the first view was the "no shift" state. Kiro added two shifts to the local database with a SQL script, which also showed the date field off by a day because of the made-up shift row, not the app.
+- This was a look at the form only. The medication line, the helper race message and the sign-out clearing of drafts were not exercised, so the fixes on #83 are still checked by reading and typechecking. The screenshot is saved locally and not committed.
