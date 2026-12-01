@@ -38,8 +38,9 @@ export const RECOMMENDATION_LABELS = {
   confirmedEmpty: "No items have been confirmed yet.",
   declinedHeading: "Declined",
   declinedEmpty: "No items have been declined.",
+  // Draft for Nishita (review on #114): only the owner confirms an item (R13.3), so not "the family".
   helperIntro:
-    "These items were recommended by the care team and confirmed by the family. They are in the daily plan.",
+    "These items were recommended by the care team and confirmed by the owner. They are in the daily plan.",
   kindLabel: "What kind of item is it?",
   chooseKind: "Choose a kind",
   kinds: {
