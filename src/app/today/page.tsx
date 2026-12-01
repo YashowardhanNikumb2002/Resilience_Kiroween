@@ -52,13 +52,15 @@ export default async function TodayPage({
       <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
         {UI_LABELS.todayTitle}
       </h1>
-      {/* 3.6: <ShiftStartSection /> goes here */}
-      {plan ? <TodaySummary plan={plan} /> : <OwnerNotice kind="error" />}
+      {/* The setup reminders come first, above the plan, so they are seen (Suchith, 2026-12-01;
+          Nishita has not approved this order yet). Both are reminders only and block nothing. */}
+      {needsAvailability ? <AvailabilityPrompt /> : null}
       {/* Step 1 has the bar at the top of every screen. This card is the step 2 reminder. */}
       {progress && progress.essentialsDone && !progress.laterDone ? (
         <IntakePrompt essentialsDone />
       ) : null}
-      {needsAvailability ? <AvailabilityPrompt /> : null}
+      {/* 3.6: <ShiftStartSection /> goes here */}
+      {plan ? <TodaySummary plan={plan} /> : <OwnerNotice kind="error" />}
     </div>
   );
 }

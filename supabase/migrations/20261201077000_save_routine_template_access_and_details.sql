@@ -1,9 +1,9 @@
--- save_routine_template() with both changes (review on #115, item 5). 20261129030000 (#115, extra
+-- save_routine_template() with both changes (review on #115, item 5). 20261201075000 (#115, extra
 -- details on tasks) adds the "details" field; 20261201011000 (#131, access settings, on main) changes
 -- who may call it. Migrations run in file-name order, not merge order, so #131's version ran last and
 -- dropped "details": every routine save cleared the task details (seen on a local database).
 -- This file is the one definition with both. It was built with a three-way merge of the function
--- from 20261126180000 (base), 20261129030000 (details) and 20261201011000 (access), and differs from
+-- from 20261126180000 (base), 20261201075000 (details) and 20261201011000 (access), and differs from
 -- 20261201011000 only in the details lines. Signature unchanged, so the grants stay.
 create or replace function public.save_routine_template(
   p_circle_id uuid,

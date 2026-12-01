@@ -1,12 +1,13 @@
 import Link from "next/link";
 import {
+  ESSENTIAL_SECTIONS,
   INTAKE_LABELS as L,
   INTAKE_SECTIONS,
   INTAKE_SECTION_KEYS,
   SITUATION_OPTIONS,
   type IntakeSectionKey,
 } from "@/content/intake-labels";
-import type { IntakeForm } from "@/server/intake";
+import type { IntakeForm } from "@/lib/intake-types";
 type Task = {
   name: string;
   timeGroup: string;
@@ -49,101 +50,124 @@ const empty = <span className="text-muted">{L.checkNotAnswered}</span>;
  */
 export function IntakeSummary({
   forms,
+  flag = "",
+  isOwner = false,
 }: {
   forms: Record<IntakeSectionKey, IntakeForm>;
+  /** The owner's saves go straight into the profile, so the owner sees "Saved", not "Sent for review". */
+  isOwner?: boolean;
+  /** "?welcome=1" during setup, so Edit and its Back stay in setup, not More. */
+  flag?: string;
 }) {
-  return (
-    <div className="flex flex-col gap-4">
-      {INTAKE_SECTION_KEYS.map((key) => {
-        const def = INTAKE_SECTIONS[key];
-        const form = forms[key];
-        const answers = form.answers;
-        const fields = isObject(answers.fields) ? answers.fields : {};
-        const picked = Array.isArray(answers.situations)
-          ? (answers.situations as unknown[])
-          : [];
-        const tasks = tasksOf(answers);
-        return (
-          <section
-            key={key}
-            aria-labelledby={`check-${key}`}
-            className="card-surface flex flex-col gap-3"
+  // Only answered rows show, so the real answers are easy to find; a section with none says
+  // "Not answered" once. Step 1 and step 2 are listed apart, as on the intake list (review on #113).
+  const sectionCard = (key: IntakeSectionKey) => {
+    const def = INTAKE_SECTIONS[key];
+    const form = forms[key];
+    const answers = form.answers;
+    const fields = isObject(answers.fields) ? answers.fields : {};
+    const picked = Array.isArray(answers.situations)
+      ? (answers.situations as unknown[])
+      : [];
+    const tasks = tasksOf(answers);
+    const rows: { key: string; label: string; value: string }[] = [];
+    if (def.preferredName)
+      rows.push({
+        key: "preferred_name",
+        label: L.preferredNameLabel,
+        value: text(answers.preferred_name),
+      });
+    for (const f of def.fields)
+      rows.push({ key: f.key, label: f.label, value: text(fields[f.key]) });
+    if (def.situations) {
+      rows.push({
+        key: "situations",
+        label: L.situationsLegend,
+        value: SITUATION_OPTIONS.filter((o) => picked.includes(o.key))
+          .map((o) => o.label)
+          .join("\n"),
+      });
+      rows.push({
+        key: "other",
+        label: L.otherSituations,
+        value: text(answers.other),
+      });
+    }
+    if (def.notes)
+      rows.push({
+        key: "notes",
+        label: L.notesLabel,
+        value: text(answers.notes),
+      });
+    if (def.routine)
+      rows.push({
+        key: "routine",
+        label: L.routineHeading,
+        value: tasks
+          .map(
+            (t) =>
+              `${t.name || L.noTaskName} · ${
+                L.groups[t.timeGroup as keyof typeof L.groups] ?? t.timeGroup
+              }${t.dueTime ? ` · ${t.dueTime}` : ""}${
+                t.medication ? ` · ${L.medicationReminderTag}` : ""
+              }${t.details ? `\n  ${t.details}` : ""}`,
+          )
+          .join("\n"),
+      });
+    const answered = rows.filter((r) => r.value !== "");
+    return (
+      <section
+        key={key}
+        aria-labelledby={`check-${key}`}
+        className="card-surface flex flex-col gap-3"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-col">
+            <h3 id={`check-${key}`} className="text-xl font-bold text-primary">
+              {def.title}
+            </h3>
+            <span className="text-base text-muted">
+              {(isOwner ? L.ownerStatus : L.status)[form.status]}
+            </span>
+          </div>
+          <Link
+            href={`/more/intake/${key}${flag}`}
+            className="inline-flex min-h-11 items-center px-2 font-semibold text-primary underline"
           >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex flex-col">
-                <h2
-                  id={`check-${key}`}
-                  className="text-2xl font-bold text-primary"
-                >
-                  {def.title}
-                </h2>
-                <span className="text-base text-muted">
-                  {L.status[form.status]}
-                </span>
-              </div>
-              <Link
-                href={`/more/intake/${key}`}
-                className="inline-flex min-h-11 items-center px-2 font-semibold text-primary underline"
-              >
-                {L.checkEdit}
-              </Link>
-            </div>
-            {answers.nothing_to_add === true ? (
-              <p>{L.checkNothingToAdd}</p>
-            ) : (
-              <dl className="flex flex-col gap-3">
-                {def.preferredName ? (
-                  <Row label={L.preferredNameLabel}>
-                    {text(answers.preferred_name) || empty}
-                  </Row>
-                ) : null}
-                {def.fields.map((f) => (
-                  <Row key={f.key} label={f.label}>
-                    {text(fields[f.key]) || empty}
-                  </Row>
-                ))}
-                {def.situations ? (
-                  <>
-                    <Row label={L.situationsLegend}>
-                      {picked.length === 0
-                        ? empty
-                        : SITUATION_OPTIONS.filter((o) =>
-                            picked.includes(o.key),
-                          )
-                            .map((o) => o.label)
-                            .join("\n")}
-                    </Row>
-                    <Row label={L.otherSituations}>
-                      {text(answers.other) || empty}
-                    </Row>
-                  </>
-                ) : null}
-                {def.notes ? (
-                  <Row label={L.notesLabel}>{text(answers.notes) || empty}</Row>
-                ) : null}
-                {def.routine ? (
-                  <Row label={L.routineHeading}>
-                    {tasks.length === 0
-                      ? L.checkNoTasks
-                      : tasks
-                          .map(
-                            (t) =>
-                              `${t.name || "(no name)"} · ${
-                                L.groups[
-                                  t.timeGroup as keyof typeof L.groups
-                                ] ?? t.timeGroup
-                              }${t.dueTime ? ` · ${t.dueTime}` : ""}${
-                                t.medication ? " · Medication reminder" : ""
-                              }${t.details ? `\n  ${t.details}` : ""}`,
-                          )
-                          .join("\n")}
-                  </Row>
-                ) : null}
-              </dl>
-            )}
-          </section>
-        );
-      })}
+            {L.checkEdit}
+          </Link>
+        </div>
+        {answers.nothing_to_add === true ? (
+          <p>{L.checkNothingToAdd}</p>
+        ) : answered.length === 0 ? (
+          empty
+        ) : (
+          <dl className="flex flex-col gap-3">
+            {answered.map((r) => (
+              <Row key={r.key} label={r.label}>
+                {r.value}
+              </Row>
+            ))}
+          </dl>
+        )}
+      </section>
+    );
+  };
+  const later = INTAKE_SECTION_KEYS.filter(
+    (k) => !ESSENTIAL_SECTIONS.includes(k),
+  );
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-3">
+        <h2 className="text-2xl font-bold text-primary">
+          {L.essentialsHeading}
+        </h2>
+        {ESSENTIAL_SECTIONS.map(sectionCard)}
+      </div>
+      <div className="flex flex-col gap-3">
+        <h2 className="text-2xl font-bold text-primary">{L.laterHeading}</h2>
+        {later.map(sectionCard)}
+      </div>
     </div>
   );
 }

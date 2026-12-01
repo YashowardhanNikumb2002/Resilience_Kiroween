@@ -747,7 +747,7 @@ Object.assign(WRITERS, {
   },
 });
 // Task 2.5: owners and family caregivers add clinician-recommended items (R13.1). Only the owner
-// decides them (2026-11-29, migration 20261129020000).
+// decides them (2026-11-29, migration 20261201073000).
 Object.assign(WRITERS, {
   add_clinician_recommendation: {
     allowed: ["owner", "familyCaregiver"],

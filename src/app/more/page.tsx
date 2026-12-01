@@ -5,8 +5,16 @@ import { RECOMMENDATION_LABELS } from "@/content/recommendation-labels";
 import { ROUTINE_LABELS } from "@/content/routine-labels";
 import { ONBOARDING_LABELS } from "@/content/ui-labels";
 import { ONBOARDING_STAGES } from "@/content/onboarding";
-import { INTAKE_LABELS, INTAKE_SECTION_KEYS } from "@/content/intake-labels";
-import { loadIntakeForms, ownerDraftsWaiting } from "@/server/intake";
+import {
+  ESSENTIAL_SECTIONS,
+  INTAKE_LABELS,
+  INTAKE_SECTION_KEYS,
+} from "@/content/intake-labels";
+import {
+  loadIntakeForms,
+  loadPreferredName,
+  ownerDraftsWaiting,
+} from "@/server/intake";
 import { loadMyCircle } from "@/server/my-circle";
 import { loadOwnerCircle } from "@/server/owner-circle";
 
@@ -30,8 +38,22 @@ export default async function MorePage() {
   // "Review the drafts" link for it instead of the setup link. If it cannot be loaded, the link
   // shows, so the owner never loses the way to turn the routine on.
   let draftsWaiting = false;
+  // Once step 1 is done, the link is about the rest ("Add more about {name}"), not about setting
+  // up from scratch (review on #113). If the progress cannot be loaded, the setup name stays.
+  let setupLabel: string = INTAKE_LABELS.menuLink;
   if (canIntake) {
     const loaded = await loadIntakeForms(me.supabase, me.circleId);
+    if (
+      loaded.status === "ok" &&
+      ESSENTIAL_SECTIONS.every(
+        (k) =>
+          loaded.forms[k].status === "submitted" ||
+          loaded.forms[k].status === "reviewed",
+      )
+    )
+      setupLabel = INTAKE_LABELS.menuLinkLater(
+        await loadPreferredName(me.supabase, me.circleId),
+      );
     setupFinished =
       loaded.status === "ok" &&
       INTAKE_SECTION_KEYS.every(
@@ -52,7 +74,7 @@ export default async function MorePage() {
       </Link>
       {canIntake && !setupFinished && (
         <Link href="/more/intake" className={link}>
-          {INTAKE_LABELS.menuLink}
+          {setupLabel}
         </Link>
       )}
       {setupFinished && draftsWaiting && (

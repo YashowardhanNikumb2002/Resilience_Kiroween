@@ -7,20 +7,29 @@ import {
   type IntakeSectionKey,
 } from "@/content/intake-labels";
 import type { Category, TimeGroup } from "@/lib/routine-input";
+import type {
+  AvailabilitySlot,
+  DraftField,
+  DraftRoutine,
+  DraftTask,
+  IntakeForm,
+  IntakeStatus,
+} from "@/lib/intake-types";
+// The shared shapes live in src/lib so Client Components need not import from src/server.
+export type {
+  AvailabilitySlot,
+  DraftField,
+  DraftRoutine,
+  DraftTask,
+  IntakeForm,
+  IntakeStatus,
+};
 /**
  * Reads for the intake screens (task 2.4, R15). Row-level security decides what comes back:
  * owners and family caregivers read the intake forms, helpers read nothing. The answers are
  * free text about a person, so nothing here logs them (P-4).
  */
 type Row = Record<string, unknown>;
-export type IntakeStatus =
-  "not_started" | "in_progress" | "submitted" | "reviewed";
-export type IntakeForm = {
-  section: IntakeSectionKey;
-  status: IntakeStatus;
-  version: number | null;
-  answers: Record<string, unknown>;
-};
 export async function loadIntakeForms(
   supabase: SupabaseClient,
   circleId: string,
@@ -58,29 +67,6 @@ export async function loadIntakeForms(
   }
   return { status: "ok", forms };
 }
-export type DraftField = {
-  id: string;
-  group: string;
-  fieldKey: string;
-  value: string;
-};
-export type DraftTask = {
-  id: string;
-  name: string;
-  timeGroup: TimeGroup;
-  shiftLabel: string | null;
-  dueTime: string | null;
-  isMedicationRelated: boolean;
-  category: Category;
-  details: string | null;
-};
-export type DraftRoutine = {
-  templateId: string;
-  version: number;
-  name: string;
-  isActive: boolean;
-  tasks: DraftTask[];
-};
 export type IntakeReviewData = {
   drafts: DraftField[];
   routine: DraftRoutine | null;
@@ -195,7 +181,6 @@ export async function loadIntakeReview(
     },
   };
 }
-export type AvailabilitySlot = { days: string[]; from: string; to: string };
 export type MyAvailability = {
   version: number | null;
   slots: AvailabilitySlot[];

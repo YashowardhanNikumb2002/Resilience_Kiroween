@@ -33,7 +33,7 @@ const BY_HINT: Record<string, [number, OwnerErrorCode]> = {
   title_required: [422, "RECOMMENDATION_TITLE_REQUIRED"],
   details_too_long: [422, "RECOMMENDATION_DETAILS_TOO_LONG"],
   medication_words: [422, "RECOMMENDATION_MEDICATION_WORDS"],
-  // Extra details on a task (review on #115, migration 20261129031000).
+  // Extra details on a task (review on #115, migration 20261201076000).
   diagnosis_words: [422, "DIAGNOSIS_WORDS"],
   recommendation_decided: [409, "RECOMMENDATION_DECIDED"],
   time_group_required: [422, "RECOMMENDATION_TIME_REQUIRED"],
