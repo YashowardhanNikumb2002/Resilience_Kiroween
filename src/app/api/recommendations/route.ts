@@ -91,12 +91,18 @@ export async function POST(request: Request): Promise<Response> {
     p_expected_version: saved.version,
     ...scheduleArgs(schedule),
   });
-  if (decided.error) {
-    if (decided.error.code === "22008" || decided.error.code === "22007")
-      return errorResponse(400, "BAD_REQUEST");
-    return fromDatabaseError(decided.error);
-  }
-  const done = decided.data as { version: number; status: string } | null;
-  if (!done) return errorResponse(500, "SAVE_FAILED");
+  // The add and the confirm are two calls. If the confirm fails, the item is still saved, as
+  // proposed, and waits under "Waiting for a decision". Say so, instead of an error that reads as
+  // if nothing was saved (review on #114). The owner confirms it from the list.
+  const done = decided.error
+    ? null
+    : (decided.data as { version: number; status: string } | null);
+  if (!done)
+    return ok({
+      id: saved.id,
+      version: saved.version,
+      itemStatus: saved.status,
+      confirmed: false,
+    });
   return ok({ id: saved.id, version: done.version, itemStatus: done.status });
 }

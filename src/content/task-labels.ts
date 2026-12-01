@@ -1,5 +1,7 @@
-// Labels for the Today plan and Tasks screens (task 2.3). Drafts for Nishita: nothing here ships
-// until she approves it. TASK_LABELS_STATUS is the marker to change at that point.
+// Labels for the Today plan and Tasks screens (task 2.3). Nishita answered all 45 on 2026-11-29
+// (docs/decisions/wording-review-2-answers-2026-11-29.md). Three small checks are still open with
+// her (recordedCount, followUpWhy, sessionExpired), so TASK_LABELS_STATUS stays "draft" until she
+// closes them. Then change the marker.
 export const TASK_LABELS_STATUS = "draft" as const;
 // Kept apart from ui-labels.ts so task 2.3 and task 3.6 do not edit the same file.
 // Status, support level and "What got in the way?" names come from LABELS in standard-texts.ts.
@@ -8,11 +10,11 @@ export const TASK_LABELS = {
   planTitle: "Today's plan",
   planEmpty: "No tasks are planned for today.",
   fewerTasksLine: "A day with fewer tasks done can still be a good day.",
-  openTasks: "Open the full plan",
+  openTasks: "View tasks",
   recordedCount: (done: number, total: number) =>
     `${done} of ${total} tasks recorded today`,
   followUpsTitle: "Open follow-ups",
-  followUpWhy: "What got in the way:",
+  followUpWhy: "Reasons:",
   followUpsEmpty: "No tasks are marked as needing follow-up.",
   groups: {
     morning: "Morning",
@@ -26,12 +28,12 @@ export const TASK_LABELS = {
   // A medication task that is not a verified dose is never shown as "Completed" (R4.12).
   medNotVerified: "Recorded, not verified as given",
   extraDetails: "Extra details",
-  sheetStatus: "What happened?",
-  sheetSupport: "How much help did it take?",
+  sheetStatus: "Status",
+  sheetSupport: "Level of help needed:",
   supportNotRecorded: "Not recorded",
   supportHint: "Support level is about this task only. It is not a grade.",
-  sheetNotDone: "What got in the way? (optional, up to 3)",
-  sheetNote: "Note (optional)",
+  sheetNotDone: "Reasons for incomplete tasks: (optional, up to 3)",
+  sheetNote: "Notes (optional)",
   sheetMedType: "What are you recording?",
   medConcern: "I am unsure about a dose",
   medContactsTitle: "Care contacts",
@@ -39,11 +41,12 @@ export const TASK_LABELS = {
   saving: "Saving",
   close: "Close",
   draftKept: "Your draft is kept until you sign out or close this tab.",
-  loadError: "We could not load the plan. Check your connection and try again.",
+  loadError:
+    "We could not load the plan. Please check your connection and try again.",
   saveError: "We could not save this. Your answers are still here. Try again.",
-  sessionExpired: "Your session ended. Sign in again. Your answers are kept.",
-  notFound: "This task could not be found. Go back to the plan.",
-  tooMany: "Choose up to 3.",
+  sessionExpired: "Your session ended. Sign in again.",
+  notFound: "This task could not be found. Please return to the plan.",
+  tooMany: "Choose up to 3. Details can be mentioned in notes.",
   cannotVerify:
     "Only an owner or family caregiver can verify a dose. Choose another entry type.",
   verifiedNeedsCompleted: "A verified dose needs the status Completed.",

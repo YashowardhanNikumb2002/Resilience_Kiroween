@@ -76,6 +76,9 @@ export function ScheduleFields({
           id={`${idBase}-group`}
           value={value.group}
           aria-invalid={problems.group ? true : undefined}
+          aria-describedby={
+            problems.group ? `${idBase}-group-error` : undefined
+          }
           onChange={(e) => set({ group: e.target.value })}
         >
           <option value="" disabled>
@@ -88,7 +91,9 @@ export function ScheduleFields({
           ))}
         </RoleSelect>
         {problems.group && (
-          <span className="text-base text-urgent">{problems.group}</span>
+          <span id={`${idBase}-group-error`} className="text-base text-urgent">
+            {problems.group}
+          </span>
         )}
       </div>
       {value.group === "named_shift" && (
@@ -111,20 +116,26 @@ export function ScheduleFields({
           type="time"
           value={value.time}
           aria-invalid={problems.time ? true : undefined}
+          aria-describedby={problems.time ? `${idBase}-time-error` : undefined}
           onChange={(e) => set({ time: e.target.value })}
           className={dateInput}
         />
         {problems.time && (
-          <span className="text-base text-urgent">{problems.time}</span>
+          <span id={`${idBase}-time-error`} className="text-base text-urgent">
+            {problems.time}
+          </span>
         )}
       </div>
       <div className="flex flex-col gap-1">
         <label htmlFor={`${idBase}-from`} className="font-medium">
           {L.fromLabel}
         </label>
-        <span className="text-base text-muted">{L.fromHelp}</span>
+        <span id={`${idBase}-from-help`} className="text-base text-muted">
+          {L.fromHelp}
+        </span>
         <input
           id={`${idBase}-from`}
+          aria-describedby={`${idBase}-from-help`}
           type="date"
           min={today}
           value={value.from}
@@ -136,9 +147,16 @@ export function ScheduleFields({
         <label htmlFor={`${idBase}-to`} className="font-medium">
           {L.toLabel}
         </label>
-        <span className="text-base text-muted">{L.toHelp}</span>
+        <span id={`${idBase}-to-help`} className="text-base text-muted">
+          {L.toHelp}
+        </span>
         <input
           id={`${idBase}-to`}
+          aria-describedby={
+            problems.to
+              ? `${idBase}-to-help ${idBase}-to-error`
+              : `${idBase}-to-help`
+          }
           type="date"
           min={value.from || today}
           value={value.to}
@@ -147,9 +165,30 @@ export function ScheduleFields({
           className={dateInput}
         />
         {problems.to && (
-          <span className="text-base text-urgent">{problems.to}</span>
+          <span id={`${idBase}-to-error`} className="text-base text-urgent">
+            {problems.to}
+          </span>
         )}
       </div>
     </>
   );
+}
+/** The schedule fields in screen order, for moving focus to the first one with a problem. */
+export const scheduleFieldIds = (idBase: string) => [
+  { key: "group", id: `${idBase}-group` },
+  { key: "shift", id: `${idBase}-shift` },
+  { key: "time", id: `${idBase}-time` },
+  { key: "to", id: `${idBase}-to` },
+];
+/**
+ * After a check finds problems, focus moves to the first field with one, so a keyboard or screen
+ * reader user lands on it and hears its message (review on #114).
+ */
+export function focusFirstProblem(
+  problems: Record<string, string>,
+  fields: { key: string; id: string }[],
+) {
+  const first = fields.find((f) => problems[f.key]);
+  if (first)
+    requestAnimationFrame(() => document.getElementById(first.id)?.focus());
 }

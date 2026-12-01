@@ -7,6 +7,7 @@ import {
 import { RecommendationForm } from "@/components/recommendations/RecommendationForm";
 import { BackLink } from "@/components/shell/BackLink";
 import { RECOMMENDATION_LABELS as L } from "@/content/recommendation-labels";
+import { loadPreferredName } from "@/server/intake";
 import { loadMyCircle } from "@/server/my-circle";
 import { formatDate } from "@/server/owner-format";
 import { loadRecommendations } from "@/server/recommendations";
@@ -15,8 +16,8 @@ import { dayInZone } from "@/server/today-plan";
 // Always read fresh: a decision must show at once.
 export const dynamic = "force-dynamic";
 
-// Items the care team recommended (task 2.5, R13). Owners and family caregivers add, confirm and
-// decline. A professional helper sees confirmed items only, read-only: the database returns no
+// Items the care team recommended (task 2.5, R13). Owners and family caregivers add; only the owner
+// confirms and declines (R13.3). A professional helper sees confirmed items only, read-only: the database returns no
 // other rows to them. Hiding a button is a convenience; the routes and the database check the role.
 export default async function RecommendationsPage() {
   const me = await loadMyCircle();
@@ -30,13 +31,14 @@ export default async function RecommendationsPage() {
   // Only the owner confirms or declines (2026-11-29). The database checks this again.
   const isOwner = role === "owner";
 
-  const [loaded, circle] = await Promise.all([
+  const [loaded, circle, name] = await Promise.all([
     loadRecommendations(supabase, circleId),
     supabase
       .from("care_circles")
       .select("time_zone")
       .eq("id", circleId)
       .maybeSingle(),
+    loadPreferredName(supabase, circleId),
   ]);
   if (loaded.status !== "ok" || circle.error || !circle.data)
     return <OwnerNotice kind="error" />;
@@ -97,7 +99,9 @@ export default async function RecommendationsPage() {
       <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
         {L.heading}
       </h1>
-      <p>{isOwner ? L.ownerIntro : canEdit ? L.intro : L.helperIntro}</p>
+      <p>
+        {isOwner ? L.ownerIntro(name) : canEdit ? L.intro(name) : L.helperIntro}
+      </p>
       {canEdit && (
         <RecommendationForm
           circleId={circleId}

@@ -144,6 +144,17 @@ All of these are on the shift screen and the handoff screen. A **carried-over ta
 
 6. **"Add to profile help" says every note "will be sent to owner for approval".** That is true only for a professional helper. An owner or a family caregiver saves the note straight into the profile, and a helper's note waits for approval. Her wording also leaves out the old sentence "Medication information belongs in Care instructions, entered from the care team." The database still refuses medication words and shows its own message, so safety holds, but the reminder is gone before typing. Applied as she wrote it. Proposal: one text for helpers ("... it will be sent to the owner for approval.") and one for owners and family caregivers ("... it is added to the profile right away."), and keep the medication sentence.
 
+### C. Four texts the wording page did not cover
+
+These are still drafts in `src/content/standard-texts.ts`. Nothing uses them yet. They belong to the tip flow in Log a moment (task 3.3), so they are needed by Nov 30.
+
+| Text | Draft | Note |
+|---|---|---|
+| `tipTriedButton` | "I tried this" | The button on a tip. |
+| `tipTriedLine` | "You tried:" | Shown on the saved moment, before the tip. |
+| `recordWhatHappenedButton` | "Record what happened" | Conflicts with her decision that Log a moment shows no "What happened" wording. Under Log a moment the moment is saved on the first tap, so this button may not be needed. |
+| `afterTipPrompt` | "What did you see or hear afterwards?" | "Did it help?" (R14.17) already asks how it went, so this may not be needed. |
+
 ## Where it is applied
 
 - `src/content/shift-labels.ts` and `src/app/shift/page.tsx`: the carried-over line with a name, the retry link ("Refresh page and try again."), the not-in-a-circle title and the handoff note title ("Note from {name}, {when}").

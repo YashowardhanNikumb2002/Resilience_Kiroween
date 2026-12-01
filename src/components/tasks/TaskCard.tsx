@@ -2,16 +2,7 @@ import { OriginLabel } from "@/components/recommendations/OriginLabel";
 import { LABELS } from "@/content/standard-texts";
 import { TASK_LABELS } from "@/content/task-labels";
 import type { PlanEntry, PlanTask } from "@/server/today-plan";
-// A calendar day such as 2026-11-28, shown the same way for every viewer.
-function formatDay(day: string): string {
-  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", {
-    timeZone: "UTC",
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
-
+import { formatDate } from "@/lib/date-format";
 /**
  * One task in the plan. The status is written as words, never color alone (A-3). It shows the
  * task status only; the support level is a separate field and is never added up (R4.9).
@@ -52,7 +43,8 @@ export function TaskCard({
       {task.recommendedBy && (
         <OriginLabel
           by={task.recommendedBy.by}
-          date={formatDay(task.recommendedBy.on)}
+          // A calendar day such as 2026-11-28, shown the same way for every viewer.
+          date={formatDate(task.recommendedBy.on)}
         />
       )}
       <span className="text-base text-muted">

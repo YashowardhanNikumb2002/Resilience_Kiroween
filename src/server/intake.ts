@@ -231,6 +231,19 @@ export async function loadMyAvailability(
     },
   };
 }
+/** The person's preferred name for the intake's labels. Null when there is no profile or it fails. */
+export async function loadPreferredName(
+  supabase: SupabaseClient,
+  circleId: string,
+): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("person_profiles")
+    .select("preferred_name")
+    .eq("circle_id", circleId)
+    .maybeSingle();
+  if (error || typeof data?.preferred_name !== "string") return null;
+  return data.preferred_name.trim() || null;
+}
 export type IntakeProgress = { essentialsDone: boolean; laterDone: boolean };
 /** Which steps are sent (R15.7). Used for the reminder on Today. Null when it could not load. */
 export async function loadIntakeProgress(

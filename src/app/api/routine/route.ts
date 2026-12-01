@@ -9,8 +9,8 @@ import { parseRoutineInput, toRpcTasks } from "@/lib/routine-input";
 // POST /api/routine (owner-only routine editor, R4.1, R4.14). Saves the routine and its tasks in
 // one explicit save through public.save_routine_template(), which checks the version, switches
 // off tasks left out of the list (never deletes them) and writes one audit entry. The route
-// accepts the owner only. That is stricter than the database today, which also lets a family
-// caregiver save. Whether a family caregiver may edit the plan is still an open decision (#79).
+// accepts the owner only. The database also lets a member save when the owner switched on "Can
+// edit the plan" for them (R20, task 1.14), so a screen for those members can come later.
 export async function POST(request: Request): Promise<Response> {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
