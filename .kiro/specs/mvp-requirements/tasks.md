@@ -528,3 +528,11 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-44
 ## Not started until P0 works end to end
 
 Do not start these before journey J1 passes: routine "moments" with no status (R4.17, OD-38), live AI guidance that writes its own text over the approved library (provider chosen by OD-43; the card-matching path in task 4.10 is the only AI before J1), suggested day or week plans (R15.3, R15.4), trend labels (R8.11, R8.12) and support-level pattern cards (R8.8), profile suggestions from patterns (R3.7), doctor-visit notes (R9), the clinician login (R13.9), caregiver entry of medication references (R13), caregiver self-report (R8.10), the optional episode timer (R14.13), the mascot (R17.6, first to cut; #51), and the forum preview (R10). Wearables (R11) are on the roadmap and are not built.
+
+- [ ] 9. Mascot (P1, first to cut; start only after journey J1 passes) (R17.6, OD-41, #51)
+  - [ ] 9.1 Team: check the terms of the pumpkin art under HC-9 (Google Imagen 3 output in Gemini) and record the result in `docs/decisions/mascot-brief.md`. Owner: Nishita checks, Yash records. The art does not go into `public/` before this is done.
+  - [ ] 9.2 (Suchith) Add a `Mascot` component and a "Show the mascot" switch in the menu. Copy `docs/decisions/assets/mascot/pumpkin.png` to `public/mascot/pumpkin.png` (the only art allowed). The component is decorative (`alt=""`, `aria-hidden`), still (no animation, no reaction to data), and dimmed in CSS in the night view. The switch hides it everywhere and is remembered on the device. No tap target is added.
+    - Done when: the switch hides every instance; a test shows the component renders nothing while the urgent notice is showing, on the "Is anyone in danger?" step and on "Who is with me next"; no instance sits beside crisis numbers.
+  - [ ] 9.3 (Suchith) Place it beside: the thought for today, trend and progress notes, info points, onboarding text, tips, the four checks, empty states, the top of the "Support for you" card (away from the crisis numbers), and, since 2026-11-28, medication text and declined tasks. Nishita sees each placement in a 360 px screenshot (`docs/review/mascot-placement.html` is the mock-up).
+    - Done when: each place in this list shows it at 360 px, and a screen-reader pass reads nothing for it.
+
