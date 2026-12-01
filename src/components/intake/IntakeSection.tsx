@@ -14,6 +14,7 @@ import {
   type IntakeSectionDef,
 } from "@/content/intake-labels";
 import { ownerErrorText } from "@/content/owner-labels";
+import { UI_LABELS } from "@/content/ui-labels";
 import type { Category } from "@/lib/routine-input";
 import { CATEGORIES } from "@/lib/routine-input";
 const inputClass =
@@ -281,6 +282,23 @@ export function IntakeSection({
     >
       <p className="text-muted">{L.draftNote}</p>
       <DraftSaveIndicator status={status} />
+      {/* A failed save is shown where the status is, with a way to retry (review on #113). The
+          answers stay on screen. The message at the bottom stays too, next to the buttons; it is
+          the one screen readers hear (role="alert"), so this copy is not a second alert. */}
+      {message && !conflict ? (
+        <div className="card-surface flex flex-col gap-2">
+          <p className="font-semibold text-urgent">{message}</p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={leaving || status === "saving"}
+            onClick={() => void flush()}
+            className="self-start"
+          >
+            {UI_LABELS.tryAgain}
+          </Button>
+        </div>
+      ) : null}
       {conflict ? (
         <div role="alert" className="card-surface flex flex-col gap-3">
           <h2 className="text-lg font-bold">{L.conflictTitle}</h2>

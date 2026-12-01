@@ -1,4 +1,6 @@
+import { essentialsMissing } from "@/lib/intake-essentials";
 import { requireRole, requireUser } from "@/server/auth";
+import { loadIntakeForms } from "@/server/intake";
 import {
   errorResponse,
   fromDatabaseError,
@@ -26,18 +28,16 @@ export async function POST(request: Request): Promise<Response> {
   ]);
   if (!access.ok) return access.response;
   const asOwner = await requireRole(auth, b.circleId, ["owner"]);
-  // Who last saved each section that is about to be sent. Read before sending, because sending
-  // changes the status.
-  let allMine = false;
+  // The owner saves step 1 in one go (option B, review on #113), so an owner's save always leaves
+  // step 1 sent and Today open. The check page disables the button; this refuses a direct call.
+  // The database does not check this yet. This read comes before the send, but unlike the
+  // "all mine" check a save landing in between cannot confirm anything unseen: at worst a step 1
+  // section is sent with fewer answers.
   if (asOwner.ok) {
-    const waiting = await auth.supabase
-      .from("intake_forms")
-      .select("updated_by")
-      .eq("circle_id", b.circleId)
-      .eq("status", "in_progress");
-    allMine =
-      !waiting.error &&
-      (waiting.data ?? []).every((row) => row.updated_by === auth.userId);
+    const forms = await loadIntakeForms(auth.supabase, b.circleId);
+    if (forms.status !== "ok") return errorResponse(500, "SAVE_FAILED");
+    if (essentialsMissing(forms.forms).length > 0)
+      return errorResponse(409, "STEP1_INCOMPLETE");
   }
   const { data, error } = await auth.supabase.rpc("submit_intake", {
     p_circle_id: b.circleId,
@@ -45,6 +45,11 @@ export async function POST(request: Request): Promise<Response> {
   if (error) return fromDatabaseError(error);
   const r = data as Record<string, unknown> | null;
   if (!r) return errorResponse(500, "SAVE_FAILED");
+  // Whether every section just sent was last saved by this owner. submit_intake() works it out
+  // from the rows it locked and sent, in the same transaction, so a caregiver's save cannot land
+  // between the check and the send (review on #113; 20261201072000). A database without that
+  // migration returns nothing here, and then nothing is confirmed: the owner reviews it instead.
+  const allMine = asOwner.ok && r.all_mine === true;
   // The owner's own drafts only: details last written by this owner. A draft a family caregiver
   // sent earlier stays for the owner's review.
   let confirmed = 0;
