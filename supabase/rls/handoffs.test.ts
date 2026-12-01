@@ -392,10 +392,10 @@ describe("what a helper sees (OI-3, decided by Nishita 2026-11-26)", () => {
   });
 
   it("the owner can share a section; then the helper sees it, and every ABC summary", async () => {
-    await must("owner", "set_handoff_sharing", {
+    await must("owner", "set_member_access", {
       p_circle_id: circle.circleId,
-      p_section: "incidents_response",
-      p_shared: true,
+      p_user_id: h.people.professionalHelper.userId,
+      p_changes: { handoff_sections: ["incident_details"] },
     });
     const view = (await must("professionalHelper", "read_handoff", {
       p_handoff_id: ids.handoff,
@@ -404,25 +404,25 @@ describe("what a helper sees (OI-3, decided by Nishita 2026-11-26)", () => {
     expect(view.observations).toHaveLength(2);
     expect(view.exceptions).toBeNull();
     expect(
-      await must("familyCaregiver", "handoff_helper_sections", {
+      await must("owner", "handoff_sections_for", {
         p_circle_id: circle.circleId,
+        p_user_id: h.people.professionalHelper.userId,
       }),
     ).toEqual([
       "coverage",
       "next_shift_priorities",
-      "tasks",
       "carried_over",
       "incidents_response",
     ]);
-    await must("owner", "set_handoff_sharing", {
+    await must("owner", "set_member_access", {
       p_circle_id: circle.circleId,
-      p_section: "incidents_response",
-      p_shared: false,
+      p_user_id: h.people.professionalHelper.userId,
+      p_changes: { handoff_sections: [] },
     });
     const n = Number(
       (
         await db.query(
-          "select count(*) from public.audit_log where action = 'handoff_sharing_changed' and circle_id = $1",
+          "select count(*) from public.audit_log where action = 'member_access_changed' and circle_id = $1",
           [circle.circleId],
         )
       ).rows[0].count,
@@ -451,10 +451,10 @@ describe("what a helper sees (OI-3, decided by Nishita 2026-11-26)", () => {
         .eq("circle_id", circle.circleId);
       expect(data, t).toEqual([]);
     }
-    const sharing = await rpc("professionalHelper", "set_handoff_sharing", {
+    const sharing = await rpc("professionalHelper", "set_member_access", {
       p_circle_id: circle.circleId,
-      p_section: "exceptions",
-      p_shared: true,
+      p_user_id: h.people.familyCaregiver.userId,
+      p_changes: { handoff_sections: [] },
     });
     expect(sharing.error?.message).toBe("You don't have access.");
   });

@@ -370,10 +370,11 @@ describe("the medication verify permission follows the grant, not the role (R4.1
     );
     expect(error?.hint).toBe("cannot_verify_medication");
   });
-  it("an owner and a family caregiver always hold the grant: the database refuses to take it away", async () => {
-    for (const persona of ["owner", "familyCaregiver"] as Persona[]) {
+  it("only the owner always holds the grant: the database refuses to remove it from the owner (R20)", async () => {
+    // A family caregiver's grant is now a switch the owner can change (R20). Only the owner's is locked.
+    for (const persona of ["owner"] as Persona[]) {
       await expect(setGrant(persona, false), persona).rejects.toThrow(
-        /memberships_med_grant/,
+        /memberships_owner_verifies/,
       );
       expect(
         (await rpc(persona, "save_task_entry", verified())).error,
