@@ -152,7 +152,15 @@ export const INTAKE_LABELS = {
   heading: "Set up the profile",
   intro:
     "Answer a few questions about the person. Your answers are saved as you type. Nothing is used for guidance or shown to the care circle until the owner reviews it.",
+  // Draft for Nishita (review on #113): the owner's own save adds the answers to the profile at
+  // once, so "until the owner reviews it" is true only for a family caregiver.
+  ownerIntro:
+    'Answer a few questions about the person. Your answers are saved as you type. When you press "Save to the profile", they are added to the profile.',
   menuLink: "Set up the profile",
+  // Draft for Nishita: the More link and the intake heading once step 1 is done and only step 2 is
+  // left, so it no longer reads as if setup never happened (review on #113).
+  menuLinkLater: (name: string | null) =>
+    name ? `Add more about ${name}` : "Add more to the profile",
   essentialsHeading: "Step 1: Essentials",
   essentialsHelp:
     "Do these first. The app is ready to use once step 1 is sent.",
@@ -165,6 +173,16 @@ export const INTAKE_LABELS = {
     in_progress: "Started, not sent yet",
     submitted: "Sent for review",
     reviewed: "Reviewed",
+  },
+  // The owner's own save goes straight into the profile, so nothing is "sent for review" from the
+  // owner's side. Draft for Nishita.
+  // Answers save as the owner types, so "Started" is already saved; "Done" means it went into the
+  // profile with "Save to the profile".
+  ownerStatus: {
+    not_started: "Not started",
+    in_progress: "Started",
+    submitted: "Done",
+    reviewed: "Done",
   },
   open: "Open",
   back: "Back to the intake",
@@ -187,20 +205,39 @@ export const INTAKE_LABELS = {
   goToToday: "Go to Today",
   // Draft for Nishita (2026-11-29): the "later" link under "Review the drafts".
   doThisLater: "Do this later and go to Today",
+  // Draft for Nishita (option B, review on #113): the owner saves step 1 in one go, so the save
+  // button waits until each step 1 section has an answer or "Nothing to add here".
+  fillStep1First: (titles: string[]) =>
+    `Fill in all of step 1 before you save. Still to fill in: ${titles.join(", ")}. If a section does not apply, tick "Nothing to add here".`,
   // Draft for Nishita (2026-11-29): the intake list once everything is sent and nothing waits.
   setupDone:
     "Setup is finished. Change any detail on the profile screen, or the routine in More.",
   // Check your answers (draft wording, Nishita approves).
   checkLink: "Check your answers",
+  // Drafts for Nishita: the name of the "Check your answers" screen (link and heading). The owner
+  // saves there, so "Check and save" while something can be saved; once nothing is left, the
+  // screen is only for reading, so "Your answers". A family caregiver keeps "Check your answers".
+  checkName: (isOwner: boolean, canSend: boolean) =>
+    !canSend
+      ? "Your answers"
+      : isOwner
+        ? "Check and save"
+        : "Check your answers",
+  answersIntro: "This is everything you entered. Use Edit to change an answer.",
+  // Draft for Nishita: step 1 is saved and step 2 is not, so setup is not "finished" yet (review
+  // on #113).
+  step1Done:
+    "Step 1 is done. Step 2 can wait. Change any detail on the profile screen, or the routine in More.",
   checkLinkHelp:
     "Read everything you entered before it goes any further. You finish on the next screen.",
-  checkHeading: "Check your answers",
   checkIntro:
     "This is everything you entered. Use Edit to change an answer. Nothing goes any further until you press the button at the bottom.",
   checkNotAnswered: "Not answered",
   checkEdit: "Edit",
-  checkNoTasks: "No tasks added",
   sentTitle: "Sent for review",
+  // Draft for Nishita: the owner's result when the save added no profile detail (for example only
+  // a preferred name, a routine or "Nothing to add here").
+  ownerSavedTitle: "Your answers are saved.",
   sentDetails: (fields: number, tasks: number) =>
     `${fields} draft ${fields === 1 ? "detail" : "details"} and ${tasks} draft routine ${tasks === 1 ? "task" : "tasks"} were made.`,
   keptConfirmed:
@@ -214,6 +251,10 @@ export const INTAKE_LABELS = {
   nothingToAddHelp:
     "Tick this if nothing in this section applies right now. You can fill it in later.",
   checkNothingToAdd: "Nothing to add.",
+  // Moved here from IntakeReview and IntakeSummary, text unchanged (review on #113). Shown after a
+  // routine task that is a medication reminder, and for a routine task without a name.
+  medicationReminderTag: "Medication reminder",
+  noTaskName: "(no name)",
   // Draft for Nishita (2026-11-29): shown once everything is saved and only the drafts wait.
   draftsWaiting:
     "Your answers are saved. Review the drafts to turn on the routine and finish setting up.",
@@ -295,7 +336,6 @@ export const INTAKE_LABELS = {
   nothingTicked: "Tick at least one detail to confirm.",
   fieldsHeading: "Profile details",
   routineReviewHeading: "Draft routine",
-  routineReviewNone: "The intake did not make a routine.",
   routineReviewInactive:
     "This routine is switched off. Caregivers do not see it until you turn it on.",
   routineReviewReplaces:

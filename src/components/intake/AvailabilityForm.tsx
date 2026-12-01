@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { INTAKE_LABELS as L } from "@/content/intake-labels";
 import { ownerErrorText } from "@/content/owner-labels";
-import type { AvailabilitySlot } from "@/server/intake";
+import type { AvailabilitySlot } from "@/lib/intake-types";
 const inputClass =
   "min-h-11 w-full surface-tint rounded-xl border-2 border-primary/30 px-3 py-2 shadow-sm focus-visible:border-primary";
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
@@ -187,7 +187,10 @@ export function AvailabilityForm({
       {saved ? (
         <p role="status" className="card-surface font-semibold">
           {L.availabilitySaved}{" "}
-          <Link href="/today" className="text-primary underline">
+          <Link
+            href="/today"
+            className="inline-flex min-h-11 items-center text-primary underline"
+          >
             {L.availabilityDone}
           </Link>
         </p>

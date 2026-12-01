@@ -35,7 +35,7 @@ async function membershipId(persona: Persona): Promise<string> {
 }
 
 // Puts a persona back outside the circle after a test made them join, so later tests can invite
-// them again: invite_member() refuses a current member (20261129013000). Same as the harness's
+// them again: invite_member() refuses a current member (20261201070000). Same as the harness's
 // removal of removedMember.
 async function removeAgain(persona: Persona): Promise<void> {
   await db.query(
