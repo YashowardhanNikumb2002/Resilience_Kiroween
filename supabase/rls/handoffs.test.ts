@@ -341,7 +341,7 @@ describe("what a helper sees (OI-3, decided by Nishita 2026-11-26)", () => {
         )
       ).rows[0].count,
     );
-    expect(n).toBeGreaterThanOrEqual(2);
+    expect(n).toBe(2);
   });
 
   it("a helper does not see handoffs for shifts that aren't theirs, nor the tables directly", async () => {
@@ -367,7 +367,7 @@ describe("what a helper sees (OI-3, decided by Nishita 2026-11-26)", () => {
     }
     const sharing = await rpc("professionalHelper", "set_member_access", {
       p_circle_id: circle.circleId,
-      p_user_id: h.people.owner.userId,
+      p_user_id: h.people.familyCaregiver.userId,
       p_changes: { handoff_sections: [] },
     });
     expect(sharing.error?.message).toBe("You don't have access.");

@@ -359,30 +359,18 @@ describe("set_member_access (R20.1, R20.3, R20.4)", () => {
 describe("each switch off denies and on allows (R20.4)", () => {
   for (const p of OTHERS) {
     it(`Can edit the plan: ${p}`, async () => {
-      await must("owner", "set_member_access", {
-        p_circle_id: circle.circleId,
-        p_user_id: h.people[p].userId,
-        p_changes: { can_edit_plan: p === "familyCaregiver" ? false : false },
-      });
-      // A family caregiver keeps the right to call it as before; only the helper depends on the
-      // switch. The version check proves the call got past the access check.
-      const off = await saveRoutine(p);
-      if (p === "professionalHelper") {
-        expect(off.error?.hint).toBe("cannot_edit_plan");
+      // Off denies and on allows, for both roles. The version check proves the call got past the
+      // access check.
+      for (const on of [false, true, false]) {
         await must("owner", "set_member_access", {
           p_circle_id: circle.circleId,
           p_user_id: h.people[p].userId,
-          p_changes: { can_edit_plan: true },
+          p_changes: { can_edit_plan: on },
         });
-        expect((await saveRoutine(p)).error?.hint).toBe("version_conflict");
-        await must("owner", "set_member_access", {
-          p_circle_id: circle.circleId,
-          p_user_id: h.people[p].userId,
-          p_changes: { can_edit_plan: false },
-        });
-        expect((await saveRoutine(p)).error?.hint).toBe("cannot_edit_plan");
-      } else {
-        expect(off.error?.hint).toBe("version_conflict");
+        const { error } = await saveRoutine(p);
+        expect(error?.hint, `${p} ${on}`).toBe(
+          on ? "version_conflict" : "cannot_edit_plan",
+        );
       }
     });
     it(`Can see trends: ${p}`, async () => {

@@ -360,6 +360,12 @@ describe("submitting the intake (2.4 done-when, R15.2)", () => {
     // Only the owner switches on the routine the intake made (R15.2, review on #66).
     // Suchith's re-review of #66: the routine left off (or not given) but the tasks sent along
     // would switch the tasks on. That is refused too, and nothing can be logged.
+    // With "Can edit the plan" on, so the intake rule is what refuses (task 1.14).
+    await rpc("owner", "set_member_access", {
+      p_circle_id: circle.circleId,
+      p_user_id: h.people.familyCaregiver.userId,
+      p_changes: { can_edit_plan: true },
+    });
     for (const p_is_active of [false, null]) {
       const tasksOnly = await rpc("familyCaregiver", "save_routine_template", {
         p_circle_id: circle.circleId,

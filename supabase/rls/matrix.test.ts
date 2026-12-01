@@ -498,7 +498,7 @@ const WRITERS: Record<
     }),
   },
   save_routine_template: {
-    allowed: ["owner", "familyCaregiver"],
+    allowed: ["owner"],
     args: () => ({
       p_circle_id: circle.circleId,
       p_template_id: ids.template,

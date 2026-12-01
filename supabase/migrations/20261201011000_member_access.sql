@@ -26,8 +26,9 @@
 --   switch turns those off.
 --
 -- Push after 20261129012000. Needs 20261201010000 (the audit action) first.
--- If #115 (task 2.7, task details) merges after this, its save_routine_template() must keep the
--- has_access(p_circle_id, 'edit_plan') check below, and this one must gain its details field.
+-- Task 2.7 (#115) redefines save_routine_template() once more, in
+-- 20261201012000_save_routine_template_access_and_details.sql, which has both the access check
+-- below and its details field. This copy has no details, because that column is not on main yet.
 
 alter table public.memberships
   add column can_edit_plan boolean not null default false,
@@ -397,14 +398,10 @@ declare
   v_id uuid;
   v_i integer := 0;
 begin
-  -- The owner or a family caregiver may edit the routine template. A professional helper may
-  -- only when the owner switched on "Can edit the plan" for them (R4.1, R20, OD-42). The intake
-  -- draft trigger enforces that only the owner activates a routine made by the intake (R15.2).
-  if (select auth.uid()) is null
-     or not (
-       public.has_role(p_circle_id, array['owner', 'family_caregiver']::public.circle_role[])
-       or public.has_access(p_circle_id, 'edit_plan')
-     ) then
+  -- The owner, or any member the owner switched on "Can edit the plan" for (R4.1, R20.1, R20.4,
+  -- OD-42). The owner always passes has_access(). A family caregiver needs the switch too. The
+  -- intake draft trigger still keeps activating an intake routine to the owner (R15.2).
+  if (select auth.uid()) is null or not public.has_access(p_circle_id, 'edit_plan') then
     perform public.access_denied('cannot_edit_plan');
   end if;
   if p_tasks is null or jsonb_typeof(p_tasks) <> 'array' or jsonb_array_length(p_tasks) > 60 then
