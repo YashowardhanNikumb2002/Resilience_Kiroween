@@ -20,10 +20,12 @@ export const RECOMMENDATION_TIME_GROUPS = [
 export const RECOMMENDATION_LABELS = {
   link: "Items from the care team",
   heading: "Items from the care team",
-  intro:
-    "Add something the person's clinician or care team recommended, such as an activity or an exercise. It joins the daily plan only after the owner confirms it.",
-  ownerIntro:
-    "Add something the person's clinician or care team recommended, such as an activity or an exercise. Items you add go into the daily plan when you save them. Items family caregivers add wait here for you to confirm or decline.",
+  // Drafts for Nishita (review on #114): the person's preferred name, not "the person". Without a
+  // name (none saved yet, or it could not load) the line says "the clinician".
+  intro: (name: string | null) =>
+    `Add something ${name ? `${name}'s` : "the"} clinician or care team recommended, such as an activity or an exercise. It joins the daily plan only after the owner confirms it.`,
+  ownerIntro: (name: string | null) =>
+    `Add something ${name ? `${name}'s` : "the"} clinician or care team recommended, such as an activity or an exercise. Items you add go into the daily plan when you save them. Items family caregivers add wait here for you to confirm or decline.`,
   waitingForOwner: "Waiting for the owner to confirm or decline.",
   ownerScheduleHeading: "When it happens",
   ownerScheduleIntro:
