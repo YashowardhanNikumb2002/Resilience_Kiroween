@@ -2,10 +2,10 @@ import { requireUser } from "@/server/auth";
 import { isUuid, readObject } from "@/server/member-api";
 import { shiftError, shiftErrorCode, shiftOk } from "@/server/shift-api";
 
-// POST /api/handoffs/[handoffId]/submit (task 3.7, R5.6 to R5.8). submit_handoff() applies the
-// rules: coverage required, an empty "What did not go as planned" or "Priorities" needs "Nothing
-// to report?" confirmed, and carry-forward. When another handoff for the shift was submitted
-// first, the answer says so and, if the caller may read it, gives its id for an addendum.
+// POST /api/handoffs/[handoffId]/submit (tasks 3.7 and 3.10, R5.6 to R5.8). submit_handoff()
+// applies the OD-44 rules: the initials as the signature and a choice for every unfinished task,
+// nothing else; then carry-forward of the added tasks only. When another handoff for the shift was
+// submitted first, the answer says so and, if the caller may read it, gives its id for an addendum.
 export async function POST(
   request: Request,
   ctx: RouteContext<"/api/handoffs/[handoffId]/submit">,
@@ -18,14 +18,15 @@ export async function POST(
     !isUuid(handoffId) ||
     !body ||
     !Number.isInteger(body.version) ||
-    (body.version as number) < 1
+    (body.version as number) < 1 ||
+    typeof body.initials !== "string" ||
+    body.initials.length > 20
   )
     return shiftError(400, "BAD_REQUEST");
   const { data, error } = await auth.supabase.rpc("submit_handoff", {
     p_handoff_id: handoffId,
     p_expected_version: body.version,
-    p_confirm_nothing_in_exceptions: body.confirmNothingInExceptions === true,
-    p_confirm_nothing_in_priorities: body.confirmNothingInPriorities === true,
+    p_initials: body.initials,
   });
   if (error) {
     // Two drafts for one shift submitted at the same moment: the unique index answers with 23505
@@ -40,16 +41,18 @@ export async function POST(
       .select("shift_id")
       .eq("id", handoffId)
       .maybeSingle();
+    // Through the function, so the owner's access switches (task 1.14) do not hide it.
     const other = mine.data
-      ? await auth.supabase
-          .from("handoffs")
-          .select("id")
-          .eq("shift_id", mine.data.shift_id as string)
-          .eq("status", "submitted")
-          .maybeSingle()
+      ? await auth.supabase.rpc("submitted_handoff_of_shift", {
+          p_shift_id: mine.data.shift_id as string,
+        })
+      : null;
+    const otherId = (other?.data as string | null | undefined) ?? null;
+    const readable = otherId
+      ? await auth.supabase.rpc("can_read_handoff", { p_handoff_id: otherId })
       : null;
     return shiftError(status, code, {
-      submittedHandoffId: (other?.data?.id as string | undefined) ?? null,
+      submittedHandoffId: readable?.data === true ? otherId : null,
     });
   }
   return shiftOk({ id: (data as { id: string }).id });

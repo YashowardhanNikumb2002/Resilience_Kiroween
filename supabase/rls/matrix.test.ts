@@ -23,6 +23,7 @@ import {
   type Persona,
   type SeededCircle,
 } from "./harness";
+import { signAndSubmit } from "./handoff-helpers";
 
 let h: Harness;
 let circle: SeededCircle;
@@ -587,7 +588,32 @@ Object.assign(WRITERS, {
   },
   submit_handoff: {
     allowed: ["owner"],
-    args: () => ({ p_handoff_id: ids.handoff, p_expected_version: 99 }),
+    args: () => ({
+      p_handoff_id: ids.handoff,
+      p_expected_version: 99,
+      p_initials: "MO",
+    }),
+  },
+  // Task 3.10 (OD-44): the summary and the draft for whoever may write the shift's handoff (the
+  // matrix shift is the owner's), and the signature part for everyone who may read the handoff.
+  handoff_summary: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({ p_shift_id: ids.shift }),
+  },
+  save_handoff_signoff: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_client_id: "44444444-4444-4444-8444-444444444444",
+      p_expected_version: 99,
+      p_shift_id: ids.shift,
+      p_note: null,
+      p_carry_choices: {},
+    }),
+  },
+  handoff_signoff: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({ p_handoff_id: ids.handoff }),
   },
   read_handoff: {
     allowed: ["owner", "familyCaregiver"],
@@ -991,11 +1017,7 @@ beforeAll(async () => {
     p_next_shift_priorities: "Offer the walk after lunch.",
   })) as { id: string; version: number };
   ids.handoff = draft.id;
-  await must("owner", "submit_handoff", {
-    p_handoff_id: ids.handoff,
-    p_expected_version: draft.version,
-    p_confirm_nothing_in_exceptions: true,
-  });
+  await signAndSubmit(h.people.owner.client, ids.handoff, "MO");
   ids.carried = (
     await db.query(
       "select id from public.carried_over_items where handoff_id = $1",

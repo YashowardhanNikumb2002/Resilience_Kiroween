@@ -67,7 +67,8 @@ export const SHIFT_LABELS = {
   someone: "A former member",
   // Task 3.7 additions to the start screen. Drafts.
   tasksHeading: "Tasks",
-  writeHandoff: "End of shift: write the handoff",
+  // Nishita, 2026-11-30 (blockers pack 2).
+  writeHandoff: "End of shift: review and sign the handoff",
   markDone: "Mark done",
   closeWithReason: "Close without doing it",
   closeReasonLabel: "Why close it? (a few words)",
@@ -84,6 +85,46 @@ export const SHIFT_LABELS = {
 
 /** Wording for the end-of-shift handoff screen (task 3.7). Drafts: Nishita approves the final text. */
 export const HANDOFF_LABELS = {
+  // Task 3.10 (OD-44). Approved by Nishita on the wording page of 2026-11-29
+  // (docs/decisions/wording-review-answers-2026-11-29.md, section 1) unless marked draft.
+  summaryHeading: "What you recorded this shift",
+  summaryIntro:
+    "This is filled in from what was recorded. You don't need to retype it, but you can add to it in the notes section.",
+  unfinishedHeading: "Unfinished tasks",
+  unfinishedHelp: "Choose which tasks go to the next shift.",
+  choiceAdd: "Add to the next shift",
+  choiceDontAdd: "Don't add",
+  offerAgain: "Offer again",
+  noteLabel: "Note for the next caregiver (optional)",
+  noteHelp: "Anything the next caregiver should know. They see this first.",
+  initialsLabel: "Your initials",
+  initialsHelp: "Type your initials to sign this handoff.",
+  signAndSubmit: "Sign and submit",
+  signIntro:
+    "After you sign, the handoff cannot be changed. You can still add a note to it.",
+  addedBy: (name: string) => `Added by ${name} at the end of the last shift.`,
+  // One line under each status at the handoff (Nishita, 2026-11-30, blockers pack 2).
+  statusHelp: {
+    postponed: "Moved to later.",
+    not_attempted: "Not tried this shift.",
+    needs_follow_up: "Started, but something still needs doing.",
+    declined: "They said no this time.",
+    offered: "Offered, and they did not take it up.",
+    not_recorded: "Nothing was saved for this task.",
+  } as Record<string, string>,
+  // Drafts (3.10), for Nishita.
+  notRecorded: "Not recorded",
+  doneHeading: "Done this shift",
+  goodMomentsHeading: "Good moments today",
+  momentsHeading: "Moments logged",
+  momentToFinish: "To finish",
+  nextLine: (name: string, when: string) => `${name} is next, ${when}.`,
+  noOneNext: "No one is assigned next.",
+  signedBy: (initials: string, when: string) => `Signed ${initials}, ${when}`,
+  addedHeading: "Added to the next shift",
+  notAddedHeading: "Not added",
+  noteHeading: "Note for the next caregiver",
+  submittedFocus: "Handoff submitted.",
   title: "End of shift handoff",
   intro:
     "We filled this in from what was recorded this shift. Change anything that is not right.",
@@ -194,6 +235,9 @@ export const SHIFT_ERRORS = {
     '"What did not go as planned" is empty. Write something, or tick "nothing to report".',
   CONFIRM_NOTHING_IN_PRIORITIES:
     '"Priorities for the next shift" is empty. Write something, or tick "nothing to report".',
+  // Task 3.10 (approved, wording page of 2026-11-29).
+  INITIALS_REQUIRED: "Add your initials to sign this handoff.",
+  CARRY_CHOICE_REQUIRED: "Choose what to do with each unfinished task.",
   SHIFT_HANDOFF_SUBMITTED:
     "A handoff for this shift was already submitted. Add your notes to it as an addendum.",
   HANDOFF_SUBMITTED:

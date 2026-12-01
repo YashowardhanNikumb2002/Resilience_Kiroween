@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Signoff } from "@/components/shift/handoffTypes";
 import { loadMyCircle } from "./my-circle";
 
 /**
@@ -52,7 +53,8 @@ export type Handoff = {
   /** Each task's status and support level as handed over (R5.7). */
   items?: {
     task_name: string;
-    status: string;
+    /** null: nobody recorded the task this shift (task 3.10). */
+    status: string | null;
     support_level: string | null;
     is_medication_related: boolean;
     not_done_choices: string[] | null;
@@ -66,6 +68,8 @@ export type Handoff = {
   }[];
   addenda?: { author_id: string; created_at: string; text: string }[];
   read_by?: { user_id: string; read_at: string }[] | null;
+  /** The OD-44 note, signature and added tasks (task 3.10, R5.12), from handoff_signoff(). */
+  signoff?: Signoff | null;
 };
 export type ProposedNote = {
   id: string;
@@ -265,6 +269,14 @@ export async function loadShiftStart(now = Date.now()): Promise<ShiftStart> {
     const carriedOver = (section("carried_over")?.items ?? []) as PanelItem[];
     const handoff = (section("latest_handoff")?.handoff ??
       null) as Handoff | null;
+    // The note, the signature and the added tasks, which the next caregiver always sees (R5.12).
+    if (handoff) {
+      const signoff = await supabase.rpc("handoff_signoff", {
+        p_handoff_id: handoff.id,
+      });
+      if (signoff.error) return { status: "error" };
+      handoff.signoff = signoff.data as Signoff;
+    }
     const followUps = (section("follow_ups")?.items ?? []) as PanelItem[];
     const profileUpdates = (section("profile_updates")?.items ??
       []) as ProfileUpdate[];

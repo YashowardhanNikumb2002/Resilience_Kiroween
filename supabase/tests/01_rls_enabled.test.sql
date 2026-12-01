@@ -115,6 +115,7 @@ select is(
         'can_read_shift_tasks', 'set_shift_tasks', 'suggest_schedule_change', 'close_schedule_suggestion',
         'read_handoff', 'can_read_handoff', 'submitted_handoff_of_shift', 'handoff_helper_sections',
         'set_handoff_sharing', 'handoff_prefill', 'save_handoff_draft', 'submit_handoff',
+        'handoff_summary', 'save_handoff_signoff', 'handoff_signoff',
         'add_handoff_addendum', 'mark_handoff_read', 'close_carried_over_item',
         'add_profile_note_from_handoff', 'decide_profile_note', 'shared_circle_ever',
         'bar_rules', 'save_bar_buttons', 'suggest_bar_tags', 'quick_log_observation', 'save_abc_observation',

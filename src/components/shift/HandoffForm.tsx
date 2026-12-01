@@ -1,7 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { RoleSelect } from "@/components/owner/RoleSelect";
 import {
   DraftSaveIndicator,
   type DraftSaveStatus,
@@ -11,94 +10,90 @@ import {
   removeDraft,
   writeDraft,
 } from "@/components/resilience/draftStore";
-import { HANDOFF_LABELS, shiftErrorText } from "@/content/shift-labels";
-import { STANDARD_TEXTS } from "@/content/standard-texts";
+import { InfoLabel } from "@/components/safety/InfoLabel";
+import {
+  HANDOFF_LABELS,
+  SHIFT_LABELS,
+  shiftErrorText,
+} from "@/content/shift-labels";
+import {
+  BEHAVIOR_TAGS,
+  LABELS,
+  STANDARD_TEXTS,
+} from "@/content/standard-texts";
 import { AddendumForm } from "./AddendumForm";
-import type { DraftRef, HandoffValues, Person } from "./handoffTypes";
+import { formatters } from "./format";
+import type {
+  CarryChoice,
+  DraftRef,
+  Person,
+  SignoffValues,
+  SummaryMoment,
+  SummaryTask,
+} from "./handoffTypes";
 import { usePostShift } from "./postShift";
 import { SECONDARY_BUTTON } from "./ShiftActionButton";
+import { SUBMITTED_KEY } from "./SubmittedFocus";
 
 /**
- * The end-of-shift handoff form (task 3.7, R5.4 to R5.6, R5.13, E-4, E-5).
+ * The end-of-shift handoff (tasks 3.7 and 3.10, OD-44, R5.4 to R5.8, R5.13, E-4, E-5).
  *
- * - Pre-filled from the shift's records by the server; every field can be changed.
- * - Every change goes to the local draft store at once, and to the server after a short pause.
- *   A save that fails is retried with growing waits; a completed save removes the local copy.
- *   A reload restores unsaved text from this device and keeps saving.
- * - One client id per draft, so a retried first save never makes a second draft.
- * - Submit saves first, then asks the database to submit. An empty "What did not go as planned"
- *   or "Priorities" needs "Nothing to report?" ticked. Notes still to finish never block submit.
- * - If another handoff for this shift was submitted first, the typed text can go into it as an
- *   addendum instead (review on #54).
+ * - The summary comes from the shift's records: each task with status, support level, who and
+ *   when; good moments; the moments logged, including those still to finish. Nothing to retype.
+ * - Each unfinished task has "Add to the next shift" or "Don't add", pre-selected by its status.
+ *   A medication task is added only as a check, with the care-plan line (S-4).
+ * - One optional note, then the initials, then "Sign and submit". Nothing else is asked (R5.6).
+ * - The note and the choices go to the device store at once and to the server after a short pause,
+ *   with retries; a reload restores unsaved changes from this device. One client id per draft.
+ * - If another handoff for this shift was submitted first, the note can go into it as an addendum.
  */
-type TextKey = Exclude<
-  keyof HandoffValues,
-  | "coverageCaregiverId"
-  | "coverageDate"
-  | "coverageStart"
-  | "coverageEnd"
-  | "nextCaregiverId"
->;
-const SECTIONS: [TextKey, keyof typeof HANDOFF_LABELS.sections][] = [
-  ["completedCare", "completed_care"],
-  ["exceptions", "exceptions"],
-  ["observationHighlights", "observation_highlights"],
-  ["incidentsResponse", "incidents_response"],
-  ["nextShiftPriorities", "next_shift_priorities"],
-];
 const SAVE_PAUSE_MS = 1500;
 const RETRY_MS = [2000, 4000, 8000, 15000, 30000];
-/** `userId` is stored with the text, so a copy that belongs to someone else is never restored. */
-type LocalDraft = { userId?: string; clientId: string; values: HandoffValues };
-
-/** The typed text as one addendum, for when another handoff was submitted first. */
-function asAddendum(v: HandoffValues): string {
-  return SECTIONS.map(([key, section]) =>
-    v[key].trim()
-      ? `${HANDOFF_LABELS.sections[section].label}:\n${v[key].trim()}`
-      : "",
-  )
-    .filter(Boolean)
-    .join("\n\n");
-}
+/** `userId` is stored with the values, so a copy that belongs to someone else is never restored. */
+type LocalDraft = { userId?: string; clientId: string; values: SignoffValues };
+const label = (map: Record<string, string>, key: string | null | undefined) =>
+  key ? (map[key] ?? key) : null;
+const tagLabel = (key: string) =>
+  (BEHAVIOR_TAGS as Record<string, { label: string } | undefined>)[key]
+    ?.label ?? key;
 
 export function HandoffForm({
   shiftId,
+  timeZone,
   initialDraft,
   initialValues,
+  tasks,
+  moments,
+  next,
   people,
-  toFinish,
-  helperSections,
-  medicationInExceptions,
   userId,
 }: {
   shiftId: string;
+  timeZone: string;
   initialDraft: DraftRef | null;
-  initialValues: HandoffValues;
+  initialValues: SignoffValues;
+  tasks: SummaryTask[];
+  moments: SummaryMoment[];
+  next: { caregiverId: string | null; startsAt: string } | null;
   people: Person[];
-  toFinish: number;
-  helperSections: string[];
-  medicationInExceptions: boolean;
   userId: string;
 }) {
   const router = useRouter();
   const postShift = usePostShift();
+  const fmt = formatters(timeZone);
   // The device copy is keyed by person and shift, so two people on one phone never share it.
   const storeKey = `handoff:${userId}:${shiftId}`;
   const [values, setValues] = useState(initialValues);
-  // No indicator until there is a draft or a change: nothing has been saved yet, and nothing is lost.
+  const [initials, setInitials] = useState("");
   const [status, setStatus] = useState<DraftSaveStatus | null>(
     initialDraft ? "saved" : null,
   );
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflictState] = useState(false);
-  const [confirmExceptions, setConfirmExceptions] = useState(false);
-  const [confirmPriorities, setConfirmPriorities] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [otherHandoff, setOtherHandoff] = useState<string | null | undefined>(
     undefined,
   );
-  // The latest values and draft, read by saves that started earlier.
   const valuesRef = useRef(values);
   const draftRef = useRef<DraftRef | null>(initialDraft);
   const clientIdRef = useRef(initialDraft?.clientId ?? "");
@@ -107,11 +102,11 @@ export function HandoffForm({
   const retryRef = useRef(0);
   const dirtyRef = useRef(false);
   const conflictRef = useRef(false);
+  const errorRef = useRef<HTMLDivElement>(null);
   const setConflict = (on: boolean) => {
     conflictRef.current = on;
     setConflictState(on);
   };
-
   const clientId = useCallback(() => {
     if (!clientIdRef.current) clientIdRef.current = crypto.randomUUID();
     return clientIdRef.current;
@@ -176,7 +171,6 @@ export function HandoffForm({
       const tick = async () => {
         timerRef.current = null;
         const ok = await flush();
-        // A failed save (not a conflict or a refusal the person must fix) is tried again.
         if (!ok && dirtyRef.current && !conflictRef.current) {
           const wait =
             RETRY_MS[Math.min(retryRef.current, RETRY_MS.length - 1)];
@@ -189,16 +183,23 @@ export function HandoffForm({
     [flush],
   );
 
-  // Unsaved text from this device wins over what the page loaded, and saving continues (E-4).
+  // Unsaved changes from this device win over what the page loaded, and saving continues (E-4).
   useEffect(() => {
     let cancelled = false;
     void readDraft<LocalDraft>(storeKey).then((local) => {
       if (cancelled || !local || local.userId !== userId) return;
       if (!draftRef.current || draftRef.current.clientId === local.clientId) {
         clientIdRef.current = local.clientId;
-        valuesRef.current = local.values;
+        // Choices only for tasks that are still unfinished; new ones keep their pre-selection.
+        const merged: SignoffValues = {
+          note: local.values.note ?? "",
+          choices: { ...valuesRef.current.choices },
+        };
+        for (const [k, v] of Object.entries(local.values.choices ?? {}))
+          if (k in merged.choices) merged.choices[k] = v;
+        valuesRef.current = merged;
         dirtyRef.current = true;
-        setValues(local.values);
+        setValues(merged);
         setStatus("not_saved");
         schedule(0);
       }
@@ -209,8 +210,7 @@ export function HandoffForm({
     };
   }, [schedule, storeKey, userId]);
 
-  function change<K extends keyof HandoffValues>(key: K, value: string) {
-    const next = { ...valuesRef.current, [key]: value };
+  function change(next: SignoffValues) {
     valuesRef.current = next;
     dirtyRef.current = true;
     setValues(next);
@@ -218,19 +218,27 @@ export function HandoffForm({
     void writeDraft(storeKey, { userId, clientId: clientId(), values: next });
     if (!conflictRef.current) schedule(SAVE_PAUSE_MS);
   }
+  const choose = (taskId: string, choice: CarryChoice) =>
+    change({
+      ...valuesRef.current,
+      choices: { ...valuesRef.current.choices, [taskId]: choice },
+    });
+
+  function showError(message: string) {
+    setError(message);
+    // Move to the message so a screen reader hears it (WCAG 3.3.1).
+    requestAnimationFrame(() => errorRef.current?.focus());
+  }
 
   async function onSubmit() {
     setError(null);
-    const v = valuesRef.current;
-    if (!v.exceptions.trim() && !confirmExceptions) {
-      setError(shiftErrorText("CONFIRM_NOTHING_IN_EXCEPTIONS"));
-      return;
-    }
-    if (!v.nextShiftPriorities.trim() && !confirmPriorities) {
-      setError(shiftErrorText("CONFIRM_NOTHING_IN_PRIORITIES"));
+    if (!/^[A-Za-z]{1,4}$/.test(initials.trim())) {
+      showError(shiftErrorText("INITIALS_REQUIRED"));
       return;
     }
     setSubmitting(true);
+    // Always save the choices on screen first, so the pre-selected ones are on the draft too.
+    dirtyRef.current = true;
     const saved = await flush();
     if (!saved || !draftRef.current) {
       setSubmitting(false);
@@ -238,14 +246,16 @@ export function HandoffForm({
     }
     const result = await postShift(
       `/api/handoffs/${draftRef.current.id}/submit`,
-      {
-        version: draftRef.current.version,
-        confirmNothingInExceptions: confirmExceptions,
-        confirmNothingInPriorities: confirmPriorities,
-      },
+      { version: draftRef.current.version, initials: initials.trim() },
     );
     if (result.ok) {
       await removeDraft(storeKey);
+      try {
+        window.sessionStorage.setItem(SUBMITTED_KEY, shiftId);
+      } catch {
+        /* storage blocked: the page still changes, without the focus move */
+      }
+      // The page swaps to the submitted view; its heading takes the focus (review on #83, M5).
       router.refresh();
       return;
     }
@@ -254,17 +264,21 @@ export function HandoffForm({
     if (result.code === "SHIFT_HANDOFF_SUBMITTED") {
       const id = (result.data.submittedHandoffId as string | null) ?? null;
       setOtherHandoff(id);
-      // No id: this person cannot read the other handoff, so they cannot add a note to it
-      // either. Say what to do instead of offering a form that would be refused.
       if (id === null) return;
     }
-    setError(shiftErrorText(result.code));
+    showError(shiftErrorText(result.code));
   }
 
-  const nameOf = (id: string) => people.find((p) => p.id === id)?.name;
-  const visible = helperSections
-    .map((s) => HANDOFF_LABELS.helperSectionNames[s] ?? null)
-    .filter(Boolean);
+  const nameOf = (id: string | null | undefined) =>
+    (id && people.find((p) => p.id === id)?.name) || SHIFT_LABELS.someone;
+  const done = tasks.filter((t) => !t.unfinished);
+  const unfinished = tasks.filter((t) => t.unfinished);
+  const good = moments.filter((m) => m.positive);
+  const logged = moments.filter((m) => !m.positive);
+  const recorded = (t: SummaryTask) =>
+    t.recorded_by && t.recorded_at
+      ? SHIFT_LABELS.recordedBy(nameOf(t.recorded_by), fmt.time(t.recorded_at))
+      : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -272,139 +286,209 @@ export function HandoffForm({
         {status && <DraftSaveIndicator status={status} />}
       </div>
 
-      <fieldset className="card-surface flex flex-col gap-3">
-        <legend className="text-xl font-bold text-primary">
-          {HANDOFF_LABELS.coverage}
-        </legend>
-        <label htmlFor="coverage-who" className="font-medium">
-          {HANDOFF_LABELS.coverageWho}
-        </label>
-        <RoleSelect
-          id="coverage-who"
-          value={values.coverageCaregiverId}
-          onChange={(e) => change("coverageCaregiverId", e.target.value)}
-        >
-          {!nameOf(values.coverageCaregiverId) && <option value="" />}
-          {people.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </RoleSelect>
-        <label htmlFor="coverage-date" className="font-medium">
-          {HANDOFF_LABELS.coverageDate}
-        </label>
-        <input
-          id="coverage-date"
-          type="date"
-          value={values.coverageDate}
-          onChange={(e) => change("coverageDate", e.target.value)}
-          className="min-h-11 rounded-lg border border-border bg-surface px-3"
-        />
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-1">
-            <label htmlFor="coverage-start" className="font-medium">
-              {HANDOFF_LABELS.coverageStart}
-            </label>
-            <input
-              id="coverage-start"
-              type="time"
-              value={values.coverageStart}
-              onChange={(e) => change("coverageStart", e.target.value)}
-              className="min-h-11 min-w-0 rounded-lg border border-border bg-surface px-3"
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="coverage-end" className="font-medium">
-              {HANDOFF_LABELS.coverageEnd}
-            </label>
-            <input
-              id="coverage-end"
-              type="time"
-              value={values.coverageEnd}
-              onChange={(e) => change("coverageEnd", e.target.value)}
-              className="min-h-11 min-w-0 rounded-lg border border-border bg-surface px-3"
-            />
-          </div>
+      {/* The summary from the records (R5.4). Recorded data, not edited here. */}
+      <section
+        aria-labelledby="summary-h"
+        className="card-surface flex flex-col gap-3"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 id="summary-h" className="text-xl font-bold text-primary">
+            {HANDOFF_LABELS.summaryHeading}
+          </h2>
+          <InfoLabel kind="recorded" />
         </div>
-        <label htmlFor="coverage-next" className="font-medium">
-          {HANDOFF_LABELS.nextPerson}
-        </label>
-        <RoleSelect
-          id="coverage-next"
-          value={values.nextCaregiverId}
-          onChange={(e) => change("nextCaregiverId", e.target.value)}
-        >
-          <option value="">{HANDOFF_LABELS.notSure}</option>
-          {people.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </RoleSelect>
-      </fieldset>
-
-      {SECTIONS.map(([key, section]) => {
-        const id = `handoff-${section}`;
-        const confirmable =
-          key === "exceptions" || key === "nextShiftPriorities";
-        const confirmed =
-          key === "exceptions" ? confirmExceptions : confirmPriorities;
-        const setConfirmed =
-          key === "exceptions" ? setConfirmExceptions : setConfirmPriorities;
-        return (
-          <div key={key} className="card-surface flex flex-col gap-2">
-            <label htmlFor={id} className="text-xl font-bold text-primary">
-              {HANDOFF_LABELS.sections[section].label}
-            </label>
-            <p id={`${id}-help`} className="text-muted">
-              {HANDOFF_LABELS.sections[section].help}
-            </p>
-            <textarea
-              id={id}
-              value={values[key]}
-              maxLength={4000}
-              rows={4}
-              aria-describedby={`${id}-help`}
-              onChange={(e) => change(key, e.target.value)}
-              className="min-h-24 w-full rounded-lg border border-border bg-surface p-3"
-            />
-            {key === "exceptions" && medicationInExceptions && (
-              <p>{STANDARD_TEXTS.medicationUncertainty.text}</p>
-            )}
-            {key === "incidentsResponse" && toFinish > 0 && (
-              <p className="text-muted">{HANDOFF_LABELS.toFinish(toFinish)}</p>
-            )}
-            {confirmable && !values[key].trim() && (
-              <div className="flex flex-col gap-1">
-                <p className="font-semibold">
-                  {HANDOFF_LABELS.nothingToReport}
-                </p>
-                <label className="flex min-h-11 items-center gap-3">
-                  <input
-                    type="checkbox"
-                    checked={confirmed}
-                    onChange={(e) => setConfirmed(e.target.checked)}
-                    className="h-6 w-6 shrink-0"
-                  />
-                  {HANDOFF_LABELS.confirmNothing}
-                </label>
-              </div>
-            )}
-          </div>
-        );
-      })}
-
-      {visible.length > 0 && (
-        <p className="text-muted">
-          {HANDOFF_LABELS.helpersSee} {visible.join(", ")}.
+        <p className="text-muted">{HANDOFF_LABELS.summaryIntro}</p>
+        <p>
+          {next?.caregiverId
+            ? HANDOFF_LABELS.nextLine(
+                nameOf(next.caregiverId),
+                `${fmt.date(next.startsAt)}, ${fmt.time(next.startsAt)}`,
+              )
+            : HANDOFF_LABELS.noOneNext}
         </p>
+        {good.length > 0 && (
+          <div className="flex flex-col gap-1">
+            <h3 className="font-semibold">
+              {HANDOFF_LABELS.goodMomentsHeading}
+            </h3>
+            <ul className="flex flex-col gap-1">
+              {good.map((m) => (
+                <li key={m.id}>
+                  {fmt.time(m.observed_at)} ·{" "}
+                  {m.tag_keys.map(tagLabel).join(", ")}
+                  {m.consequence ? `: ${m.consequence}` : ""}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {done.length > 0 && (
+          <div className="flex flex-col gap-1">
+            <h3 className="font-semibold">{HANDOFF_LABELS.doneHeading}</h3>
+            <ul className="flex flex-col gap-2">
+              {done.map((t) => {
+                const support = label(
+                  LABELS.supportLevel as Record<string, string>,
+                  t.support_level,
+                );
+                return (
+                  <li
+                    key={t.task_definition_id}
+                    className="rounded-2xl border border-border p-3"
+                  >
+                    <p className="font-semibold">{t.task_name}</p>
+                    <p>
+                      {label(
+                        LABELS.taskStatus as Record<string, string>,
+                        t.status,
+                      )}
+                      {support &&
+                        ` · ${HANDOFF_LABELS.supportLevel}: ${support}`}
+                    </p>
+                    {recorded(t) && (
+                      <p className="text-sm text-muted">{recorded(t)}</p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+        {logged.length > 0 && (
+          <div className="flex flex-col gap-1">
+            <h3 className="font-semibold">{HANDOFF_LABELS.momentsHeading}</h3>
+            <ul className="flex flex-col gap-2">
+              {logged.map((m) => (
+                <li key={m.id} className="rounded-2xl border border-border p-3">
+                  <p className="text-sm text-muted">
+                    {fmt.time(m.observed_at)}
+                    {m.tag_keys.length > 0 &&
+                      ` · ${m.tag_keys.map(tagLabel).join(", ")}`}
+                    {m.needs_finishing && ` · ${HANDOFF_LABELS.momentToFinish}`}
+                  </p>
+                  {m.behavior && <p>{m.behavior}</p>}
+                  {m.escalation_shown && (
+                    <p className="font-semibold">{SHIFT_LABELS.urgentShown}</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+
+      {/* A choice for each unfinished task (R5.8). */}
+      {unfinished.length > 0 && (
+        <section
+          aria-labelledby="unfinished-h"
+          className="card-surface flex flex-col gap-3"
+        >
+          <h2 id="unfinished-h" className="text-xl font-bold text-primary">
+            {HANDOFF_LABELS.unfinishedHeading}
+          </h2>
+          <p className="text-muted">{HANDOFF_LABELS.unfinishedHelp}</p>
+          {unfinished.map((t) => {
+            const key = t.status ?? "not_recorded";
+            const choice = values.choices[t.task_definition_id];
+            const reasons = (t.not_done_choices ?? [])
+              .map((r) =>
+                label(LABELS.notDoneChoice as Record<string, string>, r),
+              )
+              .join(", ");
+            return (
+              <fieldset
+                key={t.task_definition_id}
+                className="flex flex-col gap-2 rounded-2xl border border-border p-3"
+              >
+                <legend className="px-1 font-semibold">{t.task_name}</legend>
+                <p>
+                  {t.status
+                    ? label(
+                        LABELS.taskStatus as Record<string, string>,
+                        t.status,
+                      )
+                    : HANDOFF_LABELS.notRecorded}
+                  {t.status === "declined" && choice === "add" && (
+                    <span className="ml-2 rounded-full bg-accentbg px-2 py-0.5 text-sm font-semibold text-accent">
+                      {HANDOFF_LABELS.offerAgain}
+                    </span>
+                  )}
+                </p>
+                <p className="text-sm text-muted">
+                  {HANDOFF_LABELS.statusHelp[key]}
+                </p>
+                {reasons && (
+                  <p className="text-sm">
+                    {SHIFT_LABELS.reasons}: {reasons}
+                  </p>
+                )}
+                {recorded(t) && (
+                  <p className="text-sm text-muted">{recorded(t)}</p>
+                )}
+                {t.is_medication_related && (
+                  <p className="font-semibold">
+                    {STANDARD_TEXTS.medicationUncertainty.text}
+                  </p>
+                )}
+                <div className="flex flex-col gap-1">
+                  {(["add", "dont_add"] as const).map((c) => (
+                    <label
+                      key={c}
+                      className="flex min-h-11 cursor-pointer items-center gap-3"
+                    >
+                      <input
+                        type="radio"
+                        name={`carry-${t.task_definition_id}`}
+                        checked={choice === c}
+                        onChange={() => choose(t.task_definition_id, c)}
+                        className="size-5 shrink-0"
+                      />
+                      <span>
+                        {c === "add"
+                          ? t.is_medication_related
+                            ? `${HANDOFF_LABELS.choiceAdd} · ${SHIFT_LABELS.kind.medication_check}`
+                            : HANDOFF_LABELS.choiceAdd
+                          : HANDOFF_LABELS.choiceDontAdd}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            );
+          })}
+        </section>
       )}
+
+      {/* One optional note (R5.5). */}
+      <div className="card-surface flex flex-col gap-2">
+        <label
+          htmlFor="handoff-note"
+          className="text-xl font-bold text-primary"
+        >
+          {HANDOFF_LABELS.noteLabel}
+        </label>
+        <p id="handoff-note-help" className="text-muted">
+          {HANDOFF_LABELS.noteHelp}
+        </p>
+        <textarea
+          id="handoff-note"
+          value={values.note}
+          maxLength={2000}
+          rows={4}
+          aria-describedby="handoff-note-help"
+          onChange={(e) =>
+            change({ ...valuesRef.current, note: e.target.value })
+          }
+          className="min-h-24 w-full rounded-lg border border-border bg-surface p-3"
+        />
+      </div>
 
       {error && (
         <div
+          ref={errorRef}
+          tabIndex={-1}
           role="alert"
-          className="flex flex-col gap-2 rounded-2xl bg-urgentbg p-3 text-urgent"
+          className="flex flex-col gap-2 rounded-2xl bg-urgentbg p-3 text-urgent focus:outline-none"
         >
           <p>{error}</p>
           {conflict && (
@@ -437,14 +521,30 @@ export function HandoffForm({
         </p>
       ) : otherHandoff ? (
         <div className="card-surface">
-          <AddendumForm
-            handoffId={otherHandoff}
-            initialText={asAddendum(values)}
-          />
+          <AddendumForm handoffId={otherHandoff} initialText={values.note} />
         </div>
       ) : (
-        <div className="flex flex-col gap-2">
-          <p className="text-muted">{HANDOFF_LABELS.submitIntro}</p>
+        /* The initials are the signature; nothing else is asked (R5.6). */
+        <div className="card-surface flex flex-col gap-2">
+          <label htmlFor="handoff-initials" className="font-bold">
+            {HANDOFF_LABELS.initialsLabel}
+          </label>
+          <p id="handoff-initials-help" className="text-muted">
+            {HANDOFF_LABELS.initialsHelp}
+          </p>
+          <input
+            id="handoff-initials"
+            type="text"
+            inputMode="text"
+            autoComplete="off"
+            autoCapitalize="characters"
+            maxLength={4}
+            value={initials}
+            aria-describedby="handoff-initials-help"
+            onChange={(e) => setInitials(e.target.value)}
+            className="min-h-11 w-28 rounded-lg border border-border bg-surface px-3 text-lg uppercase"
+          />
+          <p className="text-muted">{HANDOFF_LABELS.signIntro}</p>
           <button
             type="button"
             onClick={onSubmit}
@@ -452,7 +552,9 @@ export function HandoffForm({
             aria-busy={submitting}
             className="btn-primary"
           >
-            {submitting ? HANDOFF_LABELS.submitting : HANDOFF_LABELS.submit}
+            {submitting
+              ? HANDOFF_LABELS.submitting
+              : HANDOFF_LABELS.signAndSubmit}
           </button>
         </div>
       )}

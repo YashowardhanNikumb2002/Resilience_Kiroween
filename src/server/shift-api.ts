@@ -14,6 +14,11 @@ const BY_HINT: Record<string, [number, ShiftErrorCode]> = {
   coverage_required: [422, "COVERAGE_REQUIRED"],
   confirm_nothing_in_exceptions: [422, "CONFIRM_NOTHING_IN_EXCEPTIONS"],
   confirm_nothing_in_priorities: [422, "CONFIRM_NOTHING_IN_PRIORITIES"],
+  // Task 3.10 (OD-44).
+  initials_required: [422, "INITIALS_REQUIRED"],
+  carry_choice_required: [422, "CARRY_CHOICE_REQUIRED"],
+  carry_choices_invalid: [400, "BAD_REQUEST"],
+  note_too_long: [422, "TOO_LONG"],
   shift_handoff_submitted: [409, "SHIFT_HANDOFF_SUBMITTED"],
   handoff_submitted: [409, "HANDOFF_SUBMITTED"],
   handoff_draft: [409, "HANDOFF_DRAFT"],
