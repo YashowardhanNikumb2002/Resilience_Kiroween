@@ -32,6 +32,10 @@ export const RECOMMENDATION_LABELS = {
     "It goes into the daily plan as a task labeled with who recommended it.",
   ownerSave: "Add to the plan",
   ownerSaved: "Added to the daily plan.",
+  // Draft for Nishita (review on #114): the owner's item was saved, but adding it to the plan
+  // failed, so it waits under "Waiting for a decision".
+  ownerSavedNotInPlan:
+    'Saved, but not in the daily plan yet. Find it under "Waiting for a decision" and confirm it there.',
   notForMedication:
     "Medication information is not added here. It goes in Care instructions, entered from the care team.",
   proposedHeading: "Waiting for a decision",
