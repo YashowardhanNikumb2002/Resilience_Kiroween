@@ -1,0 +1,3 @@
+### 2026-11-29 · Yash · Four stale task lines corrected, after checking each fact
+- Kiro corrected four lines in `tasks.md` that still said Nishita was blocking work she had already answered: 1.7 (onboarding texts), 3.13 (thought-bank count), 0.4 (shared texts) and 2.4 (intake). Before editing, it checked each claim: #97 is still open and unreviewed, the bank file says 56 lines approved, 19 of 23 shared texts are approved, and only the title of 2.4 mentioned her.
+- Old statements were marked "superseded" and new status lines were added, so the history stays readable. Kiro also added a pointer from 2.3 to the second wording page.
