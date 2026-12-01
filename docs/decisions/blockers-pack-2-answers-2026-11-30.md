@@ -67,21 +67,15 @@
 - **Approved, Nishita's note:** "Data from Tasks and other user activity also feeds into handoff summary, progress screen, weekly AI summary and Profile suggestions." The summaries and suggestions use everything caregivers record, not only Log a moment.
 - **Approved.** Profile suggestions from Log a moment and the other records wait until after Dec 1 (P1, R3.7).
 
-## Open
+## Answered later the same evening (Nishita, 2026-11-30)
 
-1. **"You tried:" (`tipTriedLine`).** Nishita asked what it is. Kiro explained in chat: when a caregiver taps "I tried this" on a tip, the saved moment later shows which tip they tried, for example "You tried: Offer a real choice: now or in 15 minutes." Nishita picks the wording or keeps it. Until then it stays a draft.
-2. **2.2, "means" in the clinician line.** Nishita says "means" is not the right word in "A new or sudden change means contacting the person's clinician." This line is the shared constant `fourChecksClinicianStep`, approved on 2026-11-25 and shown everywhere the four checks appear. The same idea is in the "Understand change" section. Kiro's options:
-   - (a) "A new or sudden change? Contact the person's clinician."
-   - (b) "If a change is new or sudden, contact the person's clinician."
-
-   Nishita picks one, for every place it appears.
-3. **2.4, "Support level is not for grading".** Nishita's wording for chunk 2.4. "Support level is not a grade" also appears in the "Today" tour card and the Coordinate care text. **Nishita decides** whether her new wording replaces it everywhere, or only in 2.4.
-4. **Status explanations at handoff.** Kiro's proposals, one line under each status:
+1. **"You tried:" (`tipTriedLine`): approved.** Her example: "You tried: Offer a real choice -> now or in 15 minutes." The tip text itself is the approved card text and is unchanged.
+2. **Clinician line: option (b), everywhere.** `fourChecksClinicianStep` becomes "If a change is new or sudden, contact the person's clinician." This applies everywhere the four checks appear, including chunk 2.2. The "Understand change" section has the same idea in its own sentence ("...means contacting their clinician right away"). Kiro's proposal, to match: "If a change is sudden, such as new confusion, a fall, or a big change from their usual self, contact their clinician right away." **Open (Nishita):** confirm.
+3. **Support level line: "Support level is not used as grading." Replace everywhere:** chunk 2.4, the "Today" tour card and the Coordinate care text.
+4. **Status explanations at handoff: approved.** One line under each status:
    - Postponed: "Moved to later."
    - Not attempted: "Not tried this shift."
    - Needs follow-up: "Started, but something still needs doing."
    - Declined: "They said no this time."
    - Offered: "Offered, and they did not take it up."
    - Not recorded: "Nothing was saved for this task."
-
-   Nishita approves or changes them.
