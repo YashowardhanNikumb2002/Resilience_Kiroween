@@ -12,7 +12,9 @@ export const BRAND_WORDMARK = "Resilience";
 export const NAV_ITEMS = [
   { href: "/today", label: "Today", icon: "today" },
   { href: "/tasks", label: "Tasks", icon: "tasks" },
-  { href: "/shift", label: "Shift", icon: "schedule" },
+  { href: "/shift", label: "Shift", icon: "shift" },
+  // Task 3.11 (R19.1, OD-44): the Schedule tab. "Schedule" approved by Nishita on 2026-11-29.
+  { href: "/schedule", label: "Schedule", icon: "schedule" },
   { href: "/progress", label: "Progress", icon: "progress" },
   { href: "/more", label: "More", icon: "more" },
 ] as const;
