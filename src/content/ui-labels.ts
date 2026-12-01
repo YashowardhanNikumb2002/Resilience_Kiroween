@@ -13,7 +13,7 @@ export const NAV_ITEMS = [
   { href: "/today", label: "Today", icon: "today" },
   { href: "/tasks", label: "Tasks", icon: "tasks" },
   { href: "/shift", label: "Shift", icon: "schedule" },
-  { href: "/progress", label: "Progress", icon: "progress" },
+  { href: "/progress", label: "Trends", icon: "progress" },
   { href: "/more", label: "More", icon: "more" },
 ] as const;
 

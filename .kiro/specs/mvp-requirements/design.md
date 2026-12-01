@@ -745,7 +745,7 @@ Each tile has a minimum entry count (proposed 3 entries in the period, OI-8). Be
 | `/previews/forum` | Labelled read-only preview (P2, built last) | R10 |
 | `/visits` | Doctor visit record and confirmation (P1) | R9 |
 
-- Navigation: bottom bar with Today, Tasks, Shift, Progress, More (44 px targets, labels with icons). The "Log a moment" text button floats above it on every screen (OD-44). Proposed for OD-44, for Suchith to decide: Today, Schedule, Shift, Progress (shown only to the owner and members with `can_see_trends`), More, with Tasks reached from Shift and Schedule.
+- Navigation: bottom bar with Today, Tasks, Shift, Trends, More (OD-45; the route stays `/progress`) (44 px targets, labels with icons). The "Log a moment" text button floats above it on every screen (OD-44). Proposed for OD-44, for Suchith to decide: Today, Schedule, Shift, Trends (shown only to the owner and members with `can_see_trends`), More, with Tasks reached from Shift and Schedule.
 - Joiner onboarding (R15.9) adds an availability step after the two orientation stages, which can be skipped and edited later from More. Log a moment is one tap away on every screen, and its tips need no second step (R7.1, R14.1).
 - Access errors render the same plain "You don't have access" screen for every blocked case (E-3).
 
@@ -804,7 +804,7 @@ Yash, Nishita and Suchith chose the look on a call, from four mockups compared a
 - **Sizes.** Body text is 16 px or larger. Page titles are 28 px, section headings 24 px and sub-headings 18 px, all bold. Secondary labels are at least 13 px.
 - **Background.** A soft lavender gradient from the top of the page into `bg`, built from `primary` with `color-mix`, so no new color is added.
 - **Cards and buttons.** `card-surface` (24 px corners, a soft lavender shadow) and `btn-primary` (gradient, 48 px tall, pressed state) are defined once in `src/app/globals.css`. Every screen uses them, so the app looks the same everywhere.
-- **Navigation.** Five tabs: Today, Tasks, Shift, Progress and More. The current tab shows a lavender pill and bold text. It never relies on color alone (R17.4). The sign-in, sign-up, invite, onboarding and safety screens have no tab bar.
+- **Navigation.** Five tabs: Today, Tasks, Shift, Trends and More (OD-45). The current tab shows a lavender pill and bold text. It never relies on color alone (R17.4). The sign-in, sign-up, invite, onboarding and safety screens have no tab bar.
 - **Motion.** Only short transitions on press and color change. `prefers-reduced-motion` turns them off (see Motion above).
 - **Contrast.** The allowed-pairs test covers `bg` and `surface`. Text on the lavender top of the gradient is not covered yet (open item in task 0.17).
 
