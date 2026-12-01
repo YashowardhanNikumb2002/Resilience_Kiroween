@@ -52,14 +52,28 @@ const HEADER_LINES = noticeBlock(3).split("\n");
 // The blocks are found by position in notices.md. Stop if an edit there moved them.
 function expect(ok, what) {
   if (!ok) {
-    console.error(`notices.md changed shape: ${what}. Check the section numbers.`);
+    console.error(
+      `notices.md changed shape: ${what}. Check the section numbers.`,
+    );
     process.exit(1);
   }
 }
-expect(COPYRIGHT_LINE?.startsWith("Copyright"), "section 1, line 2 is not the copyright line");
-expect(README_LICENSE.includes("AGPL"), "section 2 is not the README license section");
-expect(HEADER_LINES.some((l) => l.includes("SPDX-License-Identifier")), "section 3 has no SPDX line");
-expect(LIBRARY_NOTICE.includes("license"), "section 8 is not the library notice");
+expect(
+  COPYRIGHT_LINE?.startsWith("Copyright"),
+  "section 1, line 2 is not the copyright line",
+);
+expect(
+  README_LICENSE.includes("AGPL"),
+  "section 2 is not the README license section",
+);
+expect(
+  HEADER_LINES.some((l) => l.includes("SPDX-License-Identifier")),
+  "section 3 has no SPDX line",
+);
+expect(
+  LIBRARY_NOTICE.includes("license"),
+  "section 8 is not the library notice",
+);
 
 const args = process.argv.slice(2);
 const KNOWN = new Set(["--out", "--include-undecided"]);
@@ -69,7 +83,12 @@ if (outIndex >= 0 && (!outArg || outArg.startsWith("--"))) {
   console.error("--out needs a folder.");
   process.exit(2);
 }
-const unknown = args.filter((a, i) => a.startsWith("--") && !KNOWN.has(a) && !(outIndex >= 0 && i === outIndex + 1));
+const unknown = args.filter(
+  (a, i) =>
+    a.startsWith("--") &&
+    !KNOWN.has(a) &&
+    !(outIndex >= 0 && i === outIndex + 1),
+);
 if (unknown.length > 0) {
   console.error(`Unknown option: ${unknown.join(", ")}`);
   process.exit(2);
@@ -149,12 +168,18 @@ if (undecided.length > 0 && !includeUndecided) {
   );
   process.exit(1);
 }
-const dirty = execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], {
-  cwd: root,
-  encoding: "utf8",
-}).trim();
+const dirty = execFileSync(
+  "git",
+  ["status", "--porcelain", "--untracked-files=no"],
+  {
+    cwd: root,
+    encoding: "utf8",
+  },
+).trim();
 if (dirty) {
-  console.error("\nNot written: tracked files have uncommitted changes. Commit or stash them, so only committed content is copied.");
+  console.error(
+    "\nNot written: tracked files have uncommitted changes. Commit or stash them, so only committed content is copied.",
+  );
   process.exit(1);
 }
 if (existsSync(out) && readdirSync(out).length > 0) {

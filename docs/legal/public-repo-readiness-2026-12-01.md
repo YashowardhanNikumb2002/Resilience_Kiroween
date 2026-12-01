@@ -20,6 +20,7 @@ Not checked: opening the repo signed out and following the README (checklist ste
 `node scripts/make-public-copy.mjs` prints the plan. `node scripts/make-public-copy.mjs --out <new folder>` writes the tree. It copies tracked files only, leaves out what `scripts/public-copy-policy.json` lists, adds `LICENSE` (the AGPL-3.0 text from `docs/legal/LICENSE-AGPL-3.0.draft.txt`), the README license section, the `content/library/README.md` notice and the three-line header on 247 code files (`.ts`, `.tsx`, `.mjs`, `.sql`). The texts come from `docs/legal/notices.md`. It does not touch git history. Create the new repository from the output folder with the private commit address (OI-21 option i).
 
 Headers go on the copy only, not on this repo, so no open pull request gets a conflict.
+`--out` is refused while `reviewBeforePublishing` in the policy file lists anything, because those files would be copied as they are, and some hold private details (private notes). Resolve each item first: move it to `exclude`, or remove it from the list once Nishita and the team decide. `--include-undecided` writes the tree anyway for a private look only, and the script then says not to publish it. `--out` also needs a clean working tree, so uncommitted edits are never copied (review on #143).
 
 ## Still to decide before publishing
 
