@@ -204,6 +204,9 @@ export const OWNER_ERRORS = {
   ROUTINE_INVALID:
     "Each task needs a name and a time of day. A time, if you add one, looks like 08:30.",
   NOTHING_TO_SUBMIT: "There is nothing new to send.",
+  // Draft for Nishita (review on #121): a step 1 section after step 1 is sent.
+  STEP1_CLOSED:
+    "Step 1 is already sent. Change these details in Profile, under More.",
   OWNER_CREATES_PROFILE:
     "The owner needs to send the intake first. That starts the person's profile.",
   NOT_A_DRAFT:

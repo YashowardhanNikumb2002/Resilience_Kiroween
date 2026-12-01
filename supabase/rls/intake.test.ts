@@ -75,15 +75,16 @@ afterAll(async () => {
 });
 
 describe("autosave and who sees the intake (R15.1, matrix)", () => {
-  it("owners and family caregivers save sections; helpers and outsiders cannot", async () => {
+  it("only the owner saves sections; family caregivers, helpers and outsiders cannot (review on #121)", async () => {
     await save("owner", "identity_connection", {
       preferred_name: "Hal",
       fields: { what_matters_to_me: "Please ask me, don't tell me." },
     });
-    await save("familyCaregiver", "hearing_vision", {
+    await save("owner", "hearing_vision", {
       fields: { hearing: "Speak on his right side." },
     });
     for (const p of [
+      "familyCaregiver",
       "professionalHelper",
       "nonMember",
       "removedMember",
@@ -96,11 +97,13 @@ describe("autosave and who sees the intake (R15.1, matrix)", () => {
       });
       expect(error?.message, p).toBe("You don't have access.");
     }
-    const { data } = await h.people.professionalHelper.client
-      .from("intake_forms")
-      .select("id")
-      .eq("circle_id", circle.circleId);
-    expect(data).toEqual([]);
+    for (const p of ["familyCaregiver", "professionalHelper"] as Persona[]) {
+      const { data } = await h.people[p].client
+        .from("intake_forms")
+        .select("id")
+        .eq("circle_id", circle.circleId);
+      expect(data, p).toEqual([]);
+    }
   });
   it("a stale save is refused, and a save that changes nothing keeps the version (E-5)", async () => {
     const { error } = await rpc("owner", "save_intake_section", {
@@ -180,11 +183,11 @@ describe("submitting the intake (2.4 done-when, R15.2)", () => {
     await save("owner", "care_instructions", {
       notes: "Morning medicines from Dr. Patel's list.",
     });
-    // Creating the profile is owner-only (1.6), so the first submit is the owner's (review on #66).
+    // Only the owner sends the intake (review on #121).
     const family = await rpc("familyCaregiver", "submit_intake", {
       p_circle_id: circle.circleId,
     });
-    expect(family.error?.hint).toBe("owner_creates_profile");
+    expect(family.error?.message).toBe("You don't have access.");
     const { rows: noProfile } = await db.query(
       "select count(*)::int as n from public.person_profiles where circle_id = $1",
       [circle.circleId],
@@ -453,40 +456,42 @@ describe("submitting the intake (2.4 done-when, R15.2)", () => {
     );
     expect(after[0]).toEqual({ is_active: true, all_on: true });
   });
-  it("a second submit updates drafts, never overwrites a confirmed field, and refuses when nothing changed", async () => {
+  it("step 1 is closed once sent; step 2 can still be saved and sent, and an empty send is refused (review on #121)", async () => {
     // Submitting changes each section's status, so the screen reloads the versions first.
     const { rows: forms } = await db.query(
       "select section, version from public.intake_forms where circle_id = $1",
       [circle.circleId],
     );
     for (const f of forms) versions[f.section] = f.version;
-    await save("owner", "hearing_vision", {
-      fields: { hearing: "Changed in the intake." },
-    });
-    await save("owner", "identity_connection", {
-      preferred_name: "Harold",
-      fields: { what_matters_to_me: "I like having a job to do." },
-    });
-    const r = (await must("owner", "submit_intake", {
-      p_circle_id: circle.circleId,
-    })) as Record<string, number | boolean>;
-    // The confirmed field and the existing preferred name are kept, and the screen is told (#66).
-    expect(r).toMatchObject({
-      fields_kept: 1,
-      fields_updated: 1,
-      preferred_name_kept: true,
-    });
+    // Step 1 is sent, so its sections are refused, and nothing in them changes.
+    for (const section of ["hearing_vision", "identity_connection"]) {
+      const { error } = await rpc("owner", "save_intake_section", {
+        p_circle_id: circle.circleId,
+        p_section: section,
+        p_answers:
+          section === "identity_connection"
+            ? { preferred_name: "Harold" }
+            : { fields: { hearing: "Changed in the intake." } },
+        p_expected_version: versions[section],
+      });
+      expect(error?.hint, section).toBe("step1_closed");
+    }
+    expect((await field("hearing")).value_text).toBe(
+      "Speak on his right side.",
+    );
     const { rows: person } = await db.query(
       "select preferred_name from public.person_profiles where circle_id = $1",
       [circle.circleId],
     );
     expect(person[0].preferred_name).toBe("Hal");
-    expect((await field("hearing")).value_text).toBe(
-      "Speak on his right side.",
-    );
-    expect((await field("what_matters_to_me")).value_text).toBe(
-      "I like having a job to do.",
-    );
+    // Step 2 stays open.
+    await save("owner", "strengths_goals", {
+      fields: { good_day: "Tomatoes watered and a walk." },
+    });
+    const r = (await must("owner", "submit_intake", {
+      p_circle_id: circle.circleId,
+    })) as Record<string, number | boolean>;
+    expect(r).toMatchObject({ sections: 1, essentials_done: true });
     const none = await rpc("owner", "submit_intake", {
       p_circle_id: circle.circleId,
     });
