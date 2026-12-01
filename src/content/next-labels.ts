@@ -1,3 +1,4 @@
+import type { ComingDay } from "@/lib/shift-prep";
 /**
  * Wording for time left, who is next and the preparation task on the shift screen (task 3.12, R16).
  * The time-left line and "No one is assigned next." were approved by Nishita on the wording page of
@@ -29,8 +30,14 @@ export const NEXT_LABELS = {
   leadOption: (minutes: number) => `${minutes} minutes before`,
   cardTitle: "Who is with me next",
   cardIntro: (name: string, relationship: string | null) =>
-    relationship ? `${name}, your ${relationship}.` : `${name}.`,
-  cardComing: (name: string, time: string) => `${name} is coming at ${time}.`,
+    relationship ? `${name}, your ${relationship.toLowerCase()}.` : `${name}.`,
+  // Always with the day when it is not today (review on #140). Drafts.
+  cardComing: (name: string, time: string, day: ComingDay) =>
+    day.kind === "today"
+      ? `${name} is coming at ${time}.`
+      : day.kind === "tomorrow"
+        ? `${name} is coming tomorrow at ${time}.`
+        : `${name} is coming on ${day.kind === "weekday" ? day.weekday : day.date} at ${time}.`,
   lineLabel: "A friendly line to say (you can change it)",
   lineSave: "Save the line",
   saving: "Saving…",

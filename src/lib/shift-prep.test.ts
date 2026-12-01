@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
+  comingDay,
   LEAD_MINUTES_MAX,
   LEAD_MINUTES_MIN,
   inLeadWindow,
@@ -134,5 +135,36 @@ describe("minutesLeftInShift (R16.7)", () => {
         },
       ),
     );
+  });
+});
+
+describe("comingDay (review on #140: never a time without its day)", () => {
+  const NY = "America/New_York";
+  // 3:00 PM in New York on Tue 2099-05-05.
+  const now = Date.UTC(2099, 4, 5, 19, 0, 0);
+  const atNY = (day: number, hour: number) =>
+    Date.UTC(2099, 4, day, hour + 4, 0, 0);
+  it("today, tomorrow, a weekday within 6 days, then a date", () => {
+    expect(comingDay(now, atNY(5, 19), NY)).toEqual({ kind: "today" });
+    expect(comingDay(now, atNY(6, 7), NY)).toEqual({ kind: "tomorrow" });
+    expect(comingDay(now, atNY(8, 7), NY)).toEqual({
+      kind: "weekday",
+      weekday: "Friday",
+    });
+    expect(comingDay(now, atNY(12, 7), NY)).toEqual({
+      kind: "date",
+      date: "May 12",
+    });
+  });
+  it("uses the circle's day, not UTC's", () => {
+    // 11:00 PM in New York is already the next day in UTC, but still today for the circle.
+    expect(comingDay(now, atNY(5, 23), NY)).toEqual({ kind: "today" });
+    // 1:00 AM the next day in New York is tomorrow, though UTC calls it the same day as 9 PM.
+    expect(comingDay(atNY(5, 21), atNY(6, 1), NY)).toEqual({
+      kind: "tomorrow",
+    });
+  });
+  it("gives null for an invalid time", () => {
+    expect(comingDay(now, Number.NaN, NY)).toBeNull();
   });
 });

@@ -65,3 +65,40 @@ export function minutesLeftInShift(
   if (!Number.isFinite(n) || !Number.isFinite(e) || n >= e) return null;
   return Math.ceil((e - n) / MINUTE);
 }
+
+/** Which day the next caregiver comes, seen from `now` in the circle's time zone. */
+export type ComingDay =
+  | { kind: "today" }
+  | { kind: "tomorrow" }
+  | { kind: "weekday"; weekday: string }
+  | { kind: "date"; date: string };
+/**
+ * The day of `startsAt` compared with the day of `now`, both in `timeZone` (review on #140: the
+ * card must never give only a time when the next shift is on another day). Within the next 6 days
+ * it names the weekday; later, the date. Null when a time is invalid.
+ */
+export function comingDay(
+  now: Instant,
+  startsAt: Instant,
+  timeZone: string,
+): ComingDay | null {
+  const n = ms(now);
+  const s = ms(startsAt);
+  if (!Number.isFinite(n) || !Number.isFinite(s)) return null;
+  const ymd = (t: number) =>
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date(t));
+  // Whole calendar days between the two local dates (UTC noon avoids DST edges).
+  const day = (t: number) => Date.parse(`${ymd(t)}T12:00:00Z`) / 86_400_000;
+  const diff = Math.round(day(s) - day(n));
+  if (diff <= 0) return { kind: "today" };
+  if (diff === 1) return { kind: "tomorrow" };
+  const fmt = (opts: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-US", { timeZone, ...opts }).format(new Date(s));
+  if (diff <= 6) return { kind: "weekday", weekday: fmt({ weekday: "long" }) };
+  return { kind: "date", date: fmt({ month: "short", day: "numeric" }) };
+}

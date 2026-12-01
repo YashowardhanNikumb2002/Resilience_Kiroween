@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { NEXT_LABELS as L } from "@/content/next-labels";
 import { STANDARD_TEXTS } from "@/content/standard-texts";
 import {
+  comingDay,
   inLeadWindow,
   LEAD_MINUTES_DEFAULT,
   minutesLeftInShift,
@@ -31,7 +32,8 @@ export function ShiftNextPanel({
   startsAt: string;
   timeZone: string;
 }) {
-  const [now, setNow] = useState(() => Date.now());
+  // Start from the server's clock, so the first client render matches it (no hydration mismatch).
+  const [now, setNow] = useState(data.loadedAt);
   const [prep, setPrep] = useState<Prep | null>(data.prep);
   const [line, setLine] = useState(data.prep?.friendlyLine ?? "");
   const [busy, setBusy] = useState(false);
@@ -47,6 +49,10 @@ export function ShiftNextPanel({
       minute: "2-digit",
     });
   const started = Date.parse(startsAt) <= now;
+  // No time without its day: an unknown day shows no "coming" line at all (review on #140).
+  const coming = data.next?.startsAt
+    ? comingDay(now, Date.parse(data.next.startsAt), timeZone)
+    : null;
   const left = started
     ? minutesLeftInShift(now, Date.parse(data.endsAt))
     : null;
@@ -149,8 +155,9 @@ export function ShiftNextPanel({
               <h3 className="font-bold">{L.cardTitle}</h3>
               <p className="text-lg">
                 {L.cardIntro(data.next.preferredName, data.next.relationship)}
-                {data.next.startsAt &&
-                  ` ${L.cardComing(data.next.preferredName, time(data.next.startsAt))}`}
+                {coming &&
+                  data.next.startsAt &&
+                  ` ${L.cardComing(data.next.preferredName, time(data.next.startsAt), coming)}`}
               </p>
               {prep.friendlyLine && (
                 <p className="text-lg">{prep.friendlyLine}</p>

@@ -17,6 +17,8 @@ export type Prep = {
   leadMinutes: number;
 };
 export type ShiftNext = {
+  /** The server's clock when this was loaded, so the first client render matches it. */
+  loadedAt: number;
   circleId: string;
   shiftId: string;
   endsAt: string;
@@ -51,6 +53,7 @@ export async function loadShiftNext(
     starts_at?: string | null;
   };
   return {
+    loadedAt: Date.now(),
     circleId,
     shiftId,
     endsAt,
