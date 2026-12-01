@@ -70,7 +70,7 @@
 ## Answered later the same evening (Nishita, 2026-11-30)
 
 1. **"You tried:" (`tipTriedLine`): approved.** Her example: "You tried: Offer a real choice -> now or in 15 minutes." The tip text itself is the approved card text and is unchanged.
-2. **Clinician line: option (b), everywhere.** `fourChecksClinicianStep` becomes "If a change is new or sudden, contact the person's clinician." This applies everywhere the four checks appear, including chunk 2.2. The "Understand change" section has the same idea in its own sentence ("...means contacting their clinician right away"). Kiro's proposal, to match: "If a change is sudden, such as new confusion, a fall, or a big change from their usual self, contact their clinician right away." **Open (Nishita):** confirm.
+2. **Clinician line: option (b), everywhere.** `fourChecksClinicianStep` becomes "If a change is new or sudden, contact the person's clinician." This applies everywhere the four checks appear, including chunk 2.2. The "Understand change" section has the same idea in its own sentence ("...means contacting their clinician right away"). It becomes: "If a change is sudden, such as new confusion, a fall, or a big change from their usual self, contact their clinician right away." **Approved by Nishita.** It replaces the last sentence of the "Understand change" section.
 3. **Support level line: "Support level is not used as grading." Replace everywhere:** chunk 2.4, the "Today" tour card and the Coordinate care text.
 4. **Status explanations at handoff: approved.** One line under each status:
    - Postponed: "Moved to later."
