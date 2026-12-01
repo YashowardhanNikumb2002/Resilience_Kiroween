@@ -58,6 +58,13 @@ export const STANDARD_TEXTS = {
     "R4.13, R8.1 carried-over medication items, S-4",
   ),
   generalGuidanceOnly: approved("General guidance only", "R7.8, OD-29"),
+  // R16.6 (task 3.12): the preparation task and the "Who is with me next" card are an idea being
+  // tested, never a claim that it reduces anxiety. Draft until Nishita approves the wording.
+  prepHypothesis: {
+    text: "This is an idea we are testing. No study has shown that it helps.",
+    source: "R16.6, design shift_prep_tasks",
+    status: "draft",
+  },
   // Shown when no approved card matches and the "no approved match" card is not approved yet (4.3).
   noApprovedMatch: {
     text: "No approved guidance matches this situation yet. Safety and escalation information is below.",
