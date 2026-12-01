@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { InfoLabel } from "@/components/safety/InfoLabel";
 import { ShiftActionButton } from "@/components/shift/ShiftActionButton";
 import { ShiftNotice } from "@/components/shift/ShiftNotice";
+import { ThoughtForTodayClient } from "@/components/shift/ThoughtForTodayClient";
 import {
   PROFILE_FIELD_DEFS,
   PROFILE_GROUP_LABELS,
@@ -371,6 +372,9 @@ export default async function ShiftPage() {
           {SHIFT_LABELS.openProfile}
         </Link>
       </Section>
+      {/* Last, below everything R5.2 shows first (R5.16). No escalation notice shows on this page; if one
+          is ever added, the thought stays below it. */}
+      <ThoughtForTodayClient shiftId={shift.id} />
     </div>
   );
 }
