@@ -288,6 +288,12 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-44
     - Done when: each of the three choices shows that line and the contacts, none of them marks a dose as given, and no text suggests an action about the dose.
     - _Requirements: 4.13, S-4_
 
+  - [ ] 2.12 Add a task from the Tasks screen (Suchith; Yash reviews) **(proposed 2026-12-01, split out of #121; not in the requirements yet)**
+    - An "Add a task" button on Tasks, for the owner, opens the routine editor with a new empty task, using the task fields shared with the routine editor (`RoutineTaskFields.tsx`). Saving goes through `save_routine_template()` as any routine save, so it is audited and adds the task to the routine (every day), not to today only.
+    - Open from Yash's review of #121, to settle here: say on screen that the task joins the routine and shows every day; R4.1 and R20 also let a member with "Can edit the plan" (#131) edit the routine, but the button is owner-only; "Back to Tasks" drops typed input without a warning; a task added while the routine is switched off does not show on Tasks; autofocus opens the phone keyboard; no message at the 60-task limit; the wording ("Add a task", "Back to Tasks") is a draft for Nishita; no tests yet.
+    - Done when: the owner adds a task from Tasks and it shows there after saving; the screen says it joins the routine; typed input is not lost without a warning; the team has decided who may use it.
+    - Status 2026-12-01 (Suchith): **code moved out of #121** (commit `987e16c` there, reverted in `0a83cdf`, re-applied here). Stacked on #121. Unticked until the points above are settled.
+    - _Requirements: 4.1, 4.14, 20 (proposed)_
 - [ ] 3. Observations, Log a moment, shifts and handoffs (Nov 27 to Nov 30)
 
   - [x] 3.1 Create the observation and bar tables (Yash)
