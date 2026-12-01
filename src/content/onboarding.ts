@@ -78,7 +78,7 @@ export const ONBOARDING_SECTION_PLACEHOLDER =
 /**
  * The quick tour on step 2 (2026-11-29, Suchith): one card for each item of the bar at the bottom,
  * in the order of NAV_ITEMS, keyed by its address. Pictures and words only: nothing here is a
- * link or saves a record. Draft wording for Nishita, about 150 words, within the budget above.
+ * link or saves a record. Draft wording for Nishita, about 150 words, within the budget above. The Shift card ends with her approved Handoff line (2026-11-29) and the Log a moment card is her wording; the other cards are still drafts.
  *
  * This replaced the four earlier tour cards ("Today", "A hard moment?", "Handoff" and "Little i
  * buttons"). "Handoff" and "Little i buttons" were approved by Nishita on 2026-11-28, so the
@@ -100,7 +100,8 @@ export const ONBOARDING_TOUR = {
     },
     "/shift": {
       title: "Shift",
-      text: "Start your shift here and read what the last caregiver left for you. At the end, add notes for the next caregiver.",
+      // The last sentence is Nishita's approved Handoff line of 2026-11-29, as written.
+      text: "Start your shift here and read what the last caregiver left for you. At the end of a shift, the handoff shows what you recorded. Choose which unfinished tasks go to the next caregiver, add a note if you like, and sign with your initials.",
     },
     "/progress": {
       title: "Progress",
@@ -110,5 +111,13 @@ export const ONBOARDING_TOUR = {
       title: "More",
       text: "The person's profile, items from the care team, your availability and settings. You can replay this tour from here.",
     },
+  },
+  // Log a moment is a button above the bar, not a bar item, so it has its own card (shown after
+  // the five bar cards, with the `suggestion` icon). Nishita's wording of 2026-11-29, as she wrote
+  // it. Open check with her: "For any moments" may become "For a hard moment" (Yash's proposal),
+  // because only a hard moment shows ideas. Change it here only.
+  logAMoment: {
+    title: "Log a moment: good or hard",
+    text: 'Tap "Log a moment" to save the moment. For any moments, it shows ideas from approved sources to help you log. Logged moments will be saved and you can add details to finish the note later.',
   },
 } as const;

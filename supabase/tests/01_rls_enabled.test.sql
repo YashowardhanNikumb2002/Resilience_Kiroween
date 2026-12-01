@@ -106,6 +106,7 @@ select is(
       and has_function_privilege('authenticated', p.oid, 'execute')
       and p.proname not in (
         'is_member', 'has_role', 'shares_circle_with', 'can_read_history',
+        'has_access', 'reads_whole_handoffs', 'set_member_access', 'member_access_of', 'handoff_sections_for',
         'invite_member', 'accept_invitation', 'cancel_invitation', 'invite_is_open', 'remove_member', 'change_role', 'save_consent',
         'save_person_profile', 'save_profile_field', 'set_profile_field_sharing',
         'save_clinician_instruction',
@@ -113,8 +114,8 @@ select is(
         'save_task_entry', 'save_routine_template',
         'save_shift', 'start_shift', 'shift_start_panel',
         'can_read_shift_tasks', 'set_shift_tasks', 'suggest_schedule_change', 'close_schedule_suggestion',
-        'read_handoff', 'can_read_handoff', 'submitted_handoff_of_shift', 'handoff_helper_sections',
-        'set_handoff_sharing', 'handoff_prefill', 'save_handoff_draft', 'submit_handoff',
+        'read_handoff', 'can_read_handoff', 'submitted_handoff_of_shift',
+        'handoff_prefill', 'save_handoff_draft', 'submit_handoff',
         'add_handoff_addendum', 'mark_handoff_read', 'close_carried_over_item',
         'add_profile_note_from_handoff', 'decide_profile_note', 'shared_circle_ever',
         'bar_rules', 'save_bar_buttons', 'suggest_bar_tags', 'quick_log_observation', 'save_abc_observation',
