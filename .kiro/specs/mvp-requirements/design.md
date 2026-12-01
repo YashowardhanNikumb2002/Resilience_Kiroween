@@ -675,7 +675,7 @@ All progress views are `security_invoker` views over RLS-protected tables, so a 
 | Support-level history per task | Per task and day, the latest `support_level` of completed entries | Recorded |
 | Status counts | Count of `task_entries` grouped by `status` in the period | Recorded |
 | Positive and comfort observations | ABC rows with a positive or neutral tag, or `outcome = more_comfortable` | Recorded |
-| Handoff continuity | Count of handoffs submitted and read, carried-over items closed, and follow-ups closed in the period | Recorded |
+| Handoff continuity | Count of handoffs submitted and read, and carried-over items closed in the period (a closed follow-up is a closed carried-over item) | Recorded |
 | Support-level pattern card (P1) | Rule below | Pattern noticed |
 
 - No incident count or checklist completion is the headline (R8.4). The first tile is "Comfort and participation".
@@ -703,7 +703,7 @@ Areas (decided by Nishita, OD-32):
 | Meals | Meal-related tasks (needs a task category field on `task_definitions`), including support level | A higher share `completed` or `offered`, or lower support used |
 | How tasks were done | `support_level` of completed tasks, per task | Lower support used on the same task |
 | Participation | Task status across all tasks | A higher share `completed` or `offered` |
-| Continuity | Handoffs, carried-over items and follow-ups | A higher share of carried-over items and follow-ups closed |
+| Continuity | Handoffs and carried-over items | A higher share of carried-over items closed |
 
 ### Pattern rule (R8.8, OD-14), P1
 Implemented once as a pure function `detectSupportPattern(entries, windowSize = 5, threshold = 3)` over a task's recorded entries. Query code only fetches the data. Parameters are stored in `app_settings` so they can be configured.
