@@ -26,11 +26,32 @@ export type NavIcon = (typeof NAV_ITEMS)[number]["icon"];
 export const INFO_POINT_TOPICS = {
   behaviorBar: "the behavior bar",
   careCircle: "the care circle",
+  yourRole: "your role",
+  whatYouWrite: "what you write",
+  inviteLink: "the invite link",
 } as const;
 export type InfoPointTopic = keyof typeof INFO_POINT_TOPICS;
 /** Plain-language explanation of a care circle. Approved by Nishita (decision record, #51). */
 export const CARE_CIRCLE_INFO =
   "A care circle is the small group of people who help care for one person. When you join, you can see that person's care record, based on your role.";
+/**
+ * Info points on the join screen (task 1.11, R2.10). The three texts below were kept by Nishita on
+ * #51 (docs/decisions/proposal-onboarding-thought-lantern.md, "Join info icons"). The care circle
+ * text is CARE_CIRCLE_INFO above. The words for the rows are drafts for Nishita.
+ */
+export const JOIN_INFO_LABELS = {
+  heading: "Good to know before you join",
+  careCircle: "Care circle",
+  yourRole: "Your role",
+  whatYouWrite: "What you write",
+  inviteLink: "Invite link",
+} as const;
+export const YOUR_ROLE_INFO =
+  "Your role decides what you can see and do in this circle. If it needs to change, the owner can update it.";
+export const WHAT_YOU_WRITE_INFO =
+  "Everything you write is saved with your name and the time. People in the circle can see it, based on their role.";
+export const INVITE_LINK_INFO =
+  "This invite works one time and only with the email it was sent to.";
 export const UI_LABELS = {
   skipToContent: "Skip to main content",
   mainNavigation: "Main navigation",

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { InviteForm } from "@/components/auth/InviteForm";
+import { JoinInfoPoints } from "@/components/auth/JoinInfoPoints";
 import { JoinSignedIn } from "@/components/auth/JoinSignedIn";
 import { INVITE_LABELS } from "@/content/ui-labels";
 import { serverClient } from "@/server/supabase";
@@ -62,10 +63,14 @@ export default async function InvitePage({
           {INVITE_LABELS.heading}
         </h1>
         {signedInEmail ? (
-          <JoinSignedIn code={code} email={signedInEmail} />
+          <>
+            <JoinInfoPoints />
+            <JoinSignedIn code={code} email={signedInEmail} />
+          </>
         ) : (
           <>
             <p>{INVITE_LABELS.intro}</p>
+            <JoinInfoPoints />
             <InviteForm code={code} />
           </>
         )}
