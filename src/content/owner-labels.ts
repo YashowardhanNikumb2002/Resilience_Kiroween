@@ -214,6 +214,18 @@ export const OWNER_ERRORS = {
   RECOMMENDED_ON_FUTURE: "The date recommended cannot be in the future.",
   MEDICATION_ENTRY_OFF:
     "Medication entries cannot be added or changed in this version.",
+  // Task 2.5 (clinician-recommended items). Drafts, Nishita approves.
+  RECOMMENDATION_KIND_REQUIRED: "Choose what kind of item this is.",
+  RECOMMENDATION_TITLE_REQUIRED:
+    "Add a short name for this item, up to 120 characters.",
+  RECOMMENDATION_DETAILS_TOO_LONG: "Details can be up to 2000 characters.",
+  RECOMMENDATION_MEDICATION_WORDS:
+    "Medication information belongs in Care instructions, entered from the care team.",
+  RECOMMENDATION_DECIDED:
+    "This item was already decided. Reload the page to see it.",
+  RECOMMENDATION_TIME_REQUIRED: "Choose when in the day this happens.",
+  RECOMMENDATION_SHIFT_NAME: "A named shift needs its name.",
+  RECOMMENDATION_DATES_INVALID: "The end date is before the start date.",
   ANSWERS_INVALID:
     "Check the answers and try again. Each answer is short text.",
   PREFERRED_NAME_INVALID:

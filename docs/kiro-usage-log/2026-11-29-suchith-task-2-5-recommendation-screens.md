@@ -1,0 +1,4 @@
+### 2026-11-29 · suchith · Task 2.5 screens built from the spec, no new spec
+- Used Kiro in the IDE to build the 2.5 screens from the approved R13 and design rows (vibe coding inside the existing spec, no spec change): `/more/recommendations`, two routes, a text origin label on plan tasks, and the writer files added to the care-instructions guard.
+- Kiro read the migration first, so the routes call `add_clinician_recommendation()` and `decide_clinician_recommendation()` as they are. It also drove the app in a browser at 360 px with the Playwright MCP server (add, confirm, decline, plan label, helper view).
+- Found while testing: the dev server kept serving an old copy of an edited route, so one refused-medication-words check could not be seen in the browser. A unit check of the error mapping and a direct call to the database function both passed.

@@ -780,7 +780,8 @@ Object.assign(WRITERS, {
     }),
   },
 });
-// Task 2.5: owners and family caregivers add and decide clinician-recommended items (R13.1, R13.3).
+// Task 2.5: owners and family caregivers add clinician-recommended items (R13.1). Only the owner
+// decides them (2026-11-29, migration 20261201073000).
 Object.assign(WRITERS, {
   add_clinician_recommendation: {
     allowed: ["owner", "familyCaregiver"],
@@ -795,7 +796,7 @@ Object.assign(WRITERS, {
     }),
   },
   decide_clinician_recommendation: {
-    allowed: ["owner", "familyCaregiver"],
+    allowed: ["owner"],
     args: () => ({
       p_recommendation_id: ids.recommendation,
       p_decision: "decline",

@@ -65,7 +65,7 @@ R = view, C = create, E = edit, A = approve/confirm, — = none.
 | Guidance flow | Use | Use | Use |
 | Progress overview | R | R if the owner allows (R20) | R summary only, if the owner allows (R20) |
 | Accept profile/routine suggestions | A | — | — |
-| Clinician-recommended items (R13) | R, C, A | R, C, A (not medication references) | R (confirmed items only) |
+| Clinician-recommended items (R13) | R, C, A | R, C (not medication references) | R (confirmed items only) |
 | Audit log | R | — | — |
 | Set each member's access (R20) | E | — | — |
 
@@ -306,13 +306,13 @@ Formerly section 3, user stories and acceptance criteria.
 #### Acceptance Criteria
 1. THE SYSTEM SHALL let an owner or family caregiver create a clinician-recommended item of one kind: activity, exercise, routine change, respite session, or medication schedule reference. In P0 the four non-medication kinds are entered by caregivers. Caregiver entry of a medication schedule reference is P1. In P0 the demo shows one seeded, read-only reference in Care instructions (OD-35).
 2. EACH item SHALL store the recommending clinician's name (fictional in the demo), the recommendation date, the person who entered it, and a status of proposed, confirmed or declined.
-3. A proposed item SHALL NOT appear in the active daily plan. WHEN an authorized person confirms it, THE SYSTEM SHALL write an audit entry. Owner or family caregiver may confirm activity, exercise, routine change and respite items. Only the owner may confirm a medication schedule reference.
+3. A proposed item SHALL NOT appear in the active daily plan. WHEN an authorized person confirms it, THE SYSTEM SHALL write an audit entry. Only the owner SHALL confirm or decline an item, for every kind (decided by Yash on 2026-11-30, review on #114). A family caregiver MAY add an item, which waits for the owner. WHEN the owner adds an item, "Add to the plan" SHALL add it and confirm it in one press.
 4. WHEN an activity, exercise, routine change or respite item is confirmed, THE SYSTEM SHALL create a plan task labeled "Recommended by <clinician>, <date>".
 5. WHEN a medication schedule reference is confirmed (entry is P1; P0 shows a seeded reference), THE SYSTEM SHALL show it only in the Care instructions section as "Entered from clinician or care team", and SHALL NOT create dose logic, timing advice or missed-dose advice (R4.13, S-4).
 6. THE SYSTEM SHALL mark clinician-recommended items with a text label that differs from caregiver-made and AI-suggested items. Color alone SHALL NOT carry the difference.
 7. THE SYSTEM SHALL NOT let any AI or suggestion feature create, edit or confirm a clinician-recommended item.
 8. A declined item SHALL stay viewable in history with who declined it and when.
-9. (P1) WHEN a clinician with an invited account proposes an item, THE SYSTEM SHALL create it as proposed with that clinician as author. THE clinician SHALL see only the items and visit notes they authored, plus anything the owner chooses to share. A clinician SHALL NOT confirm their own proposal, edit the profile, or change a medication reference. Everything they add waits for an owner or family caregiver to confirm (a medication reference needs the owner). The demo SHALL use a fictional clinician account. Real clinic use needs legal review first (OD-31).
+9. (P1) WHEN a clinician with an invited account proposes an item, THE SYSTEM SHALL create it as proposed with that clinician as author. THE clinician SHALL see only the items and visit notes they authored, plus anything the owner chooses to share. A clinician SHALL NOT confirm their own proposal, edit the profile, or change a medication reference. Everything they add waits for the owner to confirm (R13.3). The demo SHALL use a fictional clinician account. Real clinic use needs legal review first (OD-31).
 
 ### Requirement 14: Log a moment and in-the-moment support (P0; reworked by OD-44, 2026-11-29) · RD §4.1, 8.4
 **User Story:** As a caregiver in a hard moment, I want one tap to log what is happening and see calm, sourced options, so that I can respond well now and finish the record later.
@@ -489,7 +489,7 @@ Caregiver A taps Log a moment, then "Distressed during care". The safety notice 
 
 | Tier | Scope | Features |
 |---|---|---|
-| **P0 Core demo** | Must work end to end and persist | R1 onboarding · R2 access/consent/audit (essential subset) · R3 profile · R4 tasks · R5 shifts/handoff · R6 ABC · R7 guidance (scenario cards plus cited retrieval for the two MVP scenarios) · R8 basic overview · R12 demo data · R13 clinician-recommended items (caregiver entry and confirm for four kinds; the medication reference is seeded read-only) · R14 Log a moment (owner choice of the buttons shown first at intake, suggestions from the intake, live add and hide cards; OD-44) · R15 intake, editable routine, owner setup and caregiver availability · R16 handoff preparation, time left and next caregiver (OD-44) · R19 schedule · R20 access settings per member · R17 colour tokens, day palette and info points (the night view is switched on at a Dec 1 checkpoint if the screens are stable, otherwise P1) |
+| **P0 Core demo** | Must work end to end and persist | R1 onboarding · R2 access/consent/audit (essential subset) · R3 profile · R4 tasks · R5 shifts/handoff · R6 ABC · R7 guidance (scenario cards plus cited retrieval for the two MVP scenarios) · R8 basic overview · R12 demo data · R13 clinician-recommended items (caregiver entry for four kinds, confirmed by the owner; the medication reference is seeded read-only) · R14 Log a moment (owner choice of the buttons shown first at intake, suggestions from the intake, live add and hide cards; OD-44) · R15 intake, editable routine, owner setup and caregiver availability · R16 handoff preparation, time left and next caregiver (OD-44) · R19 schedule · R20 access settings per member · R17 colour tokens, day palette and info points (the night view is switched on at a Dec 1 checkpoint if the screens are stable, otherwise P1) |
 | **P1 Differentiator** | If time allows, in this order | R7 live AI guidance over the library · R8.8 pattern cards · R3.7 profile proposals · R9 manual visit summary · R8.10 caregiver self-report · R13.9 clinician login · R15.3 and R15.4 suggested plans · R13 caregiver entry of medication schedule references · R17 night view (if not switched on at the checkpoint) |
 | **P2 Prototype** | Labelled preview | R10 forum preview (read-only, built last) |
 | **Future** | Not in the hackathon | R11 wearable preview · Live forum with moderation · HealthKit/companion app · document extraction · provider portals · notifications · richer roles and audit exports · person-facing view · language options · clinician-reviewed strategies · validated evaluation pilot |
