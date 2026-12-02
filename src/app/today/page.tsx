@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { OwnerNotice } from "@/components/owner/OwnerNotice";
+import { ShiftStartSection } from "@/components/shift/ShiftStartSection";
 import { AvailabilityPrompt } from "@/components/today/AvailabilityPrompt";
 import { IntakePrompt } from "@/components/today/IntakePrompt";
 import { TodaySummary } from "@/components/today/TodaySummary";
@@ -11,8 +12,8 @@ import { loadDayPlan } from "@/server/today-plan";
 export const dynamic = "force-dynamic";
 // This page only stacks sections. Each task owns its own component file, so tasks do not edit
 // this page at the same time.
-// Task 3.6 adds the shift start section ABOVE the summary, because R5.2 says carried-over
-// items show first. Do not add it below.
+// The shift start section (task 3.6, formerly the Shift tab) comes ABOVE the summary, because
+// R5.2 says carried-over items show first. Do not move the summary above it.
 export default async function TodayPage({
   searchParams,
 }: {
@@ -48,19 +49,21 @@ export default async function TodayPage({
     redirect("/more/availability?welcome=1");
   }
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
         {UI_LABELS.todayTitle}
       </h1>
-      {/* The setup reminders come first, above the plan, so they are seen (Suchith, 2026-12-01;
-          Nishita has not approved this order yet). Both are reminders only and block nothing. */}
-      {needsAvailability ? <AvailabilityPrompt /> : null}
-      {/* Step 1 has the bar at the top of every screen. This card is the step 2 reminder. */}
-      {progress && progress.essentialsDone && !progress.laterDone ? (
-        <IntakePrompt essentialsDone />
-      ) : null}
-      {/* 3.6: <ShiftStartSection /> goes here */}
-      {plan ? <TodaySummary plan={plan} /> : <OwnerNotice kind="error" />}
+      <ShiftStartSection>
+        {/* The shift sections come first, so carried-over items show first (R5.2). The setup
+            reminders come next, above the plan (Suchith, 2026-12-01; Nishita has not approved
+            this order yet). Both are reminders only and block nothing. */}
+        {needsAvailability ? <AvailabilityPrompt /> : null}
+        {/* Step 1 has the bar at the top of every screen. This card is the step 2 reminder. */}
+        {progress && progress.essentialsDone && !progress.laterDone ? (
+          <IntakePrompt essentialsDone />
+        ) : null}
+        {plan ? <TodaySummary plan={plan} /> : <OwnerNotice kind="error" />}
+      </ShiftStartSection>
     </div>
   );
 }

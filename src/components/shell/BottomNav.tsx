@@ -26,12 +26,20 @@ export const NO_NAV_SCREENS = [
   /^\/safety(\/|$)/,
 ];
 
-/** Bottom navigation: six items, each at least 44 px tall, with a text label and an icon. */
+/** Routes with no tab of their own, and the tab that shows as current on them. */
+const PARENT_TAB: Record<string, string> = {
+  // The shift start screen is part of Today; the end-of-shift handoff opens from there.
+  "/shift": "/today",
+};
+/** Bottom navigation: five items, each at least 44 px tall, with a text label and an icon. */
 export function BottomNav() {
   const pathname = usePathname();
   if (NO_NAV_SCREENS.some((re) => re.test(pathname))) return null;
-  const active = NAV_ITEMS.findIndex(
-    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
+  const under = (href: string) =>
+    pathname === href || pathname.startsWith(`${href}/`);
+  const parent = Object.entries(PARENT_TAB).find(([route]) => under(route));
+  const active = NAV_ITEMS.findIndex((item) =>
+    parent ? item.href === parent[1] : under(item.href),
   );
   return (
     <nav
