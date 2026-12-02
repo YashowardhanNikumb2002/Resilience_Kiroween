@@ -44,8 +44,10 @@ async function snapshot(circleId: string) {
       "select preferred_name, is_fictional, source_type from public.person_profiles where circle_id = $1",
     ),
     fields: await one(
-      `select "group", field_key, value_text, helper_visible, usable_for_guidance, review_status, source_type
-         from public.profile_fields where circle_id = $1 order by field_key`,
+      // A handoff note's key ends with the note's id, which is new on every reset (task 3.10).
+      `select "group", regexp_replace(field_key, '^handoff_note:.*$', 'handoff_note') as field_key, value_text,
+              helper_visible, usable_for_guidance, review_status, source_type
+         from public.profile_fields where circle_id = $1 order by 2, value_text`,
     ),
     instructions: await one(
       `select kind, title, details, source_note, source_type, recommended_by,
@@ -95,9 +97,13 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  // The seeded handoff is submitted, so the cleanup deletes as reset_demo() does (task 3.10).
+  await db.query("begin");
+  await db.query("select set_config('app.demo_reset', 'on', true)");
   await db.query("delete from public.care_circles where demo_key = $1", [
     seed.circle.key,
   ]);
+  await db.query("commit");
   const admin = serviceClient(stack);
   const { data } = await admin.auth.admin.listUsers({ perPage: 200 });
   for (const u of data?.users ?? []) {
@@ -123,7 +129,10 @@ describe("demo reset (task 1.10, R12.1 to R12.3)", () => {
     expect(a.members.map((m) => m.email)).toEqual(
       seed.members.map((m: { email: string }) => m.email).sort(),
     );
-    expect(a.fields).toHaveLength(seed.profile_fields.length);
+    // Plus the seeded handoff's "Add to profile" note (task 3.10).
+    expect(a.fields).toHaveLength(
+      seed.profile_fields.length + (seed.demo_handoff?.profile_note ? 1 : 0),
+    );
     expect(a.instructions).toHaveLength(seed.clinician_instructions.length);
     // Seed v2, part 1: one active routine with every task, in the seed's order.
     expect(a.routine.map((t) => t.name)).toEqual(
@@ -221,9 +230,15 @@ describe("demo reset (task 1.10, R12.1 to R12.3)", () => {
     });
     expect(signIn.error).toBeNull();
     const { data } = await client.from("profile_fields").select("field_key");
-    const visible = seed.profile_fields.filter(
-      (f: { helper_visible: boolean }) => f.helper_visible,
-    ).length;
+    // The seeded handoff's "Add to profile" note is helper-visible unless it is known context (3.10).
+    const visible =
+      seed.profile_fields.filter(
+        (f: { helper_visible: boolean }) => f.helper_visible,
+      ).length +
+      (seed.demo_handoff?.profile_note &&
+      seed.demo_handoff.profile_note.group !== "known_context"
+        ? 1
+        : 0);
     expect(data).toHaveLength(visible);
     // Every member reads the routine, so the helper's Today screen has its tasks.
     const tasks = await client.from("task_definitions").select("name");
@@ -335,6 +350,80 @@ describe("demo reset (task 1.10, R12.1 to R12.3)", () => {
       [rows[0].id],
     );
     expect(left[0].n).toBe(0);
+  });
+  it("seeds yesterday's Ruth-to-Noah handoff from the persona pack (task 3.10)", async () => {
+    const circleId = (await run(env)).circleId;
+    const h = seed.demo_handoff;
+    const { rows: handoffs } = await db.query(
+      `select h.id, h.status, h.signed_initials, h.note, h.source_type, up.display_name as next,
+              s.label, (s.shift_date - (now() at time zone c.time_zone)::date) as day, s.started_at is not null as started
+         from public.handoffs h join public.shifts s on s.id = h.shift_id
+         join public.care_circles c on c.id = h.circle_id
+         left join public.user_profiles up on up.id = h.next_caregiver_id
+        where h.circle_id = $1`,
+      [circleId],
+    );
+    expect(handoffs).toHaveLength(1);
+    expect(handoffs[0]).toMatchObject({
+      status: "submitted",
+      signed_initials: "RB",
+      note: h.note,
+      source_type: "seed",
+      next: "Noah",
+      label: "Day",
+      day: -1,
+      started: true,
+    });
+    const id = handoffs[0].id;
+    const { rows: items } = await db.query(
+      "select task_name, status, carry_choice from public.handoff_items where handoff_id = $1 order by task_name",
+      [id],
+    );
+    const by = Object.fromEntries(items.map((i) => [i.task_name, i]));
+    expect(by["Walk, 15 minutes"]).toMatchObject({
+      status: "postponed",
+      carry_choice: "add",
+    });
+    expect(by["Bath or wash up"]).toMatchObject({
+      status: "declined",
+      carry_choice: "dont_add",
+    });
+    expect(by["Dinner"]).toMatchObject({
+      status: "completed",
+      carry_choice: null,
+    });
+    // Only the walk is carried over, and it is on Noah's next shift that has not ended.
+    const { rows: carried } = await db.query(
+      "select task_name, state from public.carried_over_items where handoff_id = $1",
+      [id],
+    );
+    expect(carried).toEqual([{ task_name: "Walk, 15 minutes", state: "open" }]);
+    const { rows: added } = await db.query(
+      `select up.display_name as who, s.ends_at > now() as coming
+         from public.shift_tasks t join public.shifts s on s.id = t.shift_id
+         join public.shift_assignments a on a.shift_id = s.id
+         join public.user_profiles up on up.id = a.user_id
+        where t.added_from_handoff_id = $1`,
+      [id],
+    );
+    expect(added).toEqual([{ who: "Noah", coming: true }]);
+    // Both moments are in the handoff, and the profile note reached the profile.
+    const { rows: moments } = await db.query(
+      "select tag_keys from public.handoff_observations where handoff_id = $1 order by observed_at",
+      [id],
+    );
+    expect(moments.map((m) => m.tag_keys[0])).toEqual([
+      "distress_during_hygiene",
+      "felt_close",
+    ]);
+    const { rows: field } = await db.query(
+      `select f.value_text, f.source_type from public.handoff_profile_notes n
+         join public.profile_fields f on f.id = n.resulting_profile_field_id where n.handoff_id = $1`,
+      [id],
+    );
+    expect(field).toEqual([
+      { value_text: h.profile_note.text, source_type: "handoff" },
+    ]);
   });
   it("on the seeded schedule a caregiver reads only their own shifts' tasks, and every shift's time block (R19.3)", async () => {
     const circleId = (await run(env)).circleId;
