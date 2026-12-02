@@ -98,3 +98,21 @@ Open decisions this adds:
 - **Scheduling suggestions.** The brief also wants AI suggestions during task planning. That is R15.3 and R15.4 (P1) and is a separate screen. "Try this in the plan" is the only link from this screen.
 - **Spec changes.** R8 (progress), the "Progress and Pattern Design" section and task 5.2 still describe counts and charts. They need updating to this layout before it is built.
 - **Red flags.** If a red-flag rule matched in the week (for example a fall), the escalation notice shows above the summary. The mockup shows a week with none.
+
+## AI provider for the trends AI (Suchith, 2026-12-01)
+
+Decision: keep OD-43. The server calls the OpenAI API (`gpt-6-luna`) directly, with Claude Haiku 5.5 on the Anthropic API as the backup. Same adapter and gate as tasks 4.9 and 4.10. No new provider and no new server.
+
+Alternatives looked at and not chosen (checked with web search on 2026-12-01):
+
+| Option | Why not |
+|---|---|
+| Kiro as the provider | Kiro is an IDE and has no official model API for apps. The GitHub proxies that reuse a Kiro login are unofficial, and one project's maintainers say Kiro's terms forbid proxy use (not read in Kiro's terms by us). Fails HC-9. |
+| Kiro CLI headless on the server | Official ([headless mode](https://kiro.dev/docs/cli/headless/)) but built for CI and coding work. It is an agent that can run shell commands, and caregiver notes would be untrusted input to it. Kiro may use Free Tier and individual-subscriber content for service improvement ([authentication docs](https://kiro.dev/docs/getting-started/authentication/)). It would run on one person's Pro key and credits, and starting a CLI session in a Netlify function is slow. |
+| Amazon Ergo on SageMaker | SageMaker is for fine-tuning or hosting the weights yourself (626 GB at the smallest precision, [model card](https://huggingface.co/Amazon-FMR/Ergo/blob/main/README.md)), so it means GPU servers running all day. |
+| Amazon Ergo on Bedrock | Possible. It keeps no data ([AWS announcement](https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-ergo-open-weight-foundation-model-amazon-bedrock/)), which is the best privacy of the options. But it costs $1 / $3 per million tokens against $0.10 / $0.50, always reasons, and is tuned for coding. OD-43 also turned Bedrock down for setup effort. Reconsider if the team chooses option B (notes sent to the provider). |
+| Self-hosted model (Ollama) | Netlify functions cannot host a model. It needs a second server running all day, which conflicts with OD-34 and OD-36. Small models follow the wording rules less reliably, and Ollama has no sign-in by default. Roadmap item after the hackathon. Local use on a laptop with fictional data is fine for trying prompts. |
+
+Kiro's part stays at build time: it writes the adapter, prompts, checks and screens. A Kiro CLI headless job in GitHub Actions that checks the AI prompt and sample outputs against the safety and wording rules is a possible later task, not decided.
+
+The data question (option A or B) is still open and does not change with this decision.
