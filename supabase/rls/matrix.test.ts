@@ -273,10 +273,10 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
-  circle_handoff_sharing: {
-    owner: 1,
-    familyCaregiver: 1,
-    professionalHelper: 1,
+  member_handoff_sections: {
+    owner: "+",
+    familyCaregiver: "+",
+    professionalHelper: 0, // no sections by default; set via set_member_access
     nonMember: 0,
     removedMember: 0,
   },
@@ -506,7 +506,7 @@ const WRITERS: Record<
     }),
   },
   save_routine_template: {
-    allowed: ["owner", "familyCaregiver"],
+    allowed: ["owner"],
     args: () => ({
       p_circle_id: circle.circleId,
       p_template_id: ids.template,
@@ -568,18 +568,29 @@ Object.assign(WRITERS, {
 // Task 3.7: handoffs. The owner wrote the matrix's handoff, so author-only functions allow the
 // owner; reading needs a full view (owner, family) because the helper is not on the next shift.
 Object.assign(WRITERS, {
-  set_handoff_sharing: {
+  set_member_access: {
     allowed: ["owner"],
     args: () => ({
       p_circle_id: circle.circleId,
-      p_section: "exceptions",
-      p_shared: false,
+      p_user_id: circle.helperUserId,
+      p_changes: { handoff_sections: [] },
     }),
   },
-  handoff_helper_sections: {
-    allowed: ["owner", "familyCaregiver", "professionalHelper"],
-    args: () => ({ p_circle_id: circle.circleId }),
+  member_access_of: {
+    allowed: ["owner"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_user_id: circle.helperUserId,
+    }),
   },
+  handoff_sections_for: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_user_id: circle.helperUserId,
+    }),
+  },
+
   handoff_prefill: {
     allowed: ["owner", "familyCaregiver", "professionalHelper"],
     args: () => ({ p_shift_id: ids.shift }),
@@ -829,8 +840,10 @@ const HELPER_FUNCTIONS = [
   "can_read_handoff",
   "can_read_history",
   "can_read_shift_tasks",
+  "has_access",
   "has_role",
   "is_member",
+  "reads_whole_handoffs",
   "shared_circle_ever",
   "shares_circle_with",
   "submitted_handoff_of_shift",
@@ -1067,11 +1080,7 @@ beforeAll(async () => {
       p_text: "Prefers quiet after lunch.",
     })) as { id: string }
   ).id;
-  await must("owner", "set_handoff_sharing", {
-    p_circle_id: c,
-    p_section: "incidents_response",
-    p_shared: false,
-  });
+  // No initial sharing changes in this matrix seed; defaults apply.
   // Task 2.4: one intake section, and availability for the owner and the helper.
   await must("owner", "save_intake_section", {
     p_circle_id: c,
