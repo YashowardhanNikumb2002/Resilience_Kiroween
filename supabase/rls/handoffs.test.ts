@@ -4,8 +4,9 @@
  * the database connection, acting as a named person, because their writers are in other PRs.
  *
  * The story: Sam (family caregiver) works yesterday's shift and hands over to Denise
- * (professional helper), who works today. Journey J3: a postponed walk becomes a to-do, a declined
- * bath shows as information, a note ticked "add to profile" reaches the next caregiver.
+ * (professional helper), who works today. Journey J3 in the OD-44 form (task 3.10): the postponed
+ * walk is added to the next shift by default, the declined bath is not added and shows as declined
+ * in the summary, and a note ticked "add to profile" reaches the next caregiver.
  */
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -93,15 +94,41 @@ async function entry(
     [circle.circleId, taskId, shiftId, randomUUID(), status],
   );
 }
+/** The pre-selected choice for every unfinished task of the shift, with any changes (R5.8). */
+async function choicesFor(
+  persona: Persona,
+  shiftId: string,
+  over: Record<string, string> = {},
+) {
+  const summary = (await must(persona, "handoff_summary", {
+    p_shift_id: shiftId,
+  })) as {
+    tasks: {
+      task_definition_id: string;
+      unfinished: boolean;
+      default_choice: string | null;
+    }[];
+  };
+  return Object.fromEntries(
+    summary.tasks
+      .filter((t) => t.unfinished)
+      .map((t) => [
+        t.task_definition_id,
+        over[t.task_definition_id] ?? t.default_choice,
+      ]),
+  );
+}
 async function draftAndSubmit(
   persona: Persona,
   shiftId: string,
   fields: Record<string, unknown>,
-  confirm = {},
+  choices: Record<string, string> = {},
+  note: string | null = null,
 ) {
+  const clientId = randomUUID();
   const d = (await must(persona, "save_handoff_draft", {
     p_circle_id: circle.circleId,
-    p_client_id: randomUUID(),
+    p_client_id: clientId,
     p_expected_version: null,
     p_shift_id: shiftId,
     p_coverage_caregiver_id: h.people[persona].userId,
@@ -110,10 +137,19 @@ async function draftAndSubmit(
     p_coverage_end: "2026-11-25T22:00:00Z",
     ...fields,
   })) as { id: string; version: number };
+  // OD-44: the note and a choice for every unfinished task, then the initials (R5.5, R5.6).
+  const signed = (await must(persona, "save_handoff_signoff", {
+    p_circle_id: circle.circleId,
+    p_client_id: clientId,
+    p_expected_version: d.version,
+    p_shift_id: shiftId,
+    p_note: note,
+    p_carry_choices: await choicesFor(persona, shiftId, choices),
+  })) as { id: string; version: number };
   await must(persona, "submit_handoff", {
     p_handoff_id: d.id,
-    p_expected_version: d.version,
-    ...confirm,
+    p_expected_version: signed.version,
+    p_initials: "SC",
   });
   return d.id;
 }
@@ -173,22 +209,25 @@ beforeAll(async () => {
       [id, escalation ? "agitation" : "distress_during_hygiene", c],
     );
   }
-  ids.handoff = await draftAndSubmit("familyCaregiver", ids.yesterday, {
-    p_completed_care: "Lunch with a little encouragement.",
-    p_exceptions:
-      "Walk postponed (rain). Bath declined, tired. Morning medicines not given yet: check the care plan.",
-    p_observation_highlights: "Enjoyed the radio.",
-    p_incidents_response:
-      "Slipped from the chair at 3 pm, no injury seen, sat with him.",
-    p_next_shift_priorities: "Offer the walk after lunch.",
-  });
-  // An older handoff, for a shift the helper was not on next.
-  ids.olderHandoff = await draftAndSubmit(
+  ids.handoff = await draftAndSubmit(
     "familyCaregiver",
-    ids.older,
-    { p_next_shift_priorities: "x" },
-    { p_confirm_nothing_in_exceptions: true },
+    ids.yesterday,
+    {
+      p_completed_care: "Lunch with a little encouragement.",
+      p_exceptions:
+        "Walk postponed (rain). Bath declined, tired. Morning medicines not given yet: check the care plan.",
+      p_observation_highlights: "Enjoyed the radio.",
+      p_incidents_response:
+        "Slipped from the chair at 3 pm, no injury seen, sat with him.",
+      p_next_shift_priorities: "Offer the walk after lunch.",
+    },
+    {},
+    "Offer the walk after lunch. Check the care plan for the morning medicines.",
   );
+  // An older handoff, for a shift the helper was not on next.
+  ids.olderHandoff = await draftAndSubmit("familyCaregiver", ids.older, {
+    p_next_shift_priorities: "x",
+  });
 }, 60_000);
 
 afterAll(async () => {
@@ -198,18 +237,12 @@ afterAll(async () => {
 });
 
 describe("journey J3: carry-forward (R5.8, done-when)", () => {
-  it("a postponed walk becomes a to-do, a declined bath is information, an unfinished medication is a check", async () => {
+  it("by default the postponed walk is added, the medication is added as a check only, and the declined bath is not added", async () => {
     const { rows } = await db.query(
       "select task_name, kind, state, reason_choices from public.carried_over_items where handoff_id = $1 order by task_name",
       [ids.handoff],
     );
     expect(rows).toEqual([
-      {
-        task_name: "Bath",
-        kind: "information",
-        state: "shown",
-        reason_choices: "{tired}",
-      },
       {
         task_name: "Morning medicines",
         kind: "medication_check",
@@ -223,9 +256,35 @@ describe("journey J3: carry-forward (R5.8, done-when)", () => {
         reason_choices: null,
       },
     ]);
+    const items = (
+      await db.query(
+        "select task_name, status, carry_choice from public.handoff_items where handoff_id = $1 order by task_name",
+        [ids.handoff],
+      )
+    ).rows;
+    expect(items).toEqual([
+      { task_name: "Bath", status: "declined", carry_choice: "dont_add" },
+      { task_name: "Lunch", status: "completed", carry_choice: null },
+      {
+        task_name: "Morning medicines",
+        status: "not_attempted",
+        carry_choice: "add",
+      },
+      { task_name: "Short walk", status: "postponed", carry_choice: "add" },
+    ]);
   });
 
-  it("the next caregiver's start panel shows them first, to-dos then the medication check then information", async () => {
+  it("each added task is on the next shift's task list, marked as added by this handoff", async () => {
+    const { rows } = await db.query(
+      "select task_definition_id from public.shift_tasks where shift_id = $1 and added_from_handoff_id = $2 order by task_definition_id",
+      [ids.today, ids.handoff],
+    );
+    expect(rows.map((r) => r.task_definition_id)).toEqual(
+      [ids.walk, ids.meds].sort(),
+    );
+  });
+
+  it("the next caregiver's start panel shows the added tasks first, the to-do then the medication check", async () => {
     const { data } = await rpc("professionalHelper", "shift_start_panel", {
       p_shift_id: ids.today,
     });
@@ -243,9 +302,36 @@ describe("journey J3: carry-forward (R5.8, done-when)", () => {
     ).toEqual([
       ["Short walk", "to_do"],
       ["Morning medicines", "medication_check"],
-      ["Bath", "information"],
     ]);
     expect(data.sections[1].handoff.id).toBe(ids.handoff);
+  });
+
+  it("the next caregiver always sees the note, the initials and the added tasks (R5.12)", async () => {
+    const helper = (await must("professionalHelper", "handoff_signoff", {
+      p_handoff_id: ids.handoff,
+    })) as Record<string, unknown>;
+    expect(helper.note).toBe(
+      "Offer the walk after lunch. Check the care plan for the morning medicines.",
+    );
+    expect(helper.signed_initials).toBe("SC");
+    expect(helper.signed_at).toBeTruthy();
+    expect(
+      (helper.added as { task_name: string }[]).map((a) => a.task_name),
+    ).toEqual(["Morning medicines", "Short walk"]);
+    // The tasks not added are for readers of the whole handoff only.
+    expect(helper.not_added).toBeNull();
+    const owner = (await must("owner", "handoff_signoff", {
+      p_handoff_id: ids.handoff,
+    })) as { not_added: { task_name: string; status: string }[] };
+    expect(owner.not_added).toEqual([
+      expect.objectContaining({ task_name: "Bath", status: "declined" }),
+    ]);
+    for (const p of ["nonMember", "removedMember"] as const)
+      expect(
+        (await rpc(p, "handoff_signoff", { p_handoff_id: ids.handoff })).error
+          ?.message,
+        p,
+      ).toBe("You don't have access.");
   });
 
   it("the submitted handoff shows each task's status and support level (R5.7)", async () => {
@@ -524,6 +610,7 @@ describe("drafts and submit (R5.4 to R5.6, R5.11, R5.13)", () => {
       const { error } = await rpc("professionalHelper", "submit_handoff", {
         p_handoff_id: d.id,
         p_expected_version: d.version,
+        p_initials: "DH",
       });
       expect(error?.message).toBe("You don't have access.");
       // Nor edit the draft (re-review on #50).
@@ -547,51 +634,139 @@ describe("drafts and submit (R5.4 to R5.6, R5.11, R5.13)", () => {
       );
     }
   });
-  it("blocks submit without coverage, and asks to confirm empty sections (R5.6)", async () => {
+  it("blocks submit without initials or without a choice for every unfinished task, and asks nothing else (R5.6)", async () => {
     // A fresh shift: one submitted handoff per shift (review on #50).
     const fresh = await shift("2026-11-23", "familyCaregiver");
-    const d = (await must("familyCaregiver", "save_handoff_draft", {
+    // Tasks of its own, so adding them does not replace the J3 items above.
+    const garden = await task("Garden time");
+    const tea = await task("Tea");
+    await entry("familyCaregiver", garden, "postponed", fresh);
+    await entry("familyCaregiver", tea, "offered", fresh);
+    const clientId = randomUUID();
+    const d = (await must("familyCaregiver", "save_handoff_signoff", {
+      p_circle_id: circle.circleId,
+      p_client_id: clientId,
+      p_expected_version: null,
+      p_shift_id: fresh,
+      p_note: null,
+      p_carry_choices: { [garden]: "add" },
+    })) as { id: string; version: number };
+    const submit = (version: number, initials: string) =>
+      rpc("familyCaregiver", "submit_handoff", {
+        p_handoff_id: d.id,
+        p_expected_version: version,
+        p_initials: initials,
+      });
+    for (const bad of ["", "  ", "S.C", "ABCDE", "12"])
+      expect((await submit(d.version, bad)).error?.hint, bad).toBe(
+        "initials_required",
+      );
+    // The offered tea has no choice yet.
+    expect((await submit(d.version, "SC")).error?.hint).toBe(
+      "carry_choice_required",
+    );
+    const v2 = (await must("familyCaregiver", "save_handoff_signoff", {
+      p_circle_id: circle.circleId,
+      p_client_id: clientId,
+      p_expected_version: d.version,
+      p_shift_id: fresh,
+      p_note: "  ",
+      p_carry_choices: { [garden]: "add", [tea]: "add" },
+    })) as { version: number };
+    // No coverage, no "nothing to report": initials and the choices are enough.
+    expect((await submit(v2.version, "sc")).error).toBeNull();
+    const row = (
+      await db.query(
+        "select signed_initials, signed_at, note, coverage_caregiver_id, coverage_start from public.handoffs where id = $1",
+        [d.id],
+      )
+    ).rows[0];
+    expect(row.signed_initials).toBe("SC");
+    expect(row.signed_at).not.toBeNull();
+    expect(row.note).toBeNull();
+    expect(row.coverage_caregiver_id).toBe(h.people.familyCaregiver.userId);
+    expect(row.coverage_start).not.toBeNull();
+    // An offered task that is added is carried over to offer again, as a to-do.
+    const { rows } = await db.query(
+      "select task_name, kind from public.carried_over_items where handoff_id = $1 order by task_name",
+      [d.id],
+    );
+    expect(rows).toEqual([
+      { task_name: "Garden time", kind: "todo" },
+      { task_name: "Tea", kind: "todo" },
+    ]);
+  });
+
+  it("the summary lists every task of the shift, a task nobody recorded as not recorded, with the pre-selected choices (R5.4, R5.8)", async () => {
+    const fresh = await shift("2026-11-22", "familyCaregiver");
+    await db.query(
+      "insert into public.shift_tasks (circle_id, shift_id, task_definition_id, created_by, source_type) values ($1, $2, $3, $4, 'caregiver')",
+      [circle.circleId, fresh, ids.lunch, h.people.owner.userId],
+    );
+    await entry("familyCaregiver", ids.walk, "not_attempted", fresh);
+    await entry("familyCaregiver", ids.bath, "needs_follow_up", fresh);
+    await entry("familyCaregiver", ids.meds, "declined", fresh);
+    const s = (await must("familyCaregiver", "handoff_summary", {
+      p_shift_id: fresh,
+    })) as {
+      tasks: {
+        task_name: string;
+        status: string | null;
+        unfinished: boolean;
+        default_choice: string | null;
+      }[];
+    };
+    const byName = Object.fromEntries(s.tasks.map((t) => [t.task_name, t]));
+    expect(byName.Lunch).toMatchObject({
+      status: null,
+      unfinished: true,
+      default_choice: "dont_add",
+    });
+    expect(byName["Short walk"].default_choice).toBe("add");
+    expect(byName.Bath.default_choice).toBe("add");
+    expect(byName["Morning medicines"].default_choice).toBe("dont_add");
+    // Only someone who may write the shift's handoff reads its summary.
+    for (const p of [
+      "professionalHelper",
+      "nonMember",
+      "removedMember",
+    ] as const)
+      expect(
+        (await rpc(p, "handoff_summary", { p_shift_id: fresh })).error?.message,
+        p,
+      ).toBe("You don't have access.");
+  });
+
+  it("the draft refuses a choice that is not add or don't add, a task of another plan, and a long note", async () => {
+    const base = {
       p_circle_id: circle.circleId,
       p_client_id: randomUUID(),
       p_expected_version: null,
-      p_shift_id: fresh,
-    })) as { id: string; version: number };
+      p_shift_id: ids.yesterday,
+      p_note: null,
+    };
+    for (const choices of [
+      { [ids.walk]: "maybe" },
+      { [randomUUID()]: "add" },
+      { "not-an-id": "add" },
+    ])
+      expect(
+        (
+          await rpc("familyCaregiver", "save_handoff_signoff", {
+            ...base,
+            p_carry_choices: choices,
+          })
+        ).error?.hint,
+      ).toBe("carry_choices_invalid");
     expect(
       (
-        await rpc("familyCaregiver", "submit_handoff", {
-          p_handoff_id: d.id,
-          p_expected_version: d.version,
+        await rpc("familyCaregiver", "save_handoff_signoff", {
+          ...base,
+          p_note: "x".repeat(2001),
+          p_carry_choices: {},
         })
       ).error?.hint,
-    ).toBe("coverage_required");
-    const e = (await must("familyCaregiver", "save_handoff_draft", {
-      p_circle_id: circle.circleId,
-      p_client_id: randomUUID(),
-      p_expected_version: null,
-      p_shift_id: fresh,
-      p_coverage_caregiver_id: h.people.familyCaregiver.userId,
-      p_coverage_date: "2026-11-25",
-      p_coverage_start: "2026-11-25T14:00:00Z",
-      p_coverage_end: "2026-11-25T22:00:00Z",
-      p_next_shift_priorities: "x",
-    })) as { id: string; version: number };
-    expect(
-      (
-        await rpc("familyCaregiver", "submit_handoff", {
-          p_handoff_id: e.id,
-          p_expected_version: e.version,
-        })
-      ).error?.hint,
-    ).toBe("confirm_nothing_in_exceptions");
-    expect(
-      (
-        await rpc("familyCaregiver", "submit_handoff", {
-          p_handoff_id: e.id,
-          p_expected_version: e.version,
-          p_confirm_nothing_in_exceptions: true,
-        })
-      ).error,
-    ).toBeNull();
+    ).toBe("note_too_long");
   });
 
   it("one submitted handoff per shift: a second one is refused (review on #50)", async () => {
@@ -610,6 +785,7 @@ describe("drafts and submit (R5.4 to R5.6, R5.11, R5.13)", () => {
     const { error } = await rpc("familyCaregiver", "submit_handoff", {
       p_handoff_id: d.id,
       p_expected_version: d.version,
+      p_initials: "SC",
     });
     expect(error?.hint).toBe("shift_handoff_submitted");
     // The database backstop holds too.
@@ -734,21 +910,12 @@ describe("reads, closing items and profile notes (R5.9, R5.10, R5.14)", () => {
         })
       ).error,
     ).toBeNull();
-    // Information items are not open and cannot be closed.
-    const bath = (
-      await db.query(
-        "select id from public.carried_over_items where handoff_id = $1 and kind = 'information'",
-        [ids.handoff],
-      )
-    ).rows[0].id;
-    expect(
-      (
-        await rpc("owner", "close_carried_over_item", {
-          p_item_id: bath,
-          p_how: "completed",
-        })
-      ).error?.hint,
-    ).toBe("item_not_open");
+    // A task that was not added has no carried-over item at all (OD-44).
+    const bath = await db.query(
+      "select id from public.carried_over_items where handoff_id = $1 and task_name = 'Bath'",
+      [ids.handoff],
+    );
+    expect(bath.rows).toEqual([]);
   });
 
   it("a note ticked 'add to profile' reaches the next caregiver's start screen (J3, done-when)", async () => {
@@ -868,19 +1035,13 @@ describe("a task carried over again (review on #50)", () => {
     const first = await shift("2026-12-01", "familyCaregiver");
     const second = await shift("2026-12-02", "familyCaregiver");
     await entry("familyCaregiver", ids.lunch, "postponed", first);
-    const h1 = await draftAndSubmit(
-      "familyCaregiver",
-      first,
-      { p_next_shift_priorities: "x" },
-      { p_confirm_nothing_in_exceptions: true },
-    );
+    const h1 = await draftAndSubmit("familyCaregiver", first, {
+      p_next_shift_priorities: "x",
+    });
     await entry("familyCaregiver", ids.lunch, "postponed", second);
-    const h2 = await draftAndSubmit(
-      "familyCaregiver",
-      second,
-      { p_next_shift_priorities: "x" },
-      { p_confirm_nothing_in_exceptions: true },
-    );
+    const h2 = await draftAndSubmit("familyCaregiver", second, {
+      p_next_shift_priorities: "x",
+    });
     const { rows } = await db.query(
       "select handoff_id, state, close_reason from public.carried_over_items where task_definition_id = $1 and handoff_id in ($2, $3) order by created_at",
       [ids.lunch, h1, h2],
