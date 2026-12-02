@@ -10,9 +10,9 @@
 --   on its own. The list is a proposal for Yash to review.
 -- * task_definitions_details_rules() is redefined from 20261201075000 with this one check added,
 --   hint 'diagnosis_words'. It still runs only when the details change.
--- * The intake autosave (check_intake_answers()) does not check this yet, so a diagnosis typed in
---   the intake's first routine is refused when the intake is sent, when the trigger runs. Not
---   redefining check_intake_answers() here keeps the number of copied functions down (#131).
+-- * The intake autosave (check_intake_answers(), in 20261201075000) calls mentions_diagnosis() too,
+--   so a diagnosis typed in the intake's first routine is refused at once and not when the intake
+--   is sent. That function exists only once this file has run; plpgsql looks it up at call time.
 create function public.mentions_diagnosis(p_text text)
 returns boolean
 language sql

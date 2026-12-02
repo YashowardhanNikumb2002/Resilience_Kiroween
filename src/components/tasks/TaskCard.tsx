@@ -33,31 +33,36 @@ export function TaskCard({
           ] ?? TASK_LABELS.medNotVerified)
         : TASK_LABELS.medNotVerified
       : statusWord;
+  // The details sit outside the button, so a screen reader reads the name, the time and the status
+  // as the button's name and reads the details afterwards, as plain text (review on #115). The
+  // button's ::after layer covers the whole card, so the card is still one tap target.
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="card-surface flex min-h-11 w-full flex-col gap-1 text-left"
-    >
-      <span className="text-lg font-bold">{task.name}</span>
-      {task.recommendedBy && (
-        <OriginLabel
-          by={task.recommendedBy.by}
-          // A calendar day such as 2026-11-28, shown the same way for every viewer.
-          date={formatDate(task.recommendedBy.on)}
-        />
-      )}
-      <span className="text-base text-muted">
-        {task.dueTime ? TASK_LABELS.dueAt(task.dueTime) : null}
-        {task.dueTime && task.isMedication ? " · " : null}
-        {task.isMedication ? TASK_LABELS.medicationTask : null}
-      </span>
-      {task.details ? (
-        <span className="whitespace-pre-wrap break-words text-base">
-          {task.details}
+    <div className="card-surface relative flex w-full flex-col gap-1">
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex min-h-11 w-full flex-col gap-1 text-left after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-primary"
+      >
+        <span className="text-lg font-bold">{task.name}</span>
+        {task.recommendedBy && (
+          <OriginLabel
+            by={task.recommendedBy.by}
+            // A calendar day such as 2026-11-28, shown the same way for every viewer.
+            date={formatDate(task.recommendedBy.on)}
+          />
+        )}
+        <span className="text-base text-muted">
+          {task.dueTime ? TASK_LABELS.dueAt(task.dueTime) : null}
+          {task.dueTime && task.isMedication ? " · " : null}
+          {task.isMedication ? TASK_LABELS.medicationTask : null}
         </span>
+        <span className="font-semibold">{status}</span>
+      </button>
+      {task.details ? (
+        <p className="whitespace-pre-wrap break-words text-base">
+          {task.details}
+        </p>
       ) : null}
-      <span className="font-semibold">{status}</span>
-    </button>
+    </div>
   );
 }

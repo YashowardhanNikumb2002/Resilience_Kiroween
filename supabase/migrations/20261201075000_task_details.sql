@@ -200,6 +200,12 @@ begin
           raise exception 'Medication information belongs in Care instructions, entered from the care team.'
             using errcode = '22023', hint = 'medication_words';
         end if;
+        -- A diagnosis or a stage too (20261201076000 defines mentions_diagnosis(); it is looked up
+        -- when this runs). The autosave refuses it at once, so the send does not fail on it later.
+        if public.mentions_diagnosis(v_task ->> 'details') then
+          raise exception 'A diagnosis or a stage does not belong in the extra details.'
+            using errcode = '22023', hint = 'diagnosis_words';
+        end if;
       end loop;
     end if;
   elsif p_section = 'stressful_situations' then

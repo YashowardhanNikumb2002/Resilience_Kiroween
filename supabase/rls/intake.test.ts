@@ -117,6 +117,22 @@ describe("autosave and who sees the intake (R15.1, matrix)", () => {
     });
     expect(versions.identity_connection).toBe(before);
   });
+  it("a diagnosis or a stage in a first-routine task's details is refused when it is saved, not only when sent (review on #115)", async () => {
+    const hint = async (details: string) =>
+      (
+        await rpc("owner", "save_intake_section", {
+          p_circle_id: circle.circleId,
+          p_section: "daily_support",
+          p_answers: {
+            routine: [{ name: "Walk", time_group: "morning", details }],
+          },
+          p_expected_version: versions.daily_support ?? null,
+        })
+      ).error?.hint;
+    expect(await hint("Moderate dementia, offer two choices.")).toBe(
+      "diagnosis_words",
+    );
+  });
   it("answers must have the expected shape", async () => {
     const hint = async (section: string, answers: unknown) =>
       (
