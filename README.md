@@ -25,10 +25,9 @@ Forum, wearable data and doctor-visit notes are later-phase or preview features.
 
 | Document | Purpose |
 |---|---|
-| [`docs/research/Project_Resilience_Expanded_RD_Case_Study_v2.md`](docs/research/Project_Resilience_Expanded_RD_Case_Study_v2.md) | The approved R&D case study by Nishita Amle. Source of truth for product intent. Converted from the original `.docx` on the `docs` branch, then revised by Nishita after the November 2026 team decisions. |
+| R&D case study (private) | The approved R&D case study by Nishita Amle, the source of truth for product intent. It holds personal details, so it stays in the team's private repository and is not published here. |
 | [`docs/research/literature-review-brief.md`](docs/research/literature-review-brief.md) | Brief for Suchith's independent literature review: starting sources, questions to answer, what to deliver. |
 | [`docs/research/`](docs/research/) | The literature review answers, the feature evidence register, the four-checks evidence map and the comparative analysis. |
-| [`docs/strategy/judging-alignment.md`](docs/strategy/judging-alignment.md) | How our tools and Kiro features map to the hackathon judging criteria, and the bonus prizes. |
 | [`docs/review/palette-mockups.html`](docs/review/palette-mockups.html) | Six color palettes in day and night views (decision OD-24). Option D, Soft lavender, was chosen. Open in a browser. |
 | [`docs/legal/README.md`](docs/legal/README.md) | Checklist for protecting the project (license, notices, team agreement, what stays private). Drafts only, not legal advice. |
 | [`.kiro/specs/mvp-requirements/requirements.md`](.kiro/specs/mvp-requirements/requirements.md) | MVP requirements: roles, user stories with acceptance criteria, safety and privacy rules, hackathon constraints, decisions log and traceability to the case study. |
