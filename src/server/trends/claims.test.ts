@@ -462,14 +462,31 @@ describe("inferences in the output and on the screen", () => {
     entry_ids: TIRED_IDS,
   };
   const wrong = { ...good, claim: { ...tiredMornings, count: 4 } };
+  // A complete answer (every section worded), so the screen is the AI version (R8.19).
   const raw = (
     inferences: unknown[],
     summary = "{person} had good moments too.",
   ) => ({
     summary,
-    went_well: [],
-    needs_change: [],
-    times_of_day: { text: "Moments came at different times of day." },
+    went_well:
+      fixed.wentWell.status === "ok"
+        ? fixed.wentWell.items.map((i) => ({
+            key: i.key,
+            title: "Went well",
+            text: "{person} had time together with the care circle.",
+            entry_ids: i.entryIds.slice(0, 1),
+          }))
+        : [],
+    needs_change: selection.map((s) => ({
+      task_key: s.taskKey,
+      title: `{task:${s.taskKey}}`,
+      text: `{task:${s.taskKey}} did not happen on some days.`,
+      entry_ids: s.entryIds,
+      suggestion: null,
+    })),
+    times_of_day: {
+      text: "Most hard moments came in the afternoon, and were seen together.",
+    },
     inferences,
   });
 

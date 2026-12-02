@@ -4,8 +4,10 @@ import {
   INFERENCE_HEDGE,
   INFERENCE_OUTPUT_PATTERNS,
   INFERENCE_STATE_WORDS,
+  INFERENCE_STATE_WORDS_NEVER,
   TRENDS_OUTPUT_PATTERNS,
   firstPatternMatch,
+  type StateWordSource,
 } from "@/content/ai-output-patterns";
 import { PROGRESS_LABELS, TREND_ITEMS_MAX } from "@/content/progress-labels";
 import { verifyClaim, type CitedRecord, type Claim } from "./claims";
@@ -20,6 +22,7 @@ import type { ApprovedCardRef } from "./request";
 import type { NeedsChangeSelection } from "./select";
 import {
   timeBands,
+  TREND_SECTION_KEYS,
   type NeedsChangeItem,
   type TrendItem,
   type TrendSectionKey,
@@ -31,14 +34,18 @@ import {
  * The validator for the AI week summary (task 5.3, design "AI week summary", step 6, R8.18,
  * R8.19, Property 28). Pure: no network, no database, no logging.
  *
- * Each section is checked on its own. "The week in short" and "Times of day" pass or fail as a
- * whole. In "What went well" and "What might need a change" each item is checked on its own: a
- * bad item is dropped (its reason goes to `droppedItems`) and the others stay; the section shows
- * its fixed sentences only when no item passes. A selected "What might need a change" item whose
- * AI wording was dropped or missing keeps its fixed sentence (`applyTrendOutput`). What code
- * decides is never taken from the model: minimums, which items show, the time-of-day counts, the
- * evidence behind each item, the "What got in the way" choices and the grey notes. The model only
- * words them.
+ * Each part is checked on its own, so a repair call can name what failed (week-summary.ts).
+ * "The week in short" and "Times of day" pass or fail as a whole. In "What went well" and "What
+ * might need a change" each item is checked on its own: a bad item is dropped (its reason goes
+ * to `droppedItems`).
+ *
+ * All or nothing (R8.19, Suchith, 2026-12-02): the screen shows the AI text only when the output
+ * is `complete` (`isComplete`): every section with enough entries passed, "What went well" kept
+ * at least one item when there were candidates, and every rule-selected "What might need a
+ * change" item has passing AI text. Otherwise `applyTrendOutput` gives the fixed sentences in all
+ * four sections. No fixed sentence is ever mixed into an AI screen. What code decides is never
+ * taken from the model: minimums, which items show, the time-of-day counts, the evidence behind
+ * each item, the "What got in the way" choices and the grey notes. The model only words them.
  *
  * Checks:
  * - shape: the fields and types of WEEK_SUMMARY_SCHEMA, at most TREND_ITEMS_MAX items per list;
@@ -50,8 +57,10 @@ import {
  * - text: lengths, the shared AI pattern lists and the trends list (which includes form and
  *   status words and pronouns), only the `{person}` and `{task:<key>}` placeholders for keys in
  *   the facts, only numbers that code can derive from the facts, at most one number per
- *   sentence, at most two task names per sentence, no support-level count, and no help word in
- *   a sentence that names two tasks or "tasks" in general.
+ *   sentence, at most two task names per sentence, no support-level count, no help word in
+ *   a sentence that names two tasks or "tasks" in general, and words for how the person may feel
+ *   only from what the entries behind the text recorded (INFERENCE_STATE_WORDS, R8.24): the item's
+ *   own entries for a list item, the whole period for "The week in short" and "Times of day".
  *
  * The "Times of day" caveat is the server's: it is removed from the model's text before the
  * checks and always added back by `applyTrendOutput`.
@@ -61,9 +70,10 @@ import {
  * `checkPlacement` for the section the model named, and the text through the same text checks,
  * with only the claim's own checked counts as numbers, plus a hedge word, no instruction to the
  * caregiver, no talk about caregivers, and words for how the person may feel only from what the
- * cited entries recorded. An inference is kept only when its section's AI text passed, because
- * it is shown under that text, and at most INFERENCES_PER_SECTION_MAX are kept per section, in
- * the model's order. A failing inference is dropped and nothing replaces it.
+ * cited entries recorded. An inference is kept only when the output is complete and its section
+ * has AI text, because it is shown under that text, and at most INFERENCES_PER_SECTION_MAX are
+ * kept per section, in the model's order. A failing inference is dropped, nothing replaces it,
+ * and it never makes the screen fall back.
  */
 export type AiSuggestionOut = { text: string; source: string };
 export type AiWentWellOut = {
@@ -98,6 +108,10 @@ export type ValidTrendOutput = {
 };
 export type TrendValidation = {
   output: ValidTrendOutput;
+  /** Whether the screen may show the AI text: every section passed (`isComplete`, R8.19). */
+  complete: boolean;
+  /** The rule-selected "What might need a change" items with no passing AI text, by task key. */
+  missingNeedsChange: string[];
   /** Why each section was dropped, as a short code (for tests; never logged with text). */
   rejected: Partial<Record<TrendSectionKey, string>>;
   /**
@@ -263,11 +277,48 @@ export function allowedNumbers(
 
 type TextLimits = { maxWords: number; maxChars?: number };
 
+/**
+ * What the given entries recorded, for the state-word check: every entry of the period when `ids`
+ * is left out ("The week in short" and "Times of day" describe the whole period).
+ */
+export function recordedIn(
+  facts: WeekFacts,
+  ids?: ReadonlySet<string>,
+): CitedRecord {
+  const has = (list: readonly string[]) =>
+    !ids || list.some((id) => ids.has(id));
+  const choices = new Set<string>();
+  const tags = new Set<string>();
+  const outcomes = new Set<string>();
+  for (const t of facts.tasks)
+    for (const d of t.days)
+      if (has(d.entryIds)) d.notDoneChoices.forEach((c) => choices.add(c));
+  for (const c of facts.carriedOver)
+    if (has([c.entryId])) c.reasonChoices.forEach((x) => choices.add(x));
+  for (const m of facts.moments)
+    if (has([m.entryId])) {
+      m.tagKeys.forEach((x) => tags.add(x));
+      if (m.outcome) outcomes.add(m.outcome);
+    }
+  return {
+    notDoneChoices: [...choices],
+    tagKeys: [...tags],
+    outcomes: [...outcomes],
+  };
+}
+
+type TextContext = {
+  taskKeys: Set<string>;
+  numbers: Set<number>;
+  /** When set, words for how the person may feel must come from this record (R8.24). */
+  cited?: CitedRecord;
+};
+
 /** One AI text: null when it passes, else a short reason code. */
 export function checkAiText(
   value: unknown,
   limits: TextLimits,
-  ctx: { taskKeys: Set<string>; numbers: Set<number> },
+  ctx: TextContext,
 ): string | null {
   if (typeof value !== "string") return "not_text";
   const text = value.trim();
@@ -320,6 +371,7 @@ export function checkAiText(
     // Groups, not lists: at most two task names in one sentence.
     if (tasksNamed > TASKS_PER_SENTENCE_MAX) return "too_many_tasks";
   }
+  if (ctx.cited && !stateWordsRecorded(text, ctx.cited)) return "state_word";
   return null;
 }
 
@@ -359,13 +411,35 @@ export function validateTrendOutput(
       "timesOfDay",
     ] as const)
       rejected[k] = "shape";
-    return { output, rejected, droppedItems, droppedInferences };
+    return {
+      output,
+      complete: false,
+      missingNeedsChange:
+        ctx.fixed.needsChange.status === "ok"
+          ? ctx.fixed.needsChange.items.map((i) => i.key)
+          : [],
+      rejected,
+      droppedItems,
+      droppedInferences,
+    };
   }
   const { facts, fixed, selection, approvedCards } = ctx;
   const allIds = factEntryIds(facts);
-  const t = {
+  const base = {
     taskKeys: factTaskKeys(facts),
     numbers: allowedNumbers(facts, fixed, selection),
+  };
+  // The whole period, for the two sections that describe all of it.
+  const t: TextContext = { ...base, cited: recordedIn(facts) };
+  const forEntries = (ids: readonly string[], choices: string[] = []) => {
+    const r = recordedIn(facts, new Set(ids));
+    return {
+      ...base,
+      cited: {
+        ...r,
+        notDoneChoices: [...new Set([...r.notDoneChoices, ...choices])],
+      },
+    };
   };
 
   // ---- The week in short ----
@@ -378,7 +452,7 @@ export function validateTrendOutput(
 
   // ---- What went well ----
   // Each item is checked on its own: a failing item is dropped (its reason goes to
-  // droppedItems) and the others stay. The section falls back only when no item passes.
+  // droppedItems) and the others stay. With candidates, at least one item must pass.
   const wentWell = (): string | AiWentWellOut[] => {
     if (fixed.wentWell.status !== "ok") return "not_enough";
     const list = raw.went_well;
@@ -408,12 +482,14 @@ export function validateTrendOutput(
         !subsetOf(item.entry_ids, allowed)
       )
         return "entry_id";
+      // State words come from the candidate's own entries, which code picked (R8.24).
+      const own = forEntries([...allowed]);
       const why =
         checkAiText(
           item.title,
           { maxWords: TITLE_MAX_WORDS, maxChars: TITLE_MAX_CHARS },
-          t,
-        ) ?? checkAiText(item.text, { maxWords: ITEM_TEXT_MAX_WORDS }, t);
+          own,
+        ) ?? checkAiText(item.text, { maxWords: ITEM_TEXT_MAX_WORDS }, own);
       if (why) return why;
       return {
         key: item.key,
@@ -440,9 +516,9 @@ export function validateTrendOutput(
   else output.went_well = ww;
 
   // ---- What might need a change ----
-  // Each item is checked on its own, as above. A selected item that the AI did not word, or
-  // whose wording was dropped, keeps its fixed sentence on the screen (applyTrendOutput), so no
-  // selected item disappears (R8.12). Every item that stays matches a selected item, once.
+  // Each item is checked on its own, as above. Every item that stays matches a selected item,
+  // once. A selected item without passing AI text makes the output incomplete, so the screen
+  // shows the fixed version and no selected item disappears (R8.12, R8.16).
   const needsChange = (): string | AiNeedsChangeOut[] => {
     if (fixed.needsChange.status !== "ok") return "not_enough";
     const list = raw.needs_change;
@@ -471,12 +547,14 @@ export function validateTrendOutput(
         !subsetOf(item.entry_ids, new Set(s.entryIds))
       )
         return "entry_id";
+      // State words come from the item's own entries and its "What got in the way" choices.
+      const tc = forEntries(s.entryIds, s.reasons);
       const why =
         checkAiText(
           item.title,
           { maxWords: TITLE_MAX_WORDS, maxChars: TITLE_MAX_CHARS },
-          t,
-        ) ?? checkAiText(item.text, { maxWords: ITEM_TEXT_MAX_WORDS }, t);
+          tc,
+        ) ?? checkAiText(item.text, { maxWords: ITEM_TEXT_MAX_WORDS }, tc);
       if (why) return why;
       const own = `{task:${s.taskKey}}`;
       if (!`${item.title} ${item.text}`.includes(own)) return "task_not_named";
@@ -488,7 +566,11 @@ export function validateTrendOutput(
         if (sg.source === "own_pattern") {
           if (s.completedDays === 0) return "suggestion_source";
         } else if (!cards.has(sg.source)) return "suggestion_source";
-        const sWhy = checkAiText(sg.text, { maxWords: ITEM_TEXT_MAX_WORDS }, t);
+        const sWhy = checkAiText(
+          sg.text,
+          { maxWords: ITEM_TEXT_MAX_WORDS },
+          tc,
+        );
         if (sWhy) return sWhy;
         suggestion = { text: (sg.text as string).trim(), source: sg.source };
       }
@@ -537,8 +619,16 @@ export function validateTrendOutput(
     else output.times_of_day = { text: (text as string).trim() };
   }
 
+  const complete = isComplete(fixed, output);
+  const worded = new Set((output.needs_change ?? []).map((i) => i.task_key));
+  const missingNeedsChange =
+    fixed.needsChange.status === "ok"
+      ? fixed.needsChange.items.map((i) => i.key).filter((k) => !worded.has(k))
+      : [];
+
   // ---- Inferences (R8.22 to R8.27) ----
-  // An inference shows under its section's AI text, so that text must have passed.
+  // An inference shows under its section's AI text, so the screen must be the AI version and
+  // that section must have AI text. A failing inference never makes the screen fall back.
   const sectionPassed: Record<InferenceSection, boolean> = {
     summary: output.summary !== null,
     went_well: output.went_well !== null && output.went_well.length > 0,
@@ -563,6 +653,7 @@ export function validateTrendOutput(
       if (index >= INFERENCES_MAX) return drop("too_many");
       const checked = checkInference(item, facts, t.taskKeys);
       if (typeof checked === "string") return drop(checked);
+      if (!complete) return drop("screen_fixed");
       if (!sectionPassed[checked.section]) return drop("section_fixed");
       if (seen.has(checked.text)) return drop("duplicate");
       if (perSection[checked.section] >= INFERENCES_PER_SECTION_MAX)
@@ -573,23 +664,83 @@ export function validateTrendOutput(
     });
   }
 
-  return { output, rejected, droppedItems, droppedInferences };
+  return {
+    output,
+    complete,
+    missingNeedsChange,
+    rejected,
+    droppedItems,
+    droppedInferences,
+  };
 }
 
-/** Words for how the person may feel come only from what the cited entries recorded (R8.24). */
-export function stateWordsRecorded(text: string, cited: CitedRecord): boolean {
-  let rest = text.replace(PLACEHOLDER, " ");
-  for (const g of INFERENCE_STATE_WORDS) {
-    const all = new RegExp(g.pattern.source, "gi");
-    if (!g.pattern.test(rest)) continue;
-    const ok =
-      g.choices.some((c) => cited.notDoneChoices.includes(c)) ||
-      g.tags.some((c) => cited.tagKeys.includes(c)) ||
-      g.outcomes.some((c) => cited.outcomes.includes(c));
-    if (!ok) return false;
-    rest = rest.replace(all, " ");
+/**
+ * Whether the screen may show the AI version (R8.19, all or nothing): every section with enough
+ * entries has AI text, "What went well" has at least one AI item when code gave it candidates,
+ * and every rule-selected "What might need a change" item has AI text. A section with no
+ * candidates or no selected items needs no AI item. Inferences do not count.
+ */
+export function isComplete(
+  fixed: TrendSections,
+  valid: ValidTrendOutput,
+): boolean {
+  if (!TREND_SECTION_KEYS.some((k) => fixed[k].status === "ok")) return false;
+  if (fixed.summary.status === "ok" && valid.summary === null) return false;
+  if (fixed.timesOfDay.status === "ok" && valid.times_of_day === null)
+    return false;
+  if (fixed.wentWell.status === "ok" && fixed.wentWell.items.length > 0) {
+    const keys = new Set(fixed.wentWell.items.map((i) => i.key));
+    if (!(valid.went_well ?? []).some((i) => keys.has(i.key))) return false;
+  }
+  if (fixed.needsChange.status === "ok") {
+    const worded = new Set((valid.needs_change ?? []).map((i) => i.task_key));
+    if (fixed.needsChange.items.some((i) => !worded.has(i.key))) return false;
   }
   return true;
+}
+
+/**
+ * Every word of INFERENCE_STATE_WORDS once, with the recorded values it may stand for, longest
+ * first ("less settled" before "settled").
+ */
+const STATE_PHRASES = (() => {
+  const by = new Map<string, { kind: StateWordSource; key: string }[]>();
+  for (const e of INFERENCE_STATE_WORDS)
+    for (const w of e.words) {
+      const word = w.trim().toLowerCase();
+      by.set(word, [...(by.get(word) ?? []), { kind: e.kind, key: e.key }]);
+    }
+  const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return [...by.entries()]
+    .sort(([a], [b]) => b.length - a.length || a.localeCompare(b))
+    .map(([word, sources]) => ({
+      pattern: new RegExp(
+        `\\b${word.split(/\s+/).map(escape).join("\\s+")}\\b`,
+        "gi",
+      ),
+      sources,
+    }));
+})();
+
+/**
+ * Words for how the person may feel come only from what the cited entries recorded (R8.24): a
+ * word from INFERENCE_STATE_WORDS needs its choice, tag or outcome in `cited`, and a word from
+ * INFERENCE_STATE_WORDS_NEVER always fails.
+ */
+export function stateWordsRecorded(text: string, cited: CitedRecord): boolean {
+  let rest = text.replace(PLACEHOLDER, " ");
+  const recorded: Record<StateWordSource, string[]> = {
+    choice: cited.notDoneChoices,
+    tag: cited.tagKeys,
+    outcome: cited.outcomes,
+  };
+  for (const p of STATE_PHRASES) {
+    const next = rest.replace(p.pattern, " ");
+    if (next === rest) continue;
+    if (!p.sources.some((s) => recorded[s.kind].includes(s.key))) return false;
+    rest = next;
+  }
+  return !INFERENCE_STATE_WORDS_NEVER.test(rest);
 }
 
 /** One inference: the checked inference, or a short reason code. */
@@ -627,18 +778,17 @@ export function checkInference(
 }
 
 /**
- * The sections with the AI text put in where it passed. Everything else is the fixed version.
- * The result keeps its placeholders; `fillTrendSections()` adds the names afterwards.
+ * The screen, all or nothing (R8.19): the AI version of every section when the output is
+ * complete (`isComplete`), else exactly the fixed version of every section. The two are never
+ * mixed. The result keeps its placeholders; `fillTrendSections()` adds the names afterwards.
  */
 export function applyTrendOutput(
   fixed: TrendSections,
   valid: ValidTrendOutput,
   approvedCards: ApprovedCardRef[],
 ): TrendSections {
-  const out: TrendSections = {
-    ...fixed,
-    sectionSources: { ...fixed.sectionSources },
-  };
+  if (!isComplete(fixed, valid))
+    return { ...fixed, sectionSources: { ...fixed.sectionSources } };
   // The verified inferences go under their own section's AI text only (R8.27), never with a
   // Suggestion; the fixed version never has one.
   const inferencesFor = (section: InferenceSection) => {
@@ -648,21 +798,27 @@ export function applyTrendOutput(
       .map((i) => ({ text: i.text, entryIds: [...i.entry_ids] }));
     return list.length > 0 ? { inferences: list } : {};
   };
-  if (valid.summary !== null && fixed.summary.status === "ok") {
+  const out: TrendSections = {
+    ...fixed,
+    source: "ai",
+    sectionSources: {
+      summary: "ai",
+      wentWell: "ai",
+      needsChange: "ai",
+      timesOfDay: "ai",
+    },
+  };
+  if (fixed.summary.status === "ok" && valid.summary !== null)
     out.summary = {
       ...fixed.summary,
       text: valid.summary,
       ...inferencesFor("summary"),
     };
-    out.sectionSources.summary = "ai";
-  }
-  if (
-    valid.went_well &&
-    valid.went_well.length > 0 &&
-    fixed.wentWell.status === "ok"
-  ) {
+  // "What went well" shows the AI items that passed, in the model's order. With no candidates,
+  // the section has no items in either version.
+  if (fixed.wentWell.status === "ok" && fixed.wentWell.items.length > 0) {
     const byKey = new Map(fixed.wentWell.items.map((i) => [i.key, i]));
-    const items: TrendItem[] = valid.went_well.flatMap((a) => {
+    const items: TrendItem[] = (valid.went_well ?? []).flatMap((a) => {
       const f = byKey.get(a.key);
       return f ? [{ ...f, title: a.title, text: a.text }] : [];
     });
@@ -672,14 +828,13 @@ export function applyTrendOutput(
       items,
       ...inferencesFor("went_well"),
     };
-    out.sectionSources.wentWell = "ai";
   }
-  if (
-    valid.needs_change &&
-    valid.needs_change.length > 0 &&
-    fixed.needsChange.status === "ok"
-  ) {
-    const byKey = new Map(valid.needs_change.map((a) => [a.task_key, a]));
+  // Every selected item shows, in code's order, each with its AI text (complete means each one
+  // has it). Code keeps the reasons, the evidence and the no-suggestion flag (R8.12, R8.16).
+  if (fixed.needsChange.status === "ok" && fixed.needsChange.items.length > 0) {
+    const byKey = new Map(
+      (valid.needs_change ?? []).map((a) => [a.task_key, a]),
+    );
     const titles = new Map(approvedCards.map((c) => [c.id, c.title]));
     const suggestionOf = (
       a: AiNeedsChangeOut,
@@ -696,40 +851,26 @@ export function applyTrendOutput(
           }
         : null;
     };
-    // Every selected item shows, in code's order. An item the AI worded (and that passed) takes
-    // the AI text; any other keeps its fixed sentence and fixed suggestion, so no real change is
-    // hidden (R8.12). At least one AI item is needed for the section to count as AI.
-    if (fixed.needsChange.items.some((f) => byKey.has(f.key))) {
-      const items: NeedsChangeItem[] = fixed.needsChange.items.map((f) => {
-        const a = byKey.get(f.key);
-        return a
-          ? {
-              ...f,
-              title: a.title,
-              text: a.text,
-              suggestion: suggestionOf(a, f),
-            }
-          : f;
-      });
-      out.needsChange = {
-        ...fixed.needsChange,
-        items,
-        ...inferencesFor("needs_change"),
-      };
-      out.sectionSources.needsChange = "ai";
-    }
+    out.needsChange = {
+      ...fixed.needsChange,
+      items: fixed.needsChange.items.map((f) => {
+        const a = byKey.get(f.key)!;
+        return {
+          ...f,
+          title: a.title,
+          text: a.text,
+          suggestion: suggestionOf(a, f),
+        };
+      }),
+      ...inferencesFor("needs_change"),
+    };
   }
-  if (valid.times_of_day && fixed.timesOfDay.status === "ok") {
+  if (fixed.timesOfDay.status === "ok" && valid.times_of_day)
     // The model cannot remove the caveat: it is added here, after validation.
     out.timesOfDay = {
       ...fixed.timesOfDay,
       text: withCaveat(valid.times_of_day.text),
       ...inferencesFor("times_of_day"),
     };
-    out.sectionSources.timesOfDay = "ai";
-  }
-  out.source = Object.values(out.sectionSources).includes("ai")
-    ? "ai"
-    : "fixed";
   return out;
 }

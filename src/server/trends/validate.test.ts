@@ -1,7 +1,7 @@
 /**
  * Task 5.3, 2026-12-02 (after the live test): AI text must say what the week was like in plain
- * words, not read the form back. A rejected text drops its item, or its section when the section
- * has no items, and the fixed sentences show instead.
+ * words, not read the form back. A rejected text drops its item. The screen shows the AI text
+ * only when every section passed, else the fixed sentences in all four (R8.19, all or nothing).
  */
 import { describe, expect, it } from "vitest";
 import { PROGRESS_LABELS } from "@/content/progress-labels";
@@ -29,7 +29,7 @@ describe("AI text in plain words (R8.18, terminology)", () => {
   it("accepts the target tone", () => {
     expect(
       check(
-        "{person}'s mornings were the steadiest part of the week. {task:task_1} and {task:task_2} went ahead on most days. Afternoons were less settled: both hard moments came then, and so did most of the tasks that did not happen, often with tiredness given as the reason. {person} said no to {task:task_3} on two days, and that choice was respected. After one hard moment, {person} was recorded as calmer later on.",
+        "{person}'s mornings were the steadiest part of the week. {task:task_1} and {task:task_2} went ahead on most days. Afternoons were less settled: both hard moments came then, and so did most of the tasks that did not happen, when {person} often seemed worn out. {person} said no to {task:task_3} on two days, and that choice was respected. After one hard moment, {person} was calmer later on.",
       ),
     ).toBeNull();
     expect(
@@ -78,6 +78,15 @@ describe("AI text in plain words (R8.18, terminology)", () => {
     "Time in the garden suited him.",
   ])("rejects a pronoun: %s", (text) => {
     expect(check(text)).toBe("pattern:pronoun");
+  });
+
+  it.each([
+    "{task:task_1} did not happen, and Tired was chosen most times.",
+    "Tired was given as the reason.",
+    "The reason given was noise.",
+    "A hard moment was tagged in the afternoon.",
+  ])("rejects a quoted form label (R8.28): %s", (text) => {
+    expect(check(text)).toBe("pattern:form-labels");
   });
 
   it("keeps words that only contain a pronoun", () => {
@@ -177,15 +186,22 @@ function weekFacts(): WeekFacts {
   };
 }
 
-describe("one bad item is dropped, not the whole list", () => {
+describe("one bad item is dropped; the screen is AI only when every part passed (R8.19)", () => {
   const facts = weekFacts();
   const fixed = fixedSections(facts);
   const selection = selectNeedsChange(facts);
   const vctx = { facts, fixed, selection, approvedCards: [] };
+  if (fixed.wentWell.status !== "ok") throw new Error("expected ok");
+  const wentWellItems = fixed.wentWell.items.map((i) => ({
+    key: i.key,
+    title: "Steady mornings",
+    text: "The morning routine went ahead on most days.",
+    entry_ids: i.entryIds.slice(0, 1),
+  }));
   const bath = {
     task_key: "task_1",
     title: "Bath in the afternoon",
-    text: "{task:task_1} often did not happen in the afternoon, and Tired was chosen most times.",
+    text: "{task:task_1} often did not happen in the afternoon, when {person} seemed worn out.",
     entry_ids: ["bath-0", "bath-1", "bath-2"],
     suggestion: {
       text: "On the days {task:task_1} went ahead, the time of day may give an idea for when to do it.",
@@ -199,7 +215,10 @@ describe("one bad item is dropped, not the whole list", () => {
     entry_ids: ["walk-0", "walk-1", "walk-2"],
     suggestion: null,
   };
-  const answer = (needs_change: unknown[], went_well: unknown[] = []) => ({
+  const answer = (
+    needs_change: unknown[],
+    went_well: unknown[] = wentWellItems,
+  ) => ({
     summary: "{person} had a steady week.",
     went_well,
     needs_change,
@@ -207,7 +226,26 @@ describe("one bad item is dropped, not the whole list", () => {
     inferences: [],
   });
 
-  it("keeps the passing needs-change item and shows the other one's fixed sentence", () => {
+  it("shows every section's AI text when every part passed", () => {
+    const r = validateTrendOutput(answer([bath, walk]), vctx);
+    expect(r.complete).toBe(true);
+    expect(r.missingNeedsChange).toEqual([]);
+    const shown = applyTrendOutput(fixed, r.output, []);
+    expect(shown.source).toBe("ai");
+    expect(Object.values(shown.sectionSources)).toEqual([
+      "ai",
+      "ai",
+      "ai",
+      "ai",
+    ]);
+    if (shown.needsChange.status !== "ok") throw new Error("expected ok");
+    expect(shown.needsChange.items.map((i) => i.text)).toEqual([
+      bath.text,
+      walk.text,
+    ]);
+  });
+
+  it("a selected item without AI text keeps the whole screen fixed, never a mix", () => {
     expect(selection.map((s) => s.taskKey)).toEqual(["task_1", "task_2"]);
     // "offered" is a form word: only the walk's wording is dropped.
     const r = validateTrendOutput(
@@ -233,16 +271,50 @@ describe("one bad item is dropped, not the whole list", () => {
       section: "needs_change",
       code: "text_rule:form-words",
     });
-    const shown = applyTrendOutput(fixed, r.output, []);
-    expect(shown.sectionSources.needsChange).toBe("ai");
-    if (shown.needsChange.status !== "ok" || fixed.needsChange.status !== "ok")
-      throw new Error("expected ok");
-    expect(shown.needsChange.items.map((i) => i.key)).toEqual([
-      "task_1",
-      "task_2",
+    expect(r.complete).toBe(false);
+    expect(r.missingNeedsChange).toEqual(["task_2"]);
+    expect(trendDrops(r)).toContainEqual({
+      item: "item",
+      section: "needs_change",
+      code: "missing_item",
+    });
+    // The summary, "What went well" and "Times of day" passed, but none of them shows.
+    expect(r.output.summary).not.toBeNull();
+    expect(applyTrendOutput(fixed, r.output, [])).toEqual(fixed);
+  });
+
+  it("a state word needs its recorded value in the item's own entries (R8.24)", () => {
+    // "worn out" stands for Tired: the walk's entries recorded it, breakfast's did not.
+    const worn = (key: string) => ({
+      ...walk,
+      task_key: key,
+      text: `{task:${key}} did not happen when {person} seemed worn out.`,
+    });
+    const ok = validateTrendOutput(answer([bath, worn("task_2")]), vctx);
+    expect(ok.complete).toBe(true);
+    const laugh = validateTrendOutput(
+      answer([
+        bath,
+        {
+          ...walk,
+          text: "{task:task_2} did not happen, and {person} laughed instead.",
+        },
+      ]),
+      vctx,
+    );
+    expect(laugh.droppedItems).toEqual([
+      { section: "needs_change", index: 1, reason: "state_word" },
     ]);
-    expect(shown.needsChange.items[0].text).toBe(bath.text);
-    expect(shown.needsChange.items[1]).toEqual(fixed.needsChange.items[1]);
+    // A word no recorded value stands for always fails.
+    const anxious = validateTrendOutput(
+      {
+        ...answer([bath, walk]),
+        summary: "{person} seemed anxious this week.",
+      },
+      vctx,
+    );
+    expect(anxious.rejected.summary).toBe("state_word");
+    expect(anxious.complete).toBe(false);
   });
 
   it("drops a needs-change item for a task that was not selected, and a second copy", () => {
@@ -257,7 +329,7 @@ describe("one bad item is dropped, not the whole list", () => {
     ]);
   });
 
-  it("falls back to the fixed sentences only when no item passes", () => {
+  it("no passing needs-change item: the whole screen is fixed", () => {
     const r = validateTrendOutput(
       answer([
         { ...bath, text: "{task:task_1} did not happen on 3 of 4 days." },
@@ -271,9 +343,7 @@ describe("one bad item is dropped, not the whole list", () => {
       "too_many_numbers",
       "entry_id",
     ]);
-    const shown = applyTrendOutput(fixed, r.output, []);
-    expect(shown.needsChange).toEqual(fixed.needsChange);
-    expect(shown.sectionSources.needsChange).toBe("fixed");
+    expect(applyTrendOutput(fixed, r.output, [])).toEqual(fixed);
   });
 
   it("keeps the passing went-well items and drops a list of task names", () => {

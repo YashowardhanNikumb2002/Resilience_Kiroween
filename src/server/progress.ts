@@ -18,7 +18,7 @@ import {
   type TaskEntryRow,
 } from "./trends/facts";
 import { guidanceModelFromEnv } from "./guidance/model";
-import { safeLog, safeLogError } from "./safe-log";
+import { AI_REPAIR_CODES, safeLog, safeLogError } from "./safe-log";
 import { approvedCardRefs, type ApprovedCardRef } from "./trends/request";
 import { fillTrendSections, type TrendSections } from "./trends/sections";
 import {
@@ -42,8 +42,9 @@ import { zonedToUtc } from "./zoned-time";
  *   `trends/week-summary.ts`), which has the same shape. Only the opt-in flag is read from the
  *   consent (guidance_consent(), which any active member may call; the consent record itself is
  *   owner-only). The cache is `trend_summaries`, read under row-level security and written
- *   through save_trend_summary(). Failures log one short code, and a fresh AI answer logs one
- *   drop code per dropped section, list item or pattern and two counts, never text (S-8).
+ *   through save_trend_summary(). Failures log one short code, the one repair call logs its
+ *   repair codes, and each checked answer (first, and merged after a repair) logs one drop code
+ *   per dropped section, list item or pattern and two counts, never text (S-8).
  * - Free-text columns (notes, "what happened", reasons typed in) are not selected, with one
  *   exception: the person's own "what matters to me" profile field, shown as the grey note under
  *   "Own choices". It is filled in after the facts are built, never enters them, and is not logged.
@@ -350,8 +351,11 @@ export async function loadProgress(
       aiAllowed: ai.allowed,
       model: ai.model,
       cache: ai.cache,
+      // Codes only (S-8). The repair codes say what the one repair call did; the rest are failures.
       log: (code) =>
-        safeLogError("ai_week_summary_failed", { circleId, aiCode: code }),
+        (AI_REPAIR_CODES as readonly string[]).includes(code)
+          ? safeLog("ai_week_summary_repair", { circleId, aiCode: code })
+          : safeLogError("ai_week_summary_failed", { circleId, aiCode: code }),
       // Token counts of the call, on success and on failure; numbers only (S-8).
       usage: (u) =>
         safeLog("ai_week_summary_usage", {
@@ -364,12 +368,14 @@ export async function loadProgress(
       report: (r) => {
         safeLog("ai_week_summary_checked", {
           circleId,
+          aiStage: r.stage,
           aiReturned: r.inferencesReturned,
           aiKept: r.inferencesKept,
         });
         for (const d of r.drops)
           safeLog("ai_week_summary_dropped", {
             circleId,
+            aiStage: r.stage,
             aiItem: d.item,
             aiSection: d.section,
             aiDrop: d.code,

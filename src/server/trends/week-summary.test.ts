@@ -435,7 +435,7 @@ describe("a failed call gives the fixed sentences and is not cached (R8.19)", ()
     expect(logged).toEqual(["timeout"]);
   });
 
-  it("an answer that fails every check gives the fixed sentences and logs one code", async () => {
+  it("an answer that fails every check, twice, gives the fixed sentences after one repair call", async () => {
     const f = fakeFetch(() =>
       responsesReply(
         JSON.stringify({
@@ -457,7 +457,12 @@ describe("a failed call gives the fixed sentences and is not cached (R8.19)", ()
     });
     expect(r.outcome).toBe("invalid_output");
     expect(r.sections).toEqual(fixedSections(facts));
-    expect(logged).toEqual(["invalid_output"]);
+    expect(f.calls).toHaveLength(2);
+    expect(logged).toEqual([
+      "repair_attempted",
+      "repair_failed",
+      "invalid_output",
+    ]);
   });
 });
 
@@ -719,7 +724,7 @@ describe("the request (R8.20, data option A, S-8)", () => {
       (fixedSections(facts).needsChange as { items: { entryIds: string[] }[] })
         .items[0].entryIds,
     );
-    // The same answer with a key that is not in the request: that section falls back.
+    // The same answer with a key that is not in the request, twice: the whole screen is fixed.
     const g = fakeFetch((body) => {
       const sent = JSON.parse(String(body.input)) as WeekSummaryFacts;
       const a = goodAnswer(sent);
@@ -733,8 +738,8 @@ describe("the request (R8.20, data option A, S-8)", () => {
       model: model(g.fn),
       cache: null,
     });
-    expect(bad.sections.sectionSources.needsChange).toBe("fixed");
-    expect(bad.sections.needsChange).toEqual(fixedSections(facts).needsChange);
+    expect(bad.outcome).toBe("invalid_output");
+    expect(bad.sections).toEqual(fixedSections(facts));
   });
 
   it("the cache key changes when only the entry ids behind the keys change", async () => {
@@ -817,8 +822,208 @@ describe("token counts are reported as numbers, on success and on failure (S-8)"
         cache: null,
         usage: (u) => seen.push(u),
       });
-    expect(seen).toEqual([
-      { inputTokens: null, outputTokens: null, reasoningTokens: 12 },
+    // The odd answer is empty, so it is asked once more (the repair call): two reports.
+    const odd12 = {
+      inputTokens: null,
+      outputTokens: null,
+      reasoningTokens: 12,
+    };
+    expect(seen).toEqual([odd12, odd12]);
+    expect(none.calls).toHaveLength(1);
+  });
+});
+
+describe("the one repair call (R8.19, design step 6)", () => {
+  /** First answer: a pronoun in the summary and the first needs-change item left out. */
+  const brokenFirst = (f: WeekSummaryFacts) => {
+    const a = goodAnswer(f);
+    return {
+      ...a,
+      summary: "She said no to some things this week.",
+      needs_change: a.needs_change.slice(1),
+      inferences: [],
+    };
+  };
+  /** A repair answer that rewrites only the failed parts. */
+  const repairAnswer = (f: WeekSummaryFacts) => {
+    const a = goodAnswer(f);
+    return {
+      summary: a.summary,
+      went_well: [],
+      needs_change: a.needs_change.slice(0, 1),
+      times_of_day: null,
+    };
+  };
+  const twoStep = (second: (f: WeekSummaryFacts) => unknown = repairAnswer) =>
+    fakeFetch((body) => {
+      const sent = JSON.parse(String(body.input)) as WeekSummaryFacts & {
+        repair?: unknown;
+      };
+      return responsesReply(
+        JSON.stringify(sent.repair ? second(sent) : brokenFirst(sent)),
+      );
+    });
+
+  it("first answer fails, the repair passes: AI text in all four sections, cached once", async () => {
+    const f = twoStep();
+    const { cache, rows: stored } = memoryCache();
+    const logged: string[] = [];
+    const stages: string[] = [];
+    const r = await weekSummarySections({
+      facts,
+      approvedCards: CARDS,
+      aiAllowed: true,
+      model: model(f.fn),
+      cache,
+      log: (c) => logged.push(c),
+      report: (x) => stages.push(x.stage),
+    });
+    expect(r.outcome).toBe("repaired");
+    expect(r.sections.source).toBe("ai");
+    expect(Object.values(r.sections.sectionSources)).toEqual([
+      "ai",
+      "ai",
+      "ai",
+      "ai",
     ]);
+    expect(logged).toEqual(["repair_attempted", "repair_passed"]);
+    expect(stages).toEqual(["first", "repair"]);
+    expect(f.calls).toHaveLength(2);
+    expect(stored.size).toBe(1);
+
+    // The repair request: the original input unchanged, plus only the failed parts and codes.
+    const [one, two] = f.calls.map((c) => c.body);
+    const firstInput = JSON.parse(String(one.input)) as Record<string, unknown>;
+    const { repair, ...rest } = JSON.parse(String(two.input)) as Record<
+      string,
+      unknown
+    >;
+    expect(rest).toEqual(firstInput);
+    const sent = firstInput as unknown as WeekSummaryFacts;
+    expect(repair).toEqual({
+      failed: [
+        {
+          section: "summary",
+          key: null,
+          written: "She said no to some things this week.",
+          rules: ["text_rule:pronoun"],
+        },
+        {
+          section: "needs_change",
+          key: sent.needs_change_items[0].task_key,
+          written: null,
+          rules: ["missing_item"],
+        },
+      ],
+    });
+    expect(two.store).toBe(false);
+    expect(two.model).toBe(one.model);
+    expect(two.instructions).not.toEqual(one.instructions);
+    expect(two.text).toMatchObject({
+      format: { name: "week_summary_repair", strict: true },
+    });
+    // The parts that passed the first time are kept as the model first wrote them.
+    const firstAnswer = brokenFirst(sent);
+    if (r.sections.timesOfDay.status !== "ok") throw new Error("expected ok");
+    expect(r.sections.timesOfDay.text).toContain(firstAnswer.times_of_day.text);
+  });
+
+  it("first and repair answers both fail: the fixed sentences in all four, not cached", async () => {
+    const f = twoStep(brokenFirst);
+    const { cache, rows: stored } = memoryCache();
+    const logged: string[] = [];
+    const r = await weekSummarySections({
+      facts,
+      approvedCards: CARDS,
+      aiAllowed: true,
+      model: model(f.fn),
+      cache,
+      log: (c) => logged.push(c),
+    });
+    expect(r.outcome).toBe("invalid_output");
+    expect(r.sections).toEqual(fixedSections(facts));
+    expect(f.calls).toHaveLength(2);
+    expect(logged).toEqual([
+      "repair_attempted",
+      "repair_failed",
+      "invalid_output",
+    ]);
+    expect(stored.size).toBe(0);
+  });
+
+  it("the two calls share one timeout budget", async () => {
+    // A fake clock: the first call takes 1900 of the 2000 ms budget; the repair call gets the
+    // 100 ms left, and here it never answers, so it is aborted after those 100 ms.
+    let clock = 0;
+    const f = fakeFetch((body, init) => {
+      const sent = JSON.parse(String(body.input)) as WeekSummaryFacts & {
+        repair?: unknown;
+      };
+      if (!sent.repair) {
+        clock += 1900;
+        return responsesReply(JSON.stringify(brokenFirst(sent)));
+      }
+      return new Promise<Response>((_, reject) =>
+        init.signal?.addEventListener("abort", () =>
+          reject(new DOMException("aborted", "AbortError")),
+        ),
+      );
+    });
+    const logged: string[] = [];
+    const started = Date.now();
+    const r = await weekSummarySections({
+      facts,
+      approvedCards: CARDS,
+      aiAllowed: true,
+      model: model(f.fn, 2000),
+      cache: null,
+      log: (c) => logged.push(c),
+      now: () => clock,
+    });
+    expect(Date.now() - started).toBeLessThan(1500);
+    expect(r.outcome).toBe("invalid_output");
+    expect(r.sections).toEqual(fixedSections(facts));
+    expect(logged).toEqual([
+      "repair_attempted",
+      "timeout",
+      "repair_failed",
+      "invalid_output",
+    ]);
+
+    // No time left: no repair call at all.
+    clock = 0;
+    const g = fakeFetch((body) => {
+      clock += 2500;
+      const sent = JSON.parse(String(body.input)) as WeekSummaryFacts;
+      return responsesReply(JSON.stringify(brokenFirst(sent)));
+    });
+    const late: string[] = [];
+    await weekSummarySections({
+      facts,
+      approvedCards: CARDS,
+      aiAllowed: true,
+      model: model(g.fn, 2000),
+      cache: null,
+      log: (c) => late.push(c),
+      now: () => clock,
+    });
+    expect(g.calls).toHaveLength(1);
+    expect(late).toEqual(["repair_no_time", "invalid_output"]);
+  });
+
+  it("a complete first answer makes no repair call", async () => {
+    const f = answering();
+    const logged: string[] = [];
+    const r = await weekSummarySections({
+      facts,
+      approvedCards: CARDS,
+      aiAllowed: true,
+      model: model(f.fn),
+      cache: null,
+      log: (c) => logged.push(c),
+    });
+    expect(r.outcome).toBe("model");
+    expect(f.calls).toHaveLength(1);
+    expect(logged).toEqual([]);
   });
 });

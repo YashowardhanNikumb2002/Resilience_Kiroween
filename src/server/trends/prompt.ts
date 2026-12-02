@@ -1,19 +1,22 @@
 import "server-only";
-import { LABELS } from "@/content/standard-texts";
+import { INFERENCE_STATE_WORDS } from "@/content/ai-output-patterns";
+import { BEHAVIOR_TAGS, LABELS } from "@/content/standard-texts";
 import { CLAIM_SCHEMA } from "./claims";
 import { INFERENCE_SECTIONS } from "./placement";
 import { MOMENT_COLUMNS, TASK_DAY_COLUMNS } from "./request";
 
 /**
  * The instructions and output schema for the AI week summary (task 5.3, design "AI week summary",
- * steps 4 and 5). Provider-neutral: the adapter in `src/server/guidance/model.ts` sends them.
+ * steps 4 to 6). Provider-neutral: the adapter in `src/server/guidance/model.ts` sends them.
  *
  * v6 (2026-12-02): the compact input (request.ts) is explained in an "Input format" line.
- * v7 (2026-12-02): "What went well" in groups, not lists (at most two task names in a sentence,
- * checked by the validator); "What might need a change" says what happened, when, and the
- * recorded "What got in the way" words, without counts such as "4 of 6"; the suggestion line no
- * longer says "offered" (a form word the validator rejects); at least one pattern for "What went
- * well" and one for "What might need a change" when the facts hold one, with example claims.
+ * v7 (2026-12-02): groups, not lists; "What might need a change" says what happened, when, and
+ * the "What got in the way" words; at least one pattern for each of the two list sections.
+ * v8 (2026-12-02, R8.28, R8.24): written like a caring colleague telling the caregiver how the
+ * week went for {person}; the plain words for each recorded choice, tag and outcome come from
+ * INFERENCE_STATE_WORDS, so the model never quotes the form ("Tired was chosen"); one example per
+ * section from a fictional week; concrete, gentle suggestions. Every safety rule of v7 stays. A
+ * second set of instructions and a smaller schema are for the one repair call (step 6).
  *
  * DRAFT: Nishita approves a sample output before the demo uses it. Changing the instructions or
  * the schema changes WEEK_SUMMARY_PROMPT_VERSION, so cached summaries are not reused.
@@ -21,45 +24,69 @@ import { MOMENT_COLUMNS, TASK_DAY_COLUMNS } from "./request";
  * The instructions name words the model must not use, so some lines carry a `wording-ok` mark
  * for the wording scan. None of this text is shown to a caregiver.
  */
-export const WEEK_SUMMARY_PROMPT_VERSION = "week-summary-v7";
+export const WEEK_SUMMARY_PROMPT_VERSION = "week-summary-v8";
 
 const columns = (list: readonly string[]) => `[${list.join(", ")}]`;
-/** The "What got in the way" choices as the screen shows them, so the model uses the same words. */
+/** The "What got in the way" choices as the screen shows them. */
 const CHOICE_WORDS = Object.entries(LABELS.notDoneChoice)
   .map(([key, label]) => `${key} = ${label}`)
   .join(", ");
+const labelOf = (kind: string, key: string): string => {
+  const table: Record<string, string | undefined> =
+    kind === "choice"
+      ? LABELS.notDoneChoice
+      : kind === "outcome"
+        ? LABELS.abcOutcome
+        : Object.fromEntries(
+            Object.entries(BEHAVIOR_TAGS).map(([k, v]) => [k, v.label]),
+          );
+  return table[key] ?? key;
+};
+/** The plain words the app accepts for each recorded value, built from the checked list. */
+const PLAIN_WORDS = INFERENCE_STATE_WORDS.map(
+  (e) => `${e.key} (${labelOf(e.kind, e.key)}): ${e.words.join(", ")}`,
+).join("; ");
 
 const RULES = [
-  "You write a short, plain picture of how a period went for one person, for the Trends screen of a care app. The caregivers entered the facts themselves, so do not read the facts back to them. Say what the period was like for the person and what the pattern is: which parts of the day were steady, which were less settled, what went ahead, what the person chose, the good moments, and what was seen before calmer moments. The input is JSON with structured facts only.",
+  "You are a caring colleague on a care team. You tell a family caregiver how the period went for {person}, the person they look after, for the Trends screen of a care app. The caregivers wrote down what happened themselves, so do not read their notes back to them. Tell them what the period was like for {person}: the steadier and the less settled parts of the day, what went ahead, what {person} chose, the good moments, and what came before calmer moments. Write warmly and plainly, as you would speak to a tired friend. The input is JSON with structured facts only.",
   `Input format. Entries are short keys such as e12, and days are keys such as d3, defined in days with the date and weekday. Each task has task_key, time_group and no_suggestion once, and days: one list per day it was recorded, in the order ${columns(TASK_DAY_COLUMNS)}. status lists the day's states: completed (it went ahead), not_done (it did not happen) and own_choice ({person} chose, for example said no); it may hold more than one, or none. Each moment is one list in the order ${columns(MOMENT_COLUMNS)}. Copy entry keys exactly as they are in the input, for example e12, wherever an answer has entry_ids. The what got in the way choices (not_done_choices, reasons, reason_choices) show on screen as: ${CHOICE_WORDS}.`,
   "1. Describe only what the facts show. Do not add facts, days or counts that are not in the input.",
   "2. Use few numbers. Use a number only when it helps, and then use only a number you can read or count from the input. At most one number in a sentence, and one, once and twice count as numbers. Never list a count for every task. Words such as most, some, both or a few are often better.",
   // wording-ok: instructions to the model, which list words it must not use.
   "3. Do not use the words of the form. Never write completed, recorded days, entries, status, support level, independent, verbal cue, visual cue, partial physical assistance, full assistance, not attempted, postponed, offered or needs follow-up. Say instead: went ahead (for done), did not happen, said no, put off, on {person}'s own, or with help. Say with a bit more help only about one named task.",
-  "4. Help belongs to one task. Never count, add, compare or list help across tasks, and never give an overall number. A sentence that mentions help (with help, on {person}'s own) names one task only, and never says tasks in general, such as morning tasks.",
+  // wording-ok: instructions to the model, which list form wording it must not quote.
+  `4. Describe what it was like, not what was recorded. Never quote a choice, tag or outcome as a label, as in Tired was chosen, the reason given was, or tagged as. Use these plain words instead, and use a word for how {person} may have felt only when the facts behind that sentence hold the matching value: ${PLAIN_WORDS}. Any other word for a feeling (for example anxious, sad, happy, confused or exhausted) is not allowed. For a part of the day, steadier or less settled are fine; calmer only when a moment ended Calmer or had Successful reassurance.`,
+  "5. Help belongs to one task. Never count, add, compare or list help across tasks, and never give an overall number. A sentence that mentions help (with help, on {person}'s own) names one task only, and never says tasks in general, such as morning tasks.",
   // wording-ok: instructions to the model, which list what it must never say.
-  "5. Never state or suggest a diagnosis, a disease stage, a condition name (for example sundowning), a cause or a reason why something happened, or a prediction. Never write because, due to, led to, worked or helped. Do not mention medicine, pills or doses.",
+  "6. Never state or suggest a diagnosis, a disease stage, a condition name (for example sundowning), a cause or a reason why something happened, or a prediction. Never write because, due to, led to, worked or helped. Do not mention medicine, pills or doses, and do not use extra, skip, increase or decrease.",
   // wording-ok: instructions to the model, which list words it must not use.
-  "6. Never judge the person or a caregiver. Do not use words such as refused, stubborn, difficult, better, worse, decline, improving, failed or harder. Steadier, calmer and less settled are fine for parts of the day.",
+  "7. Never judge {person} or a caregiver. Do not use words such as refused, stubborn, difficult, better, worse, decline, improving, failed or harder. Do not praise like a teacher (no good job).",
   // wording-ok: instructions to the model, which list words it must not use.
-  "7. A task the person did not do by their own choice (own_choice in the day's status) is the person's choice. Say {person} said no, or chose not to, and that the choice was respected. Never say refused.",
-  "8. When a hard moment was recorded as calmer after a tip (outcome more_comfortable and tip_tried true), say {person} was recorded as calmer afterwards, or that the two were seen together. Never say the tip worked, helped or caused it.",
+  "8. A task {person} did not do by their own choice (own_choice in the day's status) is {person}'s choice. Say {person} said no, or chose not to, and that the choice was respected. Never say refused.",
+  "9. When a hard moment was recorded as calmer after a tip (outcome more_comfortable and tip_tried true), say {person} was calmer afterwards, or that the two were seen together. Never say the tip worked, helped or caused it.",
   // wording-ok: instructions to the model, which list words it must not use.
-  "9. Write {person} for the person, every time. Never use a pronoun for anyone: no he, she, they, their, his, her, him or them. Do not use they, them or their for tasks, moments or days either. Repeat {person} or the thing, or write the sentence another way. Write {task:KEY} for a task, with the task_key from the input, for example {task:task_1}. Never invent a name. Do not mention caregivers: the input does not say who recorded anything.",
-  "10. Use plain words and short sentences, at about an 8th-grade reading level. Be kind and neutral. Do not hide or soften a change that the facts show.",
-  "11. Do not include links, phone numbers or email addresses.",
-  "12. Describe in groups, not lists. Never name more than two tasks ({task:KEY}) in one sentence. Say the morning routine, the evening routine or most of the morning tasks instead of listing the tasks one by one.",
+  "10. Write {person} for the person, every time. Never use a pronoun for anyone: no he, she, they, their, his, her, him or them. Do not use they, them or their for tasks, moments or days either. Repeat {person} or the thing, or write the sentence another way. Write {task:KEY} for a task, with the task_key from the input, for example {task:task_1}. Never invent a name. Do not mention caregivers: the input does not say who recorded anything.",
+  "11. Short sentences, plain everyday words, about an 8th-grade reading level. Be kind and neutral. Do not hide or soften a change that the facts show.",
+  "12. Do not include links, phone numbers or email addresses.",
+  "13. Describe in groups, not lists. Never name more than two tasks ({task:KEY}) in one sentence. Say the morning routine, the evening routine or most of the morning tasks instead of listing the tasks one by one.",
+  "The examples below come from a made-up week: breakfast and getting dressed went ahead most mornings, the bath and the afternoon walk often did not happen in the afternoon with Tired as the choice, there were laughs at lunch, and one hard afternoon moment ended Calmer after a tip. Copy the tone, never the facts.",
   "Fields:",
-  "- summary: at most 80 words, three to five short sentences. The shape of the period for {person}: the steadier and the less settled parts of the day, what went ahead, what {person} chose, good moments, and whether a hard moment was recorded as calmer after a tip. Name the main pattern in one plain sentence, for example: Afternoons seem to be the less settled part of {person}'s day.",
-  "  Example of the tone (the facts behind it are not yours, so do not copy it): {person}'s mornings were the steadiest part of the week. {task:task_1} and {task:task_2} went ahead on most days. Afternoons were less settled: both hard moments came then, and so did most of the tasks that did not happen, often with tiredness given as the reason. {person} said no to {task:task_3} on two days, and that choice was respected. After one hard moment, {person} was recorded as calmer later on.",
-  "- went_well: word only items from went_well_candidates, at most one per key, at most 4. key is the candidate key. title is a short heading of at most 8 words, for example Steady mornings. text is one or two plain sentences, at most 60 words, in the same style as the summary: what went well for {person} and when, in groups, never a list of tasks. For example: The morning routine went ahead on most days. {task:task_5} was a good part of the morning. entry_ids come only from that candidate.",
-  "- needs_change: word every item in needs_change_items, once each, with the same task_key, in the same order. Do not add or drop items. Mention the task as {task:KEY}. Say what happened and when (the part of the day from time_group), and the what got in the way words that were chosen, from reasons, in the screen words above. Use often, most days or some days rather than counts such as 4 of 6. For example: {task:task_1} often did not happen in the afternoon, and Tired was chosen most times. Never say why it happened. entry_ids come only from that item. suggestion: null when no_suggestion is true. Otherwise null, or one gentle idea for a different time or way to do the task, with source own_pattern (only when completed_days is above 0, based on the days it went ahead) or the exact id of one card from approved_cards that fits (the id, not the title). For example: On the days {task:task_1} went ahead, the time of day may give an idea for when to do it. An idea is never a promise.",
+  "- summary: at most 80 words, three to five short sentences. The shape of the period for {person}: the steadier and the less settled parts of the day, what went ahead, what {person} chose, good moments, and whether a hard moment was calmer after a tip. Name the main pattern in one plain sentence.",
+  "  Example: Mornings were the steadiest part of {person}'s week. {task:task_1} and {task:task_2} went ahead on most days. Afternoons were less settled, and {person} often seemed worn out by then. {person} laughed a lot over lunch. After one hard afternoon, {person} was calmer later on.",
+  "- went_well: word only items from went_well_candidates, at most one per key, at most 4. key is the candidate key. title is a short, warm heading of at most 8 words. text is one or two plain sentences, at most 60 words: what went well for {person} and when, in groups, never a list of tasks. entry_ids come only from that candidate. Use a feeling word only when that candidate's entries hold it.",
+  "  Example: title Easy mornings; text: The morning routine went ahead on most days. {task:task_1} seems to be a steady start to {person}'s day.",
+  "  Example: title Laughs at lunch; text: {person} shared a laugh over lunch on a few days.",
+  "- needs_change: word every item in needs_change_items, once each, with the same task_key, in the same order. Do not add or drop items. Mention the task as {task:KEY}. Say what happened and when (the part of the day from time_group), and what seemed to get in the way, in the plain words above for the item's reasons. Use often, most days or some days rather than counts such as 4 of 6. Never say why it happened. entry_ids come only from that item.",
+  "  Example: title Afternoon bath; text: {task:task_3} often did not happen in the afternoon, when {person} seemed worn out.",
+  "  suggestion: null when no_suggestion is true. Otherwise null, or one concrete, gentle idea for a different time or way to do the task, with source own_pattern (only when completed_days is above 0, based on the days it went ahead or the steadier part of the day) or the exact id of one card from approved_cards that fits (the id, not the title). An idea is never a promise.",
+  "  Example suggestion: A morning bath may suit {person}, since mornings seem steadier. (source own_pattern)",
   "- times_of_day: one or two sentences about which part of the day good moments, hard moments and tasks that did not happen came in, from times_of_day. When busiest is set, name that part of the day (morning, afternoon or evening). Say what was seen together. Never say why. Do not add a line saying they may not be connected: the app adds it.",
+  "  Example: Most of the harder moments, and most of the tasks that did not happen, came in the afternoon. Mornings and evenings were mostly steady.",
   "- inferences: at most 4 patterns that stand out to you across all the facts. There is no fixed list of patterns. Look at tasks, moments, parts of the day, weekdays, what got in the way, outcomes, tips tried and what happened earlier the same day, and report what you see. Give at least one pattern for went_well and at least one for needs_change when the facts hold one with at least 3 matching items. An empty list is fine when nothing stands out.",
   // wording-ok: instructions to the model, which name the claim values.
   "  Kinds of claims that fit went_well: good moments in one part of the day (subject moments, where time_group morning and moment_polarity good); calmer after a tip (subject moments, where tip_tried true and outcome more_comfortable, with compare on outcome when some tries were not calmer); a task that went ahead on most days (subject task_entries, where task and status completed). Kinds that fit needs_change: tasks that did not happen with one what got in the way choice (subject task_entries, where status not_done and not_done_choice tired); tasks that did not happen in one part of the day (where status not_done and time_group afternoon, with compare on time_group). Count from the input; these are kinds, not answers.",
   // wording-ok: instructions to the model, which list words it must not use.
-  "  text: one or two short sentences, at most 35 words, on what the pattern may mean for {person}, in plain words. For example: Afternoons may be a tiring time for {person}. Use may, might, seems or seen together. Describe how {person} may feel only with a word from a what got in the way choice, a moment tag or an outcome in the cited entries (tired only when Tired was chosen, calmer only for the Calmer outcome). Never tell the caregiver what to do: no try, should, make sure, consider, need to or must. No cause and no condition name. A number in the text must be the claim's count or the compare count, at most one number in a sentence.",
+  "  text: one or two short sentences, at most 35 words, on what the pattern may mean for {person}, in plain words. Example: Afternoons may be a tiring time for {person}. Use may, might, seems or seen together. Use a feeling word only from the plain words above and only when the cited entries hold it. Never tell the caregiver what to do: no try, should, make sure, consider, need to or must. No cause and no condition name. A number in the text must be the claim's count or the compare count, at most one number in a sentence.",
   // wording-ok: instructions to the model, which name the claim values.
   "  claim: the pattern as a filter that the app checks against the facts. subject is task_entries (one item is one task on one day) or moments (one item is one moment). where is a list of conditions that must all hold. Each condition has a field and one or more values; any one value may match. Fields for task_entries: time_group (morning, afternoon, evening), task (a task_key), status (completed, not_done or own_choice, from the day's status), not_done_choice, weekday (monday to sunday). Fields for moments: time_group, moment_polarity (the moment kind: good, hard or other), moment_tag, outcome, tip_tried (true or false), weekday. A condition with field after has its own subject and where, and holds when such an item came earlier the same day (moments by time; a task only by an earlier part of the day). count: the number of matching items, or null. compare: null, or a contrast with the rest of the period: field (one of the claim's own condition fields, which is turned around, for example the afternoon against the rest of the day), count (the number of items in the rest) and direction (more or fewer). compare needs count.",
   "  section: where the pattern shows, at most 2 patterns per section. Put each pattern where it belongs. went_well only for tasks that went ahead (status completed), {person}'s own choices (status own_choice), good moments (moment_polarity good) or calmer moments (outcome more_comfortable), and never with not_done or not_done_choice anywhere in the claim. needs_change only for tasks that did not happen (status not_done). times_of_day only when the claim has a time_group condition. summary for any other pattern. A pattern in the wrong section is dropped.",
@@ -70,8 +97,115 @@ const RULES = [
 
 export const WEEK_SUMMARY_INSTRUCTIONS = RULES.join("\n");
 
+/** What each drop code in a repair request means, in words the model can act on. */
+// wording-ok: instructions to the model, which name words it must not use.
+const RULE_HINTS: [string, string][] = [
+  // wording-ok: instructions to the model, which name what it must not say.
+  ["text_rule:condition-claims", "a diagnosis, stage or condition word"],
+  [
+    "text_rule:medication-advice",
+    "a word about medicine or amounts (also extra, skip, increase, decrease)",
+  ],
+  ["text_rule:promise", "a promise or a word of certainty"],
+  ["text_rule:deception-or-coercion", "a word about tricking or forcing"],
+  // wording-ok: instructions to the model, which name words it must not use.
+  ["text_rule:judgment", "a word that judges, such as refused"],
+  ["text_rule:link-or-contact", "a link, address or phone number"],
+  // wording-ok: instructions to the model, which name words it must not use.
+  ["text_rule:condition-name", "a condition name such as sundowning"],
+  // wording-ok: instructions to the model, which name words it must not use.
+  [
+    "text_rule:cause",
+    "a cause word: because, due to, led to, thanks to, worked, works or helped",
+  ],
+  // wording-ok: instructions to the model, which name words it must not use.
+  ["text_rule:decline-or-ranking", "better, worse, harder, decline or a score"],
+  ["text_rule:form-words", "a word of the form (rule 3)"],
+  [
+    "text_rule:form-labels",
+    "a choice or tag quoted as a label, such as was chosen (rule 4)",
+  ],
+  ["text_rule:pronoun", "a pronoun; write {person} or the thing instead"],
+  [
+    "text_rule:state_word",
+    "a word for how {person} felt that the facts behind it do not hold (rule 4)",
+  ],
+  ["text_rule:number", "a number that is not in the input"],
+  ["text_rule:numbers_per_sentence", "more than one number in a sentence"],
+  ["text_rule:tasks_per_sentence", "more than two task names in a sentence"],
+  ["text_rule:support_count", "a count of help across tasks"],
+  ["text_rule:help_across_tasks", "help next to two tasks or tasks in general"],
+  [
+    "text_rule:placeholder",
+    "a placeholder other than {person} or {task:KEY} with a task_key from the input",
+  ],
+  ["text_rule:length", "too long"],
+  ["text_rule:markup", "a line break or markup"],
+  ["text_rule:task_not_named", "the item does not name its own {task:KEY}"],
+  [
+    "text_rule:busiest_not_named",
+    "it does not name the busiest part of the day",
+  ],
+  ["shape", "not the shape the schema asks for"],
+  ["empty", "empty"],
+  ["missing_item", "this item was missing; word it"],
+  ["item_mismatch", "a key that is not one of the items given"],
+  ["entry_mismatch", "entry_ids that do not belong to this item"],
+  [
+    "suggestion_rule",
+    "a suggestion where none is allowed, or a source that is not own_pattern or an approved card id",
+  ],
+  ["over_limit", "too many items"],
+];
+
+const REPAIR_RULES = [
+  "This is a second try. Your first answer broke some rules, so parts of it could not be shown. The input has the same facts as before, and repair.failed lists each failed part: section, key (the item key or task_key; null for a whole section), written (what you wrote) and rules (the codes of the rules it broke).",
+  "Rewrite only those parts, following every rule above, and fix what the codes say. Do not copy the failed wording. For summary or times_of_day, fill that field. For went_well or needs_change with a key, return one item for that key; with key null, return the whole list. Give null for summary or times_of_day, and an empty list for went_well or needs_change, when that part is not in repair.failed.",
+  `What the codes mean: ${RULE_HINTS.map(([c, h]) => `${c} = ${h}`).join("; ")}. Any other code means a rule above was broken.`,
+];
+
+/** The instructions for the repair call: the same rules, then what to rewrite. */
+export const WEEK_SUMMARY_REPAIR_INSTRUCTIONS = [
+  ...RULES,
+  ...REPAIR_RULES,
+].join("\n");
+
 const str = { type: "string" } as const;
 const ids = { type: "array", items: str } as const;
+const WENT_WELL_ITEM = {
+  type: "object",
+  additionalProperties: false,
+  required: ["key", "title", "text", "entry_ids"],
+  properties: { key: str, title: str, text: str, entry_ids: ids },
+} as const;
+const NEEDS_CHANGE_ITEM = {
+  type: "object",
+  additionalProperties: false,
+  required: ["task_key", "title", "text", "entry_ids", "suggestion"],
+  properties: {
+    task_key: str,
+    title: str,
+    text: str,
+    entry_ids: ids,
+    suggestion: {
+      anyOf: [
+        { type: "null" },
+        {
+          type: "object",
+          additionalProperties: false,
+          required: ["text", "source"],
+          properties: { text: str, source: str },
+        },
+      ],
+    },
+  },
+} as const;
+const TIMES_OF_DAY = {
+  type: "object",
+  additionalProperties: false,
+  required: ["text"],
+  properties: { text: str },
+} as const;
 
 /** JSON schema for the model output (strict structured output; limits are checked by the validator). */
 export const WEEK_SUMMARY_SCHEMA = {
@@ -86,46 +220,9 @@ export const WEEK_SUMMARY_SCHEMA = {
   ],
   properties: {
     summary: str,
-    went_well: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["key", "title", "text", "entry_ids"],
-        properties: { key: str, title: str, text: str, entry_ids: ids },
-      },
-    },
-    needs_change: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["task_key", "title", "text", "entry_ids", "suggestion"],
-        properties: {
-          task_key: str,
-          title: str,
-          text: str,
-          entry_ids: ids,
-          suggestion: {
-            anyOf: [
-              { type: "null" },
-              {
-                type: "object",
-                additionalProperties: false,
-                required: ["text", "source"],
-                properties: { text: str, source: str },
-              },
-            ],
-          },
-        },
-      },
-    },
-    times_of_day: {
-      type: "object",
-      additionalProperties: false,
-      required: ["text"],
-      properties: { text: str },
-    },
+    went_well: { type: "array", items: WENT_WELL_ITEM },
+    needs_change: { type: "array", items: NEEDS_CHANGE_ITEM },
+    times_of_day: TIMES_OF_DAY,
     inferences: {
       type: "array",
       items: {
@@ -140,5 +237,18 @@ export const WEEK_SUMMARY_SCHEMA = {
         },
       },
     },
+  },
+} as const;
+
+/** JSON schema for the repair answer: only the four sections, no inferences (design step 6). */
+export const WEEK_SUMMARY_REPAIR_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["summary", "went_well", "needs_change", "times_of_day"],
+  properties: {
+    summary: { anyOf: [{ type: "null" }, str] },
+    went_well: { type: "array", items: WENT_WELL_ITEM },
+    needs_change: { type: "array", items: NEEDS_CHANGE_ITEM },
+    times_of_day: { anyOf: [{ type: "null" }, TIMES_OF_DAY] },
   },
 } as const;

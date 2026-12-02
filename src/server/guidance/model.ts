@@ -1,8 +1,11 @@
 import "server-only";
 import {
   WEEK_SUMMARY_INSTRUCTIONS,
+  WEEK_SUMMARY_REPAIR_INSTRUCTIONS,
+  WEEK_SUMMARY_REPAIR_SCHEMA,
   WEEK_SUMMARY_SCHEMA,
 } from "@/server/trends/prompt";
+import type { WeekSummaryRepair } from "@/server/trends/repair";
 import type {
   ApprovedCardRef,
   WeekSummaryFacts,
@@ -14,8 +17,10 @@ import type {
  * The only file that talks to an AI provider and the only file that reads OPENAI_API_KEY. To
  * switch provider (the OD-43 backup is Claude Haiku 5.5, not built), change this file only.
  *
- * - One method for now: `summarizeWeek(facts, approvedCards)` for the Trends screen (task 5.3).
- *   Task 4.10 adds card matching here.
+ * - One method for now: `summarizeWeek(facts, approvedCards, options)` for the Trends screen
+ *   (task 5.3). With `options.repair`, it is the one repair call (design step 6): the same input
+ *   plus `repair`, the repair instructions and the smaller repair schema. `options.timeoutMs`
+ *   is the time left of the shared AI_TIMEOUT_MS budget. Task 4.10 adds card matching here.
  * - OpenAI Responses API with `store: false`, low reasoning effort, a strict JSON schema, a timeout
  *   (AI_TIMEOUT_MS, default 8000 ms) and the model from AI_MODEL_ID (default `gpt-6-luna`).
  * - The result is the parsed JSON or a short failure code. It is not checked here: the caller
@@ -50,12 +55,22 @@ export type WeekSummaryResult = (
   { ok: true; output: unknown } | { ok: false; code: ModelFailureCode }
 ) & { usage?: ModelUsage };
 
+export type SummarizeWeekOptions = {
+  /** The failed parts for the one repair call; nothing else is added to the input. */
+  repair?: WeekSummaryRepair;
+  /** This call's timeout, when it must fit in what is left of the budget. */
+  timeoutMs?: number;
+};
+
 export interface GuidanceModel {
   readonly provider: "openai";
   readonly modelId: string;
+  /** AI_TIMEOUT_MS: the budget for the first call and the repair call together. */
+  readonly timeoutMs: number;
   summarizeWeek(
     facts: WeekSummaryFacts,
     approvedCards: ApprovedCardRef[],
+    options?: SummarizeWeekOptions,
   ): Promise<WeekSummaryResult>;
 }
 
@@ -148,9 +163,15 @@ export function openAiModel(options: {
   return {
     provider: "openai",
     modelId,
-    async summarizeWeek(facts, approvedCards) {
+    timeoutMs,
+    async summarizeWeek(facts, approvedCards, call = {}) {
+      const repair = call.repair;
+      const limit =
+        call.timeoutMs !== undefined && call.timeoutMs > 0
+          ? Math.min(call.timeoutMs, timeoutMs)
+          : timeoutMs;
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const timer = setTimeout(() => controller.abort(), limit);
       try {
         const res = await send(OPENAI_RESPONSES_URL, {
           method: "POST",
@@ -161,16 +182,24 @@ export function openAiModel(options: {
           body: JSON.stringify({
             model: modelId,
             store: false,
-            instructions: WEEK_SUMMARY_INSTRUCTIONS,
-            input: JSON.stringify({ ...facts, approved_cards: approvedCards }),
+            instructions: repair
+              ? WEEK_SUMMARY_REPAIR_INSTRUCTIONS
+              : WEEK_SUMMARY_INSTRUCTIONS,
+            input: JSON.stringify(
+              repair
+                ? { ...facts, approved_cards: approvedCards, repair }
+                : { ...facts, approved_cards: approvedCards },
+            ),
             max_output_tokens: MAX_OUTPUT_TOKENS,
             reasoning: { effort: REASONING_EFFORT },
             text: {
               format: {
                 type: "json_schema",
-                name: "week_summary",
+                name: repair ? "week_summary_repair" : "week_summary",
                 strict: true,
-                schema: WEEK_SUMMARY_SCHEMA,
+                schema: repair
+                  ? WEEK_SUMMARY_REPAIR_SCHEMA
+                  : WEEK_SUMMARY_SCHEMA,
               },
             },
           }),

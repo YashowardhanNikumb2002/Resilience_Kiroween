@@ -281,11 +281,12 @@ describe("inferences by section (R8.27)", () => {
     expect(inferencesOf(screen.needsChange)).toEqual([]);
   });
 
-  it("drops an inference whose section shows the fixed sentences", () => {
+  it("drops every inference when the screen shows the fixed sentences (R8.19)", () => {
     const r = validateTrendOutput(answer([inf("went_well")], false), ctx);
+    expect(r.complete).toBe(false);
     expect(r.output.inferences).toEqual([]);
     expect(r.droppedInferences).toEqual([
-      { index: 0, reason: "section_fixed", section: "went_well" },
+      { index: 0, reason: "screen_fixed", section: "went_well" },
     ]);
   });
 });

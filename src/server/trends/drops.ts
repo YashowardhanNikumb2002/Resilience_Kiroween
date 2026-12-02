@@ -45,6 +45,8 @@ export const TREND_DROP_CODES = [
   "misplaced",
   "over_limit",
   "section_fixed",
+  "screen_fixed",
+  "missing_item",
   "duplicate",
   "item_mismatch",
   "no_item_passed",
@@ -100,6 +102,8 @@ const REASONS: Record<string, string> = {
   too_many_items: "over_limit",
   section_full: "over_limit",
   section_fixed: "section_fixed",
+  screen_fixed: "screen_fixed",
+  missing_item: "missing_item",
   duplicate: "duplicate",
   unknown_item: "item_mismatch",
   items_differ: "item_mismatch",
@@ -145,6 +149,10 @@ export function trendDrops(v: TrendValidation): TrendDrop[] {
   }
   for (const d of v.droppedItems)
     drops.push({ item: "item", section: d.section, code: dropCode(d.reason) });
+  // A selected item with no passing AI text keeps the whole screen fixed (R8.19).
+  v.missingNeedsChange.forEach(() =>
+    drops.push({ item: "item", section: "needs_change", code: "missing_item" }),
+  );
   for (const d of v.droppedInferences)
     drops.push({
       item: "inference",

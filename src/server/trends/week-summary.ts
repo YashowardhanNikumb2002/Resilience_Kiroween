@@ -4,6 +4,7 @@ import type { GuidanceModel } from "@/server/guidance/model";
 import { trendDrops, type TrendDrop } from "./drops";
 import type { WeekFacts } from "./facts";
 import { WEEK_SUMMARY_PROMPT_VERSION } from "./prompt";
+import { mergeRepair, repairPlan } from "./repair";
 import {
   buildWeekSummaryRequest,
   canonicalJson,
@@ -35,9 +36,13 @@ import {
  *    entry ids before the validator sees it.
  * 3. A cached output with the same hash is validated again and reused. No new call.
  * 4. Otherwise one call. A failure (error, timeout, unreadable answer) gives the fixed sentences
- *    and is not cached, so the next visit tries again. An answer is validated per section, and
- *    the validated output (placeholders only, no names) is cached, so the same facts are not sent
- *    again.
+ *    and is not cached, so the next visit tries again.
+ * 5. All or nothing (R8.19): the answer is shown only when it is complete (every section passed,
+ *    every selected "What might need a change" item worded). When it is not, at most one repair
+ *    call (repair.ts) asks the model to rewrite only the failed parts, within what is left of the
+ *    same AI_TIMEOUT_MS budget; the merged answer is validated again. Still not complete: the
+ *    fixed sentences in all four sections, not cached. Complete: the validated output
+ *    (placeholders only, no names) is cached, so the same facts are not sent again.
  *
  * The cache and the logger are passed in, so this file reads no table and writes no log itself.
  */
@@ -54,6 +59,7 @@ export type WeekSummaryOutcome =
   | "nothing_to_word"
   | "cache"
   | "model"
+  | "repaired"
   | "invalid_output"
   | ModelFailureCode;
 /** The adapter's failure codes (model.ts), read from its type: trends may import only two names. */
@@ -70,9 +76,11 @@ export type WeekSummaryLog = (code: string) => void;
 /**
  * What the checks did with a fresh model answer, for the log (R8.27, S-8): one drop code per
  * dropped section, list item and inference, and how many inferences came back and were kept.
- * Codes and counts only, never text. Not called for a cached answer, which was checked before.
+ * Codes and counts only, never text. Called once for the first answer and once more for the
+ * merged answer after a repair call. Not called for a cached answer, which was checked before.
  */
 export type WeekSummaryReport = {
+  stage: "first" | "repair";
   drops: TrendDrop[];
   inferencesReturned: number;
   inferencesKept: number;
@@ -119,9 +127,12 @@ export async function weekSummarySections(input: {
   report?: (r: WeekSummaryReport) => void;
   /** Called after every model call that returned token counts, on success and on failure. */
   usage?: (u: WeekSummaryUsage) => void;
+  /** The clock for the shared timeout budget, in milliseconds (tests pass their own). */
+  now?: () => number;
 }): Promise<{ sections: TrendSections; outcome: WeekSummaryOutcome }> {
   const { facts, approvedCards, model, cache } = input;
   const log = input.log ?? (() => {});
+  const now = input.now ?? Date.now;
   const fixed = fixedSections(facts);
   if (!input.aiAllowed || !model) return { sections: fixed, outcome: "ai_off" };
   // Every section is below the minimum: nothing to word, no call (R8.9).
@@ -156,38 +167,68 @@ export async function weekSummarySections(input: {
       };
   }
 
-  const result = await model.summarizeWeek(request, approvedCards);
-  if (result.usage) input.usage?.(result.usage);
-  if (!result.ok) {
-    log(result.code);
-    return { sections: fixed, outcome: result.code };
+  // One budget for both calls (design step 6): the repair call gets only the time that is left.
+  const started = now();
+  const first = await model.summarizeWeek(request, approvedCards);
+  if (first.usage) input.usage?.(first.usage);
+  if (!first.ok) {
+    log(first.code);
+    return { sections: fixed, outcome: first.code };
   }
-  const answer = resolveEntryIds(result.output, entryIds);
-  const validation = validateTrendOutput(answer, ctx);
-  const { output } = validation;
-  const returned = (answer as { inferences?: unknown } | null)?.inferences;
-  input.report?.({
-    drops: trendDrops(validation),
-    inferencesReturned: Array.isArray(returned) ? returned.length : 0,
-    inferencesKept: output.inferences.length,
-  });
-  // Inferences are shown only under a passed AI section, so the four sections decide.
-  const anyPassed = [
-    output.summary,
-    output.went_well,
-    output.needs_change,
-    output.times_of_day,
-  ].some((v) => v !== null);
-  if (!anyPassed) log("invalid_output");
+  const check = (keyed: unknown, stage: WeekSummaryReport["stage"]) => {
+    const validation = validateTrendOutput(
+      resolveEntryIds(keyed, entryIds),
+      ctx,
+    );
+    const returned = (keyed as { inferences?: unknown } | null)?.inferences;
+    input.report?.({
+      stage,
+      drops: trendDrops(validation),
+      inferencesReturned: Array.isArray(returned) ? returned.length : 0,
+      inferencesKept: validation.output.inferences.length,
+    });
+    return validation;
+  };
+  let validation = check(first.output, "first");
+
+  // The one repair call: only when the first answer is not complete, and only the failed parts.
+  const plan = validation.complete
+    ? null
+    : repairPlan(validation, first.output, request);
+  if (plan) {
+    const left = model.timeoutMs - (now() - started);
+    if (left <= 0) log("repair_no_time");
+    else {
+      log("repair_attempted");
+      const second = await model.summarizeWeek(request, approvedCards, {
+        repair: plan.repair,
+        timeoutMs: left,
+      });
+      if (second.usage) input.usage?.(second.usage);
+      if (!second.ok) log(second.code);
+      else
+        validation = check(
+          mergeRepair(first.output, second.output, plan, request),
+          "repair",
+        );
+      log(validation.complete ? "repair_passed" : "repair_failed");
+    }
+  }
+
+  // All or nothing (R8.19): only a complete answer is shown and cached.
+  if (!validation.complete) {
+    log("invalid_output");
+    return { sections: fixed, outcome: "invalid_output" };
+  }
   if (cache) {
     try {
-      await cache.write(hash, output, model.modelId);
+      await cache.write(hash, validation.output, model.modelId);
     } catch {
       log("cache_write_failed");
     }
   }
   return {
-    sections: applyTrendOutput(fixed, output, approvedCards),
-    outcome: anyPassed ? "model" : "invalid_output",
+    sections: applyTrendOutput(fixed, validation.output, approvedCards),
+    outcome: plan ? "repaired" : "model",
   };
 }

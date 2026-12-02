@@ -68,12 +68,12 @@ export const TREND_SECTION_KEYS: readonly TrendSectionKey[] = [
   "timesOfDay",
 ];
 export type TrendSections = {
-  /** "ai" when at least one section has AI text (task 5.3); see `sectionSources`. */
+  /** "ai" when the whole screen is the AI version (task 5.3, R8.19, all or nothing). */
   source: TrendSource;
   /**
-   * Who wrote each section. The AI validator checks each section on its own, so one section can
-   * fall back to the fixed sentences while the others keep the AI text. The screen shows the AI
-   * chip and label only on a section marked "ai".
+   * Who wrote each section. Since R8.19 (all or nothing, 2026-12-02) every section has the same
+   * value as `source`: the screen never mixes AI text and fixed sentences. The screen shows the
+   * AI chip and label only on a section marked "ai" that has enough entries.
    */
   sectionSources: Record<TrendSectionKey, TrendSource>;
   summary: SectionState<{ text: string } & WithInferences>;

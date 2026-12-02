@@ -175,6 +175,17 @@ export const TRENDS_OUTPUT_PATTERNS: AiPatternGroup[] = [
     ],
   },
   {
+    // Quoting the form instead of describing the week (R8.28): "Tired was chosen", "given as
+    // the reason". The plain words in INFERENCE_STATE_WORDS say the same thing.
+    id: "form-labels",
+    patterns: [
+      /\b(?:was|were) (?:chosen|selected|picked|ticked|tagged|marked)\b/i,
+      /\bgiven as (?:the |a )?reasons?\b/i,
+      /\b(?:the )?reasons? (?:given|chosen|recorded)\b/i,
+      /\btagged\b/i,
+    ],
+  },
+  {
     // The person is always {person}, never a pronoun (the placeholder carries the name).
     id: "pronoun",
     patterns: [
@@ -223,112 +234,127 @@ export const INFERENCE_OUTPUT_PATTERNS: AiPatternGroup[] = [
 export const INFERENCE_HEDGE = /\b(?:may|might|seems?|seen together)\b/i;
 
 /**
- * Words for how the person may feel, and the recorded values that allow each (R8.24): a "What
- * got in the way" choice, a moment tag or an outcome in the cited entries. A group with no
- * values is never allowed, because nothing in the form records it. The groups are checked in
- * order, and a matched word is taken out before the next group ("less settled" before
- * "settled", "sleepy" before "sleep"). DRAFT, Nishita approves the list.
+ * Plain words for how the person may feel, and the recorded value each one stands for (R8.24,
+ * R8.28, design "Text checks"). Every AI text on the Trends screen may use one of these words
+ * only when the entries it is about recorded that value: a "What got in the way" choice, a moment
+ * tag or a moment's outcome. So "worn out" needs "Tired" in the cited entries, and
+ * "laughed" needs "Shared a laugh". The words are matched as whole words, longest first, so
+ * "less settled" is read before "settled" and "uncomfortable" is not read as "comfortable".
+ *
+ * A word that means how someone feels and is not on this list fails in every text
+ * (INFERENCE_STATE_WORDS_NEVER). No condition word is on this list, and none may be added.
+ *
+ * DRAFT for Nishita (R8.24, Suchith, 2026-12-02): she approves or changes every word here.
  */
-export type StateWordGroup = {
-  id: string;
-  pattern: RegExp;
-  choices: string[];
-  tags: string[];
-  outcomes: string[];
+export type StateWordSource = "choice" | "tag" | "outcome";
+export type StateWordEntry = {
+  kind: StateWordSource;
+  /** The stored key: a `notDoneChoice`, a behavior tag or an `abcOutcome` key. */
+  key: string;
+  /** Lower case words and phrases; spaces match any white space. */
+  words: string[];
 };
-export const INFERENCE_STATE_WORDS: StateWordGroup[] = [
+/** The words for the "less settled" part of a day, shared by the hard moment tags. */
+const LESS_SETTLED = ["less settled", "unsettled"];
+export const INFERENCE_STATE_WORDS: StateWordEntry[] = [
+  // "What got in the way" choices.
   {
-    id: "less-settled",
-    pattern: /\b(?:less settled|unsettled|uneasy)\b/i,
-    choices: [],
-    tags: [
-      "agitation",
-      "repeated_questions",
-      "wandering_or_exit_seeking",
-      "distress_during_hygiene",
-      "sleep_or_late_day_changes",
-      "communication_frustration",
-      "changes_around_meals_or_activities",
+    kind: "choice",
+    key: "tired",
+    words: ["tired", "tiring", "tiredness", "worn out", "low on energy"],
+  },
+  {
+    kind: "choice",
+    key: "in_pain",
+    words: ["in pain", "uncomfortable", "discomfort"],
+  },
+  {
+    kind: "choice",
+    key: "not_interested",
+    words: ["did not want to", "not in the mood", "did not feel like it"],
+  },
+  {
+    kind: "choice",
+    key: "confused_by_steps",
+    words: ["found the steps hard to follow", "hard to follow"],
+  },
+  {
+    kind: "choice",
+    key: "too_noisy",
+    words: ["found it noisy or busy", "too noisy", "noisy", "too busy"],
+  },
+  // Good moment tags.
+  {
+    kind: "tag",
+    key: "shared_a_laugh",
+    words: ["shared a laugh", "laughed", "laughing", "enjoyed"],
+  },
+  {
+    kind: "tag",
+    key: "enjoyable_activity",
+    words: ["enjoyable", "enjoyed", "enjoying"],
+  },
+  { kind: "tag", key: "felt_close", words: ["felt close", "connected"] },
+  {
+    kind: "tag",
+    key: "successful_reassurance",
+    words: ["reassured", "calmer", "calm"],
+  },
+  // Hard moment tags: only "less settled", never the tag's own words.
+  { kind: "tag", key: "agitation", words: LESS_SETTLED },
+  { kind: "tag", key: "repeated_questions", words: LESS_SETTLED },
+  { kind: "tag", key: "wandering_or_exit_seeking", words: LESS_SETTLED },
+  {
+    kind: "tag",
+    key: "distress_during_hygiene",
+    words: [...LESS_SETTLED, "upset"],
+  },
+  {
+    kind: "tag",
+    key: "sleep_or_late_day_changes",
+    words: [...LESS_SETTLED, "sleep", "slept"],
+  },
+  {
+    kind: "tag",
+    key: "communication_frustration",
+    words: [...LESS_SETTLED, "frustrated"],
+  },
+  {
+    kind: "tag",
+    key: "changes_around_meals_or_activities",
+    words: LESS_SETTLED,
+  },
+  // Moment outcomes (abcOutcome).
+  {
+    kind: "outcome",
+    key: "more_comfortable",
+    words: [
+      "calmer",
+      "calm",
+      "more settled",
+      "settled",
+      "more comfortable",
+      "comfortable",
     ],
-    outcomes: ["more_upset", "still_distressed"],
   },
   {
-    id: "tired",
-    pattern:
-      /\b(?:tired|tiring|tiredness|sleepy|weary|worn out|exhausted|fatigued?)\b/i,
-    choices: ["tired"],
-    tags: [],
-    outcomes: [],
+    kind: "outcome",
+    key: "more_upset",
+    words: [...LESS_SETTLED, "more upset", "upset"],
   },
   {
-    id: "sleep",
-    pattern: /\b(?:sleep\w*|late-day)\b/i,
-    choices: ["tired"],
-    tags: ["sleep_or_late_day_changes"],
-    outcomes: [],
-  },
-  {
-    id: "pain",
-    pattern:
-      /\b(?:pain|painful|sore|hurts?|hurting|uncomfortable|discomfort)\b/i,
-    choices: ["in_pain"],
-    tags: [],
-    outcomes: [],
-  },
-  {
-    id: "noise",
-    pattern: /\b(?:noisy|noise|loud|too busy|overwhelm\w*)\b/i,
-    choices: ["too_noisy"],
-    tags: [],
-    outcomes: [],
-  },
-  {
-    id: "not-interested",
-    pattern:
-      /\b(?:not interested|uninterested|bored|did not want|didn't want)\b/i,
-    choices: ["not_interested"],
-    tags: [],
-    outcomes: [],
-  },
-  {
-    id: "confused",
-    pattern: /\b(?:confus\w*|hard to follow|disoriented)\b/i,
-    choices: ["confused_by_steps"],
-    tags: [],
-    outcomes: [],
-  },
-  {
-    id: "calm",
-    pattern:
-      /\b(?:calm|calmer|calmly|settled|relaxed|at ease|comfortable|peaceful)\b/i,
-    choices: [],
-    tags: ["successful_reassurance"],
-    outcomes: ["more_comfortable"],
-  },
-  {
-    id: "upset",
-    pattern: /\b(?:upset|distress\w*|frustrat\w*)\b/i,
-    choices: [],
-    tags: ["distress_during_hygiene", "communication_frustration"],
-    outcomes: ["more_upset", "still_distressed"],
-  },
-  {
-    id: "joy",
-    pattern:
-      /\b(?:happy|happier|joy\w*|cheerful|laugh\w*|enjoy\w*|felt close)\b/i,
-    choices: [],
-    tags: ["shared_a_laugh", "enjoyable_activity", "felt_close"],
-    outcomes: [],
-  },
-  {
-    id: "not-recorded",
-    pattern:
-      /\b(?:anxious|anxiety|worried|worry|nervous|scared|afraid|fear\w*|restless\w*|lonely|sad|sadness|angry|anger|irritated|grumpy|hungry|thirsty|moody)\b/i,
-    choices: [],
-    tags: [],
-    outcomes: [],
+    kind: "outcome",
+    key: "still_distressed",
+    words: [...LESS_SETTLED, "upset"],
   },
 ];
+
+/**
+ * Words for how someone feels that no recorded value stands for. They fail in every AI text on
+ * the Trends screen, whatever the entries say. DRAFT for Nishita.
+ */
+export const INFERENCE_STATE_WORDS_NEVER =
+  /\b(?:anxious|anxiety|worried|worry|nervous|scared|afraid|fear\w*|restless\w*|lonely|sad|sadness|angry|anger|irritated|grumpy|hungry|thirsty|moody|exhausted|weary|fatigued?|sleepy|bored|uninterested|confus\w*|disoriented|overwhelm\w*|sore|hurt\w*|painful|relaxed|peaceful|at ease|happy|happier|joy\w*|cheerful|distress\w*|frustrating|frustration)\b/i;
 
 /** The id of the first group whose pattern matches, or null when the text passes every list. */
 export function firstPatternMatch(

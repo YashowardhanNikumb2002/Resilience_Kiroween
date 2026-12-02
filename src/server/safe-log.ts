@@ -22,6 +22,7 @@ export const LOG_EVENTS = [
   "ai_week_summary_checked",
   "ai_week_summary_dropped",
   "ai_week_summary_usage",
+  "ai_week_summary_repair",
 ] as const;
 
 export const LOG_ROUTES = [
@@ -50,6 +51,16 @@ export const ERROR_CODES = [
 ] as const;
 
 /**
+ * The codes of the one repair call (task 5.3, design "AI week summary", step 6), logged as
+ * ai_week_summary_repair: they say what happened, they are not failures in themselves.
+ */
+export const AI_REPAIR_CODES = [
+  "repair_attempted",
+  "repair_passed",
+  "repair_failed",
+  "repair_no_time",
+] as const;
+/**
  * Failure codes of an AI call (task 5.3). Never text from a prompt or an answer (S-8). An HTTP
  * status is `http_` and three digits.
  */
@@ -64,11 +75,15 @@ export const AI_FAILURE_CODES = [
   "refusal",
   "no_text",
   "bad_json",
-  // The answer was read, but no section passed the checks.
+  // The answer was read, but it did not pass every section's checks (R8.19, all or nothing),
+  // also after the repair call when there was one.
   "invalid_output",
   "cache_read_failed",
   "cache_write_failed",
+  ...AI_REPAIR_CODES,
 ] as const;
+/** Which answer a check line is about: the first one, or the one merged after the repair call. */
+export const AI_STAGES = ["first", "repair"] as const;
 const HTTP_FAILURE = /^http_[1-5][0-9]{2}$/;
 /** Where a dropped part of the AI week summary was (task 5.3, R8.27). */
 export const AI_DROP_ITEMS = ["section", "item", "inference"] as const;
@@ -121,6 +136,7 @@ export const FIELD_RULES = {
   aiDrop: isOneOf(TREND_DROP_CODES),
   aiReturned: isIntInRange(0, 100),
   aiKept: isIntInRange(0, 100),
+  aiStage: isOneOf(AI_STAGES),
   // Token counts of one model call (task 5.3), numbers only.
   aiInputTokens: isIntInRange(0, 10_000_000),
   aiOutputTokens: isIntInRange(0, 10_000_000),
@@ -143,6 +159,7 @@ export interface SafeLogFields {
   aiDrop?: string;
   aiReturned?: number;
   aiKept?: number;
+  aiStage?: (typeof AI_STAGES)[number];
   aiInputTokens?: number;
   aiOutputTokens?: number;
   aiReasoningTokens?: number;

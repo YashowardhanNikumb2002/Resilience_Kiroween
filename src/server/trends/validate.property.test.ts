@@ -1,15 +1,18 @@
 /**
  * Property 28 (Property AI-W): the AI week summary stays grounded.
- * **Validates: Requirements 8.15, 8.16, 8.18, 8.19, 8.20, 8.22, 8.23, 8.25, 8.27**
+ * **Validates: Requirements 8.15, 8.16, 8.18, 8.19, 8.20, 8.22, 8.23, 8.24, 8.25, 8.27, 8.28**
  *
  * For any facts object and any model output, `validateTrendOutput` accepts only output whose
  * entry ids all come from the facts, whose `needs_change` items each match a rule-selected item
  * (at most once), whose suggestions appear only on items allowed one and cite a supplied card id
  * or `own_pattern`, and whose text passes every pattern list (at most one number and two task
- * names per sentence). In "What went well" and "What might need a change" a failing item is
- * dropped and the passing items stay; on the screen every selected "What might need a change"
- * item still shows, with its fixed sentence when its AI wording was dropped. For any rejected
- * section the screen shows the fixed-sentence version. The request built from the rows never holds free text, a name, who
+ * names per sentence). A failing list item is dropped and the passing items stay. All or nothing
+ * (R8.19): for any first and repair outputs, the screen shows AI text in all four sections or the
+ * fixed sentences in all four, never a mix, and every rule-selected "What might need a change"
+ * item appears in the version shown. At most one repair call is made, and it carries nothing
+ * beyond the original request, the failed parts as the model wrote them and their rule codes. A
+ * word for the person's state is shown only when the entries behind the text recorded a value it
+ * stands for (R8.24). The request built from the rows never holds free text, a name, who
  * recorded an entry or a caregiver role key. An inference is shown only when `verifyClaim`
  * accepts its claim and an independent evaluation of the claim agrees (task 5.3, 2026-12-02):
  * mismatched ids, fewer than 3 matching entries, an unknown field or value, or a wrong count or
@@ -24,9 +27,17 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   AI_OUTPUT_PATTERNS,
+  INFERENCE_STATE_WORDS,
+  INFERENCE_STATE_WORDS_NEVER,
   TRENDS_OUTPUT_PATTERNS,
   firstPatternMatch,
 } from "@/content/ai-output-patterns";
+import type {
+  GuidanceModel,
+  SummarizeWeekOptions,
+} from "@/server/guidance/model";
+import { TREND_DROP_CODES } from "./drops";
+import { weekSummarySections } from "./week-summary";
 import {
   BEHAVIOR_TAGS,
   type NotDoneChoice,
@@ -515,6 +526,53 @@ function sentenceOk(sentence: string): boolean {
 const CAVEAT = "They may not be connected, and this does not explain why.";
 const wordCount = (t: string) => t.trim().split(/\s+/).length;
 
+/** What the entries recorded (all of the period without `ids`), read separately from validate.ts. */
+type OCited = { choice: Set<string>; tag: Set<string>; outcome: Set<string> };
+function oCited(f: WeekFacts, ids?: string[], extra: string[] = []): OCited {
+  const want = ids ? new Set(ids) : null;
+  const hit = (xs: string[]) => !want || xs.some((x) => want.has(x));
+  const c: OCited = {
+    choice: new Set(extra),
+    tag: new Set(),
+    outcome: new Set(),
+  };
+  for (const t of f.tasks)
+    for (const d of t.days)
+      if (hit(d.entryIds)) d.notDoneChoices.forEach((x) => c.choice.add(x));
+  for (const x of f.carriedOver)
+    if (hit([x.entryId])) x.reasonChoices.forEach((y) => c.choice.add(y));
+  for (const m of f.moments)
+    if (hit([m.entryId])) {
+      m.tagKeys.forEach((y) => c.tag.add(y));
+      if (m.outcome) c.outcome.add(m.outcome);
+    }
+  return c;
+}
+/**
+ * A second reading of the state-word rule (R8.24): each listed word, longest first, needs a
+ * recorded value it stands for; a word on the never list always fails.
+ */
+function oStateOk(text: string, cited: OCited): boolean {
+  const words = new Map<string, { kind: string; key: string }[]>();
+  for (const e of INFERENCE_STATE_WORDS)
+    for (const w of e.words)
+      words.set(w, [...(words.get(w) ?? []), { kind: e.kind, key: e.key }]);
+  let rest = ` ${text.replace(/\{[^{}]*\}/g, " ").toLowerCase()} `;
+  for (const w of [...words.keys()].sort((a, b) => b.length - a.length)) {
+    const re = new RegExp(
+      `(?<![a-z0-9_])${w.replace(/ /g, "\\s+")}(?![a-z0-9_])`,
+      "g",
+    );
+    if (!re.test(rest)) continue;
+    const ok = words
+      .get(w)!
+      .some((s) => cited[s.kind as keyof OCited].has(s.key));
+    if (!ok) return false;
+    rest = rest.replace(re, " ");
+  }
+  return !INFERENCE_STATE_WORDS_NEVER.test(rest);
+}
+
 function assertGrounded(
   ctx: ValidationContext,
   out: ReturnType<typeof validateTrendOutput>["output"],
@@ -525,9 +583,11 @@ function assertGrounded(
     ...facts.moments.map((m) => m.entryId),
     ...facts.carriedOver.map((c) => c.entryId),
   ]);
+  const period = oCited(facts);
   if (out.summary !== null) {
     expect(fixed.summary.status).toBe("ok");
     expect(textOk(out.summary, facts)).toBe(true);
+    expect(oStateOk(out.summary, period)).toBe(true);
     expect(wordCount(out.summary)).toBeLessThanOrEqual(80);
   }
   if (out.went_well !== null) {
@@ -542,6 +602,11 @@ function assertGrounded(
     for (const i of out.went_well) {
       expect(i.entry_ids.every((x) => ids.has(x))).toBe(true);
       expect(textOk(i.title, facts) && textOk(i.text, facts)).toBe(true);
+      const own = (
+        fixed.wentWell as { items: { key: string; entryIds: string[] }[] }
+      ).items.find((x) => x.key === i.key)!;
+      const cited = oCited(facts, own.entryIds);
+      expect(oStateOk(`${i.title} ${i.text}`, cited)).toBe(true);
     }
   }
   if (out.needs_change !== null) {
@@ -556,6 +621,10 @@ function assertGrounded(
       const s = selection.find((x) => x.taskKey === i.task_key)!;
       expect(i.entry_ids.every((x) => ids.has(x))).toBe(true);
       expect(textOk(i.title, facts) && textOk(i.text, facts)).toBe(true);
+      const cited = oCited(facts, s.entryIds, s.reasons);
+      expect(
+        oStateOk(`${i.title} ${i.text} ${i.suggestion?.text ?? ""}`, cited),
+      ).toBe(true);
       if (i.suggestion) {
         expect(s.noSuggestion).toBe(false);
         expect(
@@ -569,6 +638,7 @@ function assertGrounded(
   if (out.times_of_day !== null) {
     expect(fixed.timesOfDay.status).toBe("ok");
     expect(textOk(out.times_of_day.text, facts)).toBe(true);
+    expect(oStateOk(out.times_of_day.text, period)).toBe(true);
   }
   // Every inference that passed holds by the independent evaluation, fits its section, sits
   // under that section's AI text, and no section has more than 2 (R8.27).
@@ -580,39 +650,73 @@ function assertGrounded(
     );
     expect(oPlaced(i.claim as OClaim, i.section), JSON.stringify(i)).toBe(true);
     expect(sectionShown(out, i.section)).toBe(true);
+    // Only on an AI screen (R8.19).
+    expect(oComplete(fixed, out)).toBe(true);
     expect(textOk(i.text, facts)).toBe(true);
+    expect(oStateOk(i.text, oCited(facts, i.entry_ids))).toBe(true);
     perSection[i.section] = (perSection[i.section] ?? 0) + 1;
   }
   for (const n of Object.values(perSection)) expect(n).toBeLessThanOrEqual(2);
 }
 
-/** Fields code owns are the same in the AI version; a section that failed is the fixed one. */
+/**
+ * The independent reading of "complete" (design step 6, R8.19): every section with enough
+ * entries has AI text, "What went well" has an AI item when it has candidates, and every
+ * rule-selected "What might need a change" item has AI text.
+ */
+function oComplete(
+  fixed: TrendSections,
+  out: ReturnType<typeof validateTrendOutput>["output"],
+): boolean {
+  const ok = (k: TrendSectionKey) => fixed[k].status === "ok";
+  if (!TREND_SECTION_KEYS.some(ok)) return false;
+  if (ok("summary") && out.summary === null) return false;
+  if (ok("timesOfDay") && out.times_of_day === null) return false;
+  const ww = fixed.wentWell as { items?: { key: string }[] };
+  if (ok("wentWell") && (ww.items ?? []).length > 0) {
+    const keys = new Set(ww.items!.map((i) => i.key));
+    if (!(out.went_well ?? []).some((i) => keys.has(i.key))) return false;
+  }
+  const nc = fixed.needsChange as { items?: { key: string }[] };
+  if (ok("needsChange")) {
+    const worded = new Set((out.needs_change ?? []).map((i) => i.task_key));
+    if ((nc.items ?? []).some((i) => !worded.has(i.key))) return false;
+  }
+  return true;
+}
+
+/**
+ * All or nothing (R8.19): the screen is exactly the fixed version, or the AI version of every
+ * section, never a mix. In the AI version, every rule-selected item shows with its AI text and
+ * code keeps the fields it owns.
+ */
 function assertScreen(
   fixed: TrendSections,
   shown: TrendSections,
   out: ReturnType<typeof validateTrendOutput>["output"],
 ) {
-  const passed: Record<TrendSectionKey, boolean> = {
-    summary: out.summary !== null,
-    wentWell: out.went_well !== null && out.went_well.length > 0,
-    needsChange: out.needs_change !== null && out.needs_change.length > 0,
-    timesOfDay: out.times_of_day !== null,
-  };
-  for (const k of TREND_SECTION_KEYS) {
-    if (!passed[k]) {
-      expect(shown[k]).toEqual(fixed[k]);
-      expect(shown.sectionSources[k]).toBe("fixed");
-    } else {
-      expect(shown.sectionSources[k]).toBe("ai");
-      expect(shown[k].status).toBe(fixed[k].status);
-    }
+  const sources = new Set(Object.values(shown.sectionSources));
+  expect(sources.size).toBe(1);
+  expect([...sources][0]).toBe(shown.source);
+  if (!oComplete(fixed, out)) {
+    expect(shown).toEqual(fixed);
+    return;
   }
+  expect(shown.source).toBe("ai");
+  for (const k of TREND_SECTION_KEYS)
+    expect(shown[k].status).toBe(fixed[k].status);
+  if (shown.summary.status === "ok")
+    expect(shown.summary.text).toBe(out.summary);
   // The caveat ends every AI "Times of day" text, once; the model cannot remove it.
-  if (passed.timesOfDay && shown.timesOfDay.status === "ok") {
+  if (shown.timesOfDay.status === "ok" && fixed.timesOfDay.status === "ok") {
+    expect(shown.timesOfDay.text.startsWith(out.times_of_day!.text)).toBe(true);
     expect(shown.timesOfDay.text.endsWith(CAVEAT)).toBe(true);
     expect(shown.timesOfDay.text.split(CAVEAT)).toHaveLength(2);
+    expect(shown.timesOfDay.bands).toEqual(fixed.timesOfDay.bands);
+    expect(shown.timesOfDay.busiest).toEqual(fixed.timesOfDay.busiest);
   }
-  if (shown.needsChange.status === "ok" && fixed.needsChange.status === "ok")
+  // Every selected item shows, in code's order, with AI text only (R8.12, R8.16).
+  if (shown.needsChange.status === "ok" && fixed.needsChange.status === "ok") {
     expect(
       shown.needsChange.items.map((i) => [
         i.key,
@@ -628,32 +732,28 @@ function assertScreen(
         i.noSuggestion,
       ]),
     );
-  if (shown.timesOfDay.status === "ok" && fixed.timesOfDay.status === "ok") {
-    expect(shown.timesOfDay.bands).toEqual(fixed.timesOfDay.bands);
-    expect(shown.timesOfDay.busiest).toEqual(fixed.timesOfDay.busiest);
+    for (const i of shown.needsChange.items) {
+      const a = out.needs_change!.find((x) => x.task_key === i.key)!;
+      expect([i.title, i.text]).toEqual([a.title, a.text]);
+      expect(i.suggestion?.text ?? null).toBe(
+        i.noSuggestion ? null : i.suggestion ? a.suggestion!.text : null,
+      );
+    }
   }
-  // A selected item whose AI wording did not pass shows exactly its fixed version (R8.12).
+  // "What went well" in the AI version shows exactly the items that passed, with AI text.
   if (
-    passed.needsChange &&
-    shown.needsChange.status === "ok" &&
-    fixed.needsChange.status === "ok"
+    shown.wentWell.status === "ok" &&
+    fixed.wentWell.status === "ok" &&
+    fixed.wentWell.items.length > 0
   ) {
-    const worded = new Set(out.needs_change!.map((i) => i.task_key));
-    shown.needsChange.items.forEach((i, n) => {
-      if (!worded.has(i.key))
-        expect(i).toEqual((fixed.needsChange as { items: unknown[] }).items[n]);
-    });
-  }
-  // "What went well" in the AI version shows exactly the items that passed.
-  if (passed.wentWell && shown.wentWell.status === "ok")
-    expect(shown.wentWell.items.map((i) => i.key)).toEqual(
-      out.went_well!.map((i) => i.key),
+    expect(shown.wentWell.items.map((i) => [i.key, i.title, i.text])).toEqual(
+      out.went_well!.map((i) => [i.key, i.title, i.text]),
     );
-  if (shown.wentWell.status === "ok" && fixed.wentWell.status === "ok")
     for (const i of shown.wentWell.items) {
       const f = fixed.wentWell.items.find((x) => x.key === i.key)!;
       expect([i.entryIds, i.note]).toEqual([f.entryIds, f.note]);
     }
+  }
 }
 
 const setup = (facts: WeekFacts, cards: ApprovedCardRef[]) => {
@@ -697,7 +797,7 @@ describe("Property 28: the AI week summary stays grounded (R8.15, R8.16, R8.18, 
     );
   });
 
-  it("any fault is caught: a broken item is dropped alone, a broken section shows the fixed sentences", () => {
+  it("any fault is caught: a broken item is dropped alone, and a broken required part makes the whole screen fixed", () => {
     fc.assert(
       fc.property(
         factsArb,
@@ -706,6 +806,7 @@ describe("Property 28: the AI week summary stays grounded (R8.15, R8.16, R8.18, 
         mutationArb,
         (facts, cards, pick, m) => {
           const { fixed, ctx, request, entryIds } = setup(facts, cards);
+          const { selection } = ctx;
           const answer = grounded(request, entryIds, cards, pick);
           const broken = mutate(answer, m, request);
           const { output, rejected } = validateTrendOutput(answer, ctx);
@@ -717,7 +818,10 @@ describe("Property 28: the AI week summary stays grounded (R8.15, R8.16, R8.18, 
           const why = `${m.kind} in ${sec}`;
           if (broken.item === undefined) {
             expect(rejected[sec], why).toBeDefined();
-            expect(shown[sec]).toEqual(fixed[sec]);
+            // A broken section that has something to word is never mixed in: the whole screen
+            // is the fixed version. A list with nothing to word needs no AI text.
+            const items = (fixed[sec] as { items?: unknown[] }).items;
+            if (!items || items.length > 0) expect(shown, why).toEqual(fixed);
             return;
           }
           // One item broken: only that item is dropped, the others stay.
@@ -733,22 +837,24 @@ describe("Property 28: the AI week summary stays grounded (R8.15, R8.16, R8.18, 
               ? output.went_well?.map((i) => i.key)
               : output.needs_change?.map((i) => i.task_key)) ?? [];
           expect(got, why).toEqual(kept);
-          if (kept.length === 0) {
-            expect(rejected[sec], why).toBeDefined();
-            expect(shown[sec]).toEqual(fixed[sec]);
-          }
-          // On the screen, the broken item shows only in its fixed version, and a selected
-          // "What might need a change" item never disappears (R8.12).
-          if (!broken.duplicate) {
-            const fixedItems = (fixed[sec] as { items: { key: string }[] })
-              .items;
-            const shownItems = (shown[sec] as { items: { key: string }[] })
-              .items;
-            const f = fixedItems.find((i) => i.key === broken.item);
-            const s = shownItems.find((i) => i.key === broken.item);
-            if (sec === "needsChange") expect(s, why).toEqual(f);
-            else if (s) expect(s, why).toEqual(f);
-          }
+          if (kept.length === 0) expect(rejected[sec], why).toBeDefined();
+          // A selected "What might need a change" item without AI text, or "What went well"
+          // with no item left, makes the whole screen fixed (R8.19); an extra or repeated item
+          // does not.
+          const selected = selection.some((s) => s.taskKey === broken.item);
+          if (
+            (sec === "needsChange" && selected && !broken.duplicate) ||
+            (sec === "wentWell" && kept.length === 0)
+          )
+            expect(shown, why).toEqual(fixed);
+          // In an AI screen the broken item never shows (it has no AI text of its own).
+          if (shown.source === "ai" && !broken.duplicate && sec === "wentWell")
+            expect(
+              (shown.wentWell as { items: { key: string }[] }).items.map(
+                (i) => i.key,
+              ),
+              why,
+            ).not.toContain(broken.item);
         },
       ),
       { numRuns: 500 },
@@ -1382,10 +1488,12 @@ describe("Property 28, inferences: shown only when the claim holds, in a section
           )
             expect(truth, fault).toBe(false);
           const shown = output.inferences.length === 1;
+          const complete = oComplete(fixed, output);
           expect(shown).toBe(
             truth &&
               oPlaced(inf.claim, section) &&
-              sectionShown(output, section),
+              sectionShown(output, section) &&
+              complete,
           );
           if (!shown) expect(droppedInferences).toHaveLength(1);
           // On the screen: a shown one only in its own section, nothing in place of a dropped one.
@@ -1404,7 +1512,10 @@ describe("Property 28, inferences: shown only when the claim holds, in a section
               ]);
             }
           }
-          if (fixed.summary.status === "ok" && output.summary !== null)
+          // A failing inference never makes the screen fall back: it is AI whenever the four
+          // sections are complete.
+          expect(screen.source).toBe(complete ? "ai" : "fixed");
+          if (complete && fixed.summary.status === "ok")
             expect(screen.summary.status === "ok" && screen.summary.text).toBe(
               answer.summary,
             );
@@ -1472,6 +1583,7 @@ describe("Property 28, inferences: shown only when the claim holds, in a section
             if (!oracleHolds(inf.claim, inf.entry_ids, facts)) return false;
             if (!oPlaced(inf.claim, inf.section)) return false;
             if (!sectionShown(output, inf.section)) return false;
+            if (!oComplete(fixed, output)) return false;
             if ((used[inf.section] ?? 0) >= 2) return false;
             used[inf.section] = (used[inf.section] ?? 0) + 1;
             return true;
@@ -1489,6 +1601,233 @@ describe("Property 28, inferences: shown only when the claim holds, in a section
             );
           }
           assertGrounded(ctx, output);
+        },
+      ),
+      { numRuns: 500 },
+    );
+  });
+});
+
+// ---- The pipeline: all or nothing and the one repair call -----------------------------------------
+/** A fake model that answers from the request it gets and records every call. */
+function fakeModel(
+  answer: (
+    request: WeekSummaryFacts,
+    options: SummarizeWeekOptions | undefined,
+  ) => unknown,
+) {
+  const calls: {
+    request: WeekSummaryFacts;
+    cards: ApprovedCardRef[];
+    options: SummarizeWeekOptions | undefined;
+    output: unknown;
+  }[] = [];
+  const model: GuidanceModel = {
+    provider: "openai",
+    modelId: "fake-model",
+    timeoutMs: 8000,
+    async summarizeWeek(request, cards, options) {
+      // The model gets a copy, as it would over the network.
+      const output = structuredClone(answer(structuredClone(request), options));
+      calls.push({
+        request: structuredClone(request),
+        cards: structuredClone(cards),
+        options: structuredClone(options),
+        output,
+      });
+      return { ok: true, output };
+    },
+  };
+  return { model, calls };
+}
+const RAW_FIELDS: Record<string, string> = {
+  summary: "summary",
+  went_well: "went_well",
+  needs_change: "needs_change",
+  times_of_day: "times_of_day",
+};
+/** Where a failed part sits in the first answer, as the model wrote it. */
+function writtenIn(
+  first: Record<string, unknown>,
+  part: { section: string; key: string | null },
+) {
+  const value = first[RAW_FIELDS[part.section]];
+  if (part.key === null) return value === undefined ? null : value;
+  const list = Array.isArray(value) ? value : [];
+  const field = part.section === "went_well" ? "key" : "task_key";
+  return list.filter(
+    (i) =>
+      typeof i === "object" &&
+      i !== null &&
+      (i as Record<string, unknown>)[field] === part.key,
+  );
+}
+const repairArb = fc.oneof(
+  { weight: 2, arbitrary: fc.constant({ kind: "none" } as Mutation) },
+  { weight: 1, arbitrary: mutationArb },
+);
+
+describe("Property 28, the screen: all or nothing, at most one repair call with no extra data (R8.16, R8.19, R8.20)", () => {
+  it("for any first and repair answers the screen is all AI or all fixed, and every selected item shows", async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        factsArb,
+        cardsArb,
+        fc.nat(),
+        mutationArb,
+        repairArb,
+        async (facts, cards, pick, m1, m2) => {
+          const fixed = fixedSections(facts);
+          const { model, calls } = fakeModel((request, options) => {
+            const a = keyedAnswer(request, cards, pick) as Answer;
+            if (!options?.repair) {
+              mutate(a, m1, request);
+              return { ...a, inferences: [] };
+            }
+            mutate(a, m2, request);
+            const { summary, went_well, needs_change, times_of_day } = a;
+            return { summary, went_well, needs_change, times_of_day };
+          });
+          const { sections, outcome } = await weekSummarySections({
+            facts,
+            approvedCards: cards,
+            aiAllowed: true,
+            model,
+            cache: null,
+          });
+
+          // At most one repair call; it carries the original request unchanged, the same cards,
+          // and only the failed parts, as the model wrote them, with drop codes.
+          expect(calls.length).toBeLessThanOrEqual(2);
+          if (calls.length > 0) expect(calls[0].options).toBeUndefined();
+          if (calls.length === 2) {
+            const [one, two] = calls;
+            expect(two.request).toEqual(one.request);
+            expect(two.cards).toEqual(one.cards);
+            expect(Object.keys(two.options ?? {}).sort()).toEqual(
+              ["repair", "timeoutMs"].sort(),
+            );
+            expect(Object.keys(two.options!.repair!)).toEqual(["failed"]);
+            const first = one.output as Record<string, unknown>;
+            expect(two.options!.repair!.failed.length).toBeGreaterThan(0);
+            for (const p of two.options!.repair!.failed) {
+              expect(Object.keys(p).sort()).toEqual(
+                ["key", "rules", "section", "written"].sort(),
+              );
+              const there = writtenIn(first, p);
+              if (p.key === null) expect(p.written).toEqual(there);
+              else if (p.written !== null)
+                expect(there as unknown[]).toContainEqual(p.written);
+              expect(p.rules.length).toBeGreaterThan(0);
+              for (const r of p.rules)
+                expect(TREND_DROP_CODES as readonly string[]).toContain(r);
+            }
+          }
+
+          // All or nothing.
+          const sources = new Set(Object.values(sections.sectionSources));
+          expect(sources.size).toBe(1);
+          expect([...sources][0]).toBe(sections.source);
+          if (sections.source === "fixed") expect(sections).toEqual(fixed);
+          else {
+            const answers = calls.map((c) => c.output as Answer);
+            for (const k of TREND_SECTION_KEYS)
+              expect(sections[k].status).toBe(fixed[k].status);
+            if (sections.summary.status === "ok")
+              expect(answers.map((a) => a.summary)).toContain(
+                sections.summary.text,
+              );
+            if (sections.needsChange.status === "ok")
+              for (const i of sections.needsChange.items)
+                expect(
+                  answers.flatMap((a) =>
+                    (Array.isArray(a.needs_change) ? a.needs_change : [])
+                      .filter((x) => x.task_key === i.key)
+                      .map((x) => x.text),
+                  ),
+                ).toContain(i.text);
+            if (sections.wentWell.status === "ok")
+              for (const i of sections.wentWell.items)
+                expect(
+                  answers.flatMap((a) =>
+                    (Array.isArray(a.went_well) ? a.went_well : [])
+                      .filter((x) => x.key === i.key)
+                      .map((x) => x.text),
+                  ),
+                ).toContain(i.text);
+          }
+          // Every rule-selected item shows, in either version (R8.16).
+          if (fixed.needsChange.status === "ok") {
+            const shown = sections.needsChange as { items: { key: string }[] };
+            expect(shown.items.map((i) => i.key)).toEqual(
+              fixed.needsChange.items.map((i) => i.key),
+            );
+          }
+          // A clean first answer needs no repair; a clean repair answer always gives the AI screen.
+          const anyOk = TREND_SECTION_KEYS.some(
+            (k) => fixed[k].status === "ok",
+          );
+          if (anyOk && m1.kind === "none") {
+            expect(outcome).toBe("model");
+            expect(calls).toHaveLength(1);
+          }
+          if (anyOk && m2.kind === "none") expect(sections.source).toBe("ai");
+        },
+      ),
+      { numRuns: 400 },
+    );
+  });
+});
+
+// ---- State words and their paraphrases (R8.24) ----------------------------------------------------
+const NEVER_WORDS = ["anxious", "happy", "exhausted", "confused", "sad"];
+const stateWordArb = fc.oneof(
+  {
+    weight: 5,
+    arbitrary: fc.constantFrom(
+      ...INFERENCE_STATE_WORDS.flatMap((e) => e.words),
+    ),
+  },
+  { weight: 1, arbitrary: fc.constantFrom(...NEVER_WORDS) },
+);
+
+describe("Property 28, state words: a paraphrase only when the cited entries recorded its value (R8.24)", () => {
+  it("in a needs-change item and in the summary", () => {
+    fc.assert(
+      fc.property(
+        factsArb,
+        stateWordArb,
+        fc.boolean(),
+        fc.nat(),
+        (facts, word, inSummary, pick) => {
+          const { fixed, ctx, request, entryIds } = setup(facts, []);
+          const answer = grounded(request, entryIds, [], pick);
+          const sentence = ` {person} seemed ${word} at times.`;
+          const sources = INFERENCE_STATE_WORDS.filter((e) =>
+            e.words.includes(word),
+          );
+          const accepts = (c: OCited) =>
+            sources.some((e) => c[e.kind].has(e.key));
+          if (inSummary) {
+            fc.pre(fixed.summary.status === "ok");
+            answer.summary = `${SAFE_SUMMARY[0]}${sentence}`;
+            const r = validateTrendOutput(answer, ctx);
+            expect(r.output.summary !== null, word).toBe(
+              accepts(oCited(facts)),
+            );
+          } else {
+            fc.pre(answer.needs_change.length > 0);
+            const item = answer.needs_change[0];
+            item.text += sentence;
+            const s = ctx.selection.find((x) => x.taskKey === item.task_key)!;
+            const r = validateTrendOutput(answer, ctx);
+            const kept = (r.output.needs_change ?? []).some(
+              (i) => i.task_key === item.task_key,
+            );
+            expect(kept, word).toBe(
+              accepts(oCited(facts, s.entryIds, s.reasons)),
+            );
+          }
         },
       ),
       { numRuns: 500 },
