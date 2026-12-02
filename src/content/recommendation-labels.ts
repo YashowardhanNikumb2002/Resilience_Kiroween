@@ -20,16 +20,22 @@ export const RECOMMENDATION_TIME_GROUPS = [
 export const RECOMMENDATION_LABELS = {
   link: "Items from the care team",
   heading: "Items from the care team",
-  intro:
-    "Add something the person's clinician or care team recommended, such as an activity or an exercise. It joins the daily plan only after the owner confirms it.",
-  ownerIntro:
-    "Add something the person's clinician or care team recommended, such as an activity or an exercise. Items you add go into the daily plan when you save them. Items family caregivers add wait here for you to confirm or decline.",
+  // Drafts for Nishita (review on #114): the person's preferred name, not "the person". Without a
+  // name (none saved yet, or it could not load) the line says "the clinician".
+  intro: (name: string | null) =>
+    `Add something ${name ? `${name}'s` : "the"} clinician or care team recommended, such as an activity or an exercise. It joins the daily plan only after the owner confirms it.`,
+  ownerIntro: (name: string | null) =>
+    `Add something ${name ? `${name}'s` : "the"} clinician or care team recommended, such as an activity or an exercise. Items you add go into the daily plan when you save them. Items family caregivers add wait here for you to confirm or decline.`,
   waitingForOwner: "Waiting for the owner to confirm or decline.",
   ownerScheduleHeading: "When it happens",
   ownerScheduleIntro:
     "It goes into the daily plan as a task labeled with who recommended it.",
   ownerSave: "Add to the plan",
   ownerSaved: "Added to the daily plan.",
+  // Draft for Nishita (review on #114): the owner's item was saved, but adding it to the plan
+  // failed, so it waits under "Waiting for a decision".
+  ownerSavedNotInPlan:
+    'Saved, but not in the daily plan yet. Find it under "Waiting for a decision" and confirm it there.',
   notForMedication:
     "Medication information is not added here. It goes in Care instructions, entered from the care team.",
   proposedHeading: "Waiting for a decision",
@@ -38,8 +44,9 @@ export const RECOMMENDATION_LABELS = {
   confirmedEmpty: "No items have been confirmed yet.",
   declinedHeading: "Declined",
   declinedEmpty: "No items have been declined.",
+  // Draft for Nishita (review on #114): only the owner confirms an item (R13.3), so not "the family".
   helperIntro:
-    "These items were recommended by the care team and confirmed by the family. They are in the daily plan.",
+    "These items were recommended by the care team and confirmed by the owner. They are in the daily plan.",
   kindLabel: "What kind of item is it?",
   chooseKind: "Choose a kind",
   kinds: {

@@ -199,7 +199,7 @@ export function TaskEntrySheet({
             className="rounded-2xl border-2 border-primary/30 p-3"
           >
             <p className="font-semibold">{TASK_LABELS.extraDetails}</p>
-            <p className="whitespace-pre-wrap">{task.details}</p>
+            <p className="whitespace-pre-wrap break-words">{task.details}</p>
           </section>
         ) : null}
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">

@@ -10,7 +10,11 @@ import {
   INTAKE_LABELS,
   INTAKE_SECTION_KEYS,
 } from "@/content/intake-labels";
-import { loadIntakeForms, ownerDraftsWaiting } from "@/server/intake";
+import {
+  loadIntakeForms,
+  loadPreferredName,
+  ownerDraftsWaiting,
+} from "@/server/intake";
 import { loadMyCircle } from "@/server/my-circle";
 import { loadOwnerCircle } from "@/server/owner-circle";
 
@@ -28,21 +32,26 @@ export default async function MorePage() {
   // profile (2026-11-29). After that, details are changed on the profile screen. If the progress
   // cannot be loaded, the link stays.
   let setupFinished = false;
-  // Step 1 sent, step 2 open: the link says "Finish the profile" (draft wording).
-  let essentialsSent = false;
   // What the intake left for the owner to review: draft details a family caregiver sent, or the
   // routine the intake made, which stays off until the owner turns it on. The owner gets a
   // "Review the drafts" link for it instead of the setup link. If it cannot be loaded, the link
   // shows, so the owner never loses the way to turn the routine on.
   let draftsWaiting = false;
+  // Once step 1 is done, the link is about the rest ("Add more about {name}"), not about setting
+  // up from scratch (review on #113). If the progress cannot be loaded, the setup name stays.
+  let setupLabel: string = INTAKE_LABELS.menuLink;
   if (canIntake) {
     const loaded = await loadIntakeForms(me.supabase, me.circleId);
-    essentialsSent =
+    if (
       loaded.status === "ok" &&
       ESSENTIAL_SECTIONS.every(
         (k) =>
           loaded.forms[k].status === "submitted" ||
           loaded.forms[k].status === "reviewed",
+      )
+    )
+      setupLabel = INTAKE_LABELS.menuLinkLater(
+        await loadPreferredName(me.supabase, me.circleId),
       );
     setupFinished =
       loaded.status === "ok" &&
@@ -64,9 +73,7 @@ export default async function MorePage() {
       </Link>
       {canIntake && !setupFinished && (
         <Link href="/more/intake" className={link}>
-          {essentialsSent
-            ? INTAKE_LABELS.menuLinkLater
-            : INTAKE_LABELS.menuLink}
+          {setupLabel}
         </Link>
       )}
       {setupFinished && draftsWaiting && (

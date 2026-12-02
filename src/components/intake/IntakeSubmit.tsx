@@ -26,6 +26,9 @@ export function IntakeSubmit({
   isOwner,
   reviewHref = null,
   setupDone = false,
+  missing = [],
+  flag = "",
+  allDone = false,
 }: {
   circleId: string;
   canSend: boolean;
@@ -34,6 +37,12 @@ export function IntakeSubmit({
   reviewHref?: string | null;
   /** Everything is sent and nothing waits: show the way to Today instead of a dead button. */
   setupDone?: boolean;
+  /** Titles of the step 1 sections the owner still has to fill in. The button waits for them. */
+  missing?: string[];
+  /** "?welcome=1" during setup, so the review's Back stays in the intake, not More. */
+  flag?: string;
+  /** Every section, step 2 too, is sent. Until then setup is not called "finished". */
+  allDone?: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -82,21 +91,32 @@ export function IntakeSubmit({
   }
   return (
     <section className="card-surface flex flex-col gap-3">
-      <p>{isOwner ? L.ownerSubmitHelp : L.submitHelp}</p>
+      {/* What saving does, only while there is something to save. */}
+      {canSend || missing.length > 0 ? (
+        <p>{isOwner ? L.ownerSubmitHelp : L.submitHelp}</p>
+      ) : null}
       {result ? (
         <div role="status" className="flex flex-col gap-2">
+          {/* The owner's save goes straight into the profile, so the owner never sees the
+              caregiver's "Sent for review", even when the save added no profile detail. */}
           <p className="font-semibold">
-            {result.confirmed > 0 ? L.savedTitle : L.sentTitle}
-          </p>
-          <p>
             {result.confirmed > 0
-              ? L.savedDetails(result.confirmed)
-              : L.sentDetails(
-                  result.fieldsNew + result.fieldsUpdated,
-                  result.routineTasks,
-                )}
+              ? L.savedTitle
+              : isOwner
+                ? L.ownerSavedTitle
+                : L.sentTitle}
           </p>
-          {result.confirmed > 0 && result.routineTasks > 0 ? (
+          {result.confirmed > 0 ? (
+            <p>{L.savedDetails(result.confirmed)}</p>
+          ) : isOwner ? null : (
+            <p>
+              {L.sentDetails(
+                result.fieldsNew + result.fieldsUpdated,
+                result.routineTasks,
+              )}
+            </p>
+          )}
+          {isOwner && result.routineTasks > 0 ? (
             <p>{L.routineStillDraft}</p>
           ) : null}
           {result.fieldsKept > 0 ? <p>{L.keptConfirmed}</p> : null}
@@ -109,7 +129,7 @@ export function IntakeSubmit({
             result.confirmed < result.fieldsNew + result.fieldsUpdated) ? (
             <>
               <Link
-                href="/more/intake/review"
+                href={`/more/intake/review${flag}`}
                 className="btn-primary inline-flex min-h-11 items-center justify-center self-start px-5 font-semibold"
               >
                 {L.reviewLink}
@@ -143,7 +163,7 @@ export function IntakeSubmit({
       ) : null}
       {!canSend && setupDone && !reviewHref && !result ? (
         <>
-          <p>{L.setupDone}</p>
+          <p>{allDone ? L.setupDone : L.step1Done}</p>
           <Link
             href={HOME_PATH}
             className="btn-primary inline-flex min-h-11 items-center justify-center self-start px-5 font-semibold"
@@ -169,11 +189,16 @@ export function IntakeSubmit({
         </>
       ) : (
         <>
-          {canSend ? null : <p className="text-muted">{L.nothingToSend}</p>}
+          {missing.length > 0 ? (
+            <p id="step1-missing">{L.fillStep1First(missing)}</p>
+          ) : canSend ? null : (
+            <p className="text-muted">{L.nothingToSend}</p>
+          )}
           <Button
             type="button"
             onClick={send}
-            disabled={busy || !canSend}
+            disabled={busy || !canSend || missing.length > 0}
+            aria-describedby={missing.length > 0 ? "step1-missing" : undefined}
             className="btn-primary self-start"
           >
             {busy

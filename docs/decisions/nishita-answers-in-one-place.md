@@ -223,4 +223,4 @@ What this changes:
 4. Q9 evidence rule, and the OD-21 research pass.
 5. Clinician review, and the helpline and 988 sources (section 13).
 6. License vote, the theme-fit paragraph and the feature description (Yash's draft in `submission-feature-description-and-theme-fit.md`).
-7. By Dec 1: her Kiro credit request, and the team ownership agreement.
+7. By Dec 1: the team ownership agreement. (Everyone already has their Kiro credits, confirmed 2026-11-21.)

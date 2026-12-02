@@ -18,6 +18,37 @@ export const OWNER_LABELS = {
     "We could not load this page. Try again. If it keeps happening, tell the owner of your care circle.",
 } as const;
 
+export const ACCESS_LABELS = {
+  heading: "Access settings",
+  backToMembers: "Back to Members",
+  intro:
+    "Choose what this person can edit and see. Changes take effect right away.",
+  // Switch labels (R20.1)
+  canEditPlan: "Can edit the plan",
+  canEditPlanHelp: "They can add and change routine tasks.",
+  canSeeTrends: "Can see trends",
+  canSeeTrendsHelp: "They can open the progress overview.",
+  canSeeOtherShifts: "Can see other shifts' tasks",
+  canSeeOtherShiftsHelp: "They can read task lists for shifts they are not on.",
+  canVerifyMedication: "Can confirm medication given",
+  canVerifyMedicationHelp: "They can mark a medication task as confirmed.",
+  // Handoff parts (R5.12, R20.1)
+  handoffPartsHeading: "What they see in a handoff",
+  handoffPartsHelp:
+    "The note written for them, tasks added to their shift, and any safety incident always reach them. Choose which of these other parts they also see.",
+  taskSummary: "Task summary",
+  taskSummaryHelp: "What was done in the shift, with statuses.",
+  goodMoments: "Good moments",
+  goodMomentsHelp: "Positive moments recorded in the shift.",
+  incidentDetails: "Incident details",
+  incidentDetailsHelp: "Details of incidents and their ABC summaries.",
+  // Actions
+  save: "Save",
+  saving: "Saving",
+  saved: "Saved.",
+  defaultsNote: "These are proposals. Nishita confirms the defaults.",
+} as const;
+
 export const MEMBER_LABELS = {
   heading: "Members and invites",
   membersHeading: "Members",
@@ -45,6 +76,7 @@ export const MEMBER_LABELS = {
   cancelingInvite: "Cancelling",
   cancelInviteName: "Cancel invite link",
   noMembers: "No other members yet.",
+  accessSettings: "Access settings",
 } as const;
 
 export const INVITE_FORM_LABELS = {
@@ -195,6 +227,9 @@ export const OWNER_ERRORS = {
   RECOMMENDATION_SHIFT_NAME: "A named shift needs its name.",
   RECOMMENDATION_DATES_INVALID: "The end date is before the start date.",
   TASK_DETAILS_TOO_LONG: "Extra details can be up to 2000 characters.",
+  // Draft for Nishita (review on #115): a diagnosis or a stage typed in a task's extra details.
+  DIAGNOSIS_WORDS:
+    "A diagnosis or a stage does not belong here. Write what helps with the task instead.",
   ANSWERS_INVALID:
     "Check the answers and try again. Each answer is short text.",
   PREFERRED_NAME_INVALID:
@@ -207,6 +242,8 @@ export const OWNER_ERRORS = {
   // Draft for Nishita (review on #121): a step 1 section after step 1 is sent.
   STEP1_CLOSED:
     "Step 1 is already sent. Change these details in Profile, under More.",
+  // Draft for Nishita (option B, review on #113).
+  STEP1_INCOMPLETE: "Fill in all of step 1 before you save. Then try again.",
   OWNER_CREATES_PROFILE:
     "The owner needs to send the intake first. That starts the person's profile.",
   NOT_A_DRAFT:
@@ -217,6 +254,7 @@ export const OWNER_ERRORS = {
     "Only the owner can turn on the routine from the intake.",
   BAD_REQUEST: "Check what you entered and try again.",
   SAVE_FAILED: "We could not save that. Try again.",
+  ACCESS_SETTINGS_FAILED: "The access settings could not be saved.",
 } as const;
 export type OwnerErrorCode = keyof typeof OWNER_ERRORS;
 

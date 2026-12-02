@@ -10,7 +10,11 @@ import {
   INTAKE_SECTION_KEYS,
 } from "@/content/intake-labels";
 import { OWNER_LABELS } from "@/content/owner-labels";
-import { loadIntakeForms, ownerDraftsWaiting } from "@/server/intake";
+import {
+  loadIntakeForms,
+  loadPreferredName,
+  ownerDraftsWaiting,
+} from "@/server/intake";
 import { loadMyCircle } from "@/server/my-circle";
 // Always read fresh: a saved section must show at once.
 export const dynamic = "force-dynamic";
@@ -59,6 +63,9 @@ export default async function IntakePage({
         forms[k].status === "not_started" || forms[k].status === "in_progress",
     );
   const setupMode = welcome === "1" || (me.role === "owner" && !essentialsDone);
+  const allDone = INTAKE_SECTION_KEYS.every(
+    (k) => forms[k].status === "submitted" || forms[k].status === "reviewed",
+  );
   // "Review the drafts" shows to the owner only when there is something to review: draft details
   // or a switched-off routine from the intake (2026-11-29).
   const hasDrafts =
@@ -84,7 +91,7 @@ export default async function IntakePage({
               }
               className="shrink-0"
             />
-            {L.status[status]}
+            {(me.role === "owner" ? L.ownerStatus : L.status)[status]}
           </span>
         </Link>
       </li>
@@ -98,7 +105,10 @@ export default async function IntakePage({
         <BackLink href="/more" label={OWNER_LABELS.backToMore} />
       )}
       <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
-        {step2Only ? L.headingLater : L.heading}
+        {/* Same name as the More link that leads here (review on #113). */}
+        {essentialsDone
+          ? L.menuLinkLater(await loadPreferredName(me.supabase, me.circleId))
+          : L.heading}
       </h1>
       {welcome === "1" ? (
         <section
@@ -111,7 +121,15 @@ export default async function IntakePage({
           <p>{L.welcomeBody}</p>
         </section>
       ) : null}
-      <p>{step2Only ? L.introLater : L.intro}</p>
+      {/* While step 2 is open after step 1 is sent, the line says so (task 2.9); otherwise the
+          owner's intro, since the owner's save adds the answers to the profile (review on #113). */}
+      <p>
+        {step2Only
+          ? L.introLater
+          : me.role === "owner"
+            ? L.ownerIntro
+            : L.intro}
+      </p>
       <section className="flex flex-col gap-2" aria-labelledby="essentials-h">
         <h2 id="essentials-h" className="text-2xl font-bold text-primary">
           {L.essentialsHeading}
@@ -144,7 +162,8 @@ export default async function IntakePage({
           finished, so the way on is Today, not a button that cannot be pressed (2026-11-29). */}
       {!canSend && !hasDrafts && essentialsDone ? (
         <section className="card-surface flex flex-col gap-3">
-          <p>{L.setupDone}</p>
+          {/* "Finished" only when step 2 is done too (review on #113). */}
+          <p>{allDone ? L.setupDone : L.step1Done}</p>
           <Link
             href={HOME_PATH}
             className="btn-primary inline-flex min-h-11 items-center justify-center self-start px-5 font-semibold"
@@ -155,7 +174,7 @@ export default async function IntakePage({
             href={`/more/intake/check${flag}`}
             className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
           >
-            {L.checkLink}
+            {L.checkName(me.role === "owner", canSend)}
           </Link>
         </section>
       ) : !canSend && hasDrafts ? (
@@ -178,7 +197,7 @@ export default async function IntakePage({
             href={`/more/intake/check${flag}`}
             className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
           >
-            {L.checkLink}
+            {L.checkName(me.role === "owner", canSend)}
           </Link>
         </section>
       ) : (
@@ -190,7 +209,7 @@ export default async function IntakePage({
               href={`/more/intake/check${flag}`}
               className="btn-primary inline-flex min-h-11 items-center justify-center self-start px-5 font-semibold"
             >
-              {L.checkLink}
+              {L.checkName(me.role === "owner", canSend)}
             </Link>
           </section>
           {hasDrafts ? (

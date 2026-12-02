@@ -33,6 +33,8 @@ const BY_HINT: Record<string, [number, OwnerErrorCode]> = {
   title_required: [422, "RECOMMENDATION_TITLE_REQUIRED"],
   details_too_long: [422, "RECOMMENDATION_DETAILS_TOO_LONG"],
   medication_words: [422, "RECOMMENDATION_MEDICATION_WORDS"],
+  // Extra details on a task (review on #115, migration 20261201076000).
+  diagnosis_words: [422, "DIAGNOSIS_WORDS"],
   recommendation_decided: [409, "RECOMMENDATION_DECIDED"],
   time_group_required: [422, "RECOMMENDATION_TIME_REQUIRED"],
   shift_label_invalid: [422, "RECOMMENDATION_SHIFT_NAME"],
@@ -51,6 +53,8 @@ const BY_HINT: Record<string, [number, OwnerErrorCode]> = {
   owner_must_activate: [403, "OWNER_MUST_ACTIVATE"],
   // A save to a step 1 section after step 1 is sent (review on #121).
   step1_closed: [409, "STEP1_CLOSED"],
+  access_change_invalid: [422, "BAD_REQUEST"],
+  not_owner_or_no_member: [403, "ACCESS_DENIED"],
 };
 
 export function errorResponse(status: number, code: OwnerErrorCode): Response {

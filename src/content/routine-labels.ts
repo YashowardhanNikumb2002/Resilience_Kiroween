@@ -22,7 +22,8 @@ export const ROUTINE_LABELS = {
     "A medication task is a reminder and a record only. It has no time, and the app never says when or how much to give.",
   details: "Extra details (optional)",
   detailsHelp:
-    "Everyone in the care circle sees this with the task. For example: use the blue cup. No medication information.",
+    // Draft for Nishita (review on #115): the box also refuses a diagnosis or a stage.
+    "Everyone in the care circle sees this with the task. For example: use the blue cup. No medication information, diagnosis or stage.",
   remove: "Remove",
   removeNote:
     "Removing a task switches it off. Earlier entries stay in the record.",

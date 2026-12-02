@@ -13,7 +13,7 @@ import {
 } from "@/content/profile-labels";
 import { ROUTINE_LABELS } from "@/content/routine-labels";
 import { HOME_PATH } from "@/lib/home";
-import type { DraftField, DraftRoutine } from "@/server/intake";
+import type { DraftField, DraftRoutine } from "@/lib/intake-types";
 async function post(url: string, body: unknown) {
   const res = await fetch(url, {
     method: "POST",
@@ -105,143 +105,153 @@ export function IntakeReview({
     group: g,
     items: drafts.filter((d) => d.group === g),
   })).filter((g) => g.items.length > 0);
+  // A routine that is already on is not a draft any more. It stays visible only right after the
+  // owner turned it on here, so the "turned on" message can show.
+  const showRoutine =
+    routine !== null && (!routine.isActive || routineResult !== null);
   return (
     <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-3" aria-labelledby="fields-h">
-        <h2 id="fields-h" className="text-2xl font-bold text-primary">
-          {L.fieldsHeading}
-        </h2>
-        {fieldResult ? (
-          <p role="status" className="card-surface font-semibold">
-            {fieldResult}
-          </p>
-        ) : null}
-        {drafts.length === 0 ? (
-          <p className="card-surface">{L.reviewNone}</p>
-        ) : null}
-        {groups.map(({ group, items }) => (
-          <div
-            key={group}
-            role="group"
-            aria-labelledby={`group-${group}`}
-            className="card-surface flex flex-col gap-2"
-          >
-            <h3 id={`group-${group}`} className="text-lg font-bold">
-              {PROFILE_GROUP_LABELS[group as ProfileGroup].title}
-            </h3>
-            {items.map((d) => (
-              <label
-                key={d.id}
-                className="flex min-h-11 items-start gap-3 py-1"
-              >
-                <input
-                  type="checkbox"
-                  checked={ticked.has(d.id)}
-                  onChange={(e) =>
-                    setTicked((s) => {
-                      const next = new Set(s);
-                      if (e.target.checked) next.add(d.id);
-                      else next.delete(d.id);
-                      return next;
-                    })
-                  }
-                  className="mt-1 size-5 shrink-0"
-                />
-                <span className="flex flex-col">
-                  <span className="font-semibold">
-                    {fieldLabel(d.fieldKey)}
-                  </span>
-                  <span className="whitespace-pre-wrap">{d.value}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        ))}
-        {fieldMessage ? (
-          <p role="alert" className="font-semibold text-urgent">
-            {fieldMessage}
-          </p>
-        ) : null}
-        {drafts.length > 0 ? (
-          <Button
-            type="button"
-            onClick={confirm}
-            disabled={busy !== null}
-            className="btn-primary self-start"
-          >
-            {busy === "confirm" ? L.confirming : L.confirmSelected}
-          </Button>
-        ) : null}
-      </section>
-      <section className="flex flex-col gap-3" aria-labelledby="routine-h">
-        <h2 id="routine-h" className="text-2xl font-bold text-primary">
-          {L.routineReviewHeading}
-        </h2>
-        {!routine ? (
-          <p className="card-surface">{L.routineReviewNone}</p>
-        ) : null}
-        {routine ? (
-          <div className="card-surface flex flex-col gap-3">
-            <p className="font-bold">{routine.name}</p>
-            {routine.tasks.length === 0 ? (
-              <p>{ROUTINE_LABELS.empty}</p>
-            ) : (
-              <ul className="flex flex-col gap-1">
-                {routine.tasks.map((t) => (
-                  <li key={t.id}>
-                    <span className="font-semibold">{t.name}</span>
-                    <span className="text-muted">
-                      {" "}
-                      · {ROUTINE_LABELS.groups[t.timeGroup]}
-                      {t.dueTime ? ` · ${t.dueTime}` : ""}
-                      {t.isMedicationRelated ? " · Medication reminder" : ""}
+      {/* Each part shows only when it has something to review. The owner's own answers are
+          confirmed by the save, so "Profile details" is usually empty for the owner; it fills when
+          a family caregiver sent answers or the owner's confirm did not run. */}
+      {drafts.length === 0 && !showRoutine ? (
+        <p className="card-surface">{L.reviewNone}</p>
+      ) : null}
+      {drafts.length > 0 || fieldResult ? (
+        <section className="flex flex-col gap-3" aria-labelledby="fields-h">
+          <h2 id="fields-h" className="text-2xl font-bold text-primary">
+            {L.fieldsHeading}
+          </h2>
+          {fieldResult ? (
+            <p role="status" className="card-surface font-semibold">
+              {fieldResult}
+            </p>
+          ) : null}
+          {groups.map(({ group, items }) => (
+            <div
+              key={group}
+              role="group"
+              aria-labelledby={`group-${group}`}
+              className="card-surface flex flex-col gap-2"
+            >
+              <h3 id={`group-${group}`} className="text-lg font-bold">
+                {PROFILE_GROUP_LABELS[group as ProfileGroup].title}
+              </h3>
+              {items.map((d) => (
+                <label
+                  key={d.id}
+                  className="flex min-h-11 items-start gap-3 py-1"
+                >
+                  <input
+                    type="checkbox"
+                    checked={ticked.has(d.id)}
+                    onChange={(e) =>
+                      setTicked((s) => {
+                        const next = new Set(s);
+                        if (e.target.checked) next.add(d.id);
+                        else next.delete(d.id);
+                        return next;
+                      })
+                    }
+                    className="mt-1 size-5 shrink-0"
+                  />
+                  <span className="flex flex-col">
+                    <span className="font-semibold">
+                      {fieldLabel(d.fieldKey)}
                     </span>
-                    {t.details ? (
-                      <span className="block whitespace-pre-wrap text-muted">
-                        {t.details}
+                    <span className="whitespace-pre-wrap">{d.value}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          ))}
+          {fieldMessage ? (
+            <p role="alert" className="font-semibold text-urgent">
+              {fieldMessage}
+            </p>
+          ) : null}
+          {drafts.length > 0 ? (
+            <Button
+              type="button"
+              onClick={confirm}
+              disabled={busy !== null}
+              className="btn-primary self-start"
+            >
+              {busy === "confirm" ? L.confirming : L.confirmSelected}
+            </Button>
+          ) : null}
+        </section>
+      ) : null}
+      {showRoutine && routine ? (
+        <section className="flex flex-col gap-3" aria-labelledby="routine-h">
+          <h2 id="routine-h" className="text-2xl font-bold text-primary">
+            {L.routineReviewHeading}
+          </h2>
+          {routine ? (
+            <div className="card-surface flex flex-col gap-3">
+              <p className="font-bold">{routine.name}</p>
+              {routine.tasks.length === 0 ? (
+                <p>{ROUTINE_LABELS.empty}</p>
+              ) : (
+                <ul className="flex flex-col gap-1">
+                  {routine.tasks.map((t) => (
+                    <li key={t.id}>
+                      <span className="font-semibold">{t.name}</span>
+                      <span className="text-muted">
+                        {" "}
+                        · {ROUTINE_LABELS.groups[t.timeGroup]}
+                        {t.dueTime ? ` · ${t.dueTime}` : ""}
+                        {t.isMedicationRelated
+                          ? ` · ${L.medicationReminderTag}`
+                          : ""}
                       </span>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {routine.isActive ? (
-              <p role="status" className="font-semibold">
-                {routineResult ?? L.routineAlreadyOn}
-              </p>
-            ) : (
-              <>
-                <p>{L.routineReviewInactive}</p>
-                {replacesActive ? <p>{L.routineReviewReplaces}</p> : null}
-                {routineMessage ? (
-                  <p role="alert" className="font-semibold text-urgent">
-                    {routineMessage}
-                  </p>
-                ) : null}
-                <div className="flex flex-wrap gap-2">
-                  <Button asChild variant="outline">
-                    <Link
-                      href={`/more/intake/routine${reviewPath.slice("/more/intake/review".length)}`}
+                      {t.details ? (
+                        <span className="block whitespace-pre-wrap text-muted">
+                          {t.details}
+                        </span>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {routine.isActive ? (
+                <p role="status" className="font-semibold">
+                  {routineResult ?? L.routineAlreadyOn}
+                </p>
+              ) : (
+                <>
+                  <p>{L.routineReviewInactive}</p>
+                  {replacesActive ? <p>{L.routineReviewReplaces}</p> : null}
+                  {routineMessage ? (
+                    <p role="alert" className="font-semibold text-urgent">
+                      {routineMessage}
+                    </p>
+                  ) : null}
+                  <div className="flex flex-wrap gap-2">
+                    <Button asChild variant="outline">
+                      <Link
+                        href={`/more/intake/routine${reviewPath.slice("/more/intake/review".length)}`}
+                      >
+                        {L.routineEdit}
+                      </Link>
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={activate}
+                      disabled={busy !== null || routine.tasks.length === 0}
+                      className="btn-primary"
                     >
-                      {L.routineEdit}
-                    </Link>
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={activate}
-                    disabled={busy !== null || routine.tasks.length === 0}
-                    className="btn-primary"
-                  >
-                    {busy === "activate"
-                      ? L.routineActivating
-                      : L.routineActivate}
-                  </Button>
-                </div>
-              </>
-            )}
-          </div>
-        ) : null}
-      </section>
+                      {busy === "activate"
+                        ? L.routineActivating
+                        : L.routineActivate}
+                    </Button>
+                  </div>
+                </>
+              )}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
     </div>
   );
 }
