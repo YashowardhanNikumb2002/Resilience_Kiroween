@@ -229,7 +229,7 @@ describe("one tap from the bar (R14.3, R14.11)", () => {
       tag_keys: ["felt_close"],
     });
   });
-  it("only buttons on this bar, and a note only for a good moment", async () => {
+  it("any tag on the list (3.3: buttons under More save too), and a note only for a good moment", async () => {
     const hint = async (over: Record<string, unknown>) =>
       (
         await rpc("familyCaregiver", "quick_log_observation", {
@@ -239,9 +239,11 @@ describe("one tap from the bar (R14.3, R14.11)", () => {
           ...over,
         })
       ).error?.hint;
-    expect(await hint({ p_tag_key: "medication_declined" })).toBe(
-      "tag_not_on_bar",
-    );
+    // A tag the card tests below do not count, so this saved moment does not change them.
+    expect(
+      await hint({ p_tag_key: "changes_around_meals_or_activities" }),
+    ).toBeUndefined();
+    expect(await hint({ p_tag_key: "not_a_tag" })).toBe("tag_unknown");
     expect(await hint({ p_note: "He was upset." })).toBe("note_not_allowed");
   });
   it("a retried tap returns the same record, and only to the person who tapped", async () => {

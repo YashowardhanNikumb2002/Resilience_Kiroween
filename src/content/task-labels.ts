@@ -9,7 +9,6 @@ export const TASK_LABELS = {
   tasksTitle: "Tasks",
   planTitle: "Today's plan",
   planEmpty: "No tasks are planned for today.",
-  fewerTasksLine: "A day with fewer tasks done can still be a good day.",
   openTasks: "View tasks",
   recordedCount: (done: number, total: number) =>
     `${done} of ${total} tasks recorded today`,

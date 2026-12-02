@@ -10,8 +10,8 @@ import type { Fmt } from "./format";
 
 /**
  * A submitted handoff as this person may see it (tasks 3.6 and 3.7, R5.5, R5.7, R5.11, R5.12).
- * The data comes from read_handoff(), which leaves out what a helper may not see; this view only
- * says that some parts are not shared. Each task shows its status and its support level, and a
+ * The data comes from read_handoff() and handoff_signoff(), which leave out the parts this reader
+ * may not see (R20); this view only says that some parts are not shared. Each task shows its status and its support level, and a
  * support level only where the database recorded one. Addenda come last, with author and time.
  */
 const tagLabel = (key: string) =>
@@ -32,12 +32,35 @@ export function HandoffView({
   footer?: ReactNode;
 }) {
   const nameOf = (id: string) => names.get(id) ?? SHIFT_LABELS.someone;
+  const signoff = handoff.signoff ?? null;
+  // OD-44 handoffs (task 3.10) have a note and initials instead of the old text sections. The old
+  // sections show only for handoffs written before, and only those with something in them.
+  const legacy = !signoff?.signed_initials;
   const sections = (
     Object.keys(SHIFT_LABELS.handoffSections) as (keyof Handoff &
       keyof typeof SHIFT_LABELS.handoffSections)[]
   )
     // A section not shared with this helper is left out, not shown as empty.
-    .filter((key) => !(handoff.hidden_sections ?? []).includes(key));
+    .filter((key) => !(handoff.hidden_sections ?? []).includes(key))
+    .filter((key) => legacy || Boolean(handoff[key]));
+  const taskLine = (t: {
+    task_name: string;
+    status: string | null;
+    not_done_choices: string[] | null;
+  }) => {
+    const reasons = (t.not_done_choices ?? [])
+      .map((r) => fromMap(LABELS.notDoneChoice as Record<string, string>, r))
+      .join(", ");
+    const status = t.status
+      ? fromMap(LABELS.taskStatus as Record<string, string>, t.status)
+      : HANDOFF_LABELS.notRecorded;
+    return reasons ? `${status} (${reasons})` : status;
+  };
+  // Something is left out for this reader: an old section, or an OD-44 part (R20).
+  const somethingHidden =
+    (handoff.hidden_sections ?? []).length > 0 ||
+    (handoff.hidden_parts ?? []).length > 0 ||
+    (signoff?.hidden_parts ?? []).length > 0;
   const toFinish = (handoff.observations ?? []).filter(
     (o) => o.needs_finishing,
   );
@@ -51,6 +74,49 @@ export function HandoffView({
             `${fmt.date(handoff.submitted_at)}, ${fmt.time(handoff.submitted_at)}`,
           )}
         </p>
+      )}
+      {signoff?.note && (
+        <div className="flex flex-col gap-1">
+          <h3 className="font-semibold">{HANDOFF_LABELS.noteHeading}</h3>
+          <p className="whitespace-pre-line">{signoff.note}</p>
+        </div>
+      )}
+      {signoff && signoff.added.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <h3 className="font-semibold">{HANDOFF_LABELS.addedHeading}</h3>
+          <ul className="flex flex-col gap-1">
+            {signoff.added.map((t, i) => (
+              <li key={i}>
+                <span className="font-semibold">{t.task_name}</span>
+                {" · "}
+                {t.is_medication_related
+                  ? SHIFT_LABELS.kind.medication_check
+                  : t.status === "declined"
+                    ? HANDOFF_LABELS.offerAgain
+                    : taskLine(t)}
+                {t.is_medication_related && (
+                  <span className="block">
+                    {STANDARD_TEXTS.medicationUncertainty.text}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {signoff?.not_added && signoff.not_added.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <h3 className="font-semibold">{HANDOFF_LABELS.notAddedHeading}</h3>
+          <ul className="flex flex-col gap-1">
+            {signoff.not_added.map((t, i) => (
+              <li key={i}>
+                <span className="font-semibold">{t.task_name}</span>
+                {" · "}
+                {taskLine(t)}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {sections.map((key) => (
         <div key={key} className="flex flex-col gap-1">
@@ -83,10 +149,12 @@ export function HandoffView({
                 <li key={i} className="rounded-2xl border border-border p-3">
                   <p className="font-semibold">{item.task_name}</p>
                   <p>
-                    {fromMap(
-                      LABELS.taskStatus as Record<string, string>,
-                      item.status,
-                    )}
+                    {item.status
+                      ? fromMap(
+                          LABELS.taskStatus as Record<string, string>,
+                          item.status,
+                        )
+                      : HANDOFF_LABELS.notRecorded}
                     {support && ` · ${HANDOFF_LABELS.supportLevel}: ${support}`}
                   </p>
                   {reasons && (
@@ -126,7 +194,7 @@ export function HandoffView({
           {SHIFT_LABELS.observationsToFinish}: {toFinish.length}
         </p>
       )}
-      {(handoff.hidden_sections ?? []).length > 0 && (
+      {somethingHidden && (
         <p className="text-sm text-muted">{SHIFT_LABELS.hiddenSections}</p>
       )}
       {(handoff.addenda ?? []).length > 0 && (
@@ -142,6 +210,14 @@ export function HandoffView({
             </p>
           ))}
         </div>
+      )}
+      {signoff?.signed_initials && signoff.signed_at && (
+        <p className="text-sm text-muted">
+          {HANDOFF_LABELS.signedBy(
+            signoff.signed_initials,
+            `${fmt.date(signoff.signed_at)}, ${fmt.time(signoff.signed_at)}`,
+          )}
+        </p>
       )}
       {footer}
     </div>

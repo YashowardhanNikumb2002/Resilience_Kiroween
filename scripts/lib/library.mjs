@@ -7,6 +7,7 @@
 import { scanSource } from "./wording.mjs";
 
 const SLUG = /^[a-z0-9-]{1,80}$/;
+const TAG = /^[a-z][a-z0-9_]{1,40}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const STATUSES = ["draft", "approved", "retired"];
 const SCENARIOS = [
@@ -133,6 +134,17 @@ export function checkLibrary(lib, text) {
       )
     )
       add(where, "match_keywords must be a list of word groups");
+    if (
+      c?.match_tags != null &&
+      !(
+        Array.isArray(c.match_tags) &&
+        c.match_tags.every((t) => typeof t === "string" && TAG.test(t))
+      )
+    )
+      add(
+        where,
+        "match_tags must be a list of tag keys, like distress_during_hygiene",
+      );
     const options = Array.isArray(c?.options) ? c.options : [];
     if (c?.options != null && !Array.isArray(c.options))
       add(where, "options must be a list");

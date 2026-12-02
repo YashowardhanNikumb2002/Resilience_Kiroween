@@ -1,0 +1,4 @@
+### 2026-12-01 · Yash · Task 1.13 data half: the owner's first-time setup
+- Kiro used the `context-gatherer` sub-agent's map of the open branches to confirm that no branch has a `/setup` route. It then built the data half on `main`, so the work stays clear of Suchith's screens.
+- Kiro chose to store no step state: `owner_setup_progress()` reads each step from the real records, so an owner who stops always comes back to the first open step. Only `care_circles.setup_finished_at` is stored, set by `finish_owner_setup()`. A circle with a `demo_key` skips the setup.
+- Kiro wrote the step order and loader in `src/lib/owner-setup.ts` and `src/server/owner-setup.ts`, 5 unit tests and a security-rule test file. All tests pass locally. Not done: the screen and the step labels, which need Nishita's wording.

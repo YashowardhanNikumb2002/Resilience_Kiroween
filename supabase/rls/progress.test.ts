@@ -17,6 +17,7 @@ import {
   type Persona,
   type SeededCircle,
 } from "./harness";
+import { signAndSubmit } from "./handoff-helpers";
 
 let h: Harness;
 let circle: SeededCircle;
@@ -193,10 +194,7 @@ beforeAll(async () => {
     p_next_shift_priorities: "Offer the walk.",
   })) as { id: string; version: number };
   ids.handoff = draft.id;
-  await must("familyCaregiver", "submit_handoff", {
-    p_handoff_id: draft.id,
-    p_expected_version: draft.version,
-  });
+  await signAndSubmit(h.people.familyCaregiver.client, draft.id, "SC");
   await must("owner", "mark_handoff_read", { p_handoff_id: draft.id });
   ids.carried = (
     await db.query(

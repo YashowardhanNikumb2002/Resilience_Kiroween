@@ -7,12 +7,14 @@ import { formatters } from "@/components/shift/format";
 import { HandoffForm } from "@/components/shift/HandoffForm";
 import { HandoffView } from "@/components/shift/HandoffView";
 import { ShiftNotice } from "@/components/shift/ShiftNotice";
+import { SubmittedFocus } from "@/components/shift/SubmittedFocus";
 import { HANDOFF_LABELS, SHIFT_LABELS } from "@/content/shift-labels";
 import { isUuid } from "@/server/member-api";
 import { loadHandoffForm } from "@/server/handoff-form";
 
-// The end-of-shift handoff (task 3.7, R5.4 to R5.7, R5.11, R5.13, R5.14, J1 step 8). A draft is
-// pre-filled from the shift's records and autosaved. Once submitted, the handoff is shown as it
+// The end-of-shift handoff (tasks 3.7 and 3.10, OD-44, R5.4 to R5.8, R5.11, R5.13, R5.14, J1
+// step 8). The summary comes from the shift's records; the caregiver chooses what goes on, may
+// write one note, and signs with initials. The note and choices autosave. Once submitted, the handoff is shown as it
 // was handed over, and only an addendum or an "add to profile" note can follow it.
 export const dynamic = "force-dynamic";
 
@@ -57,7 +59,11 @@ export default async function HandoffPage({
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
         <Back />
-        <h1 className="text-[1.75rem] font-bold leading-tight text-primary">
+        <h1
+          id="handoff-heading"
+          tabIndex={-1}
+          className="text-[1.75rem] font-bold leading-tight text-primary focus:outline-none"
+        >
           {data.status === "submitted"
             ? HANDOFF_LABELS.submittedTitle
             : HANDOFF_LABELS.title}
@@ -70,24 +76,23 @@ export default async function HandoffPage({
             fmt.time(shift.ends_at),
           )}
         </p>
-        {data.status === "draft" && (
-          <p className="text-muted">{HANDOFF_LABELS.intro}</p>
-        )}
       </header>
 
       {data.status === "draft" ? (
         <HandoffForm
           shiftId={shift.id}
+          timeZone={data.timeZone}
           initialDraft={data.draft}
           initialValues={data.values}
+          tasks={data.tasks}
+          moments={data.moments}
+          next={data.next}
           people={data.people}
-          toFinish={data.toFinish}
-          helperSections={data.helperSections}
-          medicationInExceptions={data.medicationInExceptions}
           userId={data.userId}
         />
       ) : (
         <>
+          <SubmittedFocus shiftId={shift.id} headingId="handoff-heading" />
           {!data.mine && (
             <p className="font-semibold">{HANDOFF_LABELS.otherSubmitted}</p>
           )}
