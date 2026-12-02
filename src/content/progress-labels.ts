@@ -44,6 +44,8 @@ export const PROGRESS_LABELS = {
   aiChip: "Written by AI",
   // ---- Evidence drawer (R8.2, R8.7) ----------------------------------------------------------
   evidenceSummary: "See the entries",
+  /** The drawer link under the week summary, as in the mockup (draft, Nishita). */
+  evidenceSummaryBasedOn: "See what this is based on",
   evidenceHeading: "Entries behind this",
   evidenceNone: "No entries are linked to this.",
   recordedByOne: (name: string, when: string) => `${name}, ${when}`,

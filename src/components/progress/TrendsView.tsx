@@ -125,6 +125,7 @@ export function TrendsView({ data }: { data: Trends }) {
       <TrendSection
         title={L.summaryTitle(data.days)}
         state={s.summary}
+        evidenceLabel={L.evidenceSummaryBasedOn}
         {...common}
       >
         {(ok) => <p className="text-lg">{ok.text}</p>}
