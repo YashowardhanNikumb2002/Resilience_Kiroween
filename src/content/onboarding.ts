@@ -52,12 +52,13 @@ export const STAGE_ONE_INTRO =
 export const ONBOARDING_SECTION_TEXT: Partial<
   Record<OnboardingPartKey, readonly string[]>
 > = {
-  // Approved by Nishita on 2026-11-28. One line for each paragraph.
+  // Approved by Nishita on 2026-11-28. One line for each paragraph. The last sentence is her
+  // wording of 2026-11-30 (docs/decisions/blockers-pack-2-answers-2026-11-30.md).
   understand_change: [
     "Alzheimer's changes the brain over time. It can affect memory, words, daily routines, judgment and feelings. The person may ask the same question again, lose track of time, or find a familiar task hard. Some days are better than others, and for some people late afternoon and evening are harder.",
     "These changes are part of the condition. They are not the person being difficult, and they are not something you did wrong.",
     "Much stays: their likes, their history, their humor, and the need to feel safe, useful and respected. Feelings often last longer than the memory of what happened.",
-    "A slow change over weeks is worth writing down and sharing with the care team. A sudden change is different. New confusion, a fall, or a big change from their usual self means contacting their clinician right away.",
+    "A slow change over weeks is worth writing down and sharing with the care team. A sudden change is different. If a change is sudden, such as new confusion, a fall, or a big change from their usual self, contact their clinician right away.",
   ],
   // Approved by Nishita on 2026-11-28. One line for each paragraph.
   support_a_choice: [
@@ -78,7 +79,7 @@ export const ONBOARDING_SECTION_PLACEHOLDER =
 /**
  * The quick tour on step 2 (2026-11-29, Suchith): one card for each item of the bar at the bottom,
  * in the order of NAV_ITEMS, keyed by its address. Pictures and words only: nothing here is a
- * link or saves a record. Draft wording for Nishita, about 150 words, within the budget above. The Shift card ends with her approved Handoff line (2026-11-29) and the Log a moment card is her wording; the other cards are still drafts.
+ * link or saves a record. Draft wording for Nishita, about 150 words, within the budget above. The Shift card ends with her approved Handoff line (2026-11-29) and the Log a moment card is her wording; the other cards are still drafts. The Tasks card's last sentence is her wording of 2026-11-30.
  *
  * This replaced the four earlier tour cards ("Today", "A hard moment?", "Handoff" and "Little i
  * buttons"). "Handoff" and "Little i buttons" were approved by Nishita on 2026-11-28, so the
@@ -96,15 +97,21 @@ export const ONBOARDING_TOUR = {
     },
     "/tasks": {
       title: "Tasks",
-      text: "Today's plan in the morning, afternoon and evening. Tap a task and choose what happened. If it was done, choose how much help it took. Support level is not a grade.",
+      text: "Today's plan in the morning, afternoon and evening. Tap a task and choose what happened. If it was done, choose how much help it took. Support level is not used as grading.",
     },
     "/shift": {
       title: "Shift",
       // The last sentence is Nishita's approved Handoff line of 2026-11-29, as written.
       text: "Start your shift here and read what the last caregiver left for you. At the end of a shift, the handoff shows what you recorded. Choose which unfinished tasks go to the next caregiver, add a note if you like, and sign with your initials.",
     },
+    // Task 3.11 added the Schedule tab next to Shift (#139). Draft, for Nishita.
+    "/schedule": {
+      title: "Schedule",
+      text: 'The week\'s shifts by day, and who works each one. Your own shifts are marked "Your shift". The owner makes the schedule.',
+    },
+    // The tab is "Trends" since OD-45 (#141). The address stays /progress.
     "/progress": {
-      title: "Progress",
+      title: "Trends",
       text: "What caregivers recorded over the past days and weeks. It describes what was recorded. It does not diagnose or explain why something changed.",
     },
     "/more": {
@@ -113,11 +120,10 @@ export const ONBOARDING_TOUR = {
     },
   },
   // Log a moment is a button above the bar, not a bar item, so it has its own card (shown after
-  // the five bar cards, with the `suggestion` icon). Nishita's wording of 2026-11-29, as she wrote
-  // it. Open check with her: "For any moments" may become "For a hard moment" (Yash's proposal),
-  // because only a hard moment shows ideas. Change it here only.
+  // the six bar cards, with the `suggestion` icon). Nishita's wording of 2026-11-29, with her
+  // change of 2026-11-30 ("For a hard moment"), as she wrote it.
   logAMoment: {
     title: "Log a moment: good or hard",
-    text: 'Tap "Log a moment" to save the moment. For any moments, it shows ideas from approved sources to help you log. Logged moments will be saved and you can add details to finish the note later.',
+    text: 'Tap "Log a moment" to save the moment. For a hard moment, it shows ideas from approved sources to help you log. Logged moments will be saved and you can add details to finish the note later.',
   },
 } as const;

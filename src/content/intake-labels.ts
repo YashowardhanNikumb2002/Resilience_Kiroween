@@ -355,7 +355,8 @@ export const INTAKE_LABELS = {
   availabilityDays: "Days",
   availabilityFrom: "From",
   availabilityTo: "To",
-  limitsLabel: "Limits",
+  // Nishita's wording of 2026-11-30 (docs/decisions/blockers-pack-2-answers-2026-11-30.md).
+  limitsLabel: "Limits (for example, no overnights)",
   limitsHelp: "For example: not on weekday mornings, or no lifting.",
   availabilitySave: "Save",
   availabilitySaving: "Saving",
