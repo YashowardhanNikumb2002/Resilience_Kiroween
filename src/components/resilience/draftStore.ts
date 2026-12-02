@@ -45,3 +45,5 @@ export const writeDraft = (key: string, value: unknown) =>
   run("readwrite", (s) => s.put(value, key));
 export const removeDraft = (key: string) =>
   run("readwrite", (s) => s.delete(key));
+/** Removes every draft on this device. Called at sign-out so the next person never sees them. */
+export const clearAllDrafts = () => run("readwrite", (s) => s.clear());

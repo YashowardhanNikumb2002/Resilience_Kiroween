@@ -88,6 +88,14 @@ export const STANDARD_TEXTS = {
   ),
   carriedOverHeading: approved("Carried over", "R5.8, OD-27"),
   markReadButton: approved("I've read this", "R5.9, OD-27"),
+  // Draft until Nishita approves this exact text (review on #120): OD-38 (2026-11-25) approves having
+  // the line, and no decision record has its wording yet. Shown on the Today and Tasks screens
+  // (R4.16 names the day screen; Nishita to confirm both).
+  fewerTasksLine: {
+    text: "A day with fewer tasks done can still be a good day.",
+    source: "R4.16, OD-38",
+    status: "draft",
+  },
   // Task 4.5 and 3.3. Neutral on purpose: a tip and what happened next are shown side by side,
   // never as cause and result (R7.11, R14.8). No "worked", "result" or "effective" in this flow.
   // Approved by Nishita on 2026-11-30 (blockers pack 2). "Record what happened" and the
