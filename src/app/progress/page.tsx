@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { CountsProgress } from "@/components/progress/CountsProgress";
 import { PeriodPicker } from "@/components/progress/PeriodPicker";
 import { ProgressNotice } from "@/components/progress/ProgressNotice";
+import { SharedWith } from "@/components/progress/SharedWith";
 import { TrendsView } from "@/components/progress/TrendsView";
 import { PROGRESS_LABELS as L } from "@/content/progress-labels";
 import { STANDARD_TEXTS } from "@/content/standard-texts";
@@ -28,6 +29,9 @@ export default async function ProgressPage({
           {L.title}
         </h1>
         <PeriodPicker days={data.days} />
+        {data.view === "trends" && data.sharedWith && (
+          <SharedWith names={data.sharedWith} />
+        )}
       </header>
       {data.view === "trends" ? (
         <TrendsView data={data} />

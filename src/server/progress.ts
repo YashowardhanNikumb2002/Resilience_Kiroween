@@ -61,6 +61,11 @@ export type ProgressData =
       evidence: Record<string, EvidenceEntry>;
       /** "Try this in the plan" shows only to someone who may save the routine (R20). */
       canEditPlan: boolean;
+      /**
+       * For the owner only: the names of the other members with "Can see trends" on (R8.13), for
+       * the "Shared with" line. Null for anyone else, who gets no line.
+       */
+      sharedWith: string[] | null;
     }
   | {
       status: "ok";
@@ -125,7 +130,7 @@ export async function loadProgress(
   if (me.status === "signed_out") return { status: "signed_out" };
   if (me.status === "not_member") return { status: "not_member" };
   if (me.status !== "ok") return { status: "error" };
-  const { supabase, circleId, role } = me;
+  const { supabase, circleId, role, userId } = me;
   try {
     const days = parseDays(rawDays);
     const [circle, access, editPlan] = await Promise.all([
@@ -174,6 +179,7 @@ export async function loadProgress(
       members,
       person,
       whatMatters,
+      sharing,
     ] = await Promise.all([
       supabase
         .from("task_definitions")
@@ -229,6 +235,19 @@ export async function loadProgress(
         .eq("field_key", "what_matters_to_me")
         .eq("review_status", "confirmed")
         .maybeSingle(),
+      // Who else the owner shares the screen with. Only the owner gets the line, so only the
+      // owner runs the read (owners can read every membership of their circle).
+      role === "owner"
+        ? supabase
+            .from("memberships")
+            .select("user_id")
+            .eq("circle_id", circleId)
+            .eq("can_see_trends", true)
+            .neq("role", "owner")
+            .neq("user_id", userId)
+            .is("removed_at", null)
+            .order("created_at")
+        : Promise.resolve(null),
     ]);
     if (
       defs.error ||
@@ -237,7 +256,8 @@ export async function loadProgress(
       carried.error ||
       continuity.error ||
       members.error ||
-      person.error
+      person.error ||
+      sharing?.error
     )
       return { status: "error" };
 
@@ -275,7 +295,11 @@ export async function loadProgress(
     });
 
     // The entries behind every section, with who recorded each and when (R8.2, R8.7).
+    const sharedIds = sharing
+      ? (sharing.data ?? []).map((m) => m.user_id as string)
+      : null;
     const names = await namesFor(supabase, [
+      ...(sharedIds ?? []),
       ...entryRows.map((e) => e.created_by),
       ...momentRows.map((m) => m.created_by),
       ...carriedRows.flatMap((c) =>
@@ -351,6 +375,9 @@ export async function loadProgress(
       escalationEntryIds: facts.escalationEntryIds,
       evidence,
       canEditPlan: editPlan.data === true,
+      sharedWith: sharedIds
+        ? sharedIds.map((id) => names.get(id) || L.memberFallback)
+        : null,
     };
   } catch {
     return { status: "error" };
