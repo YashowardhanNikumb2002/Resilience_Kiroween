@@ -9,10 +9,10 @@ import type { TrendSectionKey } from "./sections";
 import type { TrendValidation } from "./validate";
 
 /**
- * Short drop codes for the AI week summary (task 5.3, R8.27, S-8). When a section or an inference
- * is dropped, the server logs one code with the section name and never any text, so a live run
- * shows why something did not appear. Every code comes from the fixed list below, which the safe
- * logger checks against (`safe-log.ts`).
+ * Short drop codes for the AI week summary (task 5.3, R8.27, S-8). When a section, a list item or
+ * an inference is dropped, the server logs one code with the section name and never any text, so
+ * a live run shows why something did not appear. Every code comes from the fixed list below,
+ * which the safe logger checks against (`safe-log.ts`).
  */
 const TEXT_RULES = [
   ...AI_OUTPUT_PATTERNS,
@@ -25,6 +25,7 @@ const TEXT_RULES = [
     "state_word",
     "number",
     "numbers_per_sentence",
+    "tasks_per_sentence",
     "support_count",
     "help_across_tasks",
     "placeholder",
@@ -46,6 +47,7 @@ export const TREND_DROP_CODES = [
   "section_fixed",
   "duplicate",
   "item_mismatch",
+  "no_item_passed",
   "entry_mismatch",
   "suggestion_rule",
   "other",
@@ -55,7 +57,7 @@ export type TrendDropCode = string;
 /** The section names as the log writes them (the model's names for inferences). */
 export type TrendDropSection = InferenceSection | "unknown";
 export type TrendDrop = {
-  item: "section" | "inference";
+  item: "section" | "item" | "inference";
   section: TrendDropSection;
   code: TrendDropCode;
 };
@@ -65,6 +67,7 @@ const TEXT_REASONS: Record<string, string> = {
   state_word: "state_word",
   number: "number",
   too_many_numbers: "numbers_per_sentence",
+  too_many_tasks: "tasks_per_sentence",
   support_count: "support_count",
   help_across_tasks: "help_across_tasks",
   placeholder: "placeholder",
@@ -100,6 +103,7 @@ const REASONS: Record<string, string> = {
   duplicate: "duplicate",
   unknown_item: "item_mismatch",
   items_differ: "item_mismatch",
+  no_item_passed: "no_item_passed",
   entry_id: "entry_mismatch",
   suggestion_not_allowed: "suggestion_rule",
   suggestion_source: "suggestion_rule",
@@ -124,7 +128,10 @@ const SECTION_NAMES: Record<TrendSectionKey, InferenceSection> = {
 /** Reasons that are not drops: the section had nothing for the AI to word (R8.9). */
 const NOT_A_DROP = new Set(["not_enough", "nothing_to_word"]);
 
-/** One drop per dropped section and per dropped inference, in a fixed order. */
+/**
+ * One drop per dropped section, per dropped "What went well" or "What might need a change" item
+ * and per dropped inference, in a fixed order.
+ */
 export function trendDrops(v: TrendValidation): TrendDrop[] {
   const drops: TrendDrop[] = [];
   for (const key of Object.keys(SECTION_NAMES) as TrendSectionKey[]) {
@@ -136,6 +143,8 @@ export function trendDrops(v: TrendValidation): TrendDrop[] {
       code: dropCode(reason),
     });
   }
+  for (const d of v.droppedItems)
+    drops.push({ item: "item", section: d.section, code: dropCode(d.reason) });
   for (const d of v.droppedInferences)
     drops.push({
       item: "inference",

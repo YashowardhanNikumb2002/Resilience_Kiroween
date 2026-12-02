@@ -3,10 +3,13 @@
  * **Validates: Requirements 8.15, 8.16, 8.18, 8.19, 8.20, 8.22, 8.23, 8.25, 8.27**
  *
  * For any facts object and any model output, `validateTrendOutput` accepts only output whose
- * entry ids all come from the facts, whose `needs_change` items all match the rule-selected items,
- * whose suggestions appear only on items allowed one and cite a supplied card id or `own_pattern`,
- * and whose text passes every pattern list. For any rejected section the screen shows the
- * fixed-sentence version. The request built from the rows never holds free text, a name, who
+ * entry ids all come from the facts, whose `needs_change` items each match a rule-selected item
+ * (at most once), whose suggestions appear only on items allowed one and cite a supplied card id
+ * or `own_pattern`, and whose text passes every pattern list (at most one number and two task
+ * names per sentence). In "What went well" and "What might need a change" a failing item is
+ * dropped and the passing items stay; on the screen every selected "What might need a change"
+ * item still shows, with its fixed sentence when its AI wording was dropped. For any rejected
+ * section the screen shows the fixed-sentence version. The request built from the rows never holds free text, a name, who
  * recorded an entry or a caregiver role key. An inference is shown only when `verifyClaim`
  * accepts its claim and an independent evaluation of the claim agrees (task 5.3, 2026-12-02):
  * mismatched ids, fewer than 3 matching entries, an unknown field or value, or a wrong count or
@@ -300,6 +303,7 @@ type Mutation =
   | { kind: "unknown_went_well_key" }
   | { kind: "help_across_tasks"; section: TrendSectionKey }
   | { kind: "caveat_only" }
+  | { kind: "three_tasks"; section: TrendSectionKey }
   | { kind: "wrong_shape"; section: TrendSectionKey };
 const mutationArb: fc.Arbitrary<Mutation> = fc.oneof(
   fc.constant({ kind: "none" } as const),
@@ -328,42 +332,59 @@ const mutationArb: fc.Arbitrary<Mutation> = fc.oneof(
     section: fc.constantFrom(...TREND_SECTION_KEYS),
   }),
   fc.record({
+    kind: fc.constant("three_tasks" as const),
+    section: fc.constantFrom(...TREND_SECTION_KEYS),
+  }),
+  fc.record({
     kind: fc.constant("wrong_shape" as const),
     section: fc.constantFrom(...TREND_SECTION_KEYS),
   }),
 );
 
-/** Applies the fault. Returns the section it must break, or null when it changes nothing. */
-function mutate(
-  a: Answer,
-  m: Mutation,
-  f: WeekSummaryFacts,
-): TrendSectionKey | null {
+/**
+ * What a fault must break: a whole section, or one item of "What went well" or "What might need
+ * a change" (by its key), which is dropped while the other items stay. `duplicate` means the
+ * second copy of an item is dropped and the first stays.
+ */
+type Broken =
+  | { section: TrendSectionKey; item?: undefined }
+  | { section: "wentWell" | "needsChange"; item: string; duplicate?: boolean };
+/** Applies the fault. Returns what it must break, or null when it changes nothing. */
+function mutate(a: Answer, m: Mutation, f: WeekSummaryFacts): Broken | null {
   const nc = a.needs_change;
+  /** Adds text to the section, or to the first item of a list; says what that breaks. */
+  const addText = (section: TrendSectionKey, w: string): Broken | null => {
+    if (section === "summary") a.summary += w;
+    else if (section === "timesOfDay") a.times_of_day.text += w;
+    else if (section === "wentWell" && a.went_well.length) {
+      a.went_well[0].text += w;
+      return { section, item: a.went_well[0].key };
+    } else if (section === "needsChange" && nc.length) {
+      nc[0].text += w;
+      return { section, item: nc[0].task_key };
+    } else return null;
+    return { section };
+  };
   switch (m.kind) {
     case "none":
       return null;
-    case "word": {
-      const w = ` ${m.word}.`;
-      if (m.section === "summary") a.summary += w;
-      else if (m.section === "timesOfDay") a.times_of_day.text += w;
-      else if (m.section === "wentWell" && a.went_well.length)
-        a.went_well[0].text += w;
-      else if (m.section === "needsChange" && nc.length) nc[0].text += w;
-      else return null;
-      return m.section;
-    }
+    case "word":
+      return addText(m.section, ` ${m.word}.`);
     case "foreign_id":
-      if (m.section === "wentWell" && a.went_well.length)
+      if (m.section === "wentWell" && a.went_well.length) {
         a.went_well[0].entry_ids.push("e-not-in-facts");
-      else if (m.section === "needsChange" && nc.length)
+        return { section: m.section, item: a.went_well[0].key };
+      }
+      if (m.section === "needsChange" && nc.length) {
         nc[0].entry_ids.push("e-not-in-facts");
-      else return null;
-      return m.section;
-    case "drop_item":
-      if (!nc.length) return null;
-      nc.pop();
-      return "needsChange";
+        return { section: m.section, item: nc[0].task_key };
+      }
+      return null;
+    case "drop_item": {
+      // Not a fault of the item: the missing item keeps its fixed sentence on the screen.
+      const gone = nc.pop();
+      return gone ? { section: "needsChange", item: gone.task_key } : null;
+    }
     case "extra_item":
       nc.push({
         task_key: "task_99",
@@ -372,11 +393,11 @@ function mutate(
         entry_ids: [],
         suggestion: null,
       });
-      return "needsChange";
+      return { section: "needsChange", item: "task_99" };
     case "duplicate_item":
       if (!nc.length) return null;
       nc.push(structuredClone(nc[0]));
-      return "needsChange";
+      return { section: "needsChange", item: nc[0].task_key, duplicate: true };
     case "suggest_on_blocked": {
       const i = f.needs_change_items.findIndex((x) => x.no_suggestion);
       if (i < 0) return null;
@@ -384,7 +405,7 @@ function mutate(
         text: "Another time may be worth a try.",
         source: "own_pattern",
       };
-      return "needsChange";
+      return { section: "needsChange", item: nc[i].task_key };
     }
     case "unknown_card": {
       const i = f.needs_change_items.findIndex((x) => !x.no_suggestion);
@@ -393,7 +414,7 @@ function mutate(
         text: "Another time may be worth a try.",
         source: "card-unknown",
       };
-      return "needsChange";
+      return { section: "needsChange", item: nc[i].task_key };
     }
     case "own_pattern_without_days": {
       const i = f.needs_change_items.findIndex(
@@ -404,11 +425,11 @@ function mutate(
         text: "Look at the days it was done.",
         source: "own_pattern",
       };
-      return "needsChange";
+      return { section: "needsChange", item: nc[i].task_key };
     }
     case "too_long":
       a.summary = Array.from({ length: 81 }, () => "word").join(" ");
-      return "summary";
+      return { section: "summary" };
     case "help_across_tasks": {
       // Help pooled across two tasks, or across "tasks", with no number (R4.9, R8.18).
       const keys = f.tasks.map((x) => x.task_key);
@@ -416,23 +437,26 @@ function mutate(
         keys.length >= 2
           ? ` {task:${keys[0]}} and {task:${keys[1]}} went ahead with help.`
           : " Most tasks went ahead with a bit more help.";
-      if (m.section === "summary") a.summary += w;
-      else if (m.section === "timesOfDay") a.times_of_day.text += w;
-      else if (m.section === "wentWell" && a.went_well.length)
-        a.went_well[0].text += w;
-      else if (m.section === "needsChange" && nc.length) nc[0].text += w;
-      else return null;
-      return m.section;
+      return addText(m.section, w);
+    }
+    case "three_tasks": {
+      // A list of three task names in one sentence: groups, not lists.
+      const keys = f.tasks.map((x) => x.task_key);
+      if (keys.length < 3) return null;
+      return addText(
+        m.section,
+        ` {task:${keys[0]}}, {task:${keys[1]}} and {task:${keys[2]}} went ahead.`,
+      );
     }
     case "caveat_only":
       // Only the server's caveat is left once it is taken out: nothing of the model's to show.
       a.times_of_day.text =
         "They may not be connected, and this does not explain why.";
-      return "timesOfDay";
+      return { section: "timesOfDay" };
     case "unknown_went_well_key":
       if (!a.went_well.length) return null;
       a.went_well[0].key = "made_up";
-      return "wentWell";
+      return { section: "wentWell", item: "made_up" };
     case "wrong_shape": {
       const r = a as unknown as Record<string, unknown>;
       const field = {
@@ -442,7 +466,7 @@ function mutate(
         timesOfDay: "times_of_day",
       }[m.section];
       r[field] = 42;
-      return m.section;
+      return { section: m.section };
     }
   }
 }
@@ -469,7 +493,10 @@ function textOk(t: string, f: WeekFacts): boolean {
 }
 const ORACLE_NUMBER_WORDS =
   /\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|once|twice|thrice)\b/gi;
-/** One sentence: at most one number, and help is never next to two tasks or "tasks". */
+/**
+ * One sentence: at most one number, at most two task names, and help is never next to two tasks
+ * or "tasks".
+ */
 function sentenceOk(sentence: string): boolean {
   const tasks = new Set(
     [...sentence.matchAll(/\{task:([^{}]+)\}/g)].map((m) => m[1]),
@@ -480,7 +507,9 @@ function sentenceOk(sentence: string): boolean {
     (bare.match(ORACLE_NUMBER_WORDS) ?? []).length;
   const help = /\b(?:help|assist|cue|support)/i.test(bare);
   return (
-    numbers <= 1 && !(help && (tasks.size >= 2 || /\btasks\b/i.test(bare)))
+    numbers <= 1 &&
+    tasks.size <= 2 &&
+    !(help && (tasks.size >= 2 || /\btasks\b/i.test(bare)))
   );
 }
 const CAVEAT = "They may not be connected, and this does not explain why.";
@@ -503,7 +532,13 @@ function assertGrounded(
   }
   if (out.went_well !== null) {
     expect(fixed.wentWell.status).toBe("ok");
+    expect(out.went_well.length).toBeGreaterThan(0);
     expect(out.went_well.length).toBeLessThanOrEqual(4);
+    const keys = out.went_well.map((i) => i.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    if (fixed.wentWell.status === "ok")
+      for (const k of keys)
+        expect(fixed.wentWell.items.map((i) => i.key)).toContain(k);
     for (const i of out.went_well) {
       expect(i.entry_ids.every((x) => ids.has(x))).toBe(true);
       expect(textOk(i.title, facts) && textOk(i.text, facts)).toBe(true);
@@ -511,9 +546,11 @@ function assertGrounded(
   }
   if (out.needs_change !== null) {
     expect(fixed.needsChange.status).toBe("ok");
-    expect(out.needs_change.map((i) => i.task_key).sort()).toEqual(
-      selection.map((s) => s.taskKey).sort(),
-    );
+    // Only selected items, each at most once, and at least one (else the section is fixed).
+    const keys = out.needs_change.map((i) => i.task_key);
+    expect(keys.length).toBeGreaterThan(0);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const k of keys) expect(selection.map((s) => s.taskKey)).toContain(k);
     const cards = new Set(approvedCards.map((c) => c.id));
     for (const i of out.needs_change) {
       const s = selection.find((x) => x.taskKey === i.task_key)!;
@@ -595,6 +632,23 @@ function assertScreen(
     expect(shown.timesOfDay.bands).toEqual(fixed.timesOfDay.bands);
     expect(shown.timesOfDay.busiest).toEqual(fixed.timesOfDay.busiest);
   }
+  // A selected item whose AI wording did not pass shows exactly its fixed version (R8.12).
+  if (
+    passed.needsChange &&
+    shown.needsChange.status === "ok" &&
+    fixed.needsChange.status === "ok"
+  ) {
+    const worded = new Set(out.needs_change!.map((i) => i.task_key));
+    shown.needsChange.items.forEach((i, n) => {
+      if (!worded.has(i.key))
+        expect(i).toEqual((fixed.needsChange as { items: unknown[] }).items[n]);
+    });
+  }
+  // "What went well" in the AI version shows exactly the items that passed.
+  if (passed.wentWell && shown.wentWell.status === "ok")
+    expect(shown.wentWell.items.map((i) => i.key)).toEqual(
+      out.went_well!.map((i) => i.key),
+    );
   if (shown.wentWell.status === "ok" && fixed.wentWell.status === "ok")
     for (const i of shown.wentWell.items) {
       const f = fixed.wentWell.items.find((x) => x.key === i.key)!;
@@ -643,7 +697,7 @@ describe("Property 28: the AI week summary stays grounded (R8.15, R8.16, R8.18, 
     );
   });
 
-  it("any fault is caught in its section, and that section shows the fixed sentences", () => {
+  it("any fault is caught: a broken item is dropped alone, a broken section shows the fixed sentences", () => {
     fc.assert(
       fc.property(
         factsArb,
@@ -658,9 +712,42 @@ describe("Property 28: the AI week summary stays grounded (R8.15, R8.16, R8.18, 
           assertGrounded(ctx, output);
           const shown = applyTrendOutput(fixed, output, cards);
           assertScreen(fixed, shown, output);
-          if (broken && fixed[broken].status === "ok") {
-            expect(rejected[broken], `${m.kind} in ${broken}`).toBeDefined();
-            expect(shown[broken]).toEqual(fixed[broken]);
+          if (!broken || fixed[broken.section].status !== "ok") return;
+          const sec = broken.section;
+          const why = `${m.kind} in ${sec}`;
+          if (broken.item === undefined) {
+            expect(rejected[sec], why).toBeDefined();
+            expect(shown[sec]).toEqual(fixed[sec]);
+            return;
+          }
+          // One item broken: only that item is dropped, the others stay.
+          const sent =
+            sec === "wentWell"
+              ? answer.went_well.map((i) => i.key)
+              : answer.needs_change.map((i) => i.task_key);
+          const kept = broken.duplicate
+            ? [...new Set(sent)]
+            : sent.filter((k) => k !== broken.item);
+          const got =
+            (sec === "wentWell"
+              ? output.went_well?.map((i) => i.key)
+              : output.needs_change?.map((i) => i.task_key)) ?? [];
+          expect(got, why).toEqual(kept);
+          if (kept.length === 0) {
+            expect(rejected[sec], why).toBeDefined();
+            expect(shown[sec]).toEqual(fixed[sec]);
+          }
+          // On the screen, the broken item shows only in its fixed version, and a selected
+          // "What might need a change" item never disappears (R8.12).
+          if (!broken.duplicate) {
+            const fixedItems = (fixed[sec] as { items: { key: string }[] })
+              .items;
+            const shownItems = (shown[sec] as { items: { key: string }[] })
+              .items;
+            const f = fixedItems.find((i) => i.key === broken.item);
+            const s = shownItems.find((i) => i.key === broken.item);
+            if (sec === "needsChange") expect(s, why).toEqual(f);
+            else if (s) expect(s, why).toEqual(f);
           }
         },
       ),
@@ -1084,11 +1171,12 @@ const brokenSectionArb = fc.option(fc.constantFrom(...O_SECTIONS), {
 });
 function breakSection(answer: Answer, section: string | null): Answer {
   const a = structuredClone(answer);
+  // Items are dropped one by one, so every item is broken for the section to fall back.
   if (section === "summary") a.summary = "Things got worse.";
-  if (section === "went_well" && a.went_well[0])
-    a.went_well[0].text = "Things got worse.";
-  if (section === "needs_change" && a.needs_change[0])
-    a.needs_change[0].text = "Things got worse.";
+  if (section === "went_well")
+    for (const i of a.went_well) i.text = "Things got worse.";
+  if (section === "needs_change")
+    for (const i of a.needs_change) i.text = "Things got worse.";
   if (section === "times_of_day") a.times_of_day.text = "Things got worse.";
   return a;
 }

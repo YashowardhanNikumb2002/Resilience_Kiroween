@@ -43,7 +43,7 @@ import { zonedToUtc } from "./zoned-time";
  *   consent (guidance_consent(), which any active member may call; the consent record itself is
  *   owner-only). The cache is `trend_summaries`, read under row-level security and written
  *   through save_trend_summary(). Failures log one short code, and a fresh AI answer logs one
- *   drop code per dropped section or pattern and two counts, never text (S-8).
+ *   drop code per dropped section, list item or pattern and two counts, never text (S-8).
  * - Free-text columns (notes, "what happened", reasons typed in) are not selected, with one
  *   exception: the person's own "what matters to me" profile field, shown as the grey note under
  *   "Own choices". It is filled in after the facts are built, never enters them, and is not logged.

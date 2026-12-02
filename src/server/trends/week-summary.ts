@@ -69,7 +69,7 @@ export type WeekSummaryUsage = NonNullable<
 export type WeekSummaryLog = (code: string) => void;
 /**
  * What the checks did with a fresh model answer, for the log (R8.27, S-8): one drop code per
- * dropped section and per dropped inference, and how many inferences came back and were kept.
+ * dropped section, list item and inference, and how many inferences came back and were kept.
  * Codes and counts only, never text. Not called for a cached answer, which was checked before.
  */
 export type WeekSummaryReport = {

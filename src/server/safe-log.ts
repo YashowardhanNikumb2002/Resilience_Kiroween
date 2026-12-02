@@ -71,7 +71,7 @@ export const AI_FAILURE_CODES = [
 ] as const;
 const HTTP_FAILURE = /^http_[1-5][0-9]{2}$/;
 /** Where a dropped part of the AI week summary was (task 5.3, R8.27). */
-export const AI_DROP_ITEMS = ["section", "inference"] as const;
+export const AI_DROP_ITEMS = ["section", "item", "inference"] as const;
 export const AI_DROP_SECTIONS = [
   "summary",
   "went_well",

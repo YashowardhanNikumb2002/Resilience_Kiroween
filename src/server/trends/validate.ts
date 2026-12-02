@@ -31,24 +31,27 @@ import {
  * The validator for the AI week summary (task 5.3, design "AI week summary", step 6, R8.18,
  * R8.19, Property 28). Pure: no network, no database, no logging.
  *
- * Each section is checked on its own. A section passes only when every part of it passes; one
- * bad item drops the whole section, which then shows its fixed sentences. What code decides is
- * never taken from the model: minimums, which items show, the time-of-day counts, the evidence
- * behind each item, the "What got in the way" choices and the grey notes. The model only words
- * them.
+ * Each section is checked on its own. "The week in short" and "Times of day" pass or fail as a
+ * whole. In "What went well" and "What might need a change" each item is checked on its own: a
+ * bad item is dropped (its reason goes to `droppedItems`) and the others stay; the section shows
+ * its fixed sentences only when no item passes. A selected "What might need a change" item whose
+ * AI wording was dropped or missing keeps its fixed sentence (`applyTrendOutput`). What code
+ * decides is never taken from the model: minimums, which items show, the time-of-day counts, the
+ * evidence behind each item, the "What got in the way" choices and the grey notes. The model only
+ * words them.
  *
  * Checks:
  * - shape: the fields and types of WEEK_SUMMARY_SCHEMA, at most TREND_ITEMS_MAX items per list;
  * - grounding: every entry id comes from the facts, and from the item it is attached to; "What
- *   went well" uses only the candidate keys; "What might need a change" words exactly the
- *   rule-selected items, once each; a suggestion appears only on an item without `noSuggestion`,
- *   cites `own_pattern` (only with a completed day) or a supplied card id; the busiest part of
- *   the day, when there is one, is named;
+ *   went well" uses only the candidate keys; "What might need a change" words only the
+ *   rule-selected items, at most once each; a suggestion appears only on an item without
+ *   `noSuggestion`, cites `own_pattern` (only with a completed day) or a supplied card id; the
+ *   busiest part of the day, when there is one, is named;
  * - text: lengths, the shared AI pattern lists and the trends list (which includes form and
  *   status words and pronouns), only the `{person}` and `{task:<key>}` placeholders for keys in
  *   the facts, only numbers that code can derive from the facts, at most one number per
- *   sentence, no support-level count, and no help word in a sentence that names two tasks or
- *   "tasks" in general.
+ *   sentence, at most two task names per sentence, no support-level count, and no help word in
+ *   a sentence that names two tasks or "tasks" in general.
  *
  * The "Times of day" caveat is the server's: it is removed from the model's text before the
  * checks and always added back by `applyTrendOutput`.
@@ -97,6 +100,16 @@ export type TrendValidation = {
   output: ValidTrendOutput;
   /** Why each section was dropped, as a short code (for tests; never logged with text). */
   rejected: Partial<Record<TrendSectionKey, string>>;
+  /**
+   * Why each dropped "What went well" or "What might need a change" item was dropped, by its
+   * place in the model's list (for the drop codes in the log; never text). The other items of
+   * the section stay.
+   */
+  droppedItems: {
+    section: "went_well" | "needs_change";
+    index: number;
+    reason: string;
+  }[];
   /**
    * Why each dropped inference was dropped, by its place in the model's list, with the section
    * the model named when it was a known one (for the drop codes in the log; never text).
@@ -154,6 +167,8 @@ const LIMIT_NUMBER_WORDS = new Set([
 ]);
 /** At most this many numbers in one sentence of AI text. */
 export const NUMBERS_PER_SENTENCE_MAX = 1;
+/** At most this many different `{task:...}` names in one sentence of AI text (no lists). */
+export const TASKS_PER_SENTENCE_MAX = 2;
 const CAVEAT = PROGRESS_LABELS.sentences.timesOfDayCaveat;
 const PLACEHOLDER = /\{([^{}]*)\}/g;
 const BAND_WORDS = {
@@ -302,6 +317,8 @@ export function checkAiText(
         LIMIT_NUMBER_WORDS.has(m[0]),
       ).length;
     if (numbersInSentence > NUMBERS_PER_SENTENCE_MAX) return "too_many_numbers";
+    // Groups, not lists: at most two task names in one sentence.
+    if (tasksNamed > TASKS_PER_SENTENCE_MAX) return "too_many_tasks";
   }
   return null;
 }
@@ -332,6 +349,7 @@ export function validateTrendOutput(
     inferences: [],
   };
   const rejected: TrendValidation["rejected"] = {};
+  const droppedItems: TrendValidation["droppedItems"] = [];
   const droppedInferences: TrendValidation["droppedInferences"] = [];
   if (!isObj(raw)) {
     for (const k of [
@@ -341,7 +359,7 @@ export function validateTrendOutput(
       "timesOfDay",
     ] as const)
       rejected[k] = "shape";
-    return { output, rejected, droppedInferences };
+    return { output, rejected, droppedItems, droppedInferences };
   }
   const { facts, fixed, selection, approvedCards } = ctx;
   const allIds = factEntryIds(facts);
@@ -359,6 +377,8 @@ export function validateTrendOutput(
   }
 
   // ---- What went well ----
+  // Each item is checked on its own: a failing item is dropped (its reason goes to
+  // droppedItems) and the others stay. The section falls back only when no item passes.
   const wentWell = (): string | AiWentWellOut[] => {
     if (fixed.wentWell.status !== "ok") return "not_enough";
     const list = raw.went_well;
@@ -373,7 +393,7 @@ export function validateTrendOutput(
     if (list.length === 0) return "empty";
     const seen = new Set<string>();
     const out: AiWentWellOut[] = [];
-    for (const item of list) {
+    const checkItem = (item: unknown): string | AiWentWellOut => {
       if (
         !isObj(item) ||
         typeof item.key !== "string" ||
@@ -381,8 +401,8 @@ export function validateTrendOutput(
       )
         return "shape";
       const allowed = candidates.get(item.key);
-      if (!allowed || seen.has(item.key)) return "unknown_item";
-      seen.add(item.key);
+      if (!allowed) return "unknown_item";
+      if (seen.has(item.key)) return "duplicate";
       if (
         !subsetOf(item.entry_ids, allIds) ||
         !subsetOf(item.entry_ids, allowed)
@@ -395,20 +415,34 @@ export function validateTrendOutput(
           t,
         ) ?? checkAiText(item.text, { maxWords: ITEM_TEXT_MAX_WORDS }, t);
       if (why) return why;
-      out.push({
+      return {
         key: item.key,
         title: (item.title as string).trim(),
         text: (item.text as string).trim(),
         entry_ids: [...item.entry_ids],
-      });
-    }
-    return out;
+      };
+    };
+    list.forEach((item, index) => {
+      const checked = checkItem(item);
+      if (typeof checked === "string")
+        return droppedItems.push({
+          section: "went_well",
+          index,
+          reason: checked,
+        });
+      seen.add(checked.key);
+      out.push(checked);
+    });
+    return out.length > 0 ? out : "no_item_passed";
   };
   const ww = wentWell();
   if (typeof ww === "string") rejected.wentWell = ww;
   else output.went_well = ww;
 
   // ---- What might need a change ----
+  // Each item is checked on its own, as above. A selected item that the AI did not word, or
+  // whose wording was dropped, keeps its fixed sentence on the screen (applyTrendOutput), so no
+  // selected item disappears (R8.12). Every item that stays matches a selected item, once.
   const needsChange = (): string | AiNeedsChangeOut[] => {
     if (fixed.needsChange.status !== "ok") return "not_enough";
     const list = raw.needs_change;
@@ -417,12 +451,11 @@ export function validateTrendOutput(
     const selected = new Map(selection.map((s) => [s.taskKey, s]));
     if (selected.size === 0)
       return list.length === 0 ? "nothing_to_word" : "unknown_item";
-    // Every selected item, once: a dropped item would hide a real change (R8.12).
-    if (list.length !== selected.size) return "items_differ";
+    if (list.length === 0) return "empty";
     const cards = new Set(approvedCards.map((c) => c.id));
     const seen = new Set<string>();
     const out: AiNeedsChangeOut[] = [];
-    for (const item of list) {
+    const checkItem = (item: unknown): string | AiNeedsChangeOut => {
       if (
         !isObj(item) ||
         typeof item.task_key !== "string" ||
@@ -431,8 +464,8 @@ export function validateTrendOutput(
       )
         return "shape";
       const s = selected.get(item.task_key);
-      if (!s || seen.has(item.task_key)) return "items_differ";
-      seen.add(item.task_key);
+      if (!s) return "items_differ";
+      if (seen.has(item.task_key)) return "duplicate";
       if (
         !subsetOf(item.entry_ids, allIds) ||
         !subsetOf(item.entry_ids, new Set(s.entryIds))
@@ -459,15 +492,26 @@ export function validateTrendOutput(
         if (sWhy) return sWhy;
         suggestion = { text: (sg.text as string).trim(), source: sg.source };
       }
-      out.push({
+      return {
         task_key: item.task_key,
         title: (item.title as string).trim(),
         text: (item.text as string).trim(),
         entry_ids: [...item.entry_ids],
         suggestion,
-      });
-    }
-    return out;
+      };
+    };
+    list.forEach((item, index) => {
+      const checked = checkItem(item);
+      if (typeof checked === "string")
+        return droppedItems.push({
+          section: "needs_change",
+          index,
+          reason: checked,
+        });
+      seen.add(checked.task_key);
+      out.push(checked);
+    });
+    return out.length > 0 ? out : "no_item_passed";
   };
   const nc = needsChange();
   if (typeof nc === "string") rejected.needsChange = nc;
@@ -529,7 +573,7 @@ export function validateTrendOutput(
     });
   }
 
-  return { output, rejected, droppedInferences };
+  return { output, rejected, droppedItems, droppedInferences };
 }
 
 /** Words for how the person may feel come only from what the cited entries recorded (R8.24). */
@@ -652,19 +696,20 @@ export function applyTrendOutput(
           }
         : null;
     };
-    // Only when the AI worded every item; otherwise the fixed version stays.
-    if (
-      fixed.needsChange.items.every((f) => byKey.has(f.key)) &&
-      byKey.size === fixed.needsChange.items.length
-    ) {
+    // Every selected item shows, in code's order. An item the AI worded (and that passed) takes
+    // the AI text; any other keeps its fixed sentence and fixed suggestion, so no real change is
+    // hidden (R8.12). At least one AI item is needed for the section to count as AI.
+    if (fixed.needsChange.items.some((f) => byKey.has(f.key))) {
       const items: NeedsChangeItem[] = fixed.needsChange.items.map((f) => {
-        const a = byKey.get(f.key)!;
-        return {
-          ...f,
-          title: a.title,
-          text: a.text,
-          suggestion: suggestionOf(a, f),
-        };
+        const a = byKey.get(f.key);
+        return a
+          ? {
+              ...f,
+              title: a.title,
+              text: a.text,
+              suggestion: suggestionOf(a, f),
+            }
+          : f;
       });
       out.needsChange = {
         ...fixed.needsChange,
