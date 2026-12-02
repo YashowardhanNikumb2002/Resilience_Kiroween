@@ -199,6 +199,14 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
+  // Task 3.12 (R16): the owner's shift has a preparation task. Every member reads it.
+  shift_prep_tasks: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
   // A note from the family caregiver: the owner reads it, the author reads it, nobody else does.
   schedule_suggestions: {
     owner: 1,
@@ -265,10 +273,10 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
-  circle_handoff_sharing: {
-    owner: 1,
-    familyCaregiver: 1,
-    professionalHelper: 1,
+  member_handoff_sections: {
+    owner: "+",
+    familyCaregiver: "+",
+    professionalHelper: 0, // no sections by default; set via set_member_access
     nonMember: 0,
     removedMember: 0,
   },
@@ -498,7 +506,7 @@ const WRITERS: Record<
     }),
   },
   save_routine_template: {
-    allowed: ["owner", "familyCaregiver"],
+    allowed: ["owner"],
     args: () => ({
       p_circle_id: circle.circleId,
       p_template_id: ids.template,
@@ -560,18 +568,29 @@ Object.assign(WRITERS, {
 // Task 3.7: handoffs. The owner wrote the matrix's handoff, so author-only functions allow the
 // owner; reading needs a full view (owner, family) because the helper is not on the next shift.
 Object.assign(WRITERS, {
-  set_handoff_sharing: {
+  set_member_access: {
     allowed: ["owner"],
     args: () => ({
       p_circle_id: circle.circleId,
-      p_section: "exceptions",
-      p_shared: false,
+      p_user_id: circle.helperUserId,
+      p_changes: { handoff_sections: [] },
     }),
   },
-  handoff_helper_sections: {
-    allowed: ["owner", "familyCaregiver", "professionalHelper"],
-    args: () => ({ p_circle_id: circle.circleId }),
+  member_access_of: {
+    allowed: ["owner"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_user_id: circle.helperUserId,
+    }),
   },
+  handoff_sections_for: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_user_id: circle.helperUserId,
+    }),
+  },
+
   handoff_prefill: {
     allowed: ["owner", "familyCaregiver", "professionalHelper"],
     args: () => ({ p_shift_id: ids.shift }),
@@ -758,6 +777,44 @@ Object.assign(WRITERS, {
     }),
   },
 });
+// Task 3.12 (R16): the owner adds the preparation task; the owner or a caregiver on the shift
+// updates it (the matrix shift is the owner's, so only the owner). Every member saves their own
+// card and reads who is next.
+Object.assign(WRITERS, {
+  set_shift_prep: {
+    allowed: ["owner"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_shift_id: ids.shift,
+      p_enabled: true,
+      p_lead_minutes: 10,
+    }),
+  },
+  update_shift_prep: {
+    allowed: ["owner"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_shift_id: ids.shift,
+      p_expected_version: 99,
+      p_status: "done",
+      p_friendly_line: null,
+      p_lead_minutes: 10,
+    }),
+  },
+  save_my_member_card: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_preferred_name: "Matrix",
+      p_relationship_to_person: null,
+      p_photo_placeholder_key: null,
+    }),
+  },
+  next_caregiver_card: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_circle_id: circle.circleId, p_shift_id: ids.shift }),
+  },
+});
 // accept_invitation is open to every signed-in person by design: the code is the permission.
 const OPEN_FUNCTIONS = [
   "accept_invitation",
@@ -783,8 +840,10 @@ const HELPER_FUNCTIONS = [
   "can_read_handoff",
   "can_read_history",
   "can_read_shift_tasks",
+  "has_access",
   "has_role",
   "is_member",
+  "reads_whole_handoffs",
   "shared_circle_ever",
   "shares_circle_with",
   "submitted_handoff_of_shift",
@@ -965,6 +1024,13 @@ beforeAll(async () => {
     p_shift_id: ids.shift,
     p_task_ids: [ids.task],
   });
+  // Task 3.12: the preparation task on the owner's shift.
+  await must("owner", "set_shift_prep", {
+    p_circle_id: c,
+    p_shift_id: ids.shift,
+    p_enabled: true,
+    p_lead_minutes: 10,
+  });
   ids.suggestion = (
     (await must("familyCaregiver", "suggest_schedule_change", {
       p_circle_id: c,
@@ -1014,11 +1080,7 @@ beforeAll(async () => {
       p_text: "Prefers quiet after lunch.",
     })) as { id: string }
   ).id;
-  await must("owner", "set_handoff_sharing", {
-    p_circle_id: c,
-    p_section: "incidents_response",
-    p_shared: false,
-  });
+  // No initial sharing changes in this matrix seed; defaults apply.
   // Task 2.4: one intake section, and availability for the owner and the helper.
   await must("owner", "save_intake_section", {
     p_circle_id: c,

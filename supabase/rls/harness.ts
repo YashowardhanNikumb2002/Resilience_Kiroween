@@ -155,6 +155,7 @@ export async function createHarness(
 
 export interface SeededCircle {
   circleId: string;
+  helperUserId: string;
   /** Deletes the circle and everything in it (cascade). Call before `harness.cleanup()`. */
   remove: () => Promise<void>;
 }
@@ -220,12 +221,14 @@ export async function seedCircle(h: Harness): Promise<SeededCircle> {
             user_id: p.familyCaregiver.userId,
             role: "family_caregiver",
             can_verify_medication: true,
+            can_see_trends: true,
             invited_by: p.owner.userId,
           },
           {
             circle_id: circleId,
             user_id: p.professionalHelper.userId,
             role: "professional_helper",
+            can_see_trends: true,
             invited_by: p.owner.userId,
           },
           {
@@ -279,5 +282,5 @@ export async function seedCircle(h: Harness): Promise<SeededCircle> {
     await remove();
     throw error;
   }
-  return { circleId, remove };
+  return { circleId, helperUserId: p.professionalHelper.userId, remove };
 }

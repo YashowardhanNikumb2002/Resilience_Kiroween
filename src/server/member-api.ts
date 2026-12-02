@@ -27,6 +27,8 @@ const BY_HINT: Record<string, [number, OwnerErrorCode]> = {
   recommender_missing: [422, "RECOMMENDER_MISSING"],
   recommended_on_future: [422, "RECOMMENDED_ON_FUTURE"],
   medication_entry_off: [422, "MEDICATION_ENTRY_OFF"],
+  access_change_invalid: [422, "BAD_REQUEST"],
+  not_owner_or_no_member: [403, "ACCESS_DENIED"],
 };
 
 export function errorResponse(status: number, code: OwnerErrorCode): Response {
