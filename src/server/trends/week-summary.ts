@@ -92,6 +92,16 @@ export function aiTrendsEnabled(
 ): boolean {
   return env.AI_TRENDS_ENABLED === "true";
 }
+/**
+ * The test-only "Write the AI summary again" button on the Trends screen. Off unless
+ * AI_TRENDS_REGENERATE is "true", and it needs the AI week summary itself to be on. Leave it off
+ * on the release site: each tap is a new model call. Server-side only, never NEXT_PUBLIC_.
+ */
+export function aiTrendsRegenerateEnabled(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return aiTrendsEnabled(env) && env.AI_TRENDS_REGENERATE === "true";
+}
 
 /**
  * A stable hash of what would be sent, the entry ids behind its short keys, the model and the

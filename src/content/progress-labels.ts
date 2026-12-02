@@ -48,6 +48,10 @@ export const PROGRESS_LABELS = {
   loadingStatus: "Loading the trends for this period.",
   /** On each section's loading card (draft, Nishita). */
   loadingSection: "Getting this part ready. It can take a few seconds.",
+  /** Test-only button (AI_TRENDS_REGENERATE); never on the release site. */
+  regenerateButton: "Write the AI summary again",
+  regenerateNote:
+    "Testing only. This skips the saved summary and makes a new AI request.",
   /** The chip on a section written by AI (task 5.3). Never shown on the fixed-sentence version. */
   aiChip: "Written by AI",
   // ---- Evidence drawer (R8.2, R8.7) ----------------------------------------------------------

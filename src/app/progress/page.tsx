@@ -17,8 +17,8 @@ export default async function ProgressPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const { days } = await searchParams;
-  const data = await loadProgress(days);
+  const { days, regenerate } = await searchParams;
+  const data = await loadProgress(days, regenerate === "1");
   if (data.status === "signed_out")
     redirect(`/sign-in?returnTo=${encodeURIComponent("/progress")}`);
   if (data.status !== "ok") return <ProgressNotice kind={data.status} />;

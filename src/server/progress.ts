@@ -27,6 +27,7 @@ import {
 } from "./trends/sections";
 import {
   aiTrendsEnabled,
+  aiTrendsRegenerateEnabled,
   weekSummarySections,
   type TrendSummaryCache,
 } from "./trends/week-summary";
@@ -80,6 +81,8 @@ export type ProgressData =
       evidence: Record<string, EvidenceEntry>;
       /** "Try this in the plan" shows only to someone who may save the routine (R20). */
       canEditPlan: boolean;
+      /** The test-only "Write the AI summary again" button shows (AI_TRENDS_REGENERATE). */
+      canRegenerate: boolean;
       /**
        * For the owner only: the names of the other members with "Can see trends" on (R8.13), for
        * the "Shared with" line. Null for anyone else, who gets no line.
@@ -210,6 +213,8 @@ async function aiSetup(
 
 export async function loadProgress(
   rawDays?: string | string[],
+  /** Skip the saved AI summary and ask the model again. Ignored unless the test flag is on. */
+  regenerate = false,
 ): Promise<ProgressData> {
   const me = await loadMyCircle();
   if (me.status === "signed_out") return { status: "signed_out" };
@@ -386,7 +391,12 @@ export async function loadProgress(
         approvedCards: ai.approvedCards,
         aiAllowed: ai.allowed,
         model: ai.model,
-        cache: ai.cache,
+        // "Write the AI summary again" (testing): skip the saved answer, still save the new one.
+        // The flag is checked here too, so the address alone cannot cause extra model calls.
+        cache:
+          ai.cache && regenerate && aiTrendsRegenerateEnabled()
+            ? { read: async () => null, write: ai.cache.write }
+            : ai.cache,
         // Codes only (S-8). The repair codes say what the one repair call did; the rest are failures.
         log: (code) =>
           (AI_REPAIR_CODES as readonly string[]).includes(code)
@@ -516,6 +526,7 @@ export async function loadProgress(
       escalationEntryIds: facts.escalationEntryIds,
       evidence,
       canEditPlan: editPlan.data === true,
+      canRegenerate: aiTrendsRegenerateEnabled(),
       sharedWith: sharedIds
         ? sharedIds.map((id) => names.get(id) || L.memberFallback)
         : null,

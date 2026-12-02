@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { EvidenceDrawer } from "@/components/progress/EvidenceDrawer";
+import { RegenerateSummary } from "@/components/progress/RegenerateSummary";
 import { TimesOfDay } from "@/components/progress/TimesOfDay";
 import { TrendsLoading } from "@/components/progress/TrendsLoading";
 import { TrendSection } from "@/components/progress/TrendSection";
@@ -165,6 +166,7 @@ export function TrendsView({ data }: { data: Trends }) {
       <Suspense key={data.days} fallback={<TrendsLoading days={data.days} />}>
         <TrendCards data={data} />
       </Suspense>
+      {data.canRegenerate && <RegenerateSummary days={data.days} />}
       <Disclaimer />
       <p className="text-muted">{STANDARD_TEXTS.trendNote.text}</p>
     </div>
