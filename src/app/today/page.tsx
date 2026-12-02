@@ -55,13 +55,13 @@ export default async function TodayPage({
       {/* 3.6: <ShiftStartSection /> goes here */}
       {/* The setup reminders come before the day's summary, so they are seen first (2026-11-30).
           They stay below the shift start section: carried-over items show first (R5.2).
-          Availability comes first, then the step 2 reminder (Suchith, 2026-12-01). Nishita has not
+          "Finish setting up" comes first, then availability (Suchith, 2026-12-01). Nishita has not
           approved this order yet. Both are reminders only and block nothing. */}
-      {needsAvailability ? <AvailabilityPrompt /> : null}
       {/* Step 1 has the bar at the top of every screen. This card is the step 2 reminder. */}
       {progress && progress.essentialsDone && !progress.laterDone ? (
         <IntakePrompt essentialsDone />
       ) : null}
+      {needsAvailability ? <AvailabilityPrompt /> : null}
       {plan ? <TodaySummary plan={plan} /> : <OwnerNotice kind="error" />}
     </div>
   );
