@@ -26,9 +26,8 @@ const link =
 export default async function MorePage() {
   const owner = await loadOwnerCircle();
   const me = await loadMyCircle();
-  const canIntake =
-    me.status === "ok" &&
-    (me.role === "owner" || me.role === "family_caregiver");
+  // The intake is the owner's (R15, R15.7). Joining caregivers do not fill it in (R15.9).
+  const canIntake = me.status === "ok" && me.role === "owner";
   // "Set up the profile" goes away once the intake is done: every section sent or saved to the
   // profile (2026-11-29). After that, details are changed on the profile screen. If the progress
   // cannot be loaded, the link stays.

@@ -23,14 +23,13 @@ export default async function TodayPage({
   if (me.status !== "ok") return <OwnerNotice kind="error" />;
   const { welcome } = await searchParams;
   const plan = await loadDayPlan(me.supabase, me.circleId, me.userId);
-  // The reminder is for the people who can fill in the intake.
-  const canIntake = me.role === "owner" || me.role === "family_caregiver";
+  // The reminder is for the owner, who alone fills in the intake (OD-46, R15.10).
+  const canIntake = me.role === "owner";
   const progress = canIntake
     ? await loadIntakeProgress(me.supabase, me.circleId)
     : null;
-  // The OWNER cannot open Today until step 1 of the intake is sent (decided with Suchith,
-  // 2026-11-29; this is stricter than R15.7, which asks only for a reminder, so R15.7 needs a
-  // one-line change if the team keeps it). The owner is the one who wrote the answers.
+  // The OWNER cannot open Today until step 1 of the intake is sent (R15.7; decided with Suchith,
+  // 2026-11-29). The owner is the one who wrote the answers.
   // Joining caregivers do not fill in the intake (R15.9). The other screens and the safety page
   // stay reachable, and the database never depends on this.
   if (me.role === "owner" && progress && !progress.essentialsDone) {

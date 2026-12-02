@@ -1,0 +1,5 @@
+### 2026-12-02 · Yash · Merged nine pull requests and fixed #113's blockers with Kiro
+- Kiro merged Yash's nine open pull requests (#151, #153 to #160) together in a scratch copy of `main` first. `npm run check` and the 821 database tests passed, so Yash merged them without Suchith's Approve (note on each pull request).
+- The "local Supabase does not start" problem was a Docker setting. The stack runs on the second Colima profile (`resilience`), so commands need `DOCKER_HOST` set to that profile's socket. On the default profile, start fails while the auth migrations run.
+- A Playwright MCP check at 360 px found that `main` still shows "The text for this section is being written." for Nishita's approved onboarding sections, because those texts are only on #113.
+- With Suchith's agreement, Kiro fixed #113's two open blockers on his branch. It ported #121's owner-only intake and step 1 lock into a new migration (`20261201072500`), hid the Today links until step 1 is sent, and added R15.11 (step 2 opens only after step 1 is sent). The checks, the database tests and a browser pass as Maria and Ruth all passed.

@@ -41,3 +41,37 @@ export function essentialsMissing(
 ): IntakeSectionKey[] {
   return ESSENTIAL_SECTIONS.filter((k) => !isReady(k, forms[k]));
 }
+
+const sent = (form: FormState) =>
+  form.status === "submitted" || form.status === "reviewed";
+
+/** Step 1 is sent: all four of its sections are submitted or reviewed. */
+export function stepOneSent(
+  forms: Record<IntakeSectionKey, FormState>,
+): boolean {
+  return ESSENTIAL_SECTIONS.every((k) => sent(forms[k]));
+}
+
+/**
+ * A step 1 section is closed in the intake once step 1 is sent (task 2.9): the section page sends
+ * the owner back to the intake list, and the summary shows no Edit link. Its details are changed
+ * on the profile screen after that. Step 2 sections are never closed. The database refuses the
+ * save too (step1_closed).
+ */
+export function stepOneSectionClosed(
+  forms: Record<IntakeSectionKey, FormState>,
+  section: IntakeSectionKey,
+): boolean {
+  return ESSENTIAL_SECTIONS.includes(section) && stepOneSent(forms);
+}
+
+/**
+ * A step 2 (Later) section stays closed until step 1 is sent (R15.11, Yash 2026-12-02): the hub
+ * lists only the Essentials, and the section page sends a Later section back to the hub.
+ */
+export function laterSectionWaiting(
+  forms: Record<IntakeSectionKey, FormState>,
+  section: IntakeSectionKey,
+): boolean {
+  return !ESSENTIAL_SECTIONS.includes(section) && !stepOneSent(forms);
+}

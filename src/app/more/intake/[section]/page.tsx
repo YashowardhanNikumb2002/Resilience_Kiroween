@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { IntakeSection } from "@/components/intake/IntakeSection";
 import { OwnerNotice } from "@/components/owner/OwnerNotice";
 import { BackLink } from "@/components/shell/BackLink";
@@ -7,6 +7,10 @@ import {
   INTAKE_SECTIONS,
   isIntakeSection,
 } from "@/content/intake-labels";
+import {
+  laterSectionWaiting,
+  stepOneSectionClosed,
+} from "@/lib/intake-essentials";
 import { loadIntakeForms } from "@/server/intake";
 import { loadMyCircle } from "@/server/my-circle";
 export const dynamic = "force-dynamic";
@@ -25,10 +29,13 @@ export default async function IntakeSectionPage({
   if (!isIntakeSection(section)) notFound();
   const me = await loadMyCircle();
   if (me.status !== "ok") return <OwnerNotice kind="error" />;
-  if (me.role !== "owner" && me.role !== "family_caregiver")
-    return <OwnerNotice kind="not_owner" />;
+  if (me.role !== "owner") return <OwnerNotice kind="not_owner" />;
   const loaded = await loadIntakeForms(me.supabase, me.circleId);
   if (loaded.status !== "ok") return <OwnerNotice kind="error" />;
+  // Once step 1 is sent, its sections are closed here: the way on is step 2.
+  if (stepOneSectionClosed(loaded.forms, section)) redirect(back);
+  // Step 2 opens only after step 1 is sent (R15.11).
+  if (laterSectionWaiting(loaded.forms, section)) redirect(back);
   const def = INTAKE_SECTIONS[section];
   const form = loaded.forms[section];
   return (

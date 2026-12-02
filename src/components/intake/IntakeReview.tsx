@@ -38,6 +38,7 @@ export function IntakeReview({
   routine,
   replacesActive,
   reviewPath = "/more/intake/review",
+  afterPath = HOME_PATH,
 }: {
   circleId: string;
   drafts: DraftField[];
@@ -45,6 +46,9 @@ export function IntakeReview({
   replacesActive: boolean;
   /** This page's address, so the routine editor's Back can come back to it. */
   reviewPath?: string;
+  /** Where the owner goes after confirming or turning the routine on: Today once step 1 is sent,
+   *  the intake before that, because Today sends the owner there anyway (review on #113). */
+  afterPath?: string;
 }) {
   const router = useRouter();
   const [ticked, setTicked] = useState<Set<string>>(
@@ -71,7 +75,7 @@ export function IntakeReview({
         );
         // For now the owner lands on Today once the details are confirmed. The routine is turned
         // on from this screen later ("Review the drafts"), so it is not part of this step.
-        router.push(HOME_PATH);
+        router.push(afterPath);
       } else setFieldMessage(ownerErrorText(data?.code));
     } catch {
       setFieldMessage(ownerErrorText("SAVE_FAILED"));
@@ -93,7 +97,7 @@ export function IntakeReview({
         // Turning the routine on is the last setup step, so the owner goes on to Today, where the
         // tasks now show (2026-11-29). Draft details left, if any, stay under More.
         setRoutineResult(L.routineActivated);
-        router.push(HOME_PATH);
+        router.push(afterPath);
       } else setRoutineMessage(ownerErrorText(data?.code));
     } catch {
       setRoutineMessage(ownerErrorText("SAVE_FAILED"));

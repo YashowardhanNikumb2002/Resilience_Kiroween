@@ -15,6 +15,8 @@ type Result = {
   /** Details the owner's own save confirmed in the same request (owner only, otherwise 0). */
   confirmed: number;
   draftsLeft: number | null;
+  /** Step 1 is sent after this save (from the submit route). */
+  essentialsDone: boolean;
 };
 /**
  * Sends the saved sections for review (R15.2). The result says what was made, and says so when
@@ -29,6 +31,7 @@ export function IntakeSubmit({
   missing = [],
   flag = "",
   allDone = false,
+  stepOneSent = false,
 }: {
   circleId: string;
   canSend: boolean;
@@ -43,6 +46,8 @@ export function IntakeSubmit({
   flag?: string;
   /** Every section, step 2 too, is sent. Until then setup is not called "finished". */
   allDone?: boolean;
+  /** Step 1 is sent. Until then Today sends the owner back to the intake, so no link leads there. */
+  stepOneSent?: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -72,7 +77,8 @@ export function IntakeSubmit({
           sent.draftsLeft === 0 &&
           sent.fieldsKept === 0 &&
           !sent.preferredNameKept &&
-          sent.routineTasks === 0
+          sent.routineTasks === 0 &&
+          sent.essentialsDone
         ) {
           router.push(HOME_PATH);
           return;
@@ -89,6 +95,9 @@ export function IntakeSubmit({
       setBusy(false);
     }
   }
+  // Today is open only once step 1 is sent (R15.7), so the links to it show only then (review on
+  // #113, blocker 4). A save in this visit may have sent it.
+  const todayOpen = stepOneSent || result?.essentialsDone === true;
   return (
     <section className="card-surface flex flex-col gap-3">
       {/* What saving does, only while there is something to save. */}
@@ -134,17 +143,19 @@ export function IntakeSubmit({
               >
                 {L.reviewLink}
               </Link>
-              <Link
-                href={HOME_PATH}
-                className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
-              >
-                {L.doThisLater}
-              </Link>
+              {todayOpen ? (
+                <Link
+                  href={HOME_PATH}
+                  className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
+                >
+                  {L.doThisLater}
+                </Link>
+              ) : null}
             </>
           ) : (
             <>
               {isOwner ? null : <p>{L.reviewNote}</p>}
-              {result.confirmed > 0 ? (
+              {result.confirmed > 0 && todayOpen ? (
                 <Link
                   href={HOME_PATH}
                   className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
@@ -180,12 +191,14 @@ export function IntakeSubmit({
           >
             {L.reviewLink}
           </Link>
-          <Link
-            href={HOME_PATH}
-            className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
-          >
-            {L.doThisLater}
-          </Link>
+          {todayOpen ? (
+            <Link
+              href={HOME_PATH}
+              className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
+            >
+              {L.doThisLater}
+            </Link>
+          ) : null}
         </>
       ) : (
         <>

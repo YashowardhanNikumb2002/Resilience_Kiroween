@@ -22,10 +22,8 @@ export async function POST(request: Request): Promise<Response> {
   if (!auth.ok) return auth.response;
   const b = await readObject(request);
   if (!b || !isUuid(b.circleId)) return errorResponse(400, "BAD_REQUEST");
-  const access = await requireRole(auth, b.circleId, [
-    "owner",
-    "family_caregiver",
-  ]);
+  // The intake is the owner's (R15, R15.9); the database refuses anyone else too (review on #121).
+  const access = await requireRole(auth, b.circleId, ["owner"]);
   if (!access.ok) return access.response;
   const asOwner = await requireRole(auth, b.circleId, ["owner"]);
   // The owner saves step 1 in one go (option B, review on #113), so an owner's save always leaves
