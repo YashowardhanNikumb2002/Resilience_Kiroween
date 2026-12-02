@@ -452,12 +452,12 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-44
 - [ ] 6. Checkpoint, release and submission (Dec 1 to Dec 3)
 
   - [ ] 6.1 Dec 1 checkpoint (Team)
-    - Review what works end to end. Decide the night view. Apply the fallback order for anything behind, stopping as soon as we are back on track: [F1], then [F2], then [F3], then [F4]. Record the decision in `requirements.md` and the usage log.
+    - Review what works end to end. The night view (6.2) is P1; start it only if J1 passes and time is left. Apply the fallback order for anything behind, stopping as soon as we are back on track: [F1], then [F2], then [F3], then [F4]. Record the decision in `requirements.md` and the usage log.
     - Done when: the team has written down what ships.
     - _Requirements: OD-35, HC-1_
 
-  - [ ] 6.2 Add the night view (Suchith) **[F1]**
-    - The night token values, ThemeSwitch (Auto, Day, Night), the inline boot script in the page head that sets the theme before the first paint, and two `theme-color` meta tags. No flashing and no large animation. If the checkpoint says no, skip this task and record it.
+  - [ ] 6.2 Add the night view (Suchith) **[F1] (P1; Yash, 2026-11-30: it moves to P0 only if time is left after journey J1 passes)**
+    - The night token values, ThemeSwitch (Auto, Day, Night), the inline boot script in the page head that sets the theme before the first paint, and two `theme-color` meta tags. No flashing and no large animation. Start it only after J1 passes on the public URL. If the checkpoint says no, skip this task and record it.
     - Done when: the contrast test passes for every allowed night pair, and the switch overrides the phone setting and is remembered.
     - _Requirements: 17.1, 17.2, 17.4_
 
@@ -524,7 +524,6 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-44
   - [x] 8.1 Bonus Blog post. A public post about Kiro and how we built the project, on a third-party blog platform, published during the submission period (by Dec 4), that says it was written for the Kiroween 2026 hackathon. Put the link in the submission form. Draft it from `docs/kiro-usage-log.md` (2026-11-29: Kiro helped draft it from the log and three public BMAD comparisons, and Yash adds his own experience and edits it; the usage-log entry says so. The official rules, checked 2026-11-29, do not forbid AI for the blog, and the "original thoughts vs AI writing" judging applies to the Social Blitz). Owner: Yash (2026-11-29, taking over from Suchith). **Done 2026-11-30:** published on dev.to, public, with the Kiroween 2026 mention (checked): https://dev.to/yashowardhannikumb2002/specs-steering-and-a-safety-reviewer-building-a-caregiver-app-with-kiro-after-bmad-277k . Still to do: put the link in the submission form (Yash, as Representative).
   - [ ] 8.2 Social Blitz post. A public post on any social platform that **starts with `#KiroweenHackathon26`**, shares the favorite thing about Kiro and how it changed the way we built, and links in the form. It is judged on original thoughts versus AI writing, so a teammate writes it by hand. Owner: Yash, with Nishita (2026-11-29).
   - [ ] 8.3 Best Demo. No extra entry. It goes to the top Presentation score among the top 10% of submissions, so the video gets a review by someone other than Suchith before it is final.
-  - [ ] 8.5 Best Startup Project. Needs a founder profile and a startup website, and a real startup. Nishita decides. We do not claim it unless a company and a website exist.
   - Best Student Project does not apply, because the team members are no longer students.
   - Best Ghost of Kiroween Past does not apply: no teammate registered for Kiroween 2025; all three are first-time entrants (Yash, 2026-11-25).
 
