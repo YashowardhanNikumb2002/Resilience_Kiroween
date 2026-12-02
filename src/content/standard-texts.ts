@@ -108,8 +108,9 @@ export const STANDARD_TEXTS = {
   // Approved by Nishita on 2026-11-30 (blockers pack 2). "Record what happened" and the
   // "afterwards" prompt were dropped there: "Did it help?" covers them.
   tipTriedButton: approved("I tried this", "R14.8, design Log a moment"),
+  // Nishita, 2026-12-02: "Tried:" (was "You tried:"), because other caregivers read the moment too.
   tipTriedLine: approved(
-    "You tried:",
+    "Tried:",
     "R7.11, design Turning guidance into an ABC entry",
   ),
   // Log a moment (task 3.3, OD-44). Approved with R14.19 on 2026-11-29 and R14.17.

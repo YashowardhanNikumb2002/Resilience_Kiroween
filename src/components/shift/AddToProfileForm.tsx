@@ -13,7 +13,14 @@ import { usePostShift } from "./postShift";
  * note is saved to the profile; a professional helper's waits for an owner or family caregiver to
  * confirm it. The database refuses medication words (S-6), and the text stays in the box if so.
  */
-export function AddToProfileForm({ handoffId }: { handoffId: string }) {
+export function AddToProfileForm({
+  handoffId,
+  isHelper,
+}: {
+  handoffId: string;
+  /** A professional helper's note waits for approval, so the help text says so (Nishita, 2026-12-02). */
+  isHelper: boolean;
+}) {
   const router = useRouter();
   const postShift = usePostShift();
   const groups = Object.keys(PROFILE_GROUP_LABELS) as ProfileGroup[];
@@ -52,7 +59,11 @@ export function AddToProfileForm({ handoffId }: { handoffId: string }) {
       <h2 className="text-xl font-bold text-primary">
         {HANDOFF_LABELS.profileHeading}
       </h2>
-      <p className="text-muted">{HANDOFF_LABELS.profileHelp}</p>
+      <p className="text-muted">
+        {isHelper
+          ? HANDOFF_LABELS.profileHelpHelper
+          : HANDOFF_LABELS.profileHelpMember}
+      </p>
       <label htmlFor={`profile-group-${handoffId}`} className="font-medium">
         {HANDOFF_LABELS.profileGroup}
       </label>

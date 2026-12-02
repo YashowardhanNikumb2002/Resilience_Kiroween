@@ -113,7 +113,10 @@ export default async function HandoffPage({
           )}
           {data.mine && (
             <div className="card-surface">
-              <AddToProfileForm handoffId={data.handoff.id} />
+              <AddToProfileForm
+                handoffId={data.handoff.id}
+                isHelper={data.role === "professional_helper"}
+              />
             </div>
           )}
         </>

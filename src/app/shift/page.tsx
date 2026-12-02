@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { ShiftNextSection } from "@/components/shift/ShiftNextSection";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { InfoPoint } from "@/components/help/InfoPoint";
 import { InfoLabel } from "@/components/safety/InfoLabel";
 import { CloseItemControls } from "@/components/shift/CloseItemControls";
 import { formatters, type Fmt } from "@/components/shift/format";
@@ -14,6 +15,7 @@ import {
   PROFILE_GROUP_LABELS,
 } from "@/content/profile-labels";
 import { SHIFT_LABELS } from "@/content/shift-labels";
+import { CARRIED_OVER_INFO } from "@/content/ui-labels";
 import { LABELS, STANDARD_TEXTS } from "@/content/standard-texts";
 import {
   loadShiftStart,
@@ -138,16 +140,19 @@ function HandoffCard({
 function Section({
   title,
   headingId,
+  info,
   children,
 }: {
   title: string;
   /** Takes focus after an action removes the item that had it (WCAG 2.4.3). */
   headingId?: string;
+  /** An "i" beside the heading (R17.5). */
+  info?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <section className="flex flex-col gap-3" aria-label={title}>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="relative flex flex-wrap items-center gap-2">
         <h2
           id={headingId}
           tabIndex={headingId ? -1 : undefined}
@@ -155,6 +160,7 @@ function Section({
         >
           {title}
         </h2>
+        {info}
         <InfoLabel kind="recorded" />
       </div>
       {children}
@@ -229,6 +235,11 @@ export default async function ShiftPage() {
       <Section
         title={STANDARD_TEXTS.carriedOverHeading.text}
         headingId="carried-over-heading"
+        info={
+          <InfoPoint topic="carriedOver" variant="quiet">
+            <p className="text-base">{CARRIED_OVER_INFO}</p>
+          </InfoPoint>
+        }
       >
         <p className="text-muted">{SHIFT_LABELS.carriedOverIntro}</p>
         {data.carriedOver.length === 0 ? (

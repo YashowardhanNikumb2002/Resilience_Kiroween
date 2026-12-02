@@ -66,8 +66,9 @@ export const ONBOARDING_TOUR = {
     },
     {
       icon: "suggestion",
-      title: "A hard moment?",
-      text: "Tap a button on the bar at the bottom. It saves the moment and opens a short guide. You can finish the note later.",
+      // Nishita's wording (2026-11-29, section 5), with her 2026-12-02 fix: ideas show only for a hard moment.
+      title: "Log a moment: good or hard",
+      text: 'Tap "Log a moment" to save the moment. For a hard moment, it shows ideas from approved sources. Logged moments will be saved and you can add details to finish the note later.',
     },
     {
       icon: "schedule",

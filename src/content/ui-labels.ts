@@ -32,11 +32,15 @@ export const INFO_POINT_TOPICS = {
   yourRole: "your role",
   whatYouWrite: "what you write",
   inviteLink: "the invite link",
+  carriedOver: "carried-over tasks",
 } as const;
 export type InfoPointTopic = keyof typeof INFO_POINT_TOPICS;
 /** Plain-language explanation of a care circle. Approved by Nishita (decision record, #51). */
 export const CARE_CIRCLE_INFO =
   "A care circle is the small group of people who help care for one person. When you join, you can see that person's care record, based on your role.";
+/** Info point beside the carried-over heading on the Shift screen. Nishita's wording, 2026-12-02. */
+export const CARRIED_OVER_INFO =
+  "These tasks were not completed on an earlier shift. They stay open until someone completes or closes them.";
 /**
  * Info points on the join screen (task 1.11, R2.10). The three texts below were kept by Nishita on
  * #51 (docs/decisions/proposal-onboarding-thought-lantern.md, "Join info icons"). The care circle

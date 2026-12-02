@@ -7,8 +7,8 @@ export const SCHEDULE_LABELS = {
   yourShift: "Your shift",
   suggestButton: "Suggest a change",
   suggestHelp:
-    "Your changes would be sent to the owner. Nothing changes until owner approves it.",
-  suggestSent: "Sent to owner for approval.",
+    "Your changes would be sent to the owner. Nothing changes until the owner approves it.",
+  suggestSent: "Sent to the owner for approval.",
   // Nishita's grammar fix, 2026-11-30 (blockers pack 2).
   notMember:
     "You are not part of a care circle. Please reach out to the owner for access.",
