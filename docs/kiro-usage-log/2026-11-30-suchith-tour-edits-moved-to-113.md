@@ -1,0 +1,4 @@
+### 2026-11-30 · suchith · PR #97 review changes moved into the #113 tour (task 1.7)
+- Used Kiro to read the review comments on #97 (Yash, two comments: the approved Handoff line and the Log a moment card). Kiro found that #113 had already replaced the four-card tour with a card for each bottom-bar item, so the same edits on #97 would conflict. After the design in #113 was approved, Kiro applied the changes there instead: the Shift card ends with the approved Handoff line, and a new Log a moment card holds Nishita's wording in one constant.
+- Kiro also reset the local onboarding rows of the demo account Maria so the tour could be tested. It ran prettier, eslint and a typecheck of `src`. It did not open the page in a browser or run the unit tests.
+- Open: Nishita has not seen the combined Shift card text, and her "any moments" wording check is still open.

@@ -8,7 +8,7 @@ import { NAV_ITEMS, UI_LABELS } from "@/content/ui-labels";
 
 /**
  * Screens without the navigation: sign-in, sign-up and invite (not signed in yet) and onboarding
- * (not finished yet). On these screens every item would only send the person back. The safety page
+ * (not finished yet) and the intake (a focused setup flow with its own Back links). On these screens every item would only send the person back. The safety page
  * is open to everyone, signed in or not, and the navigation cannot tell which, so it has its own
  * Back link and no navigation.
  */
@@ -17,6 +17,12 @@ export const NO_NAV_SCREENS = [
   /^\/sign-up(\/|$)/,
   /^\/invite(\/|$)/,
   /^\/onboarding(\/|$)/,
+  /^\/more\/intake(\/|$)/,
+  // Availability is a setup step too: after onboarding it has "Skip for now", and from More it
+  // has its own Back link (2026-11-29).
+  /^\/more\/availability(\/|$)/,
+  // Sign out has one job. With the navigation it became a way around the intake (2026-11-29).
+  /^\/sign-out(\/|$)/,
   /^\/safety(\/|$)/,
 ];
 

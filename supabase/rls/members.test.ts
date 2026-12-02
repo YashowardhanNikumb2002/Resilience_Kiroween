@@ -34,6 +34,16 @@ async function membershipId(persona: Persona): Promise<string> {
   return rows[0]?.id;
 }
 
+// Puts a persona back outside the circle after a test made them join, so later tests can invite
+// them again: invite_member() refuses a current member (20261201070000). Same as the harness's
+// removal of removedMember.
+async function removeAgain(persona: Persona): Promise<void> {
+  await db.query(
+    "update public.memberships set removed_at = now(), removed_by = $3 where circle_id = $1 and user_id = $2 and removed_at is null",
+    [circle.circleId, h.people[persona].userId, h.people.owner.userId],
+  );
+}
+
 beforeAll(async () => {
   h = await createHarness();
   circle = await seedCircle(h);
@@ -124,6 +134,7 @@ describe("invites (R2.4)", () => {
     expect(again.error?.message).toBe(
       "This invite link does not work. Ask the owner for a new one.",
     );
+    await removeAgain("nonMember");
   });
 
   it("an expired link is refused (done-when)", async () => {
@@ -152,16 +163,14 @@ describe("invites (R2.4)", () => {
     );
   });
 
-  it("an active member cannot join twice", async () => {
-    const { data: code } = await rpc("owner", "invite_member", {
+  it("no invite link is made for an active member of this circle", async () => {
+    const { data: code, error } = await rpc("owner", "invite_member", {
       p_circle_id: circle.circleId,
       p_role: "family_caregiver",
       p_email: h.people.familyCaregiver.email,
     });
-    const { error } = await rpc("familyCaregiver", "accept_invitation", {
-      p_code: code,
-    });
-    expect(error?.hint).toBe("already_member");
+    expect(code).toBeNull();
+    expect(error?.hint).toBe("member_in_this_circle");
   });
 });
 
@@ -326,6 +335,7 @@ describe("cancelling an invite", () => {
       p_invitation_id: used.id,
     });
     expect(late.error?.hint).toBe("invite_not_open");
+    await removeAgain("removedMember");
   });
 });
 
