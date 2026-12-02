@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { STANDARD_TEXTS } from "@/content/standard-texts";
 import { TASK_LABELS } from "@/content/task-labels";
-import type { DayPlan, PlanTask } from "@/server/today-plan";
+import type { DayPlan, PlanTask } from "@/lib/today-plan-types";
 import { TaskCard } from "./TaskCard";
 import { TaskEntrySheet } from "./TaskEntrySheet";
 const GROUP_ORDER: PlanTask["timeGroup"][] = [

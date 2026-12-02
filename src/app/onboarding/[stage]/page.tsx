@@ -1,9 +1,9 @@
-import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { SignedInHeader } from "@/components/auth/SignedInHeader";
 import { Icon } from "@/components/icons";
 import { CompleteStageButton } from "@/components/onboarding/CompleteStageButton";
 import { Disclaimer } from "@/components/safety/Disclaimer";
+import { EscalationNotice } from "@/components/safety/EscalationNotice";
 import { BackLink } from "@/components/shell/BackLink";
 import {
   ONBOARDING_SECTION_PLACEHOLDER,
@@ -12,13 +12,17 @@ import {
   ONBOARDING_TOUR,
   STAGE_ONE_INTRO,
 } from "@/content/onboarding";
-import { ONBOARDING_LABELS, ONBOARDING_PARTS } from "@/content/ui-labels";
+import {
+  NAV_ITEMS,
+  ONBOARDING_LABELS,
+  ONBOARDING_PARTS,
+} from "@/content/ui-labels";
 import { serverClient } from "@/server/supabase";
 
 // One onboarding step (task 1.7, decision record on #51). Step 1 "Your role" holds Understand
 // change and Support a choice; step 2 "How to use Resilience" holds Notice context, Coordinate care
-// and the tour. Reachable before onboarding is finished (route guard). The section texts are
-// Nishita's and are not written yet, so each section shows a placeholder until they are.
+// and the tour. Reachable before onboarding is finished (route guard). The texts are Nishita's.
+// A section whose text is not approved yet shows a placeholder.
 export default async function OnboardingStagePage({
   params,
 }: PageProps<"/onboarding/[stage]">) {
@@ -38,6 +42,13 @@ export default async function OnboardingStagePage({
     .from("onboarding_progress")
     .select("part_key");
   const done = new Set((data ?? []).map((r) => r.part_key as string));
+  // The steps go in order: a step opens only when every step before it is finished. Someone who
+  // has finished them all can reopen any step. An early step the person has not finished sends
+  // them back to it.
+  const unfinished = ONBOARDING_STAGES.slice(0, index).find(
+    (s) => !s.parts.every((key) => done.has(key)),
+  );
+  if (unfinished) redirect(`/onboarding/${unfinished.slug}`);
   const alreadyDone = stage.parts.every((key) => done.has(key));
 
   const buttonLabel = next
@@ -97,26 +108,48 @@ export default async function OnboardingStagePage({
             <h2 id="tour-heading" className="text-2xl font-bold text-primary">
               {ONBOARDING_TOUR.heading}
             </h2>
+            <p>{ONBOARDING_TOUR.intro}</p>
+            {/* A picture of the bar, not the bar: no links, so the tour cannot be skipped. */}
             <ol className="flex flex-col gap-3">
-              {ONBOARDING_TOUR.cards.map((card) => (
-                <li key={card.title} className="card-surface flex gap-4">
-                  <span
-                    aria-hidden="true"
-                    className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"
-                  >
-                    <Icon name={card.icon} className="size-7" />
-                  </span>
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <h3 className="text-lg font-bold">{card.title}</h3>
-                    <p>{card.text}</p>
-                  </div>
-                </li>
-              ))}
+              {NAV_ITEMS.map((item) => {
+                const card = ONBOARDING_TOUR.items[item.href];
+                return (
+                  <li key={item.href} className="card-surface flex gap-4">
+                    <span
+                      aria-hidden="true"
+                      className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"
+                    >
+                      <Icon name={item.icon} className="size-7" />
+                    </span>
+                    <div className="flex min-w-0 flex-col gap-1">
+                      <h3 className="text-lg font-bold">{card.title}</h3>
+                      <p>{card.text}</p>
+                    </div>
+                  </li>
+                );
+              })}
+              <li className="card-surface flex gap-4">
+                <span
+                  aria-hidden="true"
+                  className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"
+                >
+                  <Icon name="suggestion" className="size-7" />
+                </span>
+                <div className="flex min-w-0 flex-col gap-1">
+                  <h3 className="text-lg font-bold">
+                    {ONBOARDING_TOUR.logAMoment.title}
+                  </h3>
+                  <p>{ONBOARDING_TOUR.logAMoment.text}</p>
+                </div>
+              </li>
             </ol>
           </section>
         )}
 
         <Disclaimer />
+        {/* The safety information shows right after the general information card, so it is read
+            before the button (it is the same notice as on the safety page). */}
+        <EscalationNotice />
 
         <CompleteStageButton
           partSlugs={parts.map((p) => p.slug)}
@@ -124,13 +157,6 @@ export default async function OnboardingStagePage({
           last={!next}
           label={buttonLabel}
         />
-
-        <Link
-          href="/safety"
-          className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
-        >
-          {ONBOARDING_LABELS.safetyLink}
-        </Link>
       </div>
     </>
   );

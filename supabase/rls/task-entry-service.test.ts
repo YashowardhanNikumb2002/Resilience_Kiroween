@@ -673,3 +673,191 @@ describe("routine template: explicit save (R4.14)", () => {
     ).toBe(1);
   });
 });
+describe("the kind of dose concern is saved (task 2.10, R4.13)", () => {
+  const medArgs = (over: Record<string, unknown> = {}) =>
+    entryArgs({
+      p_task_definition_id: task.meds,
+      p_status: "offered",
+      p_support_level: null,
+      ...over,
+    });
+  const stored = async (clientId: string) =>
+    (
+      await db.query(
+        "select medication_concern, medication_concern_kind from public.task_entries where client_id = $1",
+        [clientId],
+      )
+    ).rows[0];
+  it("each of the three kinds is saved and read back", async () => {
+    for (const kind of ["unsure", "missed", "double"]) {
+      const clientId = randomUUID();
+      const r = await rpc(
+        "familyCaregiver",
+        "save_task_entry",
+        medArgs({
+          p_client_id: clientId,
+          p_medication_concern: true,
+          p_medication_concern_kind: kind,
+        }),
+      );
+      expect(r.error).toBeNull();
+      expect(await stored(clientId)).toEqual({
+        medication_concern: true,
+        medication_concern_kind: kind,
+      });
+    }
+  });
+  it("a concern sent without a kind is saved as unsure", async () => {
+    const clientId = randomUUID();
+    const r = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      medArgs({ p_client_id: clientId, p_medication_concern: true }),
+    );
+    expect(r.error).toBeNull();
+    expect((await stored(clientId)).medication_concern_kind).toBe("unsure");
+  });
+  it("a kind sent without a concern is dropped, and an edit that clears the concern clears the kind", async () => {
+    const clientId = randomUUID();
+    const first = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      medArgs({
+        p_client_id: clientId,
+        p_medication_concern: false,
+        p_medication_concern_kind: "missed",
+      }),
+    );
+    expect(first.error).toBeNull();
+    expect(await stored(clientId)).toEqual({
+      medication_concern: false,
+      medication_concern_kind: null,
+    });
+    const set = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      medArgs({
+        p_client_id: clientId,
+        p_expected_version: first.data.version,
+        p_medication_concern: true,
+        p_medication_concern_kind: "double",
+      }),
+    );
+    expect(set.error).toBeNull();
+    expect((await stored(clientId)).medication_concern_kind).toBe("double");
+    const cleared = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      medArgs({
+        p_client_id: clientId,
+        p_expected_version: set.data.version,
+        p_medication_concern: false,
+      }),
+    );
+    expect(cleared.error).toBeNull();
+    expect(await stored(clientId)).toEqual({
+      medication_concern: false,
+      medication_concern_kind: null,
+    });
+  });
+  it("any other kind is refused with a hint", async () => {
+    const r = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      medArgs({
+        p_medication_concern: true,
+        p_medication_concern_kind: "take_extra",
+      }),
+    );
+    expect(r.error?.hint).toBe("dose_concern_kind_invalid");
+  });
+  it("an older row (a concern saved before the kind existed) still passes the table rule", async () => {
+    const clientId = randomUUID();
+    const saved = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      medArgs({ p_client_id: clientId, p_medication_concern: true }),
+    );
+    expect(saved.error).toBeNull();
+    // What a row written before the column existed looks like: a concern, and no kind.
+    await db.query(
+      "update public.task_entries set medication_concern_kind = null where client_id = $1 and circle_id = $2",
+      [clientId, circle.circleId],
+    );
+    expect(await stored(clientId)).toEqual({
+      medication_concern: true,
+      medication_concern_kind: null,
+    });
+  });
+  it("a professional helper saves a kind on their own entry, and cannot change another person's", async () => {
+    const own = randomUUID();
+    const mine = await rpc(
+      "professionalHelper",
+      "save_task_entry",
+      medArgs({
+        p_client_id: own,
+        p_medication_concern: true,
+        p_medication_concern_kind: "double",
+      }),
+    );
+    expect(mine.error).toBeNull();
+    expect(await stored(own)).toEqual({
+      medication_concern: true,
+      medication_concern_kind: "double",
+    });
+    const theirs = randomUUID();
+    const family = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      medArgs({
+        p_client_id: theirs,
+        p_medication_concern: true,
+        p_medication_concern_kind: "unsure",
+      }),
+    );
+    expect(family.error).toBeNull();
+    const edit = await rpc(
+      "professionalHelper",
+      "save_task_entry",
+      medArgs({
+        p_client_id: theirs,
+        p_expected_version: family.data.version,
+        p_medication_concern: true,
+        p_medication_concern_kind: "missed",
+      }),
+    );
+    expect(edit.error?.message).toBe("You don't have access.");
+    expect((await stored(theirs)).medication_concern_kind).toBe("unsure");
+  });
+  it("the table refuses a kind without a concern, even for a direct write", async () => {
+    // Its own entry with a concern, so the direct write always has a row to try (review on #129:
+    // picking "the first row with a concern" matched nothing when no earlier test had made one).
+    const clientId = randomUUID();
+    const saved = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      medArgs({
+        p_client_id: clientId,
+        p_medication_concern: true,
+        p_medication_concern_kind: "missed",
+      }),
+    );
+    expect(saved.error).toBeNull();
+    const { rows } = await db.query(
+      "select id from public.task_entries where client_id = $1 and circle_id = $2",
+      [clientId, circle.circleId],
+    );
+    expect(rows).toHaveLength(1);
+    await expect(
+      db.query(
+        "update public.task_entries set medication_concern = false, medication_concern_kind = 'missed' where id = $1",
+        [rows[0].id],
+      ),
+    ).rejects.toThrow(/task_entries_concern_kind_check/);
+    // Refused, so the entry is unchanged.
+    expect(await stored(clientId)).toEqual({
+      medication_concern: true,
+      medication_concern_kind: "missed",
+    });
+  });
+});
