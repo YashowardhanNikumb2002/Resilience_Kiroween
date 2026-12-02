@@ -1,0 +1,4 @@
+### 2026-12-01 · Yash · OD-46: the intake is owner only
+- Asked who can fill in the intake, Kiro first said the owner and family caregivers. It had read the migration and tests on `main` and the description of #121, but not the #121 comments, where Suchith had already made the database owner only. Yash caught this, and Kiro corrected its answer.
+- Kiro traced the family access to the design's access table (commit `82fb554`, 2026-11-21). No decision record stood behind it, and OD-44 never updated it.
+- Yash, Nishita and Suchith decided that the intake is owner only. Kiro wrote the OD-46 record and changed the spec to match: the requirements permission matrix, a new R15.10, the OD-46 row, the design access table and the `intake_forms` paragraph, and notes on tasks 2.4 and 2.9. The code change stays in #121.
