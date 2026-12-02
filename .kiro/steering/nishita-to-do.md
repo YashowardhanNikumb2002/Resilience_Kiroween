@@ -43,16 +43,15 @@ How she answers: reply on the pull request or issue in plain words ("approve", "
 ## Before the repo goes public (not blocking J1)
 
 10. **License and ownership (OD-18, task 7.5).** Decided 2026-11-29 by you and Yash: code under `AGPL-3.0-only`. The demo library entries are public under the same license, and any larger reviewed library stays out of the public repo. Still for you: check your legal name in `docs/legal/notices.md`, and check that "Project Resilience" is free to use (`docs/legal/README.md` step 9). Suchith confirms, and the ownership agreement (item 5) comes first.
-11. **Private details in the public copy.** Handled before publishing.
-12. **Two small out-of-date facts in the case study.** The literature review is on `main` (not `dev-sp`), and the license scan runs in CI (`npm run scan:licenses`). Edit the case study only when you choose to, and list the revision in `docs/kiro-usage-log.md`.
+11. **Two small out-of-date facts in the case study.** The literature review is on `main` (not `dev-sp`), and the license scan runs in CI (`npm run scan:licenses`). Edit the case study only when you choose to, and list the revision in `docs/kiro-usage-log.md`.
 
 ## Submission items (after J1 works)
 
-13. **Feature description (HC-6) and the Frankenstein theme-fit paragraph (HC-8).** Yash drafted both in `docs/decisions/submission-feature-description-and-theme-fit.md`. Edit and approve the wording, then tell Yash. Check the "Notes for Nishita" at the end of that file.
-14. **Best Startup Project (task 8.5).** Your call: only if a real company and a website exist. Otherwise we do not claim it.
-15. **Blog and social posts (8.1, 8.2).** The blog post is published (Yash, 2026-11-30, task 8.1). You and Yash work on the Social Blitz post together, both by Dec 4. Write both by hand. Kiro only checks facts and the rules, and does not draft wording. The Social Blitz is judged on original thoughts versus AI writing.
-16. **Demo video review (8.3).** Someone other than Suchith reviews it before it is final.
-17. **Issue 1 (design questions).** Answered (OD-28, OD-31 and others). Close it if nothing is left.
+12. **Feature description (HC-6) and the Frankenstein theme-fit paragraph (HC-8).** Yash drafted both in `docs/decisions/submission-feature-description-and-theme-fit.md`. Edit and approve the wording, then tell Yash. Check the "Notes for Nishita" at the end of that file.
+13. **Best Startup Project (task 8.5).** Your call: only if a real company and a website exist. Otherwise we do not claim it.
+14. **Blog and social posts (8.1, 8.2).** The blog post is published (Yash, 2026-11-30, task 8.1). You and Yash work on the Social Blitz post together, both by Dec 4. Write both by hand. Kiro only checks facts and the rules, and does not draft wording. The Social Blitz is judged on original thoughts versus AI writing.
+15. **Demo video review (8.3).** Someone other than Suchith reviews it before it is final.
+16. **Issue 1 (design questions).** Answered (OD-28, OD-31 and others). Close it if nothing is left.
 
 ## How Nishita approves things
 
