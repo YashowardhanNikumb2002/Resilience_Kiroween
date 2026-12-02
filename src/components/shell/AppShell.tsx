@@ -5,7 +5,7 @@ import { HideOnSetupScreens } from "@/components/shell/HideOnSetupScreens";
 import { BottomNav } from "@/components/shell/BottomNav";
 import { IntakeNag } from "@/components/shell/IntakeNag";
 import { DemoBanner } from "@/components/shell/DemoBanner";
-import { WhatsHappeningButton } from "@/components/shell/WhatsHappeningButton";
+import { LogMomentButton } from "@/components/moments/LogMomentButton";
 import { BRAND_WORDMARK, UI_LABELS } from "@/content/ui-labels";
 import { HOME_PATH } from "@/lib/home";
 
@@ -50,7 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Suspense>
         {children}
       </main>
-      <WhatsHappeningButton />
+      <LogMomentButton />
       <BottomNav />
     </div>
   );

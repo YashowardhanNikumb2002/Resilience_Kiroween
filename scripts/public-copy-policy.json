@@ -1,0 +1,33 @@
+{
+  "exclude": ["docs/research/Project_Resilience_Expanded_RD_Case_Study_v2.md"],
+  "reviewBeforePublishing": [
+    {
+      "path": "docs/research/",
+      "why": "Only the full case study is private (OD-19, left out above). The other research files and the literature review need Nishita's yes."
+    },
+    {
+      "path": "docs/strategy/",
+      "why": "Judging and strategy notes. The 'keep private' list in docs/legal/README.md names strategy notes."
+    },
+    {
+      "path": "docs/kiro-usage-log.md",
+      "why": "Nishita's entry has a private note. Decide whether to cut or reword it."
+    },
+    {
+      "path": "docs/legal/team-agreement-outline.md",
+      "why": "Private team planning. Kept out of the public repo."
+    },
+    {
+      "path": ".kiro/steering/nishita-to-do.md",
+      "why": "Steering must stay committed (HC-3), but this file points at a private item. Reword it first."
+    },
+    {
+      "path": ".kiro/specs/mvp-requirements/",
+      "why": "The 'Stroll & Purpose' example text may carry family details from the case study (checklist step 2). Nishita decides what stays."
+    },
+    {
+      "path": "docs/review/persona-pack-draft.md",
+      "why": "Mentions 'Stroll & Purpose'. Same decision as the spec files."
+    }
+  ]
+}

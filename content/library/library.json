@@ -1,6 +1,6 @@
 {
   "_note": "The knowledge library (tasks 4.2 and 7.4). Nishita approved the two sources and the option texts of the two scenario cards on 2026-11-27 (#57). Fields marked in each entry's _drafted list were written by Kiro so the entry can be approved, and Nishita has not seen them yet, so On 2026-11-28 she reviewed every drafted field, kept them all, checked the alz.org terms of use and approved the two sources and the three cards. Draft entries are never shown in the app. Links and paraphrases only; no publisher text is copied (HC-9). On 2026-11-28 Nishita approved two more sources (sundowning, repetition) and two more cards in a review form (#93). That makes 9 entries.",
-  "version": 1,
+  "version": 2,
   "sources": [
     {
       "slug": "alz-bathing",
@@ -78,6 +78,7 @@
         ["store"],
         ["outside"]
       ],
+      "match_tags": ["wandering_or_exit_seeking"],
       "priority": 10,
       "status": "approved",
       "options": [
@@ -109,6 +110,7 @@
       "uncertainty_statement": "Not every idea works. That does not mean you did something wrong.",
       "seek_help_text": "If bath time is suddenly much harder, or they seem to be in pain, contact their clinician.",
       "match_keywords": [["bath"], ["wash"], ["shower"], ["not now"]],
+      "match_tags": ["distress_during_hygiene"],
       "priority": 10,
       "status": "approved",
       "options": [
@@ -143,6 +145,7 @@
         ["evening", "sunset", "sundown", "night", "late afternoon"],
         ["restless", "pacing", "unsettled"]
       ],
+      "match_tags": ["sleep_or_late_day_changes"],
       "priority": 20,
       "status": "approved",
       "options": [
@@ -177,6 +180,7 @@
         ["again", "over and over"],
         ["same question", "same thing", "keeps asking", "repeating", "repeat"]
       ],
+      "match_tags": ["repeated_questions"],
       "priority": 20,
       "status": "approved",
       "options": [

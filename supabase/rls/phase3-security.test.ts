@@ -19,6 +19,7 @@ import {
   type Persona,
   type SeededCircle,
 } from "./harness";
+import { signAndSubmit } from "./handoff-helpers";
 let h: Harness;
 let circle: SeededCircle;
 let db: pg.Client;
@@ -107,10 +108,7 @@ async function draft(persona: Persona, shiftId: string, date: string) {
 }
 async function submitted(persona: Persona, shiftId: string, date: string) {
   const d = await draft(persona, shiftId, date);
-  await must(persona, "submit_handoff", {
-    p_handoff_id: d.id,
-    p_expected_version: d.version,
-  });
+  await signAndSubmit(h.people[persona].client, d.id);
   return d.id;
 }
 const item = async (handoffId: string, taskName: string) =>
@@ -465,6 +463,7 @@ describe("submitting a handoff (R5.4 to R5.6, R5.11)", () => {
       const { error } = await rpc(p, "submit_handoff", {
         p_handoff_id: ids.draft,
         p_expected_version: d.version,
+        p_initials: "XX",
       });
       expect(error?.message, p).toBe(DENIED);
     }
@@ -478,6 +477,7 @@ describe("submitting a handoff (R5.4 to R5.6, R5.11)", () => {
     const again = await rpc("familyCaregiver", "submit_handoff", {
       p_handoff_id: ids.h2,
       p_expected_version: 1,
+      p_initials: "SC",
     });
     expect(again.error?.hint).toBe("handoff_submitted");
     expect(await audit("handoff_submitted", ids.h2)).toHaveLength(1);

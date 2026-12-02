@@ -23,12 +23,31 @@ import {
 
 export type GuidanceInput = {
   circleId: string;
-  mode: "free_text" | "scenario_card";
+  /**
+   * "moment" is Log a moment (task 3.3): a tapped tag, a few typed words, or both. It is recorded
+   * as free text when there are words, otherwise as a card pick, so the provenance row keeps the
+   * same two input modes.
+   */
+  mode: "free_text" | "scenario_card" | "moment";
   text?: string;
   scenarioKey?: Card["scenario_key"];
-  /** "Yes" to "Is anyone in danger?" on the right-now screen (R14.6). */
+  /** The tapped moment button (a behavior tag key), for mode "moment". */
+  tagKey?: string;
+  /** "Yes" to the danger question (`dangerQuestion`) in Log a moment (R14.6). */
   safetyYes?: boolean;
 };
+/** The words the rules and the matcher read: typed text only, never a tag. */
+const typedText = (input: GuidanceInput) =>
+  input.mode === "free_text" || input.mode === "moment"
+    ? (input.text ?? "")
+    : "";
+/** The input mode stored on the provenance row (the database knows two). */
+const recordedMode = (input: GuidanceInput, text: string) =>
+  input.mode === "moment"
+    ? text.trim()
+      ? "free_text"
+      : "scenario_card"
+    : input.mode;
 export type GuidanceResult =
   | { ok: true; requestId: string; response: GuidanceResponse }
   | {
@@ -43,7 +62,7 @@ async function loadCards(db: Db): Promise<Card[]> {
   const { data: cards, error } = await db
     .from("scenario_cards")
     .select(
-      "id, slug, scenario_key, title, plain_explanation, uncertainty_statement, seek_help_text, match_keywords, priority",
+      "id, slug, scenario_key, title, plain_explanation, uncertainty_statement, seek_help_text, match_keywords, match_tags, priority",
     );
   if (error) throw error;
   const { data: options, error: e2 } = await db
@@ -96,7 +115,7 @@ export async function runGuidance(
   now = () => Date.now(),
 ): Promise<GuidanceResult> {
   const started = now();
-  const text = input.mode === "free_text" ? (input.text ?? "") : "";
+  const text = typedText(input);
   let response: GuidanceResponse;
   try {
     const [cards, rulesRes, signalsRes, consentRes] = await Promise.all([
@@ -171,6 +190,7 @@ export async function runGuidance(
           text,
           scenarioKey:
             input.mode === "scenario_card" ? input.scenarioKey : undefined,
+          tagKey: input.mode === "moment" ? input.tagKey : undefined,
         },
         cards,
       ),
@@ -224,7 +244,7 @@ export async function recordShown(
   input: GuidanceInput,
   response: GuidanceResponse,
 ): Promise<void> {
-  const text = input.mode === "free_text" ? (input.text ?? "") : "";
+  const text = typedText(input);
   const now = () => Date.now();
   try {
     await record(db, input, text, response, now(), now);
@@ -243,7 +263,7 @@ function record(
 ) {
   return db.rpc("record_guidance_request", {
     p_circle_id: input.circleId,
-    p_input_mode: input.mode,
+    p_input_mode: recordedMode(input, text),
     p_response_mode: response.responseMode,
     p_output_snapshot: {
       items: response.items,
@@ -253,7 +273,7 @@ function record(
     },
     p_uncertainty_statement: response.uncertaintyStatement,
     p_disclaimer_version: response.disclaimerVersion,
-    p_question_text: input.mode === "free_text" ? text : null,
+    p_question_text: recordedMode(input, text) === "free_text" ? text : null,
     p_matched_card_id: response.matchedCardId,
     p_red_flag_rule_ids: response.redFlagRuleIds,
     p_source_ids: response.sourceIds,

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GOOD_MOMENTS_LABELS } from "@/content/good-moments-labels";
 import { OWNER_LABELS } from "@/content/owner-labels";
 import { PROFILE_LABELS } from "@/content/profile-labels";
 import { ROUTINE_LABELS } from "@/content/routine-labels";
@@ -86,6 +87,9 @@ export default async function MorePage() {
           {INTAKE_LABELS.availabilityLink}
         </Link>
       )}
+      <Link href="/more/good-moments" className={link}>
+        {GOOD_MOMENTS_LABELS.link}
+      </Link>
       {owner.status === "ok" && (
         <section className="flex flex-col gap-2">
           <h2 className="text-2xl font-bold text-primary">

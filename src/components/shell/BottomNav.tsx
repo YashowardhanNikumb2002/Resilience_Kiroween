@@ -26,7 +26,7 @@ export const NO_NAV_SCREENS = [
   /^\/safety(\/|$)/,
 ];
 
-/** Bottom navigation: five items, each at least 44 px tall, with a text label and an icon. */
+/** Bottom navigation: six items, each at least 44 px tall, with a text label and an icon. */
 export function BottomNav() {
   const pathname = usePathname();
   if (NO_NAV_SCREENS.some((re) => re.test(pathname))) return null;

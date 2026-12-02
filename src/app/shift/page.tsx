@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { ShiftNextSection } from "@/components/shift/ShiftNextSection";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { InfoLabel } from "@/components/safety/InfoLabel";
@@ -6,6 +8,7 @@ import { formatters, type Fmt } from "@/components/shift/format";
 import { HandoffView } from "@/components/shift/HandoffView";
 import { ShiftActionButton } from "@/components/shift/ShiftActionButton";
 import { ShiftNotice } from "@/components/shift/ShiftNotice";
+import { ThoughtForTodayClient } from "@/components/shift/ThoughtForTodayClient";
 import {
   PROFILE_FIELD_DEFS,
   PROFILE_GROUP_LABELS,
@@ -213,6 +216,15 @@ export default async function ShiftPage() {
           </Link>
         )}
       </header>
+      {/* Task 3.12 (R16): time left, who is next and the preparation task. */}
+      <Suspense fallback={null}>
+        <ShiftNextSection
+          shiftId={shift.id}
+          startsAt={shift.starts_at}
+          endsAt={shift.ends_at}
+          timeZone={data.timeZone}
+        />
+      </Suspense>
 
       <Section
         title={STANDARD_TEXTS.carriedOverHeading.text}
@@ -367,6 +379,9 @@ export default async function ShiftPage() {
           </ul>
         </Section>
       )}
+      {/* Last, below everything R5.2 shows first (R5.16). No escalation notice shows on this page; if one
+          is ever added, the thought stays below it. */}
+      <ThoughtForTodayClient shiftId={shift.id} />
     </div>
   );
 }

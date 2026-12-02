@@ -12,6 +12,9 @@
       "key": "owner",
       "email": "maria.demo@example.com",
       "display_name": "Maria",
+      "preferred_name": "Maria",
+      "relationship_to_person": "daughter",
+      "photo_placeholder_key": "warm-1",
       "role": "owner",
       "password_env": "DEMO_PASSWORD_OWNER",
       "about": "Hal's daughter, 52. Runs the care circle and the settings. Covers the gaps and is on call at night."
@@ -20,6 +23,9 @@
       "key": "caregiver_a",
       "email": "ruth.demo@example.com",
       "display_name": "Ruth",
+      "preferred_name": "Ruth",
+      "relationship_to_person": "wife",
+      "photo_placeholder_key": "warm-2",
       "role": "family_caregiver",
       "password_env": "DEMO_PASSWORD_CAREGIVER_A",
       "about": "Hal's wife, 77. Caregiver A. Covers daytimes, most days 11:00 AM to 7:00 PM."
@@ -28,6 +34,9 @@
       "key": "caregiver_b",
       "email": "noah.demo@example.com",
       "display_name": "Noah",
+      "preferred_name": "Noah",
+      "relationship_to_person": "grandson",
+      "photo_placeholder_key": "warm-3",
       "role": "family_caregiver",
       "password_env": "DEMO_PASSWORD_CAREGIVER_B",
       "about": "Hal's grandson, 24. Caregiver B. Covers evenings, most days 7:00 PM to 10:30 PM."
@@ -36,6 +45,9 @@
       "key": "helper",
       "email": "denise.demo@example.com",
       "display_name": "Denise",
+      "preferred_name": "Denise",
+      "relationship_to_person": "aide",
+      "photo_placeholder_key": "warm-4",
       "role": "professional_helper",
       "password_env": "DEMO_PASSWORD_HELPER",
       "about": "Part-time aide, 38. Most days 7:00 AM to 11:00 AM. Sees only helper-visible profile fields."
@@ -372,6 +384,10 @@
         "start": "11:00",
         "end": "19:00",
         "isodow": [1, 2, 3, 4, 5, 6, 7],
+        "prep": {
+          "lead_minutes": 10,
+          "friendly_line": "He'll be spending some time with you tonight."
+        },
         "tasks": [
           "Lunch and water",
           "Walk, 15 minutes",
