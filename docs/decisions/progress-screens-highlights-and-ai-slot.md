@@ -56,3 +56,23 @@ Rules for the block:
 `images/progress-screen-mockup.png`: a 360 px static mockup built from the app's real tokens (`globals.css`: lavender gradient, Figtree and Fraunces, `card-surface`, `InfoLabel` pills, period pills, frosted bottom nav, floating "Log a moment" button). Fictional data, draft wording, not the real app. The icons are placeholders. The dashed "AI insights slot" box is a note for reviewers. In the app that slot shows nothing.
 
 `images/progress-screen-mockup-with-ai.png`: the same screen with the AI insights block shown, as it would look for a circle that turned AI assistance on. It shows option B (notes read), which is not decided. The wording in the block is an example for discussion, not approved text. It follows the safety rules: labeled **Suggestion**, names its source and its uncertainty, says "observed together", gives no cause and no medication advice, and carries the standard guidance disclaimer.
+
+## Nishita's direction for the Trends page (2026-11-30), mockup `images/trends-ai-mockup.png`
+
+She wants the page to be AI-led: a short AI summary of the week, then highlights in everyday words, then what needs a look, then a time-of-day view, with no support-level or verbal-cue counts on the screen. This replaces the chart-first layout above and Decision 2 (fixed-sentence Highlights). The owner sees it, and chooses who else can (R8.13, already in the specs).
+
+How the mockup differs from her description, because of the product-safety rules (`product-safety.md`):
+- **No "sundowning", no "irritability", no cause.** The evening card says what was recorded and "This does not show why it happens". We never state a cause or a condition.
+- **"Tips that worked"** reads "she was calmer afterward 3 times, seen together". It does not say the tip caused it.
+- **"Negative" items** are titled "Needs a look" and described neutrally. The one idea is a **Suggestion** with a source and an uncertainty line, and it opens Schedule as a proposal. Nothing changes until the owner confirms (and it is written to the audit log).
+- Every AI text carries her label "This is suggestive and AI generated, not medical advice", plus the trend note.
+- Declined tasks are shown as her choices, and the screen never combines support levels into one number.
+
+Open points for Yash and Nishita:
+- **Data.** "All the data collected" goes beyond OD-43 (counts and tags only; weekly summary only). It would include notes and moments. Same decision as option A or B above, and larger.
+- **Scheduling suggestions.** OD-43 keeps planning suggestions at P1. The "Review this in Schedule" button is one narrow case of it.
+- **Fallback.** With AI off or failing, the page needs a non-AI version (the fixed-sentence Highlights and the time-of-day bars).
+- **Time of day.** The three bands (6 am to 12 pm, 12 to 5 pm, 5 to 9 pm) are my example. The task groups come from the routine, so the bands must match them.
+- **Tab name.** The mockup says "Trends". The app calls the tab "Progress".
+- A red-flag match shows the escalation notice above everything else on the page.
+
