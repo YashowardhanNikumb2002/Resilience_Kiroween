@@ -16,8 +16,9 @@ export const SHIFT_LABELS = {
   errorTitle: "The shift did not load",
   errorBody: "Check your connection and try again.",
   tryAgain: "Refresh page and try again.",
+  // Nishita, 2026-11-30 (#130, grammar).
   notMemberTitle:
-    "You are not a part of care circle. Please reach out to owner for access.",
+    "You are not part of a care circle. Please reach out to the owner for access.",
   notMemberBody:
     "Open the invite link the owner of the care circle sent you. If you cannot find it, ask them for a new one.",
   startButton: "Start shift",
@@ -69,10 +70,11 @@ export const SHIFT_LABELS = {
   tasksHeading: "Tasks",
   // Nishita, 2026-11-30 (blockers pack 2).
   writeHandoff: "End of shift: review and sign the handoff",
-  markDone: "Mark done",
-  closeWithReason: "Close without doing it",
-  closeReasonLabel: "Why close it? (a few words)",
-  closeConfirm: "Close it",
+  // Nishita, 2026-11-30 (#130, section A): the carried-over task buttons and the reason box.
+  markDone: "Mark as done",
+  closeWithReason: "Not doing this task",
+  closeReasonLabel: "Why is this task not being done? (a few words)",
+  closeConfirm: "Save",
   cancel: "Cancel",
   closing: "Saving…",
   notesWaiting: "Notes about profile awaiting your review and approval",
@@ -189,8 +191,9 @@ export const HANDOFF_LABELS = {
   copied: "Your notes were added to the handoff.",
   submittedTitle: "Handoff submitted",
   submittedAt: (time: string) => `Submitted at ${time}`,
+  // Nishita, 2026-11-30 (#130): the same words here and in SHIFT_HANDOFF_SUBMITTED.
   otherSubmitted:
-    "A handoff for this shift was already submitted. Add your notes to it as an addendum.",
+    "A handoff for this shift was already submitted. You can add your notes to it as an extra note.",
   leftoverDraft:
     "Your draft for this shift was not submitted. Its text is in the box below, ready to add as a note.",
   addendumHeading: "Add a note to this handoff",
@@ -201,15 +204,20 @@ export const HANDOFF_LABELS = {
     `This note is ${length} characters. One note can hold ${max}. Shorten it or split it into two notes. Nothing was cut.`,
   addendumSaved: "Note added.",
   profileHeading: "Add to the profile",
+  // Nishita, 2026-11-30 (#130, check 6): one help text for a professional helper, whose note waits
+  // for approval, and one for an owner or family caregiver, whose note is saved at once. Both keep
+  // the medication sentence.
   profileHelp:
-    "Information about the person you are providing care for, such as what helps or what to avoid. If anything has changed or needs to be updated, you can add it here and it will be sent to owner for approval.",
+    "Information about the person you are providing care for, such as what helps or what to avoid. If anything has changed or needs to be updated, you can add it here and it will be sent to the owner for approval. Medication information belongs in Care instructions, entered from the care team.",
+  profileHelpDirect:
+    "Information about the person you are providing care for, such as what helps or what to avoid. If anything has changed or needs to be updated, you can add it here and it is added to the profile right away. Medication information belongs in Care instructions, entered from the care team.",
   profileGroup: "Part of the profile",
   profileText: "Note",
   profileButton: "Add to profile",
   profileSaved:
     "Added to the profile. The next caregiver will see the updates at the start of their shift.",
-  profileProposed:
-    "Sent to the owner or a family caregiver. It is added to the profile when they confirm it.",
+  // Nishita, 2026-11-30 (#130, check 4).
+  profileProposed: "Sent to the owner for approval.",
   saving: "Saving…",
   tasksHeading: "Tasks",
   supportLevel: "Support",
@@ -241,8 +249,9 @@ export const SHIFT_ERRORS = {
   // Dots, spaces and hyphens are removed first, so "J.R." signs as "JR".
   INITIALS_FORMAT: "Use 1 to 4 letters from A to Z, for example RB.",
   CARRY_CHOICE_REQUIRED: "Choose what to do with each unfinished task.",
+  // Nishita, 2026-11-30 (#130): the same words as HANDOFF_LABELS.otherSubmitted.
   SHIFT_HANDOFF_SUBMITTED:
-    "A handoff for this shift was already submitted. Add your notes to it as an addendum.",
+    "A handoff for this shift was already submitted. You can add your notes to it as an extra note.",
   HANDOFF_SUBMITTED:
     "This handoff was already submitted. Add a note to it instead.",
   HANDOFF_DRAFT: "This handoff is still a draft. Change the draft instead.",

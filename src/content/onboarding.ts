@@ -62,7 +62,7 @@ export const ONBOARDING_TOUR = {
       icon: "tasks",
       title: "Today",
       // Corrected wording from the safety review on #51 (support level only for tasks that were done). Draft.
-      text: "Tap a task. Choose what happened. If it was done, choose how much help it took. Support level is not a grade.",
+      text: "Tap a task. Choose what happened. If it was done, choose how much help it took. Support level is not used as grading.",
     },
     {
       icon: "suggestion",

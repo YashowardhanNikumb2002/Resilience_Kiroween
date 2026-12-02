@@ -113,7 +113,12 @@ export default async function HandoffPage({
           )}
           {data.mine && (
             <div className="card-surface">
-              <AddToProfileForm handoffId={data.handoff.id} />
+              <AddToProfileForm
+                handoffId={data.handoff.id}
+                savesDirectly={
+                  data.role === "owner" || data.role === "family_caregiver"
+                }
+              />
             </div>
           )}
         </>
