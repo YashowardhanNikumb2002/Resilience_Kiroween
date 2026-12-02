@@ -1,0 +1,178 @@
+/**
+ * Wording for the Trends screen at /progress (task 5.2, R8, R8.14 to R8.21, OD-46).
+ *
+ * Everything here is DRAFT until Nishita approves it: the section titles, the fixed sentences,
+ * the time-of-day bands and the suggestion lines. The approved texts (the R8.9 "not enough
+ * entries" text, the trend note R8.6, the guidance disclaimer, the AI label and the carried-over
+ * heading) come from standard-texts.ts and are not repeated here.
+ *
+ * Rules for every line (product-safety, terminology-and-copy):
+ * - Say what was recorded. No cause, condition, stage, score, ranking or streak (R8.5, R8.18).
+ * - Declined and offered tasks are the person's own choices (R8.15).
+ * - A tip followed by a calmer moment is "recorded as calmer afterwards" and "seen together",
+ *   never a tip that worked (R7.11, R14.8).
+ * - Support level is shown per task only, never counted across tasks (R4.9).
+ *
+ * The fixed sentences use placeholders that the server fills after the text is built, so the same
+ * text can later come from the AI call without the provider seeing a name (design "AI week
+ * summary", step 8): `{person}` is the person's preferred name and `{task:<key>}` a task name.
+ */
+const count = (n: number, one: string, many: string) =>
+  n === 1 ? `1 ${one}` : `${n} ${many}`;
+const wasWere = (n: number, one: string, many: string) =>
+  n === 1 ? `1 ${one} was` : `${n} ${many} were`;
+
+/** The time-of-day groups of the routine (task_time_group, without named shifts). */
+export type TimeBandKey = "morning" | "afternoon" | "evening";
+
+export const PROGRESS_LABELS = {
+  /** The tab is "Trends" (OD-45); the route stays /progress. */
+  title: "Trends",
+  periodLabel: "Period",
+  periods: [
+    { days: 7, label: "Last 7 days" },
+    { days: 14, label: "Last 14 days" },
+    { days: 30, label: "Last 30 days" },
+  ],
+  // ---- Section titles (draft, Nishita) -------------------------------------------------------
+  summaryTitle: (days: number) =>
+    days === 7 ? "The week in short" : `The last ${days} days in short`,
+  wentWellTitle: "What went well",
+  needsChangeTitle: "What might need a change",
+  timesOfDayTitle: "Times of day",
+  /** The chip on a section written by AI (task 5.3). Never shown on the fixed-sentence version. */
+  aiChip: "Written by AI",
+  // ---- Evidence drawer (R8.2, R8.7) ----------------------------------------------------------
+  evidenceSummary: "See the entries",
+  evidenceHeading: "Entries behind this",
+  evidenceNone: "No entries are linked to this.",
+  recordedByOne: (name: string, when: string) => `${name}, ${when}`,
+  someone: "Someone in the care circle",
+  personFallback: "The person you care for",
+  taskEntryLine: (task: string, status: string) => `${task}: ${status}`,
+  supportLine: (level: string) => `Support: ${level}`,
+  inTheWayLine: (choices: string) => `What got in the way: ${choices}`,
+  momentGood: "A good moment",
+  momentHard: "A hard moment",
+  momentOther: "A moment",
+  outcomeLine: (label: string) => `Afterwards: ${label}`,
+  tipTriedEntry: "A tip was tried",
+  urgentShownEntry: "The urgent safety notice was shown",
+  carriedOpenLine: (task: string) => `${task}: still open`,
+  carriedClosedLine: (task: string) => `${task}: closed`,
+  handoffSubmittedEntry: "Handoff submitted",
+  // ---- What might need a change --------------------------------------------------------------
+  inTheWayHeading: "What got in the way",
+  noReasonRecorded: "No reason was recorded.",
+  suggestionSourceOwn: "Source: what your care circle recorded in this period.",
+  suggestionSourceCard: (title: string) => `Source: ${title}.`,
+  suggestionUncertainty:
+    "This is an idea, not a sure thing. It may not fit every day. You decide.",
+  tryInPlan: "Try this in the plan",
+  tryInPlanHelp: "Opens the routine. Nothing changes until it is saved.",
+  /** For a clinician-recommended or medication task: no suggestion, only this (R8.16). */
+  careTeamLine: "Consider mentioning this to the care team if it continues.",
+  nothingNeedsChange: "Nothing recorded in this period points to a change.",
+  nothingWentWell: "Nothing in this period stood out yet.",
+  // ---- Times of day --------------------------------------------------------------------------
+  bands: {
+    morning: "Morning",
+    afternoon: "Afternoon",
+    evening: "Evening",
+  } satisfies Record<TimeBandKey, string>,
+  /** Proposed boundaries (design "AI week summary", step 2). Nishita confirms. */
+  bandHours: {
+    morning: "Before 12 PM",
+    afternoon: "12 PM to 5 PM",
+    evening: "From 5 PM",
+  } satisfies Record<TimeBandKey, string>,
+  goodCount: (n: number) => `Good moments: ${n}`,
+  hardCount: (n: number) => `Hard moments: ${n}`,
+  notDoneCount: (n: number) => `Tasks not done: ${n}`,
+  /** Marks the band with the most hard moments and tasks not done. */
+  busiestTag: "Most hard moments and tasks not done",
+  taskFallback: "A task",
+  timesLegend:
+    "A circle marks good moments, a triangle hard moments and a square tasks not done.",
+  // ---- Fixed sentences (draft, Nishita; H1 to H5 in the decision record) ---------------------
+  sentences: {
+    tasksDone: (done: number, total: number) =>
+      `{person} completed ${done} of ${total} recorded tasks.`,
+    ownChoices: (n: number) =>
+      `{person} made their own choice about ${count(n, "task", "tasks")} that ${n === 1 ? "was" : "were"} offered or declined.`,
+    moments: (good: number, hard: number) =>
+      `${count(good, "good moment", "good moments")} and ${count(hard, "hard moment", "hard moments")} were recorded.`,
+    calmerAfterTip: (n: number) =>
+      `After a tip was tried, ${wasWere(n, "hard moment", "hard moments")} recorded as calmer afterwards. This was seen together. It does not explain why.`,
+    needsChangeCount: (n: number) =>
+      `${n === 1 ? "One thing" : `${n} things`} might need a change. See below.`,
+    tasksDoneTitle: "Tasks done",
+    tasksDoneItem: (done: number) =>
+      `{person} completed ${count(done, "task", "tasks")}.`,
+    allRecordedDays: (taskKey: string, days: number) =>
+      `{task:${taskKey}} was completed on all ${days} recorded days.`,
+    ownChoicesTitle: "Own choices",
+    goodMomentsTitle: "Good moments",
+    goodMomentsItem: (n: number) =>
+      `${wasWere(n, "good moment", "good moments")} recorded.`,
+    mostOften: (tag: string) => `Most often: ${tag}.`,
+    afterTipTitle: "After a tip",
+    smoothTitle: "A smooth part of the day",
+    smoothBand: (band: string, done: number) =>
+      `In the ${band}, ${count(done, "task was", "tasks were")} completed and no hard moments were recorded.`,
+    notDoneDays: (taskKey: string, days: number, total: number) =>
+      `{task:${taskKey}} was not done on ${days} of ${total} recorded days.`,
+    stillOpen: "It is still open at the end of this period.",
+    carriedOnly: (taskKey: string) =>
+      `{task:${taskKey}} was carried over and is still open at the end of this period.`,
+    ownPatternSuggestion: (taskKey: string, days: number) =>
+      `{task:${taskKey}} was completed on ${count(days, "recorded day", "recorded days")}. What was different on ${days === 1 ? "that day" : "those days"} may give an idea for how or when to offer it.`,
+    busiestBand: (band: string) =>
+      `Most hard moments and tasks not done were recorded in the ${band}. They may not be connected, and this does not explain why.`,
+    spreadAcrossDay:
+      "Hard moments and tasks not done were recorded at different times of day.",
+    noneInBands: "No hard moments or tasks not done were recorded.",
+    bandInText: {
+      morning: "morning",
+      afternoon: "afternoon",
+      evening: "evening",
+    } satisfies Record<TimeBandKey, string>,
+  },
+  // ---- Counts-only view for a professional helper (R8.13) ------------------------------------
+  comfortTitle: "Comfort and participation",
+  continuityTitle: "Continuity",
+  comfortObservations: "Comfort moments recorded",
+  taskStatusHeading: "Tasks by status",
+  handoffsSubmitted: "Handoffs submitted",
+  handoffsRead: "Handoffs read",
+  carriedOverClosed: "Carried-over items closed",
+  countsOnlyTitle: "Counts only",
+  countsOnlyBody:
+    "You can see how many entries were recorded. The entries and who recorded them are shown to the owner and to family caregivers.",
+  // ---- Notices -------------------------------------------------------------------------------
+  noAccessTitle: "Trends are not shared with you",
+  noAccessBody:
+    "The owner of the care circle chooses who sees trends. Ask the owner if you would like to.",
+  errorTitle: "Trends did not load",
+  errorBody: "Check your connection and try again.",
+  tryAgain: "Try again",
+  notMemberTitle: "You are not in a care circle yet",
+  notMemberBody: "Join a care circle to see its trends.",
+} as const;
+
+/** A section shows figures only from this many entries (OI-8, Nishita, #57). */
+export const PROGRESS_MINIMUM_ENTRIES = 3;
+/** A task counts in "What might need a change" when it was not done on this many days (R8.16). */
+export const NEEDS_CHANGE_MIN_DAYS = 3;
+/** At most this many items in "What went well" and "What might need a change" (design step 5). */
+export const TREND_ITEMS_MAX = 4;
+/** The periods the screen offers, in days. The database allows up to 93. */
+export const PROGRESS_PERIOD_DAYS: readonly number[] =
+  PROGRESS_LABELS.periods.map((p) => p.days);
+export const PROGRESS_DEFAULT_DAYS = 7;
+/**
+ * Time-of-day boundaries in the circle's time zone, as minutes after midnight (design "AI week
+ * summary", step 2; proposed, Nishita confirms): morning before 12:00, afternoon 12:00 to 17:00,
+ * evening from 17:00.
+ */
+export const TIME_BAND_STARTS = { afternoon: 12 * 60, evening: 17 * 60 };

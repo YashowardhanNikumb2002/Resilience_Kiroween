@@ -1,0 +1,150 @@
+import Link from "next/link";
+import { EvidenceDrawer } from "@/components/progress/EvidenceDrawer";
+import { TimesOfDay } from "@/components/progress/TimesOfDay";
+import { TrendSection } from "@/components/progress/TrendSection";
+import { Disclaimer } from "@/components/safety/Disclaimer";
+import { EscalationNotice } from "@/components/safety/EscalationNotice";
+import { InfoLabel } from "@/components/safety/InfoLabel";
+import { PROGRESS_LABELS as L } from "@/content/progress-labels";
+import { LABELS, STANDARD_TEXTS } from "@/content/standard-texts";
+import type { ProgressData } from "@/server/progress";
+import type { NeedsChangeItem } from "@/server/trends/sections";
+
+type Trends = Extract<ProgressData, { view: "trends" }>;
+const choiceLabel = (key: string) =>
+  (LABELS.notDoneChoice as Record<string, string | undefined>)[key] ?? key;
+
+function ChangeItem({
+  item,
+  canEditPlan,
+}: {
+  item: NeedsChangeItem;
+  canEditPlan: boolean;
+}) {
+  return (
+    <li className="flex flex-col gap-2 rounded-2xl border border-border p-3">
+      <h3 className="text-lg font-bold">{item.title}</h3>
+      <p>{item.text}</p>
+      <div>
+        <h4 className="font-semibold">{L.inTheWayHeading}</h4>
+        {item.reasons.length > 0 ? (
+          <ul className="list-disc pl-5">
+            {item.reasons.map((r) => (
+              <li key={r}>{choiceLabel(r)}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-muted">{L.noReasonRecorded}</p>
+        )}
+      </div>
+      {item.noSuggestion ? (
+        <p className="font-semibold">{L.careTeamLine}</p>
+      ) : (
+        item.suggestion && (
+          <div className="flex flex-col gap-2 rounded-2xl border border-accent/40 bg-accentbg/40 p-3">
+            <div>
+              <InfoLabel kind="suggestion" />
+            </div>
+            <p>{item.suggestion.text}</p>
+            <p className="text-sm text-muted">
+              {item.suggestion.source.kind === "card"
+                ? L.suggestionSourceCard(item.suggestion.source.title)
+                : L.suggestionSourceOwn}
+            </p>
+            <p className="text-sm text-muted">{L.suggestionUncertainty}</p>
+            {canEditPlan && (
+              <div className="flex flex-col gap-1">
+                <Link href="/more/routine" className="btn-primary self-start">
+                  {L.tryInPlan}
+                </Link>
+                <p className="text-sm text-muted">{L.tryInPlanHelp}</p>
+              </div>
+            )}
+          </div>
+        )
+      )}
+    </li>
+  );
+}
+
+/**
+ * The Trends screen for the owner and members with "Can see trends" (R8.13 to R8.21). Order:
+ * the escalation notice when a red-flag rule matched an entry in the period, the week in short,
+ * what went well, what might need a change, times of day, then the disclaimer and the trend note.
+ * Nothing here writes: "Try this in the plan" only opens the routine (S-6).
+ */
+export function TrendsView({ data }: { data: Trends }) {
+  const { sections: s, evidence, timeZone } = data;
+  const common = { source: s.source, evidence, timeZone };
+  return (
+    <div className="flex flex-col gap-6">
+      {data.escalationEntryIds.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <EscalationNotice />
+          <EvidenceDrawer
+            entryIds={data.escalationEntryIds}
+            evidence={evidence}
+            timeZone={timeZone}
+          />
+        </div>
+      )}
+      <TrendSection
+        title={L.summaryTitle(data.days)}
+        state={s.summary}
+        {...common}
+      >
+        {(ok) => <p className="text-lg">{ok.text}</p>}
+      </TrendSection>
+      <TrendSection title={L.wentWellTitle} state={s.wentWell} {...common}>
+        {(ok) =>
+          ok.items.length === 0 ? (
+            <p>{L.nothingWentWell}</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {ok.items.map((i) => (
+                <li
+                  key={i.key}
+                  className="flex flex-col gap-1 rounded-2xl border border-border p-3"
+                >
+                  <h3 className="text-lg font-bold">{i.title}</h3>
+                  <p>{i.text}</p>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </TrendSection>
+      <TrendSection
+        title={L.needsChangeTitle}
+        state={s.needsChange}
+        {...common}
+      >
+        {(ok) =>
+          ok.items.length === 0 ? (
+            <p>{L.nothingNeedsChange}</p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {ok.items.map((i) => (
+                <ChangeItem
+                  key={i.key}
+                  item={i}
+                  canEditPlan={data.canEditPlan}
+                />
+              ))}
+            </ul>
+          )
+        }
+      </TrendSection>
+      <TrendSection title={L.timesOfDayTitle} state={s.timesOfDay} {...common}>
+        {(ok) => (
+          <>
+            <TimesOfDay bands={ok.bands} busiest={ok.busiest} />
+            <p>{ok.text}</p>
+          </>
+        )}
+      </TrendSection>
+      <Disclaimer />
+      <p className="text-muted">{STANDARD_TEXTS.trendNote.text}</p>
+    </div>
+  );
+}

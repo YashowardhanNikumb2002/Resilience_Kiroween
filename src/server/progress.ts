@@ -1,0 +1,336 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  PROGRESS_DEFAULT_DAYS,
+  PROGRESS_LABELS as L,
+  PROGRESS_PERIOD_DAYS,
+} from "@/content/progress-labels";
+import { BEHAVIOR_TAGS, LABELS } from "@/content/standard-texts";
+import { loadMyCircle } from "./my-circle";
+import { dayInZone } from "./today-plan";
+import {
+  buildWeekFacts,
+  type CarriedOverRow,
+  type ContinuityRow,
+  type MemberRow,
+  type MomentRow,
+  type TaskDefinitionRow,
+  type TaskEntryRow,
+} from "./trends/facts";
+import {
+  fillTrendSections,
+  fixedSections,
+  type TrendSections,
+} from "./trends/sections";
+import { zonedToUtc } from "./zoned-time";
+
+/**
+ * Reads for the Trends screen at /progress (task 5.2, R8, R8.13 to R8.21). Everything is read as
+ * the caller, so row-level security and the progress views decide what comes back. Nothing here
+ * writes, and nothing here logs: the rows can hold caregivers' words.
+ *
+ * - The owner, and a member the owner switched on "Can see trends" for, may open the screen
+ *   (R8.13). That is checked with has_access(), not guessed from an empty result.
+ * - A professional helper gets counts only, through progress_summary_counts(), with no notes,
+ *   names or ids (R8.21). Everyone else who may open the screen gets the sections.
+ * - The sections come from `buildWeekFacts` and the fixed sentences. The AI version (task 5.3)
+ *   will produce the same `TrendSections` shape; this task never calls a model.
+ * - Free-text columns (notes, "what happened", reasons typed in) are not selected at all.
+ */
+export type EvidenceEntry = {
+  id: string;
+  title: string;
+  lines: string[];
+  at: string;
+  recordedBy: string;
+};
+export type ProgressData =
+  | { status: "signed_out" | "not_member" | "error" | "no_access" }
+  | {
+      status: "ok";
+      view: "trends";
+      days: number;
+      from: string;
+      to: string;
+      timeZone: string;
+      sections: TrendSections;
+      /** Entries in the period where a red-flag rule matched; the notice shows first (R8.21). */
+      escalationEntryIds: string[];
+      evidence: Record<string, EvidenceEntry>;
+      /** "Try this in the plan" shows only to someone who may save the routine (R20). */
+      canEditPlan: boolean;
+    }
+  | {
+      status: "ok";
+      view: "counts";
+      days: number;
+      from: string;
+      to: string;
+      timeZone: string;
+      /** Total per measure over the period, for example "tasks_completed". */
+      totals: Record<string, number>;
+    };
+
+/** Reads the period from the address. Anything not offered falls back to the default. */
+export function parseDays(value: string | string[] | undefined): number {
+  const n = Number(Array.isArray(value) ? value[0] : value);
+  return PROGRESS_PERIOD_DAYS.includes(n) ? n : PROGRESS_DEFAULT_DAYS;
+}
+
+/** The first day of a period of `days` days that ends on `to` (YYYY-MM-DD), both included. */
+export function periodStart(to: string, days: number): string {
+  const d = new Date(`${to}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - (days - 1));
+  return d.toISOString().slice(0, 10);
+}
+
+async function namesFor(
+  supabase: SupabaseClient,
+  ids: string[],
+): Promise<Map<string, string> | null> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (unique.length === 0) return new Map();
+  const { data, error } = await supabase
+    .from("user_profiles")
+    .select("id, display_name")
+    .in("id", unique);
+  if (error) return null;
+  return new Map(
+    (data ?? []).map((r) => [r.id as string, r.display_name as string]),
+  );
+}
+
+const statusLabel = (key: string) =>
+  (LABELS.taskStatus as Record<string, string | undefined>)[key] ?? key;
+const supportLabel = (key: string) =>
+  (LABELS.supportLevel as Record<string, string | undefined>)[key] ?? key;
+const choiceLabel = (key: string) =>
+  (LABELS.notDoneChoice as Record<string, string | undefined>)[key] ?? key;
+const outcomeLabel = (key: string) =>
+  (LABELS.abcOutcome as Record<string, string | undefined>)[key] ?? null;
+const tagOf = (key: string) =>
+  (
+    BEHAVIOR_TAGS as Record<
+      string,
+      { label: string; polarity: string } | undefined
+    >
+  )[key];
+
+export async function loadProgress(
+  rawDays?: string | string[],
+): Promise<ProgressData> {
+  const me = await loadMyCircle();
+  if (me.status === "signed_out") return { status: "signed_out" };
+  if (me.status === "not_member") return { status: "not_member" };
+  if (me.status !== "ok") return { status: "error" };
+  const { supabase, circleId, role } = me;
+  try {
+    const days = parseDays(rawDays);
+    const [circle, access, editPlan] = await Promise.all([
+      supabase
+        .from("care_circles")
+        .select("time_zone")
+        .eq("id", circleId)
+        .single(),
+      supabase.rpc("has_access", { p_circle_id: circleId, p_switch: "trends" }),
+      supabase.rpc("has_access", {
+        p_circle_id: circleId,
+        p_switch: "edit_plan",
+      }),
+    ]);
+    if (circle.error || access.error || editPlan.error)
+      return { status: "error" };
+    if (access.data !== true) return { status: "no_access" };
+    const timeZone = circle.data.time_zone as string;
+    const to = dayInZone(timeZone);
+    const from = periodStart(to, days);
+
+    if (role === "professional_helper") {
+      const { data, error } = await supabase.rpc("progress_summary_counts", {
+        p_circle_id: circleId,
+        p_from: from,
+        p_to: to,
+      });
+      if (error) return { status: "error" };
+      const totals: Record<string, number> = {};
+      for (const r of (data ?? []) as { measure: string; entries: number }[])
+        totals[r.measure] = (totals[r.measure] ?? 0) + r.entries;
+      return { status: "ok", view: "counts", days, from, to, timeZone, totals };
+    }
+
+    // The period's instants in the circle's time zone, for the timestamp columns.
+    const startUtc = zonedToUtc(from, "00:00", timeZone)?.toISOString();
+    const endUtc = zonedToUtc(to, "00:00", timeZone, 1)?.toISOString();
+    if (!startUtc || !endUtc) return { status: "error" };
+
+    const [defs, entries, moments, carried, continuity, members, person] =
+      await Promise.all([
+        supabase
+          .from("task_definitions")
+          .select(
+            "id, name, time_group, due_time, is_medication_related, origin",
+          )
+          .eq("circle_id", circleId),
+        supabase
+          .from("task_entries")
+          .select(
+            "id, task_definition_id, entry_date, status, support_level, not_done_choices, created_by, updated_at",
+          )
+          .eq("circle_id", circleId)
+          .gte("entry_date", from)
+          .lte("entry_date", to),
+        supabase
+          .from("abc_observations")
+          .select(
+            "id, observed_at, tag_keys, outcome, escalation_shown, guidance_option_id, created_by",
+          )
+          .eq("circle_id", circleId)
+          .gte("observed_at", startUtc)
+          .lt("observed_at", endUtc),
+        // Open now (so open at the end of a period that ends today), or created in the period.
+        supabase
+          .from("carried_over_items")
+          .select(
+            "id, task_definition_id, task_name, kind, state, reason_choices, created_at, closed_at, closed_by, handoffs(created_by)",
+          )
+          .eq("circle_id", circleId)
+          .neq("kind", "information")
+          .lt("created_at", endUtc)
+          .or(`state.eq.open,created_at.gte.${startUtc}`),
+        supabase
+          .from("progress_handoff_continuity_v")
+          .select("event, record_id, event_at")
+          .eq("circle_id", circleId)
+          .gte("event_on", from)
+          .lte("event_on", to),
+        supabase
+          .from("memberships")
+          .select("user_id, role")
+          .eq("circle_id", circleId),
+        supabase
+          .from("person_profiles")
+          .select("preferred_name")
+          .eq("circle_id", circleId)
+          .maybeSingle(),
+      ]);
+    if (
+      defs.error ||
+      entries.error ||
+      moments.error ||
+      carried.error ||
+      continuity.error ||
+      members.error ||
+      person.error
+    )
+      return { status: "error" };
+
+    const defRows = (defs.data ?? []) as TaskDefinitionRow[];
+    const entryRows = (entries.data ?? []) as TaskEntryRow[];
+    const momentRows = (moments.data ?? []) as MomentRow[];
+    const carriedRows = (carried.data ?? []) as unknown as (CarriedOverRow & {
+      closed_at: string | null;
+      closed_by: string | null;
+      handoffs: { created_by: string } | null;
+    })[];
+
+    const { facts, taskNames } = buildWeekFacts({
+      from,
+      to,
+      days,
+      timeZone,
+      taskDefinitions: defRows,
+      taskEntries: entryRows,
+      moments: momentRows,
+      carriedOver: carriedRows,
+      continuity: (continuity.data ?? []) as ContinuityRow[],
+      members: (members.data ?? []) as MemberRow[],
+    });
+    const preferredName =
+      (person.data?.preferred_name as string | undefined) ?? L.personFallback;
+    const sections = fillTrendSections(fixedSections(facts), {
+      person: preferredName,
+      taskNames,
+    });
+
+    // The entries behind every section, with who recorded each and when (R8.2, R8.7).
+    const names = await namesFor(supabase, [
+      ...entryRows.map((e) => e.created_by),
+      ...momentRows.map((m) => m.created_by),
+      ...carriedRows.flatMap((c) =>
+        c.handoffs?.created_by ? [c.handoffs.created_by] : [],
+      ),
+    ]);
+    if (!names) return { status: "error" };
+    const nameOf = (id: string | null | undefined) =>
+      (id ? names.get(id) : undefined) ?? L.someone;
+    const taskName = new Map(defRows.map((d) => [d.id, d.name]));
+    const evidence: Record<string, EvidenceEntry> = {};
+    for (const e of entryRows) {
+      const lines: string[] = [];
+      if (e.status === "completed" && e.support_level)
+        lines.push(L.supportLine(supportLabel(e.support_level)));
+      if (e.not_done_choices?.length)
+        lines.push(
+          L.inTheWayLine(e.not_done_choices.map(choiceLabel).join(", ")),
+        );
+      evidence[e.id] = {
+        id: e.id,
+        title: L.taskEntryLine(
+          taskName.get(e.task_definition_id) ?? L.taskFallback,
+          statusLabel(e.status),
+        ),
+        lines,
+        at: e.updated_at,
+        recordedBy: nameOf(e.created_by),
+      };
+    }
+    for (const m of momentRows) {
+      const tags = m.tag_keys ?? [];
+      const hard = tags.some((t) => tagOf(t)?.polarity === "concern");
+      const good = !hard && tags.some((t) => tagOf(t)?.polarity === "positive");
+      const lines: string[] = [];
+      const tagText = tags.flatMap((t) => tagOf(t)?.label ?? []).join(", ");
+      if (tagText) lines.push(tagText);
+      const outcome = m.outcome ? outcomeLabel(m.outcome) : null;
+      if (outcome) lines.push(L.outcomeLine(outcome));
+      if (m.guidance_option_id) lines.push(L.tipTriedEntry);
+      if (m.escalation_shown) lines.push(L.urgentShownEntry);
+      evidence[m.id] = {
+        id: m.id,
+        title: hard ? L.momentHard : good ? L.momentGood : L.momentOther,
+        lines,
+        at: m.observed_at,
+        recordedBy: nameOf(m.created_by),
+      };
+    }
+    for (const c of carriedRows) {
+      evidence[c.id] = {
+        id: c.id,
+        title:
+          c.state === "open"
+            ? L.carriedOpenLine(c.task_name)
+            : L.carriedClosedLine(c.task_name),
+        lines: c.reason_choices?.length
+          ? [L.inTheWayLine(c.reason_choices.map(choiceLabel).join(", "))]
+          : [],
+        at: c.created_at,
+        recordedBy: nameOf(c.handoffs?.created_by),
+      };
+    }
+
+    return {
+      status: "ok",
+      view: "trends",
+      days,
+      from,
+      to,
+      timeZone,
+      sections,
+      escalationEntryIds: facts.escalationEntryIds,
+      evidence,
+      canEditPlan: editPlan.data === true,
+    };
+  } catch {
+    return { status: "error" };
+  }
+}
