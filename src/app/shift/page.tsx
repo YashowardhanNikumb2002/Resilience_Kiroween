@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { ShiftNextSection } from "@/components/shift/ShiftNextSection";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { InfoLabel } from "@/components/safety/InfoLabel";
@@ -213,6 +215,15 @@ export default async function ShiftPage() {
           </Link>
         )}
       </header>
+      {/* Task 3.12 (R16): time left, who is next and the preparation task. */}
+      <Suspense fallback={null}>
+        <ShiftNextSection
+          shiftId={shift.id}
+          startsAt={shift.starts_at}
+          endsAt={shift.ends_at}
+          timeZone={data.timeZone}
+        />
+      </Suspense>
 
       <Section
         title={STANDARD_TEXTS.carriedOverHeading.text}
