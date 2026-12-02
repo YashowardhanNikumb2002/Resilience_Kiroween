@@ -1,0 +1,5 @@
+### 2026-12-02 · Yash · History rewrite, checked and pushed to the new repository
+- After merging #169 and #170, Kiro ran the history rewrite again on a fresh copy of the private repo. It used `git filter-repo` 2.47 with a mailmap, message rules, text rules and a path list.
+- Kiro's checks found two places its first rules missed: the commit message of #170 and a bullet in the new usage-log entry, which a catch-all rule had replaced with a placeholder. Kiro added narrow rules for both and ran the rewrite again.
+- Just before pushing, Kiro compared the private repo with its backup and found three new commits from Suchith on the #115 branch. It redid the rewrite so they were included, and confirmed that only the planned docs changed on every branch, with no code changes.
+- Kiro created the new private `Resilience_Kiroween` and pushed all 31 cleaned branches, without the old pull request refs. A fresh clone shows no old email, no private phrases in any version, none of the removed files, the first commit still dated 2026-11-18, and `.kiro/` at the root. It copied the topics, `DEMO_URL` and the `coding-only` label, and invited Suchith and Nishita.
