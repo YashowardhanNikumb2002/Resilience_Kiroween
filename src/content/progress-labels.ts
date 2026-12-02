@@ -22,6 +22,10 @@ const count = (n: number, one: string, many: string) =>
 const wasWere = (n: number, one: string, many: string) =>
   n === 1 ? `1 ${one} was` : `${n} ${many} were`;
 
+/** The caveat after "Times of day" text (draft, Nishita): seen together, not explained. */
+const TIMES_OF_DAY_CAVEAT =
+  "They may not be connected, and this does not explain why.";
+
 /** The time-of-day groups of the routine (task_time_group, without named shifts). */
 export type TimeBandKey = "morning" | "afternoon" | "evening";
 
@@ -148,7 +152,9 @@ export const PROGRESS_LABELS = {
     ownPatternSuggestion: (taskKey: string, days: number) =>
       `{task:${taskKey}} was completed on ${count(days, "recorded day", "recorded days")}. What was different on ${days === 1 ? "that day" : "those days"} may give an idea for how or when to offer it.`,
     busiestBand: (band: string) =>
-      `Most hard moments and tasks not done were recorded in the ${band}. They may not be connected, and this does not explain why.`,
+      `Most hard moments and tasks not done were recorded in the ${band}. ${TIMES_OF_DAY_CAVEAT}`,
+    /** Ends every "Times of day" text, fixed or AI; the server adds it after validation. */
+    timesOfDayCaveat: TIMES_OF_DAY_CAVEAT,
     spreadAcrossDay:
       "Hard moments and tasks not done were recorded at different times of day.",
     noneInBands: "No hard moments or tasks not done were recorded.",

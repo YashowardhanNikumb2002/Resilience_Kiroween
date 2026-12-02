@@ -5,6 +5,7 @@
  * no names; the cache is reused while facts_hash is unchanged.
  */
 import { describe, expect, it } from "vitest";
+import { PROGRESS_LABELS } from "@/content/progress-labels";
 import {
   guidanceModelFromEnv,
   OPENAI_RESPONSES_URL,
@@ -167,7 +168,7 @@ const CARDS: ApprovedCardRef[] = [
 function goodAnswer(f: WeekSummaryFacts) {
   return {
     summary:
-      "{person} completed most tasks this week. Good moments and a hard moment were recorded.",
+      "{person} said no to some things this week, and that choice was respected. Good moments and a hard moment came too.",
     went_well: f.went_well_candidates.slice(0, 4).map((c) => ({
       key: c.key,
       title: "Something that went well",
@@ -177,7 +178,7 @@ function goodAnswer(f: WeekSummaryFacts) {
     needs_change: f.needs_change_items.map((i) => ({
       task_key: i.task_key,
       title: `{task:${i.task_key}}`,
-      text: `{task:${i.task_key}} was not done on some recorded days.`,
+      text: `{task:${i.task_key}} did not happen on some days.`,
       entry_ids: i.entry_ids,
       suggestion: i.no_suggestion
         ? null
@@ -189,8 +190,8 @@ function goodAnswer(f: WeekSummaryFacts) {
     times_of_day: {
       text:
         f.times_of_day.busiest === null
-          ? "Moments were recorded at different times of day."
-          : `Most hard moments and tasks not done were recorded in the ${f.times_of_day.busiest}. They were seen together.`,
+          ? "Moments came at different times of day."
+          : `Most hard moments and tasks that did not happen came in the ${f.times_of_day.busiest}, and were seen together.`,
     },
   };
 }
@@ -457,6 +458,12 @@ describe("a good answer, the cache and the names", () => {
     expect(first.sections.timesOfDay).toMatchObject({
       bands: (fixed.timesOfDay as { bands: unknown }).bands,
     });
+    // The caveat is the server's: added after validation, never stored with the AI text.
+    const caveat = PROGRESS_LABELS.sentences.timesOfDayCaveat;
+    expect(
+      (first.sections.timesOfDay as { text: string }).text.endsWith(caveat),
+    ).toBe(true);
+    expect(JSON.stringify([...stored.values()])).not.toContain(caveat);
 
     // The cache holds placeholders only, never a name.
     const storedText = JSON.stringify([...stored.values()]);

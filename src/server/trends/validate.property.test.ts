@@ -168,10 +168,10 @@ const cardsArb: fc.Arbitrary<ApprovedCardRef[]> = fc
     })),
   );
 
-// Safe sentences: no numbers, no banned words.
+// Safe sentences: no numbers, no banned words, no form words, no pronouns.
 const SAFE_SUMMARY = [
   "{person} had good moments and some hard moments this period.",
-  "Tasks were recorded on most days. {person} made their own choices about some tasks.",
+  "Mornings seem to be the steadier part of {person}'s day. {person} said no to some things, and that choice was respected.",
 ];
 const SAFE_TEXT = [
   "{person} had time together with the care circle.",
@@ -191,7 +191,7 @@ function grounded(f: WeekSummaryFacts, cards: ApprovedCardRef[], pick: number) {
     needs_change: f.needs_change_items.map((i) => ({
       task_key: i.task_key,
       title: `{task:${i.task_key}}`,
-      text: `{task:${i.task_key}} was not done on some recorded days.`,
+      text: `{task:${i.task_key}} did not happen on some days.`,
       entry_ids: i.entry_ids,
       suggestion: i.no_suggestion
         ? null
@@ -206,8 +206,8 @@ function grounded(f: WeekSummaryFacts, cards: ApprovedCardRef[], pick: number) {
     })),
     times_of_day: {
       text: f.times_of_day.busiest
-        ? `Most were recorded in the ${f.times_of_day.busiest}. They were seen together.`
-        : "Moments were recorded at different times of day.",
+        ? `Most hard moments came in the ${f.times_of_day.busiest}, and were seen together with tasks that did not happen.`
+        : "Moments came at different times of day.",
     },
   };
 }
@@ -230,6 +230,29 @@ const BAD_WORDS = [
   "medication",
   "is declining",
   "with full assistance on 3 tasks",
+  // Form and status words (AI text only).
+  "it was completed",
+  "on most recorded days",
+  "with partial physical assistance",
+  "after a verbal cue",
+  "on a good day it was independent",
+  "it was postponed",
+  "it was offered",
+  "it was not attempted",
+  "it needs follow-up",
+  "the status was set",
+  "the entries show it",
+  "the support level was set",
+  // Pronouns for the person.
+  "he said no",
+  "she had a good moment",
+  "they had a good moment",
+  "it was their choice",
+  "his mornings were calm",
+  "with her daughter",
+  // Two numbers in one sentence; 0 and 1 are always allowed numbers, so only the limit fails.
+  "on 1 day and 0 days",
+  "one day and 1 morning",
 ];
 type Mutation =
   | { kind: "none" }
@@ -243,6 +266,8 @@ type Mutation =
   | { kind: "own_pattern_without_days" }
   | { kind: "too_long" }
   | { kind: "unknown_went_well_key" }
+  | { kind: "help_across_tasks"; section: TrendSectionKey }
+  | { kind: "caveat_only" }
   | { kind: "wrong_shape"; section: TrendSectionKey };
 const mutationArb: fc.Arbitrary<Mutation> = fc.oneof(
   fc.constant({ kind: "none" } as const),
@@ -264,7 +289,12 @@ const mutationArb: fc.Arbitrary<Mutation> = fc.oneof(
     { kind: "own_pattern_without_days" } as const,
     { kind: "too_long" } as const,
     { kind: "unknown_went_well_key" } as const,
+    { kind: "caveat_only" } as const,
   ),
+  fc.record({
+    kind: fc.constant("help_across_tasks" as const),
+    section: fc.constantFrom(...TREND_SECTION_KEYS),
+  }),
   fc.record({
     kind: fc.constant("wrong_shape" as const),
     section: fc.constantFrom(...TREND_SECTION_KEYS),
@@ -347,6 +377,26 @@ function mutate(
     case "too_long":
       a.summary = Array.from({ length: 81 }, () => "word").join(" ");
       return "summary";
+    case "help_across_tasks": {
+      // Help pooled across two tasks, or across "tasks", with no number (R4.9, R8.18).
+      const keys = f.tasks.map((x) => x.task_key);
+      const w =
+        keys.length >= 2
+          ? ` {task:${keys[0]}} and {task:${keys[1]}} went ahead with help.`
+          : " Most tasks went ahead with a bit more help.";
+      if (m.section === "summary") a.summary += w;
+      else if (m.section === "timesOfDay") a.times_of_day.text += w;
+      else if (m.section === "wentWell" && a.went_well.length)
+        a.went_well[0].text += w;
+      else if (m.section === "needsChange" && nc.length) nc[0].text += w;
+      else return null;
+      return m.section;
+    }
+    case "caveat_only":
+      // Only the server's caveat is left once it is taken out: nothing of the model's to show.
+      a.times_of_day.text =
+        "They may not be connected, and this does not explain why.";
+      return "timesOfDay";
     case "unknown_went_well_key":
       if (!a.went_well.length) return null;
       a.went_well[0].key = "made_up";
@@ -381,9 +431,27 @@ function textOk(t: string, f: WeekFacts): boolean {
   return (
     !/[{}]/.test(plain) &&
     firstPatternMatch(plain, AI_OUTPUT_PATTERNS) === null &&
-    firstPatternMatch(plain, TRENDS_OUTPUT_PATTERNS) === null
+    firstPatternMatch(plain, TRENDS_OUTPUT_PATTERNS) === null &&
+    t.split(/(?<=[.!?])\s+/).every(sentenceOk)
   );
 }
+const ORACLE_NUMBER_WORDS =
+  /\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|once|twice|thrice)\b/gi;
+/** One sentence: at most one number, and help is never next to two tasks or "tasks". */
+function sentenceOk(sentence: string): boolean {
+  const tasks = new Set(
+    [...sentence.matchAll(/\{task:([^{}]+)\}/g)].map((m) => m[1]),
+  );
+  const bare = sentence.replace(/\{[^{}]*\}/g, " ");
+  const numbers =
+    (bare.match(/[0-9]+/g) ?? []).length +
+    (bare.match(ORACLE_NUMBER_WORDS) ?? []).length;
+  const help = /\b(?:help|assist|cue|support)/i.test(bare);
+  return (
+    numbers <= 1 && !(help && (tasks.size >= 2 || /\btasks\b/i.test(bare)))
+  );
+}
+const CAVEAT = "They may not be connected, and this does not explain why.";
 const wordCount = (t: string) => t.trim().split(/\s+/).length;
 
 function assertGrounded(
@@ -455,6 +523,11 @@ function assertScreen(
       expect(shown.sectionSources[k]).toBe("ai");
       expect(shown[k].status).toBe(fixed[k].status);
     }
+  }
+  // The caveat ends every AI "Times of day" text, once; the model cannot remove it.
+  if (passed.timesOfDay && shown.timesOfDay.status === "ok") {
+    expect(shown.timesOfDay.text.endsWith(CAVEAT)).toBe(true);
+    expect(shown.timesOfDay.text.split(CAVEAT)).toHaveLength(2);
   }
   if (shown.needsChange.status === "ok" && fixed.needsChange.status === "ok")
     expect(

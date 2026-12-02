@@ -151,6 +151,37 @@ export const TRENDS_OUTPUT_PATTERNS: AiPatternGroup[] = [
       /\bstreak/i,
     ],
   },
+  {
+    // Form and status words: the caregivers entered these, so the AI text says what the week
+    // was like in plain words instead ("went ahead", "did not happen", "said no", "with help").
+    // Only AI text is checked; the fixed sentences may still say completed, offered or declined.
+    id: "form-words",
+    patterns: [
+      /\bcomplet(?:e|ed|es|ing|ion)\b/i,
+      /\brecorded days?\b/i,
+      /\bentr(?:y|ies)\b/i,
+      /\bstatus(?:es)?\b/i,
+      /\bsupport levels?\b/i,
+      /\bindependen\w*/i,
+      /\bverbal cues?\b/i,
+      /\bvisual cues?\b/i,
+      /\bpartial(?:ly)? physical\b/i,
+      /\bphysical assistance\b/i,
+      /\bfull assistance\b/i,
+      /\bnot attempted\b/i,
+      /\bpostpon\w*/i,
+      /\boffered\b/i,
+      /\bneeds? (?:a )?follow-? ?up\b/i,
+    ],
+  },
+  {
+    // The person is always {person}, never a pronoun (the placeholder carries the name).
+    id: "pronoun",
+    patterns: [
+      /\b(?:he|she|they|their|theirs|his|her|hers|him|them)\b/i,
+      /\b(?:himself|herself|themselves|themself)\b/i,
+    ],
+  },
 ];
 
 /** The id of the first group whose pattern matches, or null when the text passes every list. */

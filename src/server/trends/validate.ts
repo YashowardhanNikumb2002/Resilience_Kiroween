@@ -4,7 +4,7 @@ import {
   TRENDS_OUTPUT_PATTERNS,
   firstPatternMatch,
 } from "@/content/ai-output-patterns";
-import { TREND_ITEMS_MAX } from "@/content/progress-labels";
+import { PROGRESS_LABELS, TREND_ITEMS_MAX } from "@/content/progress-labels";
 import type { WeekFacts } from "./facts";
 import type { ApprovedCardRef } from "./request";
 import type { NeedsChangeSelection } from "./select";
@@ -34,9 +34,14 @@ import {
  *   rule-selected items, once each; a suggestion appears only on an item without `noSuggestion`,
  *   cites `own_pattern` (only with a completed day) or a supplied card id; the busiest part of
  *   the day, when there is one, is named;
- * - text: lengths, the shared AI pattern lists and the trends list, only the `{person}` and
- *   `{task:<key>}` placeholders for keys in the facts, only numbers that code can derive from the
- *   facts, and no support-level count.
+ * - text: lengths, the shared AI pattern lists and the trends list (which includes form and
+ *   status words and pronouns), only the `{person}` and `{task:<key>}` placeholders for keys in
+ *   the facts, only numbers that code can derive from the facts, at most one number per
+ *   sentence, no support-level count, and no help word in a sentence that names two tasks or
+ *   "tasks" in general.
+ *
+ * The "Times of day" caveat is the server's: it is removed from the model's text before the
+ * checks and always added back by `applyTrendOutput`.
  */
 export type AiSuggestionOut = { text: string; source: string };
 export type AiWentWellOut = {
@@ -96,6 +101,18 @@ const NUMBER_WORDS: Record<string, number> = {
 };
 const SUPPORT_WORDS =
   /\b(?:support|assistance|assist|independen\w*|cues?|help(?:ed)? with)\b/i;
+/** Any word about help, for the per-task rule (R4.9, R8.18). */
+const HELP_WORDS = /\b(?:help|assist|cue|support)\w*/i;
+/** Number words for the one-number-per-sentence rule (wider than NUMBER_WORDS: "one" counts). */
+const LIMIT_NUMBER_WORDS = new Set([
+  ...Object.keys(NUMBER_WORDS),
+  "one",
+  "once",
+  "thrice",
+]);
+/** At most this many numbers in one sentence of AI text. */
+export const NUMBERS_PER_SENTENCE_MAX = 1;
+const CAVEAT = PROGRESS_LABELS.sentences.timesOfDayCaveat;
 const PLACEHOLDER = /\{([^{}]*)\}/g;
 const BAND_WORDS = {
   morning: /\bmornings?\b/i,
@@ -232,8 +249,30 @@ export function checkAiText(
     ).size;
     if (SUPPORT_WORDS.test(bare) && hasNumber && tasksNamed !== 1)
       return "support_count";
+    // Help belongs to one task: no help word next to two tasks, or next to "tasks" in general,
+    // even without a number (R4.9, R8.18).
+    if (HELP_WORDS.test(bare) && (tasksNamed >= 2 || /\btasks\b/i.test(bare)))
+      return "help_across_tasks";
+    // Few numbers: at most one per sentence, so the text is not a tally of the entries.
+    const numbersInSentence =
+      (bare.match(/\d+/g)?.length ?? 0) +
+      [...bare.toLowerCase().matchAll(/\b[a-z]+\b/g)].filter((m) =>
+        LIMIT_NUMBER_WORDS.has(m[0]),
+      ).length;
+    if (numbersInSentence > NUMBERS_PER_SENTENCE_MAX) return "too_many_numbers";
   }
   return null;
+}
+
+/** The AI "Times of day" text without the fixed caveat, which the server adds itself. */
+export function withoutCaveat(text: string): string {
+  return text.split(CAVEAT).join(" ").replace(/\s+/g, " ").trim();
+}
+
+/** The text with the fixed caveat at the end, once (design "AI week summary", step 6). */
+export function withCaveat(text: string): string {
+  const base = withoutCaveat(text);
+  return base ? `${base} ${CAVEAT}` : CAVEAT;
 }
 
 const subsetOf = (xs: string[], allowed: Set<string>) =>
@@ -394,7 +433,14 @@ export function validateTrendOutput(
   if (fixed.timesOfDay.status !== "ok") rejected.timesOfDay = "not_enough";
   else {
     const td = raw.times_of_day;
-    const text = isObj(td) ? td.text : undefined;
+    // The fixed caveat is the server's sentence, not the model's: it is taken out before the
+    // checks (it says "They") and always added back by applyTrendOutput.
+    const text =
+      isObj(td) && typeof td.text === "string"
+        ? withoutCaveat(td.text)
+        : isObj(td)
+          ? td.text
+          : undefined;
     const why = checkAiText(text, { maxWords: TIMES_TEXT_MAX_WORDS }, t);
     const busiest = fixed.timesOfDay.busiest;
     if (why) rejected.timesOfDay = why;
@@ -481,7 +527,11 @@ export function applyTrendOutput(
     }
   }
   if (valid.times_of_day && fixed.timesOfDay.status === "ok") {
-    out.timesOfDay = { ...fixed.timesOfDay, text: valid.times_of_day.text };
+    // The model cannot remove the caveat: it is added here, after validation.
+    out.timesOfDay = {
+      ...fixed.timesOfDay,
+      text: withCaveat(valid.times_of_day.text),
+    };
     out.sectionSources.timesOfDay = "ai";
   }
   out.source = Object.values(out.sectionSources).includes("ai")
