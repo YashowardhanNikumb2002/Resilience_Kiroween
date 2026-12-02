@@ -21,6 +21,7 @@ export const LOG_EVENTS = [
   "ai_week_summary_failed",
   "ai_week_summary_checked",
   "ai_week_summary_dropped",
+  "ai_week_summary_usage",
 ] as const;
 
 export const LOG_ROUTES = [
@@ -56,6 +57,14 @@ export const AI_FAILURE_CODES = [
   "ai_off",
   "timeout",
   "network",
+  // The model answered, but the answer could not be used (model.ts says which).
+  "incomplete_max_tokens",
+  "incomplete_other",
+  // wording-ok: a log code for the API's refusal answer type, never shown to anyone.
+  "refusal",
+  "no_text",
+  "bad_json",
+  // The answer was read, but no section passed the checks.
   "invalid_output",
   "cache_read_failed",
   "cache_write_failed",
@@ -112,6 +121,10 @@ export const FIELD_RULES = {
   aiDrop: isOneOf(TREND_DROP_CODES),
   aiReturned: isIntInRange(0, 100),
   aiKept: isIntInRange(0, 100),
+  // Token counts of one model call (task 5.3), numbers only.
+  aiInputTokens: isIntInRange(0, 10_000_000),
+  aiOutputTokens: isIntInRange(0, 10_000_000),
+  aiReasoningTokens: isIntInRange(0, 10_000_000),
 } as const satisfies Record<string, FieldRule>;
 
 export interface SafeLogFields {
@@ -130,6 +143,9 @@ export interface SafeLogFields {
   aiDrop?: string;
   aiReturned?: number;
   aiKept?: number;
+  aiInputTokens?: number;
+  aiOutputTokens?: number;
+  aiReasoningTokens?: number;
 }
 
 export const REDACTED = "[redacted]";

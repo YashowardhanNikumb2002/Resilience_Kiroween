@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { PROGRESS_LABELS } from "@/content/progress-labels";
 import {
   guidanceModelFromEnv,
+  MAX_OUTPUT_TOKENS,
   OPENAI_RESPONSES_URL,
   openAiModel,
 } from "@/server/guidance/model";
@@ -19,7 +20,12 @@ import {
   type TaskEntryRow,
   type WeekRows,
 } from "./facts";
-import type { ApprovedCardRef, WeekSummaryFacts } from "./request";
+import {
+  MOMENT_COLUMNS,
+  TASK_DAY_COLUMNS,
+  type ApprovedCardRef,
+  type WeekSummaryFacts,
+} from "./request";
 import { fillTrendSections, fixedSections } from "./sections";
 import type { ValidTrendOutput } from "./validate";
 import {
@@ -212,7 +218,16 @@ function fakeFetch(
   };
   return { fn, calls };
 }
-const responsesReply = (text: string, status = "completed") =>
+const USAGE = {
+  input_tokens: 4100,
+  output_tokens: 2300,
+  output_tokens_details: { reasoning_tokens: 900 },
+};
+const responsesReply = (
+  text: string,
+  status = "completed",
+  extra: Record<string, unknown> = {},
+) =>
   new Response(
     JSON.stringify({
       status,
@@ -220,6 +235,8 @@ const responsesReply = (text: string, status = "completed") =>
         { type: "reasoning", summary: [] },
         { type: "message", content: [{ type: "output_text", text }] },
       ],
+      usage: USAGE,
+      ...extra,
     }),
     { status: 200 },
   );
@@ -315,17 +332,48 @@ describe("a failed call gives the fixed sentences and is not cached (R8.19)", ()
     [
       "body that is not JSON",
       fakeFetch(() => new Response("<html>", { status: 200 })),
-      "invalid_output",
+      "bad_json",
     ],
     [
       "answer that is not JSON",
       fakeFetch(() => responsesReply("Here is your summary!")),
-      "invalid_output",
+      "bad_json",
     ],
     [
-      "incomplete answer",
-      fakeFetch(() => responsesReply("{}", "incomplete")),
-      "invalid_output",
+      "answer cut off at the output cap",
+      fakeFetch(() =>
+        responsesReply('{"summary": "{person} had', "incomplete", {
+          incomplete_details: { reason: "max_output_tokens" },
+        }),
+      ),
+      "incomplete_max_tokens",
+    ],
+    [
+      "answer incomplete for another reason",
+      fakeFetch(() =>
+        responsesReply("{}", "incomplete", {
+          incomplete_details: { reason: "content_filter" },
+        }),
+      ),
+      "incomplete_other",
+    ],
+    [
+      "failed answer",
+      fakeFetch(() => responsesReply("{}", "failed")),
+      "incomplete_other",
+    ],
+    [
+      "no message in the answer",
+      fakeFetch(
+        () =>
+          new Response(
+            JSON.stringify({
+              status: "completed",
+              output: [{ type: "reasoning", summary: [] }],
+            }),
+          ),
+      ),
+      "no_text",
     ],
     [
       "refusal",
@@ -343,7 +391,7 @@ describe("a failed call gives the fixed sentences and is not cached (R8.19)", ()
             }),
           ),
       ),
-      "invalid_output",
+      "refusal",
     ],
   ];
   for (const [name, f, code] of cases)
@@ -553,6 +601,8 @@ describe("the request (R8.20, data option A, S-8)", () => {
     expect(body.store).toBe(false);
     expect(body.model).toBe("gpt-6-luna");
     expect(body.reasoning).toEqual({ effort: "low" });
+    expect(body.max_output_tokens).toBe(MAX_OUTPUT_TOKENS);
+    expect(MAX_OUTPUT_TOKENS).toBeGreaterThanOrEqual(6000);
     expect(body.text).toMatchObject({
       format: { type: "json_schema", strict: true, name: "week_summary" },
     });
@@ -588,11 +638,187 @@ describe("the request (R8.20, data option A, S-8)", () => {
     expect(facts.moments.map((m) => m.recordedBy)).toContain(
       "family_caregiver_1",
     );
-    // The local time and weekday of each moment go out, for claims with `after` and `weekday`.
-    expect(input.moments[0]).toMatchObject({
-      day: "2026-11-26",
-      time: "17:30",
+    // The local time and weekday of each moment go out, for claims with `after` and `weekday`:
+    // the moment names its day by key, and the day table holds the date and weekday once.
+    const m = input.moments[0];
+    expect(m[MOMENT_COLUMNS.indexOf("time")]).toBe("17:30");
+    expect(input.days[m[MOMENT_COLUMNS.indexOf("day")] as string]).toEqual({
+      date: "2026-11-26",
       weekday: "thursday",
     });
+  });
+
+  it("is compact: entries are short keys, a task's constants are sent once, days are keys", async () => {
+    const f = answering();
+    await weekSummarySections({
+      facts,
+      approvedCards: CARDS,
+      aiAllowed: true,
+      model: model(f.fn),
+      cache: null,
+    });
+    const inputText = String(f.calls[0].body.input);
+    const input = JSON.parse(inputText) as WeekSummaryFacts;
+    // No entry id from the database goes out, only e<n> keys.
+    for (const id of [
+      ...entries.map((e) => e.id),
+      ...moments.map((m) => m.id),
+      ...carried.map((c) => c.id),
+    ])
+      expect(inputText).not.toContain(`"${id}"`);
+    expect(Object.keys(input.days)).toEqual(DAYS.map((_, i) => `d${i + 1}`));
+    const bath = input.tasks[0];
+    expect(bath).toMatchObject({
+      task_key: "task_1",
+      time_group: "morning",
+      no_suggestion: false,
+    });
+    expect(bath.days[0]).toHaveLength(TASK_DAY_COLUMNS.length);
+    // A declined day: not done and the person's own choice, the reason given, no support level.
+    expect(bath.days[0]).toEqual([
+      "d1",
+      ["not_done", "own_choice"],
+      null,
+      ["tired"],
+      ["e1"],
+    ]);
+    expect(bath.days[5]).toEqual([
+      "d6",
+      ["completed"],
+      "verbal_cue_or_reassurance",
+      [],
+      ["e6"],
+    ]);
+    for (const t of input.tasks)
+      for (const d of t.days) expect(d.join(" ")).not.toMatch(/morning|task_/);
+    // Every key in the candidates is defined in the tasks, moments or carried-over items.
+    const defined = new Set([
+      ...input.tasks.flatMap((t) => t.days.flatMap((d) => d[4])),
+      ...input.moments.map((x) => x[0]),
+      ...input.carried_over.map((c) => c.entry_id),
+    ]);
+    for (const c of [
+      ...input.went_well_candidates,
+      ...input.needs_change_items,
+    ])
+      for (const id of c.entry_ids) expect(defined.has(id), id).toBe(true);
+  });
+
+  it("the answer's entry keys become entry ids before the checks; an unknown key is rejected", async () => {
+    const f = answering();
+    const r = await weekSummarySections({
+      facts,
+      approvedCards: CARDS,
+      aiAllowed: true,
+      model: model(f.fn),
+      cache: null,
+    });
+    expect(r.outcome).toBe("model");
+    if (r.sections.needsChange.status !== "ok") throw new Error("expected");
+    expect(r.sections.needsChange.items[0].entryIds).toEqual(
+      (fixedSections(facts).needsChange as { items: { entryIds: string[] }[] })
+        .items[0].entryIds,
+    );
+    // The same answer with a key that is not in the request: that section falls back.
+    const g = fakeFetch((body) => {
+      const sent = JSON.parse(String(body.input)) as WeekSummaryFacts;
+      const a = goodAnswer(sent);
+      a.needs_change[0].entry_ids = ["e999"];
+      return responsesReply(JSON.stringify(a));
+    });
+    const bad = await weekSummarySections({
+      facts,
+      approvedCards: CARDS,
+      aiAllowed: true,
+      model: model(g.fn),
+      cache: null,
+    });
+    expect(bad.sections.sectionSources.needsChange).toBe("fixed");
+    expect(bad.sections.needsChange).toEqual(fixedSections(facts).needsChange);
+  });
+
+  it("the cache key changes when only the entry ids behind the keys change", async () => {
+    const f = answering();
+    const { cache, rows: stored } = memoryCache();
+    const renamed = buildWeekFacts({
+      ...rows,
+      taskEntries: entries.map((e) => ({ ...e, id: `${e.id}-b` })),
+    }).facts;
+    for (const fs of [facts, renamed])
+      await weekSummarySections({
+        facts: fs,
+        approvedCards: CARDS,
+        aiAllowed: true,
+        model: model(f.fn),
+        cache,
+      });
+    expect(f.calls[0].body.input).toEqual(f.calls[1].body.input);
+    expect(stored.size).toBe(2);
+  });
+});
+
+describe("token counts are reported as numbers, on success and on failure (S-8)", () => {
+  const counts = {
+    inputTokens: 4100,
+    outputTokens: 2300,
+    reasoningTokens: 900,
+  };
+  it("a good answer reports its counts once", async () => {
+    const f = answering();
+    const seen: unknown[] = [];
+    await weekSummarySections({
+      facts,
+      approvedCards: CARDS,
+      aiAllowed: true,
+      model: model(f.fn),
+      cache: null,
+      usage: (u) => seen.push(u),
+    });
+    expect(seen).toEqual([counts]);
+  });
+  it("an answer cut off at the cap reports its counts and its code", async () => {
+    const f = fakeFetch(() =>
+      responsesReply("{", "incomplete", {
+        incomplete_details: { reason: "max_output_tokens" },
+      }),
+    );
+    const seen: unknown[] = [];
+    const logged: string[] = [];
+    await weekSummarySections({
+      facts,
+      approvedCards: CARDS,
+      aiAllowed: true,
+      model: model(f.fn),
+      cache: null,
+      log: (c) => logged.push(c),
+      usage: (u) => seen.push(u),
+    });
+    expect(logged).toEqual(["incomplete_max_tokens"]);
+    expect(seen).toEqual([counts]);
+  });
+  it("counts that are not whole numbers are left out; no usage, no report", async () => {
+    const odd = fakeFetch(() =>
+      responsesReply("{}", "completed", {
+        usage: {
+          input_tokens: "4100",
+          output_tokens: -1,
+          output_tokens_details: { reasoning_tokens: 12 },
+        },
+      }),
+    );
+    const none = fakeFetch(() => new Response("{}", { status: 503 }));
+    const seen: unknown[] = [];
+    for (const f of [odd, none])
+      await weekSummarySections({
+        facts,
+        approvedCards: CARDS,
+        aiAllowed: true,
+        model: model(f.fn),
+        cache: null,
+        usage: (u) => seen.push(u),
+      });
+    expect(seen).toEqual([
+      { inputTokens: null, outputTokens: null, reasoningTokens: 12 },
+    ]);
   });
 });

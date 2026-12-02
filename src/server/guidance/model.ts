@@ -19,7 +19,11 @@ import type {
  * - OpenAI Responses API with `store: false`, low reasoning effort, a strict JSON schema, a timeout
  *   (AI_TIMEOUT_MS, default 8000 ms) and the model from AI_MODEL_ID (default `gpt-6-luna`).
  * - The result is the parsed JSON or a short failure code. It is not checked here: the caller
- *   runs its own validator (for the week summary, `validateTrendOutput`).
+ *   runs its own validator (for the week summary, `validateTrendOutput`). An unusable answer has
+ *   its own code, so a live run explains itself: `incomplete_max_tokens` (cut off at
+ *   MAX_OUTPUT_TOKENS), `incomplete_other`, `refusal`, `no_text` or `bad_json`.
+ * - The result also carries the response's token counts (input, output, reasoning) when the
+ *   response had them, on success and on failure. Numbers only.
  * - Nothing here logs. Facts, prompts and outputs never reach a log (S-8); the caller logs only
  *   the failure code.
  *
@@ -27,9 +31,24 @@ import type {
  * key, `guidanceModelFromEnv()` returns null and no request can be made.
  */
 export type ModelFailureCode =
-  "timeout" | "network" | "invalid_output" | `http_${number}`;
-export type WeekSummaryResult =
-  { ok: true; output: unknown } | { ok: false; code: ModelFailureCode };
+  | "timeout"
+  | "network"
+  | "incomplete_max_tokens"
+  | "incomplete_other"
+  // wording-ok: a log code for the API's refusal answer type, never shown to anyone.
+  | "refusal"
+  | "no_text"
+  | "bad_json"
+  | `http_${number}`;
+/** Token counts from the response's `usage`; null when the response did not give one. */
+export type ModelUsage = {
+  inputTokens: number | null;
+  outputTokens: number | null;
+  reasoningTokens: number | null;
+};
+export type WeekSummaryResult = (
+  { ok: true; output: unknown } | { ok: false; code: ModelFailureCode }
+) & { usage?: ModelUsage };
 
 export interface GuidanceModel {
   readonly provider: "openai";
@@ -46,7 +65,12 @@ export const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
 /** OD-43. */
 export const DEFAULT_MODEL_ID = "gpt-6-luna";
 export const DEFAULT_TIMEOUT_MS = 8000;
-const MAX_OUTPUT_TOKENS = 1500;
+/**
+ * Reasoning tokens count against this cap. At 1500 the live answers of 2026-12-02 (with
+ * inferences, claims and entry ids) were cut off and failed; 6000 leaves room for low reasoning
+ * plus the full JSON answer.
+ */
+export const MAX_OUTPUT_TOKENS = 6000;
 /**
  * The model's default is "medium". The first live call (2026-12-02) timed out at 8 s with it, and
  * reasoning tokens count against MAX_OUTPUT_TOKENS. The design asks for reasoning as low as the
@@ -54,15 +78,45 @@ const MAX_OUTPUT_TOKENS = 1500;
  */
 export const REASONING_EFFORT = "low";
 
-/** The text of the first output message, or null for a refusal, an incomplete answer or none. */
-function outputText(body: unknown): string | null {
-  if (typeof body !== "object" || body === null) return null;
+const count = (v: unknown): number | null =>
+  typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null;
+/** The response's token counts, or undefined when it has none. Numbers only. */
+function usageOf(body: unknown): ModelUsage | undefined {
+  if (typeof body !== "object" || body === null) return undefined;
+  const u = (body as { usage?: unknown }).usage;
+  if (typeof u !== "object" || u === null) return undefined;
+  const usage = u as {
+    input_tokens?: unknown;
+    output_tokens?: unknown;
+    output_tokens_details?: { reasoning_tokens?: unknown } | null;
+  };
+  const out: ModelUsage = {
+    inputTokens: count(usage.input_tokens),
+    outputTokens: count(usage.output_tokens),
+    reasoningTokens: count(usage.output_tokens_details?.reasoning_tokens),
+  };
+  return Object.values(out).some((v) => v !== null) ? out : undefined;
+}
+
+/** The text of the first output message, or the code that says why there is none. */
+function outputText(
+  body: unknown,
+): { text: string } | { code: ModelFailureCode } {
+  if (typeof body !== "object" || body === null) return { code: "bad_json" };
   const b = body as {
     status?: unknown;
+    incomplete_details?: { reason?: unknown } | null;
     output?: unknown;
   };
-  if (b.status !== undefined && b.status !== "completed") return null;
-  if (!Array.isArray(b.output)) return null;
+  if (b.status !== undefined && b.status !== "completed")
+    return {
+      code:
+        b.status === "incomplete" &&
+        b.incomplete_details?.reason === "max_output_tokens"
+          ? "incomplete_max_tokens"
+          : "incomplete_other",
+    };
+  if (!Array.isArray(b.output)) return { code: "no_text" };
   for (const item of b.output) {
     if (typeof item !== "object" || item === null) continue;
     const it = item as { type?: unknown; content?: unknown };
@@ -70,12 +124,12 @@ function outputText(body: unknown): string | null {
     for (const part of it.content) {
       const p = part as { type?: unknown; text?: unknown };
       // wording-ok: the API's content type name, never shown to anyone.
-      if (p?.type === "refusal") return null;
+      if (p?.type === "refusal") return { code: "refusal" };
       if (p?.type === "output_text" && typeof p.text === "string")
-        return p.text;
+        return { text: p.text };
     }
   }
-  return null;
+  return { code: "no_text" };
 }
 
 export function openAiModel(options: {
@@ -127,14 +181,15 @@ export function openAiModel(options: {
         try {
           body = await res.json();
         } catch {
-          return { ok: false, code: "invalid_output" };
+          return { ok: false, code: "bad_json" };
         }
-        const text = outputText(body);
-        if (text === null) return { ok: false, code: "invalid_output" };
+        const usage = usageOf(body);
+        const read = outputText(body);
+        if ("code" in read) return { ok: false, code: read.code, usage };
         try {
-          return { ok: true, output: JSON.parse(text) as unknown };
+          return { ok: true, output: JSON.parse(read.text) as unknown, usage };
         } catch {
-          return { ok: false, code: "invalid_output" };
+          return { ok: false, code: "bad_json", usage };
         }
       } catch {
         return {

@@ -37,7 +37,8 @@ import {
   type WeekRows,
 } from "./facts";
 import {
-  buildWeekSummaryFacts,
+  buildWeekSummaryRequest,
+  resolveEntryIds,
   type ApprovedCardRef,
   type WeekSummaryFacts,
 } from "./request";
@@ -191,8 +192,26 @@ const SAFE_TEXT = [
   "This was recorded on several days.",
 ];
 
-/** A grounded answer for the request, with the given sentence choices. */
-function grounded(f: WeekSummaryFacts, cards: ApprovedCardRef[], pick: number) {
+/**
+ * A grounded answer for the request, with the given sentence choices. It cites the request's
+ * entry keys, as the model does, and comes back with them turned into entry ids, as the
+ * pipeline does before the checks (week-summary.ts).
+ */
+function grounded(
+  f: WeekSummaryFacts,
+  entryIds: string[],
+  cards: ApprovedCardRef[],
+  pick: number,
+) {
+  return resolveEntryIds(keyedAnswer(f, cards, pick), entryIds) as ReturnType<
+    typeof keyedAnswer
+  >;
+}
+function keyedAnswer(
+  f: WeekSummaryFacts,
+  cards: ApprovedCardRef[],
+  pick: number,
+) {
   return {
     summary: SAFE_SUMMARY[pick % SAFE_SUMMARY.length],
     went_well: f.went_well_candidates.map((c) => ({
@@ -592,20 +611,21 @@ const setup = (facts: WeekFacts, cards: ApprovedCardRef[]) => {
     selection,
     approvedCards: cards,
   };
-  return {
+  const { request, entryIds } = buildWeekSummaryRequest(
+    facts,
     fixed,
-    ctx,
-    request: buildWeekSummaryFacts(facts, fixed, selection),
-  };
+    selection,
+  );
+  return { fixed, ctx, request, entryIds };
 };
 
 describe("Property 28: the AI week summary stays grounded (R8.15, R8.16, R8.18, R8.19, R8.20)", () => {
   it("a grounded answer with safe wording is accepted in every section that has entries", () => {
     fc.assert(
       fc.property(factsArb, cardsArb, fc.nat(), (facts, cards, pick) => {
-        const { fixed, ctx, request } = setup(facts, cards);
+        const { fixed, ctx, request, entryIds } = setup(facts, cards);
         const { output, rejected } = validateTrendOutput(
-          grounded(request, cards, pick),
+          grounded(request, entryIds, cards, pick),
           ctx,
         );
         for (const k of TREND_SECTION_KEYS) {
@@ -631,8 +651,8 @@ describe("Property 28: the AI week summary stays grounded (R8.15, R8.16, R8.18, 
         fc.nat(),
         mutationArb,
         (facts, cards, pick, m) => {
-          const { fixed, ctx, request } = setup(facts, cards);
-          const answer = grounded(request, cards, pick);
+          const { fixed, ctx, request, entryIds } = setup(facts, cards);
+          const answer = grounded(request, entryIds, cards, pick);
           const broken = mutate(answer, m, request);
           const { output, rejected } = validateTrendOutput(answer, ctx);
           assertGrounded(ctx, output);
@@ -730,9 +750,12 @@ describe("Property 28: the AI week summary stays grounded (R8.15, R8.16, R8.18, 
             checkIns: [{ text: checkIn }],
           } as unknown as WeekRows;
           const { facts, taskNames } = buildWeekFacts(rows);
-          const { request } = setup(facts, []);
+          const { request, entryIds } = setup(facts, []);
           const sent = JSON.stringify(request);
           expect(sent).not.toContain("ZQX");
+          // Entries go out as e<n> keys; the database ids stay on the server.
+          expect(entryIds.length).toBeGreaterThan(0);
+          for (const id of entryIds) expect(sent).not.toContain(`"${id}"`);
           expect(sent).not.toMatch(
             /recorded_?by|owner|family_caregiver|professional_helper/i,
           );
@@ -1243,14 +1266,14 @@ describe("Property 28, inferences: shown only when the claim holds, in a section
         brokenSectionArb,
         fc.nat(),
         (facts, shape, fault, section, broken, pick) => {
-          const { fixed, ctx, request } = setup(facts, []);
+          const { fixed, ctx, request, entryIds } = setup(facts, []);
           const inf = {
             section,
             text: SAFE_INFERENCES[pick % SAFE_INFERENCES.length],
             ...buildInference(shape, facts, fault, pick),
           };
           const answer = {
-            ...breakSection(grounded(request, [], pick), broken),
+            ...breakSection(grounded(request, entryIds, [], pick), broken),
             inferences: [inf],
           };
           const { output, droppedInferences } = validateTrendOutput(
@@ -1307,13 +1330,13 @@ describe("Property 28, inferences: shown only when the claim holds, in a section
   it("a cached output is verified again: a claim that no longer holds is dropped on read", () => {
     fc.assert(
       fc.property(factsArb, claimShapeArb, fc.nat(), (facts, shape, pick) => {
-        const { ctx, request } = setup(facts, []);
+        const { ctx, request, entryIds } = setup(facts, []);
         const inf = {
           text: SAFE_INFERENCES[0],
           ...buildInference(shape, facts, "none", pick),
         };
         const first = validateTrendOutput(
-          { ...grounded(request, [], pick), inferences: [inf] },
+          { ...grounded(request, entryIds, [], pick), inferences: [inf] },
           ctx,
         ).output;
         // The stored row, read back with one more entry id cited: never shown.
@@ -1340,7 +1363,7 @@ describe("Property 28, inferences: shown only when the claim holds, in a section
         brokenSectionArb,
         fc.nat(),
         (facts, shapes, sections, broken, pick) => {
-          const { fixed, ctx, request } = setup(facts, []);
+          const { fixed, ctx, request, entryIds } = setup(facts, []);
           const infs = sections.map((section, i) => ({
             section,
             text: SAFE_INFERENCES[i],
@@ -1348,7 +1371,7 @@ describe("Property 28, inferences: shown only when the claim holds, in a section
           }));
           const { output } = validateTrendOutput(
             {
-              ...breakSection(grounded(request, [], pick), broken),
+              ...breakSection(grounded(request, entryIds, [], pick), broken),
               inferences: infs,
             },
             ctx,

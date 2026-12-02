@@ -352,6 +352,14 @@ export async function loadProgress(
       cache: ai.cache,
       log: (code) =>
         safeLogError("ai_week_summary_failed", { circleId, aiCode: code }),
+      // Token counts of the call, on success and on failure; numbers only (S-8).
+      usage: (u) =>
+        safeLog("ai_week_summary_usage", {
+          circleId,
+          aiInputTokens: u.inputTokens ?? undefined,
+          aiOutputTokens: u.outputTokens ?? undefined,
+          aiReasoningTokens: u.reasoningTokens ?? undefined,
+        }),
       // Codes and counts only, never text (S-8): why a section or a pattern did not show.
       report: (r) => {
         safeLog("ai_week_summary_checked", {

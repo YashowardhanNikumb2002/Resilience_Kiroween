@@ -5,8 +5,9 @@ import { trendDrops, type TrendDrop } from "./drops";
 import type { WeekFacts } from "./facts";
 import { WEEK_SUMMARY_PROMPT_VERSION } from "./prompt";
 import {
-  buildWeekSummaryFacts,
+  buildWeekSummaryRequest,
   canonicalJson,
+  resolveEntryIds,
   type ApprovedCardRef,
   type WeekSummaryFacts,
 } from "./request";
@@ -29,7 +30,9 @@ import {
  *
  * 1. Without permission (`aiAllowed`: the circle's AI opt-in and AI_TRENDS_ENABLED) or without a
  *    model (no key), it returns the fixed sentences and makes no request.
- * 2. It builds the request from the facts (data option A, `request.ts`) and its hash.
+ * 2. It builds the request from the facts (data option A, compact form, `request.ts`) and its
+ *    hash. The request names entries by short keys; the answer's keys are turned back into
+ *    entry ids before the validator sees it.
  * 3. A cached output with the same hash is validated again and reused. No new call.
  * 4. Otherwise one call. A failure (error, timeout, unreadable answer) gives the fixed sentences
  *    and is not cached, so the next visit tries again. An answer is validated per section, and
@@ -51,10 +54,17 @@ export type WeekSummaryOutcome =
   | "nothing_to_word"
   | "cache"
   | "model"
-  | "timeout"
-  | "network"
   | "invalid_output"
-  | `http_${number}`;
+  | ModelFailureCode;
+/** The adapter's failure codes (model.ts), read from its type: trends may import only two names. */
+type ModelFailureCode = Extract<
+  Awaited<ReturnType<GuidanceModel["summarizeWeek"]>>,
+  { ok: false }
+>["code"];
+/** Token counts of one model call, numbers only (never text, S-8). */
+export type WeekSummaryUsage = NonNullable<
+  Awaited<ReturnType<GuidanceModel["summarizeWeek"]>>["usage"]
+>;
 /** Failure codes for the log: short and fixed, never text (S-8). */
 export type WeekSummaryLog = (code: string) => void;
 /**
@@ -75,9 +85,14 @@ export function aiTrendsEnabled(
   return env.AI_TRENDS_ENABLED === "true";
 }
 
-/** A stable hash of what would be sent, the model and the prompt version (design step 9). */
+/**
+ * A stable hash of what would be sent, the entry ids behind its short keys, the model and the
+ * prompt version (design step 9). The ids are in it because two periods with the same shape but
+ * other entries send the same text, and a cached answer cites entry ids.
+ */
 export function weekFactsHash(
   facts: WeekSummaryFacts,
+  entryIds: string[],
   approvedCards: ApprovedCardRef[],
   modelId: string,
 ): string {
@@ -87,6 +102,7 @@ export function weekFactsHash(
         v: WEEK_SUMMARY_PROMPT_VERSION,
         model: modelId,
         facts,
+        entry_ids: entryIds,
         approved_cards: approvedCards,
       }),
     )
@@ -101,6 +117,8 @@ export async function weekSummarySections(input: {
   cache: TrendSummaryCache | null;
   log?: WeekSummaryLog;
   report?: (r: WeekSummaryReport) => void;
+  /** Called after every model call that returned token counts, on success and on failure. */
+  usage?: (u: WeekSummaryUsage) => void;
 }): Promise<{ sections: TrendSections; outcome: WeekSummaryOutcome }> {
   const { facts, approvedCards, model, cache } = input;
   const log = input.log ?? (() => {});
@@ -111,8 +129,12 @@ export async function weekSummarySections(input: {
     return { sections: fixed, outcome: "nothing_to_word" };
 
   const selection = selectNeedsChange(facts);
-  const request = buildWeekSummaryFacts(facts, fixed, selection);
-  const hash = weekFactsHash(request, approvedCards, model.modelId);
+  const { request, entryIds } = buildWeekSummaryRequest(
+    facts,
+    fixed,
+    selection,
+  );
+  const hash = weekFactsHash(request, entryIds, approvedCards, model.modelId);
   const ctx = { facts, fixed, selection, approvedCards };
 
   if (cache) {
@@ -135,14 +157,15 @@ export async function weekSummarySections(input: {
   }
 
   const result = await model.summarizeWeek(request, approvedCards);
+  if (result.usage) input.usage?.(result.usage);
   if (!result.ok) {
     log(result.code);
     return { sections: fixed, outcome: result.code };
   }
-  const validation = validateTrendOutput(result.output, ctx);
+  const answer = resolveEntryIds(result.output, entryIds);
+  const validation = validateTrendOutput(answer, ctx);
   const { output } = validation;
-  const returned = (result.output as { inferences?: unknown } | null)
-    ?.inferences;
+  const returned = (answer as { inferences?: unknown } | null)?.inferences;
   input.report?.({
     drops: trendDrops(validation),
     inferencesReturned: Array.isArray(returned) ? returned.length : 0,
