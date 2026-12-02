@@ -34,7 +34,15 @@ export const TASK_LABELS = {
   sheetNotDone: "Reasons for incomplete tasks: (optional, up to 3)",
   sheetNote: "Notes (optional)",
   sheetMedType: "What are you recording?",
-  medConcern: "I am unsure about a dose",
+  doseConcernTitle: "Dose concern",
+  // Draft for Nishita (review on #129): the choice that clears a dose concern. The three kinds
+  // below are one choice, so they are radio buttons with this as the "none" option.
+  doseConcernNone: "No concern about a dose",
+  doseConcern: {
+    unsure: "I am unsure about a dose",
+    missed: "A dose may have been missed",
+    double: "A dose may have been given twice",
+  },
   medContactsTitle: "Care contacts",
   save: "Save",
   saving: "Saving",

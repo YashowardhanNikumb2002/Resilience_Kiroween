@@ -1,5 +1,6 @@
 import "server-only";
 import { LABELS } from "@/content/standard-texts";
+import { TASK_LABELS } from "@/content/task-labels";
 
 /**
  * Task 2.2: input checks for POST /api/tasks/entries, and the mapping from database errors to
@@ -11,6 +12,9 @@ import { LABELS } from "@/content/standard-texts";
 const STATUSES = Object.keys(LABELS.taskStatus);
 const SUPPORT_LEVELS = Object.keys(LABELS.supportLevel);
 const MED_ENTRY_TYPES = Object.keys(LABELS.medicationEntryType);
+// The kinds the screen offers, so the screen and this check always match (review on #129). The
+// database checks the same three again (task_entries_concern_kind_check, save_task_entry()).
+const DOSE_CONCERN_KINDS = Object.keys(TASK_LABELS.doseConcern);
 const NOT_DONE_CHOICES = Object.keys(LABELS.notDoneChoice);
 const SUPPORT_LEVEL_STATUSES = ["completed", "needs_follow_up"];
 const NOT_DONE_STATUSES = [
@@ -33,6 +37,7 @@ export type TaskEntryInput = {
   supportLevel: string | null;
   medEntryType: string | null;
   medicationConcern: boolean;
+  medicationConcernKind: string | null;
   notDoneChoices: string[] | null;
   durationMinutes: number | null;
   comfortOrPreferenceNote: string | null;
@@ -62,6 +67,7 @@ const STORED_FIELDS = {
   supportLevel: "support_level",
   medEntryType: "med_entry_type",
   medicationConcern: "medication_concern",
+  medicationConcernKind: "medication_concern_kind",
   notDoneChoices: "not_done_choices",
   durationMinutes: "duration_minutes",
   comfortOrPreferenceNote: "comfort_or_preference_note",
@@ -143,6 +149,7 @@ export function parseTaskEntryInput(body: unknown): Parsed {
     return v === true;
   };
 
+  const medicationConcern = bool("medicationConcern");
   const circleId = uuid("circleId", true);
   const clientId = uuid("clientId", true);
   const taskDefinitionId = uuid("taskDefinitionId", true);
@@ -150,6 +157,11 @@ export function parseTaskEntryInput(body: unknown): Parsed {
   const status = oneOf("status", STATUSES, true);
   const supportLevel = oneOf("supportLevel", SUPPORT_LEVELS, false);
   const medEntryType = oneOf("medEntryType", MED_ENTRY_TYPES, false);
+  const medicationConcernKindSent = oneOf(
+    "medicationConcernKind",
+    DOSE_CONCERN_KINDS,
+    false,
+  );
 
   let expectedVersion: number | null = null;
   if (body.expectedVersion !== undefined && body.expectedVersion !== null) {
@@ -208,7 +220,11 @@ export function parseTaskEntryInput(body: unknown): Parsed {
     status,
     supportLevel,
     medEntryType,
-    medicationConcern: bool("medicationConcern"),
+    medicationConcern,
+    // The kind is kept only with a concern. A concern without a kind is "unsure".
+    medicationConcernKind: medicationConcern
+      ? (medicationConcernKindSent ?? "unsure")
+      : null,
     notDoneChoices,
     durationMinutes,
     comfortOrPreferenceNote: note("comfortOrPreferenceNote"),
@@ -233,6 +249,7 @@ export function toRpcArgs(v: TaskEntryInput) {
     p_support_level: v.supportLevel,
     p_med_entry_type: v.medEntryType,
     p_medication_concern: v.medicationConcern,
+    p_medication_concern_kind: v.medicationConcernKind,
     p_not_done_choices: v.notDoneChoices,
     p_duration_minutes: v.durationMinutes,
     p_comfort_or_preference_note: v.comfortOrPreferenceNote,

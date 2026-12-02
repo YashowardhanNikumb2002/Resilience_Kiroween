@@ -84,6 +84,43 @@ export function MedicationEntryTypePicker(props: {
     />
   );
 }
+/**
+ * A dose concern (R4.13, task 2.10): none, or one of unsure, missed or given twice. One choice,
+ * so radio buttons, and "No concern about a dose" clears it (review on #129). Choosing a kind
+ * shows the medication notice; nothing here marks a dose as given or suggests an action.
+ */
+export function DoseConcernPicker({
+  concern,
+  kind,
+  onChange,
+}: {
+  concern: boolean;
+  kind: string | null;
+  onChange: (next: { concern: boolean; kind: string | null }) => void;
+}) {
+  return (
+    <RadioGroup
+      legend={TASK_LABELS.doseConcernTitle}
+      name="doseConcern"
+      options={[
+        { key: "none", label: TASK_LABELS.doseConcernNone },
+        ...Object.entries(TASK_LABELS.doseConcern).map(([key, label]) => ({
+          key,
+          label,
+        })),
+      ]}
+      // A concern saved before the kind was stored reads as "unsure".
+      value={concern ? (kind ?? "unsure") : "none"}
+      onChange={(key) =>
+        onChange(
+          key === "none"
+            ? { concern: false, kind: null }
+            : { concern: true, kind: key },
+        )
+      }
+    />
+  );
+}
 /** "What got in the way?" (R4.15). At most three choices, all optional. */
 export function NotDoneChoices({
   options,
