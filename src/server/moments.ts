@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { BEHAVIOR_TAGS, LABELS } from "@/content/standard-texts";
+import { evaluateRedFlags, type RedFlagRule } from "./guidance/engine";
 import { loadMyCircle } from "./my-circle";
 /**
  * Log a moment (task 3.3, OD-44, R14): input checks for the moment routes, the arguments of the
@@ -160,6 +161,23 @@ export function parseDetails(body: unknown): DetailsInput | null {
     taskEntryId,
     urgent: body.urgent === true,
   };
+}
+/**
+ * True when a moment's own words turn the notice red (review on #137): an approved keyword rule or
+ * a built-in red-flag phrase matches. It mirrors the sheet's urgentFromThisMoment(), so the
+ * server never relies on the browser alone. Record signals are about the whole circle, not this
+ * moment, so they do not count; a yes to the danger question comes from the caregiver's answer.
+ * The built-in phrases always apply, even when the approved rules could not be read.
+ */
+export function wordsRaiseRedFlag(
+  words: string,
+  rules: readonly RedFlagRule[],
+): boolean {
+  if (!words.trim()) return false;
+  const r = evaluateRedFlags(words, {}, rules);
+  return (
+    r.matched.length > 0 || r.builtIn.some((f) => !f.startsWith("signal:"))
+  );
 }
 export const detailsArgs = (v: DetailsInput) => ({
   p_circle_id: v.circleId,

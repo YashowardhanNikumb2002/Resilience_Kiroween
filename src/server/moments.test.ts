@@ -8,6 +8,7 @@ import {
   parseDetails,
   parseQuickLog,
   parseTip,
+  wordsRaiseRedFlag,
 } from "./moments";
 import { hasJudgmentalWord } from "@/lib/judgmental-words";
 /**
@@ -301,5 +302,34 @@ describe("words that label the person (R6.6)", () => {
     expect(hasJudgmentalWord("She was stubborn about the bath")).toBe(true);
     expect(hasJudgmentalWord("noncompliant again")).toBe(true);
     expect(hasJudgmentalWord("Pushed the towel away and said no")).toBe(false);
+  });
+});
+
+describe("the server's own red-flag check of a moment's words (review on #137)", () => {
+  const keyword = {
+    id: "r1",
+    slug: "approved-fall",
+    category: "Fall or injury",
+    kind: "keyword" as const,
+    pattern_or_params: { any: ["slipped on the rug"] },
+  };
+  const signal = {
+    id: "r2",
+    slug: "open-tasks",
+    category: "Record",
+    kind: "record" as const,
+    pattern_or_params: { signal: "unresolved_tasks" },
+  };
+  it("a built-in red-flag phrase marks the moment, even with no approved rules", () => {
+    expect(wordsRaiseRedFlag("He is not himself today.", [])).toBe(true);
+  });
+  it("an approved keyword rule marks the moment", () => {
+    expect(wordsRaiseRedFlag("She slipped on the rug.", [keyword])).toBe(true);
+  });
+  it("calm words, empty words and circle-wide record rules do not", () => {
+    expect(
+      wordsRaiseRedFlag("Sang along to the radio.", [keyword, signal]),
+    ).toBe(false);
+    expect(wordsRaiseRedFlag("   ", [keyword])).toBe(false);
   });
 });
