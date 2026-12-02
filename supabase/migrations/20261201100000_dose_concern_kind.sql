@@ -1,4 +1,8 @@
 -- Task 2.10: save which dose concern was chosen (R4.13, S-4).
+-- First named 20261130010000; renamed (review on #129) so it sorts after every migration already on
+-- main (20261201011000) and in the open stack (up to 20261201090000). The hosted database refuses an
+-- older-dated migration after newer ones without `db push --include-all`. Nothing else redefines
+-- save_task_entry(), so the new position changes nothing in what it does.
 -- Until now the entry stored only a yes or no (`medication_concern`), so a saved "a dose may have
 -- been missed" came back as "I am unsure about a dose". The kind changes only the label on the
 -- screen. The notice is the same for all three and the app never says what to do about the dose.
