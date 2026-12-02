@@ -11,10 +11,11 @@ import {
 } from "@/components/ui/dialog";
 import { LABELS } from "@/content/standard-texts";
 import { TASK_LABELS } from "@/content/task-labels";
-import type { CareContact, PlanEntry, PlanTask } from "@/server/today-plan";
+import type { CareContact, PlanEntry, PlanTask } from "@/lib/today-plan-types";
 import { MedicationUncertaintyNotice } from "./MedicationUncertaintyNotice";
 import { draftKey, readDraft, removeDraft, writeDraft } from "./taskDrafts";
 import {
+  DoseConcernPicker,
   MedicationEntryTypePicker,
   NotDoneChoices,
   StatusPicker,
@@ -26,6 +27,7 @@ type Form = {
   notDone: string[];
   medEntryType: string | null;
   medicationConcern: boolean;
+  medicationConcernKind?: string | null;
   contextNote: string;
 };
 const SUPPORT_STATUSES = ["completed", "needs_follow_up"];
@@ -51,6 +53,7 @@ function fromEntry(e: PlanEntry | undefined): Form {
     notDone: e?.notDoneChoices ?? [],
     medEntryType: e?.medEntryType ?? null,
     medicationConcern: e?.medicationConcern ?? false,
+    medicationConcernKind: e?.medicationConcernKind ?? null,
     contextNote: e?.contextNote ?? "",
   };
 }
@@ -142,6 +145,10 @@ export function TaskEntrySheet({
         showNotDone && form.notDone.length > 0 ? form.notDone : null,
       medEntryType: task.isMedication && showMedType ? form.medEntryType : null,
       medicationConcern: task.isMedication ? form.medicationConcern : false,
+      medicationConcernKind:
+        task.isMedication && form.medicationConcern
+          ? (form.medicationConcernKind ?? "unsure")
+          : null,
       contextNote: form.contextNote.trim() === "" ? null : form.contextNote,
       expectedVersion: version,
     };
@@ -171,6 +178,8 @@ export function TaskEntrySheet({
           notDone: (l.not_done_choices as string[] | null) ?? [],
           medEntryType: (l.med_entry_type as string | null) ?? null,
           medicationConcern: l.medication_concern === true,
+          medicationConcernKind:
+            (l.medication_concern_kind as string | null) ?? null,
           contextNote: (l.context_note as string | null) ?? "",
         });
         setVersion(l.version as number);
@@ -255,15 +264,16 @@ export function TaskEntrySheet({
                   onChange={(k) => set({ medEntryType: k })}
                 />
               ) : null}
-              <label className="flex min-h-11 items-center gap-3">
-                <input
-                  type="checkbox"
-                  checked={form.medicationConcern}
-                  onChange={(e) => set({ medicationConcern: e.target.checked })}
-                  className="size-5 shrink-0"
-                />
-                <span className="font-medium">{TASK_LABELS.medConcern}</span>
-              </label>
+              <DoseConcernPicker
+                concern={form.medicationConcern}
+                kind={form.medicationConcernKind ?? null}
+                onChange={({ concern, kind }) =>
+                  set({
+                    medicationConcern: concern,
+                    medicationConcernKind: kind,
+                  })
+                }
+              />
               {form.medicationConcern ? (
                 <MedicationUncertaintyNotice contacts={contacts} />
               ) : null}
