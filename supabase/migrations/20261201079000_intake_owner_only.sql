@@ -2,8 +2,11 @@
 -- the owner only, but the database still let a family caregiver save, send and read it. Now:
 -- * save_intake_section(): owner only, and a step 1 (Essentials) section is refused once step 1
 --   is sent (hint step1_closed), matching the screen. Otherwise unchanged from 20261127072000.
--- * submit_intake(): owner only. Redefined in full from 20261129030000 (task details, #115), the
---   latest version; the role check is the only line that differs.
+-- * submit_intake(): owner only. Redefined in full from 20261201078000 (#115: the task details and
+--   #113's "all_mine"), the latest version in the stack; the role check is the only line that
+--   differs. Named 20261201079000 so it runs after every earlier redefinition of submit_intake()
+--   (20261201072000, 20261201075000, 20261201078000); first written as 20261201020000, which they
+--   would have undone.
 -- * intake_forms_select: the owner reads the answers; family caregivers and helpers read none.
 -- Signatures and grants are unchanged. Any later migration that copies submit_intake() must start
 -- from this version, or the family caregiver access comes back.
@@ -75,6 +78,7 @@ declare
   v_draft uuid;
   v_name_kept boolean := false;
   v_n integer;
+  v_all_mine boolean := true;
 begin
   if v_user is null or not public.has_role(p_circle_id, array['owner']::public.circle_role[]) then
     perform public.access_denied('not_owner');
@@ -111,6 +115,9 @@ begin
   for v_f in select * from public.intake_forms where circle_id = p_circle_id and status = 'in_progress'
              order by section for update loop
     v_sections := v_sections + 1;
+    -- Read from the row this loop has locked, so a save by someone else cannot slip in between
+    -- this check and the drafts made from it (review on #113).
+    v_all_mine := v_all_mine and v_f.updated_by = v_user;
     v_draft := v_f.draft_routine_id;
     -- Profile drafts. A confirmed field is never overwritten; a draft is updated.
     if v_f.section in ('identity_connection', 'daily_support', 'hearing_vision', 'strengths_goals')
@@ -188,7 +195,8 @@ begin
   return jsonb_build_object('sections', v_sections, 'fields_new', v_new, 'fields_updated', v_updated,
                             'fields_kept', v_kept, 'routine_tasks', v_tasks,
                             'preferred_name_kept', v_name_kept,
-                            'essentials_done', public.intake_essentials_done(p_circle_id));
+                            'essentials_done', public.intake_essentials_done(p_circle_id),
+                            'all_mine', v_all_mine);
 end;
 $$;
 
