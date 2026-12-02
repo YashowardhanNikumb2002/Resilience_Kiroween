@@ -48,11 +48,25 @@ export const PROGRESS_LABELS = {
   aiChip: "Written by AI",
   // ---- Evidence drawer (R8.2, R8.7) ----------------------------------------------------------
   evidenceSummary: "See the entries",
+  /** The drawer link under the week summary, as in the mockup (draft, Nishita). */
+  evidenceSummaryBasedOn: "See what this is based on",
   evidenceHeading: "Entries behind this",
   evidenceNone: "No entries are linked to this.",
   recordedByOne: (name: string, when: string) => `${name}, ${when}`,
   someone: "Someone in the care circle",
   personFallback: "The person you care for",
+  // ---- Who the screen is shared with (owner only, R8.13; draft, Nishita) ---------------------
+  /** "Shared with Ruth and Noah", "Shared with Ruth, Noah and Sam". */
+  sharedWith: (names: string[]) =>
+    names.length === 0
+      ? "Not shared with anyone else"
+      : `Shared with ${
+          names.length === 1
+            ? names[0]
+            : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`
+        }`,
+  whoCanSee: "Who can see this",
+  memberFallback: "a member",
   taskEntryLine: (task: string, status: string) => `${task}: ${status}`,
   supportLine: (level: string) => `Support: ${level}`,
   inTheWayLine: (choices: string) => `What got in the way: ${choices}`,

@@ -163,6 +163,7 @@ export function TrendsView({ data }: { data: Trends }) {
         title={L.summaryTitle(data.days)}
         state={s.summary}
         source={src.summary}
+        evidenceLabel={L.evidenceSummaryBasedOn}
         {...common}
       >
         {(ok) => (

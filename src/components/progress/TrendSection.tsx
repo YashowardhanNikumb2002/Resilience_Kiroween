@@ -17,6 +17,7 @@ export function TrendSection<T>({
   state,
   evidence,
   timeZone,
+  evidenceLabel,
   children,
 }: {
   title: string;
@@ -24,6 +25,8 @@ export function TrendSection<T>({
   state: SectionState<T>;
   evidence: Record<string, EvidenceEntry>;
   timeZone: string;
+  /** The drawer link text; "See the entries" when not given. */
+  evidenceLabel?: string;
   children: (ok: Extract<SectionState<T>, { status: "ok" }>) => React.ReactNode;
 }) {
   const ok = state.status === "ok" ? state : null;
@@ -49,11 +52,14 @@ export function TrendSection<T>({
           )}
           {/* A section with nothing behind it (for example no item to change) has no drawer. */}
           {ok.entryIds.length > 0 && (
-            <EvidenceDrawer
-              entryIds={ok.entryIds}
-              evidence={evidence}
-              timeZone={timeZone}
-            />
+            <div className="mt-2">
+              <EvidenceDrawer
+                entryIds={ok.entryIds}
+                evidence={evidence}
+                timeZone={timeZone}
+                label={evidenceLabel}
+              />
+            </div>
           )}
         </>
       ) : (
