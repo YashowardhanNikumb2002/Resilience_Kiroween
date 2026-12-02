@@ -397,7 +397,7 @@ Formerly section 3, user stories and acceptance criteria.
 **User Story:** As the owner, I want to decide for each caregiver what they can edit and see, so that everyone has what their work needs and the person's privacy is protected.
 #### Acceptance Criteria
 1. FOR each member other than the owner, THE owner SHALL be able to switch on or off: "Can edit the plan", "Can see trends", "Can see other shifts' tasks", "Can verify medication", and which other parts of a handoff they see (the task summary, good moments, incident details; R5.12).
-2. EACH role SHALL start with defaults, so the owner only changes what differs. Proposed defaults (Nishita may change them): for a family caregiver, "Can verify medication" on and the others off, with every handoff part shown; for a professional helper, all switches off, so they see only what R5.12 always shows.
+2. EACH role SHALL start with defaults, so the owner only changes what differs. Defaults (approved by Nishita on 2026-11-30, #130): for a family caregiver, "Can verify medication" on and the others off, with every handoff part shown; for a professional helper, all switches off, so they see only what R5.12 always shows.
 3. THE owner SHALL set access during the first-time setup (R15.8) and MAY change it at any time. A change SHALL take effect at once and SHALL be audited with who changed what and when.
 4. THE SYSTEM SHALL enforce access in the database and deny by default (R2.2). Hiding a control on screen SHALL NOT be the only protection.
 5. IN this build, access depends on the role and the owner's switches only. Limiting what a caregiver sees to the task they are doing is not in this build (OD-44, option A).

@@ -10,8 +10,9 @@ export const TASK_LABELS = {
   planTitle: "Today's plan",
   planEmpty: "No tasks are planned for today.",
   openTasks: "View tasks",
+  // Nishita, 2026-11-30 (#130): her wording for the count line.
   recordedCount: (done: number, total: number) =>
-    `${done} of ${total} tasks recorded today`,
+    `${done} of ${total} tasks recorded today. This is a counter, not a grade.`,
   followUpsTitle: "Open follow-ups",
   followUpWhy: "Reasons:",
   followUpsEmpty: "No tasks are marked as needing follow-up.",
@@ -42,7 +43,8 @@ export const TASK_LABELS = {
   loadError:
     "We could not load the plan. Please check your connection and try again.",
   saveError: "We could not save this. Your answers are still here. Try again.",
-  sessionExpired: "Your session ended. Sign in again.",
+  // Nishita, 2026-11-30 (#130): "Your answers are kept." is back. It is true: the draft stays.
+  sessionExpired: "Your session ended. Sign in again. Your answers are kept.",
   notFound: "This task could not be found. Please return to the plan.",
   tooMany: "Choose up to 3. Details can be mentioned in notes.",
   cannotVerify:
