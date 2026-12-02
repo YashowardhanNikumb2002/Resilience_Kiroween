@@ -15,6 +15,7 @@ import {
   HANDOFF_LABELS,
   SHIFT_LABELS,
   shiftErrorText,
+  normalizeInitials,
 } from "@/content/shift-labels";
 import {
   BEHAVIOR_TAGS,
@@ -232,8 +233,11 @@ export function HandoffForm({
 
   async function onSubmit() {
     setError(null);
-    if (!/^[A-Za-z]{1,4}$/.test(initials.trim())) {
-      showError(shiftErrorText("INITIALS_REQUIRED"));
+    const signed = normalizeInitials(initials);
+    if (!/^[A-Za-z]{1,4}$/.test(signed)) {
+      showError(
+        shiftErrorText(signed ? "INITIALS_FORMAT" : "INITIALS_REQUIRED"),
+      );
       return;
     }
     setSubmitting(true);
@@ -246,7 +250,7 @@ export function HandoffForm({
     }
     const result = await postShift(
       `/api/handoffs/${draftRef.current.id}/submit`,
-      { version: draftRef.current.version, initials: initials.trim() },
+      { version: draftRef.current.version, initials: signed },
     );
     if (result.ok) {
       await removeDraft(storeKey);
@@ -538,7 +542,7 @@ export function HandoffForm({
             inputMode="text"
             autoComplete="off"
             autoCapitalize="characters"
-            maxLength={4}
+            maxLength={8}
             value={initials}
             aria-describedby="handoff-initials-help"
             onChange={(e) => setInitials(e.target.value)}

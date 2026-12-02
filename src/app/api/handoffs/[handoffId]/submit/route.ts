@@ -1,4 +1,5 @@
 import { requireUser } from "@/server/auth";
+import { normalizeInitials } from "@/content/shift-labels";
 import { isUuid, readObject } from "@/server/member-api";
 import { shiftError, shiftErrorCode, shiftOk } from "@/server/shift-api";
 
@@ -26,7 +27,8 @@ export async function POST(
   const { data, error } = await auth.supabase.rpc("submit_handoff", {
     p_handoff_id: handoffId,
     p_expected_version: body.version,
-    p_initials: body.initials,
+    // "J.R." signs as "JR", as on the screen (review on #138).
+    p_initials: normalizeInitials(body.initials),
   });
   if (error) {
     // Two drafts for one shift submitted at the same moment: the unique index answers with 23505

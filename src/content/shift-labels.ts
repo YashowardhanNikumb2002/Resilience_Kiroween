@@ -237,6 +237,9 @@ export const SHIFT_ERRORS = {
     '"Priorities for the next shift" is empty. Write something, or tick "nothing to report".',
   // Task 3.10 (approved, wording page of 2026-11-29).
   INITIALS_REQUIRED: "Add your initials to sign this handoff.",
+  // Draft for Nishita (review on #138): initials that are not plain letters, such as "J2" or "É".
+  // Dots, spaces and hyphens are removed first, so "J.R." signs as "JR".
+  INITIALS_FORMAT: "Use 1 to 4 letters from A to Z, for example RB.",
   CARRY_CHOICE_REQUIRED: "Choose what to do with each unfinished task.",
   SHIFT_HANDOFF_SUBMITTED:
     "A handoff for this shift was already submitted. Add your notes to it as an addendum.",
@@ -258,3 +261,10 @@ export const shiftErrorText = (code: unknown): string =>
   typeof code === "string" && code in SHIFT_ERRORS
     ? SHIFT_ERRORS[code as ShiftErrorCode]
     : SHIFT_ERRORS.SAVE_FAILED;
+
+/**
+ * The initials as they are signed: dots, spaces and hyphens removed, so "J.R." or "J R" is "JR"
+ * (review on #138). The database accepts 1 to 4 letters A to Z.
+ */
+export const normalizeInitials = (raw: string): string =>
+  raw.replace(/[\s.\-]/g, "");
