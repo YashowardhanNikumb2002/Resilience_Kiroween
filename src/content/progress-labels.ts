@@ -46,6 +46,11 @@ export const PROGRESS_LABELS = {
   timesOfDayTitle: "Times of day",
   /** The chip on a section written by AI (task 5.3). Never shown on the fixed-sentence version. */
   aiChip: "Written by AI",
+  /**
+   * Heading of the AI's checked patterns under "The week in short" (R8.22, draft, Nishita).
+   * Shown only with the AI summary.
+   */
+  inferencesHeading: "Patterns in this period",
   // ---- Evidence drawer (R8.2, R8.7) ----------------------------------------------------------
   evidenceSummary: "See the entries",
   evidenceHeading: "Entries behind this",

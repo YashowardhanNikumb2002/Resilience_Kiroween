@@ -46,6 +46,11 @@ export type NeedsChangeItem = TrendItem & {
   reasons: NotDoneChoice[];
   suggestion: TrendSuggestion | null;
 };
+/**
+ * A pattern the AI found and the server verified (task 5.3, R8.22 to R8.26). Shown only under an
+ * AI summary; the fixed version never has one.
+ */
+export type TrendInference = { text: string; entryIds: string[] };
 export type TimeBand = {
   group: TimeBandKey;
   good: number;
@@ -70,7 +75,7 @@ export type TrendSections = {
    * chip and label only on a section marked "ai".
    */
   sectionSources: Record<TrendSectionKey, TrendSource>;
-  summary: SectionState<{ text: string }>;
+  summary: SectionState<{ text: string; inferences?: TrendInference[] }>;
   wentWell: SectionState<{ items: TrendItem[] }>;
   needsChange: SectionState<{ items: NeedsChangeItem[] }>;
   timesOfDay: SectionState<{
@@ -369,7 +374,20 @@ export function fillTrendSections(
     source: sections.source,
     sectionSources: sections.sectionSources,
     summary:
-      summary.status === "ok" ? { ...summary, text: f(summary.text) } : summary,
+      summary.status === "ok"
+        ? {
+            ...summary,
+            text: f(summary.text),
+            ...(summary.inferences
+              ? {
+                  inferences: summary.inferences.map((i) => ({
+                    ...i,
+                    text: f(i.text),
+                  })),
+                }
+              : {}),
+          }
+        : summary,
     wentWell:
       wentWell.status === "ok"
         ? { ...wentWell, items: wentWell.items.map(wellItem) }

@@ -1,4 +1,5 @@
 import "server-only";
+import { weekdayOf } from "./claims";
 import type { WeekFacts } from "./facts";
 import type { NeedsChangeSelection } from "./select";
 import { timeBands, busiestBand, type TrendSections } from "./sections";
@@ -9,7 +10,10 @@ import { timeBands, busiestBand, type TrendSections } from "./sections";
  * Only structured facts the viewer may already read: task statuses and support level per task
  * and day, carried-over state, "What got in the way" choices, moment tags, times and outcomes,
  * and the ids and titles of approved library cards. Never free text, names, the profile quote or
- * check-ins. People are role keys, the person is `{person}`, tasks are `task_<n>` keys.
+ * check-ins. Never who recorded an entry: no `recorded_by` and no caregiver role key, so the model
+ * cannot compare or name caregivers (R8.20, R8.25). The facts keep the role keys for the fixed
+ * version and the evidence drawers; they stop here. The person is `{person}`, tasks are
+ * `task_<n>` keys.
  *
  * Every field is copied by name here, never spread, so a field added to the facts later does not
  * reach the model until someone adds it to this file in a reviewed pull request.
@@ -34,24 +38,26 @@ export type WeekSummaryFacts = {
     no_suggestion: boolean;
     days: {
       day: string;
+      weekday: string;
       completed: boolean;
       not_done: boolean;
       own_choice: boolean;
       support_level: string | null;
       not_done_choices: string[];
-      recorded_by: string[];
       entry_ids: string[];
     }[];
   }[];
   moments: {
     entry_id: string;
     day: string;
+    weekday: string;
+    /** Local time "HH:MM" in the circle's time zone. */
+    time: string;
     time_group: string;
     kind: string;
     tag_keys: string[];
     outcome: string | null;
     tip_tried: boolean;
-    recorded_by: string;
   }[];
   carried_over: {
     entry_id: string;
@@ -91,24 +97,25 @@ export function buildWeekSummaryFacts(
       no_suggestion: t.noSuggestion,
       days: t.days.map((d) => ({
         day: d.day,
+        weekday: weekdayOf(d.day),
         completed: d.completed,
         not_done: d.notDone,
         own_choice: d.ownChoice,
         support_level: d.supportLevel,
         not_done_choices: [...d.notDoneChoices],
-        recorded_by: [...d.recordedBy],
         entry_ids: [...d.entryIds],
       })),
     })),
     moments: facts.moments.map((m) => ({
       entry_id: m.entryId,
       day: m.day,
+      weekday: weekdayOf(m.day),
+      time: m.time,
       time_group: m.timeGroup,
       kind: m.kind,
       tag_keys: [...m.tagKeys],
       outcome: m.outcome,
       tip_tried: m.tipTried,
-      recorded_by: m.recordedBy,
     })),
     carried_over: facts.carriedOver.map((c) => ({
       entry_id: c.entryId,

@@ -9,7 +9,11 @@ import { InfoLabel } from "@/components/safety/InfoLabel";
 import { PROGRESS_LABELS as L } from "@/content/progress-labels";
 import { LABELS, STANDARD_TEXTS } from "@/content/standard-texts";
 import type { ProgressData } from "@/server/progress";
-import type { NeedsChangeItem, TrendItem } from "@/server/trends/sections";
+import type {
+  NeedsChangeItem,
+  TrendInference,
+  TrendItem,
+} from "@/server/trends/sections";
 
 type Trends = Extract<ProgressData, { view: "trends" }>;
 const choiceLabel = (key: string) =>
@@ -45,6 +49,40 @@ function WentWellItem({ item }: { item: TrendItem }) {
         {item.note && <p className="text-sm text-muted">{item.note}</p>}
       </div>
     </li>
+  );
+}
+
+/**
+ * The patterns the AI found and the server checked against the entries (R8.22 to R8.26), under
+ * the AI summary. They sit inside the AI section, so its Pattern noticed label, the AI chip and
+ * the AI label cover them. Each has its own "See the entries" for the entries behind it.
+ */
+function Inferences({
+  items,
+  evidence,
+  timeZone,
+}: {
+  items: TrendInference[];
+  evidence: Trends["evidence"];
+  timeZone: string;
+}) {
+  if (items.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="text-lg font-bold">{L.inferencesHeading}</h3>
+      <ul className="flex list-disc flex-col gap-3 pl-5">
+        {items.map((i) => (
+          <li key={i.text} className="flex flex-col gap-2">
+            <p className="list-item">{i.text}</p>
+            <EvidenceDrawer
+              entryIds={i.entryIds}
+              evidence={evidence}
+              timeZone={timeZone}
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -129,7 +167,14 @@ export function TrendsView({ data }: { data: Trends }) {
         source={src.summary}
         {...common}
       >
-        {(ok) => <p className="text-lg">{ok.text}</p>}
+        {(ok) => (
+          <>
+            <p className="text-lg">{ok.text}</p>
+            {src.summary === "ai" && ok.inferences && (
+              <Inferences items={ok.inferences} {...common} />
+            )}
+          </>
+        )}
       </TrendSection>
       <TrendSection
         title={L.wentWellTitle}

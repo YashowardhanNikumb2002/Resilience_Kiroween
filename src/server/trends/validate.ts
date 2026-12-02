@@ -1,10 +1,14 @@
 import "server-only";
 import {
   AI_OUTPUT_PATTERNS,
+  INFERENCE_HEDGE,
+  INFERENCE_OUTPUT_PATTERNS,
+  INFERENCE_STATE_WORDS,
   TRENDS_OUTPUT_PATTERNS,
   firstPatternMatch,
 } from "@/content/ai-output-patterns";
 import { PROGRESS_LABELS, TREND_ITEMS_MAX } from "@/content/progress-labels";
+import { verifyClaim, type CitedRecord, type Claim } from "./claims";
 import type { WeekFacts } from "./facts";
 import type { ApprovedCardRef } from "./request";
 import type { NeedsChangeSelection } from "./select";
@@ -42,6 +46,14 @@ import {
  *
  * The "Times of day" caveat is the server's: it is removed from the model's text before the
  * checks and always added back by `applyTrendOutput`.
+ *
+ * Inferences (the patterns the AI found itself, design "Patterns and inferences", R8.22 to
+ * R8.26) are checked one by one, not as a section: each claim goes through `verifyClaim`, and the
+ * text through the same text checks, with only the claim's own checked counts as numbers, plus a
+ * hedge word, no instruction to the caregiver, no talk about caregivers, and words for how the
+ * person may feel only from what the cited entries recorded. A failing inference is dropped and
+ * nothing replaces it. Inferences are kept only when the AI summary passed, because they are
+ * shown under it.
  */
 export type AiSuggestionOut = { text: string; source: string };
 export type AiWentWellOut = {
@@ -57,17 +69,27 @@ export type AiNeedsChangeOut = {
   entry_ids: string[];
   suggestion: AiSuggestionOut | null;
 };
+export type AiInferenceOut = {
+  text: string;
+  /** The verified claim, kept so a cached output is verified again on read. */
+  claim: Claim;
+  entry_ids: string[];
+};
 /** The output after validation: a section that failed is null. This is what the cache stores. */
 export type ValidTrendOutput = {
   summary: string | null;
   went_well: AiWentWellOut[] | null;
   needs_change: AiNeedsChangeOut[] | null;
   times_of_day: { text: string } | null;
+  /** Only the inferences that passed; an empty list when none did. */
+  inferences: AiInferenceOut[];
 };
 export type TrendValidation = {
   output: ValidTrendOutput;
   /** Why each section was dropped, as a short code (for tests; never logged with text). */
   rejected: Partial<Record<TrendSectionKey, string>>;
+  /** Why each dropped inference was dropped, by its place in the model's list. */
+  droppedInferences: { index: number; reason: string }[];
 };
 export type ValidationContext = {
   facts: WeekFacts;
@@ -82,6 +104,10 @@ export const ITEM_TEXT_MAX_WORDS = 60;
 export const TITLE_MAX_WORDS = 8;
 export const TITLE_MAX_CHARS = 60;
 export const TIMES_TEXT_MAX_WORDS = 50;
+/** At most this many inferences are read from the model's list; the rest are dropped. */
+export const INFERENCES_MAX = 4;
+export const INFERENCE_MAX_WORDS = 35;
+export const INFERENCE_MAX_CHARS = 260;
 const TEXT_MAX_CHARS = 700;
 
 const NUMBER_WORDS: Record<string, number> = {
@@ -287,8 +313,10 @@ export function validateTrendOutput(
     went_well: null,
     needs_change: null,
     times_of_day: null,
+    inferences: [],
   };
   const rejected: TrendValidation["rejected"] = {};
+  const droppedInferences: TrendValidation["droppedInferences"] = [];
   if (!isObj(raw)) {
     for (const k of [
       "summary",
@@ -297,7 +325,7 @@ export function validateTrendOutput(
       "timesOfDay",
     ] as const)
       rejected[k] = "shape";
-    return { output, rejected };
+    return { output, rejected, droppedInferences };
   }
   const { facts, fixed, selection, approvedCards } = ctx;
   const allIds = factEntryIds(facts);
@@ -449,7 +477,77 @@ export function validateTrendOutput(
     else output.times_of_day = { text: (text as string).trim() };
   }
 
-  return { output, rejected };
+  // ---- Inferences (R8.22 to R8.26) ----
+  const list = raw.inferences;
+  if (Array.isArray(list)) {
+    const seen = new Set<string>();
+    list.forEach((item, index) => {
+      const why =
+        index >= INFERENCES_MAX
+          ? "too_many"
+          : output.summary === null
+            ? "summary_fixed"
+            : null;
+      const checked = why ?? checkInference(item, facts, t.taskKeys);
+      if (typeof checked === "string") {
+        droppedInferences.push({ index, reason: checked });
+        return;
+      }
+      if (seen.has(checked.text)) {
+        droppedInferences.push({ index, reason: "duplicate" });
+        return;
+      }
+      seen.add(checked.text);
+      output.inferences.push(checked);
+    });
+  }
+
+  return { output, rejected, droppedInferences };
+}
+
+/** Words for how the person may feel come only from what the cited entries recorded (R8.24). */
+export function stateWordsRecorded(text: string, cited: CitedRecord): boolean {
+  let rest = text.replace(PLACEHOLDER, " ");
+  for (const g of INFERENCE_STATE_WORDS) {
+    const all = new RegExp(g.pattern.source, "gi");
+    if (!g.pattern.test(rest)) continue;
+    const ok =
+      g.choices.some((c) => cited.notDoneChoices.includes(c)) ||
+      g.tags.some((c) => cited.tagKeys.includes(c)) ||
+      g.outcomes.some((c) => cited.outcomes.includes(c));
+    if (!ok) return false;
+    rest = rest.replace(all, " ");
+  }
+  return true;
+}
+
+/** One inference: the checked inference, or a short reason code. */
+export function checkInference(
+  item: unknown,
+  facts: WeekFacts,
+  taskKeys: Set<string>,
+): AiInferenceOut | string {
+  if (!isObj(item) || typeof item.text !== "string") return "shape";
+  const verdict = verifyClaim(item.claim, item.entry_ids, facts);
+  if (!verdict.ok) return `claim:${verdict.reason}`;
+  // The only numbers allowed are the ones the claim stated and the server checked.
+  const why = checkAiText(
+    item.text,
+    { maxWords: INFERENCE_MAX_WORDS, maxChars: INFERENCE_MAX_CHARS },
+    { taskKeys, numbers: new Set(verdict.counts) },
+  );
+  if (why) return why;
+  const text = item.text.trim();
+  const plain = text.replace(PLACEHOLDER, " ");
+  if (!INFERENCE_HEDGE.test(plain)) return "not_hedged";
+  const hit = firstPatternMatch(plain, INFERENCE_OUTPUT_PATTERNS);
+  if (hit) return `pattern:${hit}`;
+  if (!stateWordsRecorded(text, verdict.cited)) return "state_word";
+  return {
+    text,
+    claim: verdict.claim,
+    entry_ids: [...new Set(item.entry_ids as string[])],
+  };
 }
 
 /**
@@ -466,7 +564,16 @@ export function applyTrendOutput(
     sectionSources: { ...fixed.sectionSources },
   };
   if (valid.summary !== null && fixed.summary.status === "ok") {
-    out.summary = { ...fixed.summary, text: valid.summary };
+    // The verified inferences go under the AI summary only (design "Patterns and inferences").
+    const inferences = (valid.inferences ?? []).map((i) => ({
+      text: i.text,
+      entryIds: [...i.entry_ids],
+    }));
+    out.summary = {
+      ...fixed.summary,
+      text: valid.summary,
+      ...(inferences.length > 0 ? { inferences } : {}),
+    };
     out.sectionSources.summary = "ai";
   }
   if (

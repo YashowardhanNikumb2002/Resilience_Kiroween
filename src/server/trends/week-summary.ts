@@ -128,7 +128,13 @@ export async function weekSummarySections(input: {
     return { sections: fixed, outcome: result.code };
   }
   const { output } = validateTrendOutput(result.output, ctx);
-  const anyPassed = Object.values(output).some((v) => v !== null);
+  // Inferences are shown only under a passed AI summary, so the four sections decide.
+  const anyPassed = [
+    output.summary,
+    output.went_well,
+    output.needs_change,
+    output.times_of_day,
+  ].some((v) => v !== null);
   if (!anyPassed) log("invalid_output");
   if (cache) {
     try {

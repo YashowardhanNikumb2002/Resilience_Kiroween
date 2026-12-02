@@ -1,12 +1,16 @@
 /**
  * Property 28 (Property AI-W): the AI week summary stays grounded.
- * **Validates: Requirements 8.15, 8.16, 8.18, 8.19, 8.20**
+ * **Validates: Requirements 8.15, 8.16, 8.18, 8.19, 8.20, 8.22, 8.23, 8.25**
  *
  * For any facts object and any model output, `validateTrendOutput` accepts only output whose
  * entry ids all come from the facts, whose `needs_change` items all match the rule-selected items,
  * whose suggestions appear only on items allowed one and cite a supplied card id or `own_pattern`,
  * and whose text passes every pattern list. For any rejected section the screen shows the
- * fixed-sentence version. The request built from the rows never holds free text or a name.
+ * fixed-sentence version. The request built from the rows never holds free text, a name, who
+ * recorded an entry or a caregiver role key. An inference is shown only when `verifyClaim`
+ * accepts its claim and an independent evaluation of the claim agrees (task 5.3, 2026-12-02):
+ * mismatched ids, fewer than 3 matching entries, an unknown field or value, or a wrong count or
+ * contrast is never shown, and nothing is shown in its place.
  *
  * The oracle below is written separately from the validator, so a check removed from the
  * validator fails here.
@@ -42,6 +46,7 @@ import {
   type TrendSectionKey,
   type TrendSections,
 } from "./sections";
+import { verifyClaim } from "./claims";
 import {
   applyTrendOutput,
   validateTrendOutput,
@@ -99,7 +104,12 @@ const momentArb = fc.record({
   tagKeys: fc.subarray(TAGS, { maxLength: 2 }),
   outcome: fc.constantFrom(null, "more_comfortable", "about_the_same"),
   tipTried: fc.boolean(),
+  /** Minutes into the part of the day, so the local time fits the time group. */
+  offset: fc.integer({ min: 0, max: 299 }),
 });
+const BAND_START = { morning: 6 * 60, afternoon: 12 * 60, evening: 17 * 60 };
+const hhmm = (minutes: number) =>
+  `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 const carriedArb = fc.record({
   task: fc.integer({ min: 0, max: 5 }),
   openAtEnd: fc.boolean(),
@@ -138,9 +148,10 @@ const factsArb: fc.Arbitrary<WeekFacts> = fc
     return {
       period: { from: DAYS[0], to: DAYS[6], days: 7 },
       tasks: taskFacts,
-      moments: moments.map((m) => ({
+      moments: moments.map(({ offset, ...m }) => ({
         entryId: id(),
         ...m,
+        time: hhmm(BAND_START[m.timeGroup] + offset),
         escalation: false,
         recordedBy: "family_caregiver_1",
       })),
@@ -501,6 +512,15 @@ function assertGrounded(
     expect(fixed.timesOfDay.status).toBe("ok");
     expect(textOk(out.times_of_day.text, facts)).toBe(true);
   }
+  // Every inference that passed holds by the independent evaluation, and sits under an AI summary.
+  expect(out.inferences.length).toBeLessThanOrEqual(4);
+  if (out.inferences.length > 0) expect(out.summary).not.toBeNull();
+  for (const i of out.inferences) {
+    expect(oracleHolds(i.claim, i.entry_ids, facts), JSON.stringify(i)).toBe(
+      true,
+    );
+    expect(textOk(i.text, facts)).toBe(true);
+  }
 }
 
 /** Fields code owns are the same in the AI version; a section that failed is the fixed one. */
@@ -706,12 +726,450 @@ describe("Property 28: the AI week summary stays grounded (R8.15, R8.16, R8.18, 
           const { request } = setup(facts, []);
           const sent = JSON.stringify(request);
           expect(sent).not.toContain("ZQX");
+          expect(sent).not.toMatch(
+            /recorded_?by|owner|family_caregiver|professional_helper/i,
+          );
           expect(JSON.stringify(facts)).not.toContain("ZQX");
           // The names come back separately, for filling in after validation.
           expect(Object.values(taskNames)).toContain(taskName);
         },
       ),
       { numRuns: 100 },
+    );
+  });
+});
+
+// ---- Inferences: the independent claim oracle -----------------------------------------------------
+/**
+ * A second, separate reading of the claim language in the design ("Patterns and inferences"). It
+ * shares no code with `claims.ts`, so a rule removed from `verifyClaim` fails here.
+ */
+const O_FIELDS: Record<string, string[]> = {
+  task_entries: ["time_group", "task", "status", "not_done_choice", "weekday"],
+  moments: [
+    "time_group",
+    "moment_polarity",
+    "moment_tag",
+    "outcome",
+    "tip_tried",
+    "weekday",
+  ],
+};
+const O_WEEKDAYS = [
+  "sunday",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+];
+const O_OUTCOMES = [
+  "more_comfortable",
+  "about_the_same",
+  "more_upset",
+  "not_sure",
+  "still_distressed",
+  "declined_help",
+  "needs_follow_up",
+];
+function oValues(field: string, f: WeekFacts): string[] {
+  return (
+    {
+      time_group: GROUPS,
+      task: f.tasks.map((t) => t.taskKey),
+      status: ["completed", "not_done", "own_choice"],
+      not_done_choice: CHOICES,
+      moment_polarity: ["good", "hard", "other"],
+      moment_tag: TAGS,
+      outcome: O_OUTCOMES,
+      tip_tried: ["true", "false"],
+      weekday: O_WEEKDAYS,
+    } as Record<string, string[]>
+  )[field];
+}
+type OItem = {
+  subject: string;
+  ids: string[];
+  day: string;
+  group: number;
+  minutes: number | null;
+  has: Record<string, string[]>;
+};
+function oItems(f: WeekFacts): OItem[] {
+  const wd = (d: string) => {
+    const [y, m, dd] = d.split("-").map(Number);
+    return O_WEEKDAYS[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()];
+  };
+  return [
+    ...f.tasks.flatMap((t) =>
+      t.days.map((d) => ({
+        subject: "task_entries",
+        ids: d.entryIds,
+        day: d.day,
+        group: t.timeGroup ? GROUPS.indexOf(t.timeGroup) : -1,
+        minutes: null,
+        has: {
+          time_group: t.timeGroup ? [t.timeGroup] : [],
+          task: [t.taskKey],
+          status: [
+            ...(d.completed ? ["completed"] : []),
+            ...(d.notDone ? ["not_done"] : []),
+            ...(d.ownChoice ? ["own_choice"] : []),
+          ],
+          not_done_choice: d.notDoneChoices,
+          weekday: [wd(d.day)],
+        },
+      })),
+    ),
+    ...f.moments.map((m) => ({
+      subject: "moments",
+      ids: [m.entryId],
+      day: m.day,
+      group: GROUPS.indexOf(m.timeGroup),
+      minutes: Number(m.time.slice(0, 2)) * 60 + Number(m.time.slice(3)),
+      has: {
+        time_group: [m.timeGroup],
+        moment_polarity: [m.kind],
+        moment_tag: m.tagKeys,
+        outcome: m.outcome ? [m.outcome] : [],
+        tip_tried: [String(m.tipTried)],
+        weekday: [wd(m.day)],
+      },
+    })),
+  ];
+}
+type OCond = {
+  field: string;
+  values?: string[];
+  subject?: string;
+  where?: OCond[];
+};
+type OClaim = {
+  subject: string;
+  where: OCond[];
+  count: number | null;
+  compare: { field: string; count: number; direction: string } | null;
+};
+const known = (c: OCond, subject: string, f: WeekFacts): boolean =>
+  c.field === "after"
+    ? !!c.subject &&
+      c.subject in O_FIELDS &&
+      (c.where ?? []).every(
+        (w) => w.field !== "after" && known(w, c.subject!, f),
+      )
+    : O_FIELDS[subject].includes(c.field) &&
+      !!c.values &&
+      c.values.length > 0 &&
+      c.values.every((v) => oValues(c.field, f).includes(v));
+const before = (a: OItem, b: OItem) =>
+  a.day === b.day &&
+  a.group >= 0 &&
+  b.group >= 0 &&
+  (a.group < b.group ||
+    (a.group === b.group &&
+      a.minutes !== null &&
+      b.minutes !== null &&
+      a.minutes < b.minutes));
+const holds = (i: OItem, c: OCond, all: OItem[]): boolean =>
+  c.field === "after"
+    ? all.some(
+        (o) =>
+          o !== i &&
+          o.subject === c.subject &&
+          before(o, i) &&
+          (c.where ?? []).every((w) => holds(o, w, all)),
+      )
+    : (c.values ?? []).some((v) => (i.has[c.field] ?? []).includes(v));
+
+function oracleHolds(raw: unknown, ids: unknown, f: WeekFacts): boolean {
+  const c = raw as OClaim;
+  if (!c || !(c.subject in O_FIELDS) || !Array.isArray(c.where)) return false;
+  if (!c.where.every((w) => known(w, c.subject, f))) return false;
+  if (!Array.isArray(ids) || ids.length === 0) return false;
+  const all = oItems(f);
+  const mine = all.filter((i) => i.subject === c.subject);
+  const match = mine.filter((i) => c.where.every((w) => holds(i, w, all)));
+  const matchIds = new Set(match.flatMap((i) => i.ids));
+  const cited = new Set(ids as string[]);
+  if (![...cited].every((x) => matchIds.has(x))) return false;
+  if (c.count === null && cited.size !== matchIds.size) return false;
+  if (match.length < 3) return false;
+  if (c.count !== null && c.count !== match.length) return false;
+  if (c.compare) {
+    if (c.count === null) return false;
+    const field = c.compare.field;
+    if (!c.where.some((w) => w.field === field)) return false;
+    const rest = mine.filter(
+      (i) =>
+        c.where
+          .filter((w) => w.field !== field)
+          .every((w) => holds(i, w, all)) &&
+        !c.where
+          .filter((w) => w.field === field)
+          .every((w) => holds(i, w, all)),
+    ).length;
+    if (c.compare.count !== rest) return false;
+    if (
+      c.compare.direction === "more"
+        ? !(match.length > rest)
+        : !(match.length < rest)
+    )
+      return false;
+  }
+  return true;
+}
+/** The matching items by the oracle, for building honest claims. */
+function oracleMatch(c: OClaim, f: WeekFacts) {
+  const all = oItems(f);
+  const mine = all.filter((i) => i.subject === c.subject);
+  const match = mine.filter((i) => c.where.every((w) => holds(i, w, all)));
+  const rest = c.compare
+    ? mine.filter(
+        (i) =>
+          c.where
+            .filter((w) => w.field !== c.compare!.field)
+            .every((w) => holds(i, w, all)) &&
+          !c.where
+            .filter((w) => w.field === c.compare!.field)
+            .every((w) => holds(i, w, all)),
+      ).length
+    : 0;
+  return { match, ids: match.flatMap((i) => i.ids), rest };
+}
+
+// ---- Inferences: generators ---------------------------------------------------------------------
+const POOL: Record<string, string[]> = {
+  time_group: GROUPS,
+  task: ["task_1", "task_2", "task_3"],
+  status: ["completed", "not_done", "own_choice"],
+  not_done_choice: CHOICES,
+  moment_polarity: ["good", "hard", "other"],
+  moment_tag: TAGS.slice(0, 6),
+  outcome: ["more_comfortable", "about_the_same"],
+  tip_tried: ["true", "false"],
+  weekday: O_WEEKDAYS,
+};
+const basicArb = (subject: string): fc.Arbitrary<OCond> =>
+  fc
+    .constantFrom(...O_FIELDS[subject])
+    .chain((field) =>
+      fc
+        .subarray(POOL[field], { minLength: 1, maxLength: 2 })
+        .map((values) => ({ field, values })),
+    );
+const subjectArb = fc.constantFrom("task_entries", "moments");
+const claimShapeArb: fc.Arbitrary<OClaim> = subjectArb.chain((subject) =>
+  fc
+    .record({
+      basic: fc.array(basicArb(subject), { maxLength: 2 }),
+      // Mostly without `after` and `compare`, so enough generated claims hold.
+      after: fc.oneof(
+        { weight: 3, arbitrary: fc.constant(null) },
+        {
+          weight: 1,
+          arbitrary: subjectArb.chain((s) =>
+            fc
+              .array(basicArb(s), { maxLength: 1 })
+              .map((where): OCond => ({ field: "after", subject: s, where })),
+          ),
+        },
+      ),
+      stateCount: fc.boolean(),
+      compareOn: fc.oneof(
+        { weight: 1, arbitrary: fc.constant(null) },
+        { weight: 1, arbitrary: fc.nat() },
+      ),
+      direction: fc.constantFrom("more", "fewer"),
+    })
+    .map(({ basic, after, stateCount, compareOn, direction }) => {
+      const where = after ? [...basic, after] : basic;
+      const compare =
+        compareOn !== null && where.length > 0
+          ? {
+              field: where[compareOn % where.length].field,
+              count: 0,
+              direction,
+            }
+          : null;
+      return {
+        subject,
+        where,
+        count: stateCount || compare ? 0 : null,
+        compare,
+      };
+    }),
+);
+type InferenceFault =
+  | "none"
+  | "foreign_id"
+  | "drop_id"
+  | "count_off"
+  | "compare_count_off"
+  | "compare_flip"
+  | "unknown_field"
+  | "unknown_value"
+  | "other_subject_field"
+  | "unknown_subject";
+const faultArb = fc.constantFrom<InferenceFault>(
+  "none",
+  "none",
+  "none",
+  "foreign_id",
+  "drop_id",
+  "count_off",
+  "compare_count_off",
+  "compare_flip",
+  "unknown_field",
+  "unknown_value",
+  "other_subject_field",
+  "unknown_subject",
+);
+
+/** An honest claim (counts, ids and direction from the oracle), then the fault, if any. */
+function buildInference(
+  shape: OClaim,
+  f: WeekFacts,
+  fault: InferenceFault,
+  subsetPick: number,
+) {
+  const c: OClaim = structuredClone(shape);
+  const { match, ids, rest } = oracleMatch(c, f);
+  if (c.count !== null) c.count = match.length;
+  if (c.compare) {
+    c.compare.count = rest;
+    c.compare.direction = match.length >= rest ? "more" : "fewer";
+  }
+  let entryIds =
+    c.count !== null && ids.length > 1
+      ? ids.filter((_, i) => i % (1 + (subsetPick % 3)) === 0)
+      : [...ids];
+  switch (fault) {
+    case "foreign_id":
+      entryIds = [...entryIds, "e-not-in-facts"];
+      break;
+    case "drop_id":
+      c.count = null;
+      c.compare = null;
+      entryIds = ids.slice(1);
+      break;
+    case "count_off":
+      c.count = match.length + 1;
+      break;
+    case "compare_count_off":
+      if (c.compare) c.compare.count = rest + 1;
+      break;
+    case "compare_flip":
+      if (c.compare)
+        c.compare.direction = c.compare.direction === "more" ? "fewer" : "more";
+      break;
+    case "unknown_field":
+      c.where = [...c.where, { field: "recorded_by", values: ["owner"] }];
+      break;
+    case "unknown_value":
+      c.where = [...c.where, { field: "time_group", values: ["night"] }];
+      break;
+    case "other_subject_field":
+      c.where = [
+        ...c.where,
+        c.subject === "moments"
+          ? { field: "task", values: ["task_1"] }
+          : { field: "moment_tag", values: [TAGS[0]] },
+      ];
+      break;
+    case "unknown_subject":
+      c.subject = "caregivers";
+      break;
+    case "none":
+      break;
+  }
+  return { claim: c, entry_ids: entryIds };
+}
+/** Hedged, with no number, no state word and nothing the text checks reject. */
+const SAFE_INFERENCES = [
+  "This part of the week may stand out for {person}.",
+  "These moments were seen together on several days.",
+];
+
+describe("Property 28, inferences: shown only when the claim holds (R8.22, R8.23, R8.25)", () => {
+  it("an inference is shown exactly when verifyClaim accepts it and the independent evaluation agrees", () => {
+    fc.assert(
+      fc.property(
+        factsArb,
+        claimShapeArb,
+        faultArb,
+        fc.nat(),
+        (facts, shape, fault, pick) => {
+          const { fixed, ctx, request } = setup(facts, []);
+          const inf = {
+            text: SAFE_INFERENCES[pick % SAFE_INFERENCES.length],
+            ...buildInference(shape, facts, fault, pick),
+          };
+          const answer = { ...grounded(request, [], pick), inferences: [inf] };
+          const { output, droppedInferences } = validateTrendOutput(
+            answer,
+            ctx,
+          );
+          const verdict = verifyClaim(inf.claim, inf.entry_ids, facts);
+          const truth = oracleHolds(inf.claim, inf.entry_ids, facts);
+          // verifyClaim and the oracle agree on every claim.
+          expect(verdict.ok, JSON.stringify(inf)).toBe(truth);
+          // Every fault makes the claim false.
+          if (
+            fault !== "none" &&
+            !(
+              (fault === "compare_count_off" || fault === "compare_flip") &&
+              !shape.compare
+            )
+          )
+            expect(truth, fault).toBe(false);
+          const shown = output.inferences.length === 1;
+          expect(shown).toBe(truth && output.summary !== null);
+          if (!shown) expect(droppedInferences).toHaveLength(1);
+          // On the screen: the shown ones under the summary, nothing in place of a dropped one.
+          const screen = applyTrendOutput(fixed, output, []);
+          const listed =
+            screen.summary.status === "ok"
+              ? (screen.summary.inferences ?? [])
+              : [];
+          expect(listed.map((i) => i.text)).toEqual(shown ? [inf.text] : []);
+          if (shown)
+            expect(listed[0].entryIds).toEqual([...new Set(inf.entry_ids)]);
+          if (fixed.summary.status === "ok" && output.summary !== null)
+            expect(screen.summary.status === "ok" && screen.summary.text).toBe(
+              answer.summary,
+            );
+          assertGrounded(ctx, output);
+        },
+      ),
+      { numRuns: 1000 },
+    );
+  });
+
+  it("a cached output is verified again: a claim that no longer holds is dropped on read", () => {
+    fc.assert(
+      fc.property(factsArb, claimShapeArb, fc.nat(), (facts, shape, pick) => {
+        const { ctx, request } = setup(facts, []);
+        const inf = {
+          text: SAFE_INFERENCES[0],
+          ...buildInference(shape, facts, "none", pick),
+        };
+        const first = validateTrendOutput(
+          { ...grounded(request, [], pick), inferences: [inf] },
+          ctx,
+        ).output;
+        // The stored row, read back with one more entry id cited: never shown.
+        const tampered = structuredClone(first);
+        for (const i of tampered.inferences) i.entry_ids.push("e-not-in-facts");
+        expect(validateTrendOutput(tampered, ctx).output.inferences).toEqual(
+          [],
+        );
+        // Unchanged, it reads back the same.
+        expect(validateTrendOutput(first, ctx).output.inferences).toEqual(
+          first.inferences,
+        );
+      }),
+      { numRuns: 300 },
     );
   });
 });

@@ -141,6 +141,7 @@ describe("the Times of day caveat is always the server's", () => {
       went_well: null,
       needs_change: null,
       times_of_day: { text: "Moments came at different times of day." },
+      inferences: [],
     };
     const shown = applyTrendOutput(fixed, valid, []);
     expect(shown.sectionSources.timesOfDay).toBe("ai");

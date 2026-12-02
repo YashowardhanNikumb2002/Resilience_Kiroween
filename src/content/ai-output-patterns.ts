@@ -184,6 +184,152 @@ export const TRENDS_OUTPUT_PATTERNS: AiPatternGroup[] = [
   },
 ];
 
+/**
+ * Extra checks for the AI's patterns on the Trends screen (design "Patterns and inferences",
+ * R8.24 to R8.26). A pattern may not tell a caregiver what to do (advice stays a Suggestion in
+ * "What might need a change") and may not talk about caregivers (R8.25).
+ */
+export const INFERENCE_OUTPUT_PATTERNS: AiPatternGroup[] = [
+  {
+    id: "instruction",
+    patterns: [
+      /\btry\b/i,
+      /\btrying\b/i,
+      /\bshould\b/i,
+      /\bmust\b/i,
+      /\bmake sure\b/i,
+      /\bconsider/i,
+      /\bneeds? to\b/i,
+      /\bplease\b/i,
+      /\bremember to\b/i,
+      /\bavoid/i,
+      /\brecommend/i,
+    ],
+  },
+  {
+    id: "people",
+    patterns: [
+      /\bcaregivers?\b/i,
+      /\bhelpers?\b/i,
+      /\bowners?\b/i,
+      /\bstaff\b/i,
+      /\baides?\b/i,
+      /\bnurses?\b/i,
+    ],
+  },
+];
+
+/** Hedged words: a pattern says what it may mean, never what it is (R8.24). */
+export const INFERENCE_HEDGE = /\b(?:may|might|seems?|seen together)\b/i;
+
+/**
+ * Words for how the person may feel, and the recorded values that allow each (R8.24): a "What
+ * got in the way" choice, a moment tag or an outcome in the cited entries. A group with no
+ * values is never allowed, because nothing in the form records it. The groups are checked in
+ * order, and a matched word is taken out before the next group ("less settled" before
+ * "settled", "sleepy" before "sleep"). DRAFT, Nishita approves the list.
+ */
+export type StateWordGroup = {
+  id: string;
+  pattern: RegExp;
+  choices: string[];
+  tags: string[];
+  outcomes: string[];
+};
+export const INFERENCE_STATE_WORDS: StateWordGroup[] = [
+  {
+    id: "less-settled",
+    pattern: /\b(?:less settled|unsettled|uneasy)\b/i,
+    choices: [],
+    tags: [
+      "agitation",
+      "repeated_questions",
+      "wandering_or_exit_seeking",
+      "distress_during_hygiene",
+      "sleep_or_late_day_changes",
+      "communication_frustration",
+      "changes_around_meals_or_activities",
+    ],
+    outcomes: ["more_upset", "still_distressed"],
+  },
+  {
+    id: "tired",
+    pattern:
+      /\b(?:tired|tiring|tiredness|sleepy|weary|worn out|exhausted|fatigued?)\b/i,
+    choices: ["tired"],
+    tags: [],
+    outcomes: [],
+  },
+  {
+    id: "sleep",
+    pattern: /\b(?:sleep\w*|late-day)\b/i,
+    choices: ["tired"],
+    tags: ["sleep_or_late_day_changes"],
+    outcomes: [],
+  },
+  {
+    id: "pain",
+    pattern:
+      /\b(?:pain|painful|sore|hurts?|hurting|uncomfortable|discomfort)\b/i,
+    choices: ["in_pain"],
+    tags: [],
+    outcomes: [],
+  },
+  {
+    id: "noise",
+    pattern: /\b(?:noisy|noise|loud|too busy|overwhelm\w*)\b/i,
+    choices: ["too_noisy"],
+    tags: [],
+    outcomes: [],
+  },
+  {
+    id: "not-interested",
+    pattern:
+      /\b(?:not interested|uninterested|bored|did not want|didn't want)\b/i,
+    choices: ["not_interested"],
+    tags: [],
+    outcomes: [],
+  },
+  {
+    id: "confused",
+    pattern: /\b(?:confus\w*|hard to follow|disoriented)\b/i,
+    choices: ["confused_by_steps"],
+    tags: [],
+    outcomes: [],
+  },
+  {
+    id: "calm",
+    pattern:
+      /\b(?:calm|calmer|calmly|settled|relaxed|at ease|comfortable|peaceful)\b/i,
+    choices: [],
+    tags: ["successful_reassurance"],
+    outcomes: ["more_comfortable"],
+  },
+  {
+    id: "upset",
+    pattern: /\b(?:upset|distress\w*|frustrat\w*)\b/i,
+    choices: [],
+    tags: ["distress_during_hygiene", "communication_frustration"],
+    outcomes: ["more_upset", "still_distressed"],
+  },
+  {
+    id: "joy",
+    pattern:
+      /\b(?:happy|happier|joy\w*|cheerful|laugh\w*|enjoy\w*|felt close)\b/i,
+    choices: [],
+    tags: ["shared_a_laugh", "enjoyable_activity", "felt_close"],
+    outcomes: [],
+  },
+  {
+    id: "not-recorded",
+    pattern:
+      /\b(?:anxious|anxiety|worried|worry|nervous|scared|afraid|fear\w*|restless\w*|lonely|sad|sadness|angry|anger|irritated|grumpy|hungry|thirsty|moody)\b/i,
+    choices: [],
+    tags: [],
+    outcomes: [],
+  },
+];
+
 /** The id of the first group whose pattern matches, or null when the text passes every list. */
 export function firstPatternMatch(
   text: string,

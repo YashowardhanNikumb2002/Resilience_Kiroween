@@ -123,6 +123,8 @@ export type MomentFact = {
   entryId: string;
   day: string;
   timeGroup: TimeGroup;
+  /** Local time "HH:MM" in the circle's time zone, for "earlier the same day" (claims.ts). */
+  time: string;
   /** By tag polarity: a concern tag makes it hard, else a positive tag makes it good. */
   kind: "good" | "hard" | "other";
   tagKeys: string[];
@@ -169,6 +171,12 @@ function minutesInZone(iso: string, timeZone: string): number {
   const get = (type: string) =>
     Number(parts.find((p) => p.type === type)?.value ?? "0");
   return get("hour") * 60 + get("minute");
+}
+/** "HH:MM" for minutes after midnight. */
+export function clockOf(minutes: number): string {
+  const h = Math.floor(minutes / 60) % 24;
+  const m = minutes % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 /** The calendar day (YYYY-MM-DD) of an instant in a time zone. */
 function dayInZone(iso: string, timeZone: string): string {
@@ -311,10 +319,12 @@ export function buildWeekFacts(rows: WeekRows): WeekFactsResult {
     .sort((a, b) => a.m.observed_at.localeCompare(b.m.observed_at))
     .map(({ m, day }) => {
       const tagKeys = [...(m.tag_keys ?? [])].sort();
+      const minutes = minutesInZone(m.observed_at, rows.timeZone);
       return {
         entryId: m.id,
         day,
-        timeGroup: bandOfMinutes(minutesInZone(m.observed_at, rows.timeZone)),
+        timeGroup: bandOfMinutes(minutes),
+        time: clockOf(minutes),
         kind: momentKind(tagKeys),
         tagKeys,
         outcome: m.outcome,

@@ -558,7 +558,7 @@ describe("the request (R8.20, data option A, S-8)", () => {
     });
   });
 
-  it("carries no free text, no names, no profile quote and no check-in", async () => {
+  it("carries no free text, no names, no recorder or role key, no profile quote and no check-in", async () => {
     const f = answering();
     await weekSummarySections({
       facts,
@@ -578,7 +578,21 @@ describe("the request (R8.20, data option A, S-8)", () => {
       approved_cards: ApprovedCardRef[];
     };
     expect(input.tasks.map((t) => t.task_key)).toEqual(["task_1", "task_2"]);
-    expect(input.moments[0].recorded_by).toBe("family_caregiver_1");
     expect(input.approved_cards).toEqual(CARDS);
+    // Who recorded an entry never goes out (R8.20, R8.25): no field and no role key anywhere in
+    // the input, although the facts still hold them for the fixed version and the drawers.
+    const inputText = String(f.calls[0].body.input);
+    expect(inputText).not.toMatch(/recorded_?by/i);
+    expect(inputText).not.toMatch(/owner|family_caregiver|professional_helper/);
+    expect(inputText).not.toContain('"member"');
+    expect(facts.moments.map((m) => m.recordedBy)).toContain(
+      "family_caregiver_1",
+    );
+    // The local time and weekday of each moment go out, for claims with `after` and `weekday`.
+    expect(input.moments[0]).toMatchObject({
+      day: "2026-11-26",
+      time: "17:30",
+      weekday: "thursday",
+    });
   });
 });
