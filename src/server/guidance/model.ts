@@ -16,7 +16,7 @@ import type {
  *
  * - One method for now: `summarizeWeek(facts, approvedCards)` for the Trends screen (task 5.3).
  *   Task 4.10 adds card matching here.
- * - OpenAI Responses API with `store: false`, a strict JSON schema for the output, a timeout
+ * - OpenAI Responses API with `store: false`, low reasoning effort, a strict JSON schema, a timeout
  *   (AI_TIMEOUT_MS, default 8000 ms) and the model from AI_MODEL_ID (default `gpt-6-luna`).
  * - The result is the parsed JSON or a short failure code. It is not checked here: the caller
  *   runs its own validator (for the week summary, `validateTrendOutput`).
@@ -47,6 +47,12 @@ export const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
 export const DEFAULT_MODEL_ID = "gpt-6-luna";
 export const DEFAULT_TIMEOUT_MS = 8000;
 const MAX_OUTPUT_TOKENS = 1500;
+/**
+ * The model's default is "medium". The first live call (2026-12-02) timed out at 8 s with it, and
+ * reasoning tokens count against MAX_OUTPUT_TOKENS. The design asks for reasoning as low as the
+ * task allows; "low" keeps some room for the wording rules.
+ */
+export const REASONING_EFFORT = "low";
 
 /** The text of the first output message, or null for a refusal, an incomplete answer or none. */
 function outputText(body: unknown): string | null {
@@ -104,6 +110,7 @@ export function openAiModel(options: {
             instructions: WEEK_SUMMARY_INSTRUCTIONS,
             input: JSON.stringify({ ...facts, approved_cards: approvedCards }),
             max_output_tokens: MAX_OUTPUT_TOKENS,
+            reasoning: { effort: REASONING_EFFORT },
             text: {
               format: {
                 type: "json_schema",

@@ -545,6 +545,7 @@ describe("the request (R8.20, data option A, S-8)", () => {
     expect(init.signal).toBeInstanceOf(AbortSignal);
     expect(body.store).toBe(false);
     expect(body.model).toBe("gpt-6-luna");
+    expect(body.reasoning).toEqual({ effort: "low" });
     expect(body.text).toMatchObject({
       format: { type: "json_schema", strict: true, name: "week_summary" },
     });
