@@ -394,7 +394,11 @@ const tiredMornings = {
 const TIRED_IDS = ["t1-1", "t1-2", "t1-4"];
 const keys = new Set(["task_1", "task_2"]);
 const inference = (text: string, claim: unknown = tiredMornings) =>
-  checkInference({ text, claim, entry_ids: TIRED_IDS }, facts, keys);
+  checkInference(
+    { section: "summary", text, claim, entry_ids: TIRED_IDS },
+    facts,
+    keys,
+  );
 
 describe("inference text (R8.24, R8.26)", () => {
   it("accepts a hedged pattern that uses a recorded state word", () => {
@@ -452,6 +456,7 @@ describe("inferences in the output and on the screen", () => {
   const selection = selectNeedsChange(facts);
   const ctx: ValidationContext = { facts, fixed, selection, approvedCards: [] };
   const good = {
+    section: "summary",
     text: "Mornings may be a tiring time for {person}.",
     claim: tiredMornings,
     entry_ids: TIRED_IDS,
@@ -474,7 +479,9 @@ describe("inferences in the output and on the screen", () => {
       ctx,
     );
     expect(output.inferences.map((i) => i.text)).toEqual([good.text]);
-    expect(droppedInferences).toEqual([{ index: 0, reason: "claim:count" }]);
+    expect(droppedInferences).toEqual([
+      { index: 0, reason: "claim:count", section: "summary" },
+    ]);
     const shown = fillTrendSections(applyTrendOutput(fixed, output, []), {
       person: "Rosa",
       taskNames: {},
@@ -489,14 +496,18 @@ describe("inferences in the output and on the screen", () => {
     });
   });
 
-  it("reads at most 4, and none when the AI summary failed", () => {
+  it("reads at most 4, keeps at most 2 per section, and none when the section's AI text failed", () => {
     const many = Array.from({ length: 5 }, (_, i) => ({
       ...good,
       text: `Mornings may be a tiring time for {person}${".".repeat(i + 1)}`,
     }));
     const r = validateTrendOutput(raw(many), ctx);
-    expect(r.output.inferences).toHaveLength(4);
-    expect(r.droppedInferences).toEqual([{ index: 4, reason: "too_many" }]);
+    expect(r.output.inferences).toHaveLength(2);
+    expect(r.droppedInferences).toEqual([
+      { index: 2, reason: "section_full", section: "summary" },
+      { index: 3, reason: "section_full", section: "summary" },
+      { index: 4, reason: "too_many", section: "summary" },
+    ]);
     const noSummary = validateTrendOutput(
       raw([good], "{person} is in a late stage."),
       ctx,

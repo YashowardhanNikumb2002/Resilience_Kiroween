@@ -10,6 +10,12 @@ import {
 import { PROGRESS_LABELS, TREND_ITEMS_MAX } from "@/content/progress-labels";
 import { verifyClaim, type CitedRecord, type Claim } from "./claims";
 import type { WeekFacts } from "./facts";
+import {
+  checkPlacement,
+  INFERENCES_PER_SECTION_MAX,
+  isInferenceSection,
+  type InferenceSection,
+} from "./placement";
 import type { ApprovedCardRef } from "./request";
 import type { NeedsChangeSelection } from "./select";
 import {
@@ -48,12 +54,13 @@ import {
  * checks and always added back by `applyTrendOutput`.
  *
  * Inferences (the patterns the AI found itself, design "Patterns and inferences", R8.22 to
- * R8.26) are checked one by one, not as a section: each claim goes through `verifyClaim`, and the
- * text through the same text checks, with only the claim's own checked counts as numbers, plus a
- * hedge word, no instruction to the caregiver, no talk about caregivers, and words for how the
- * person may feel only from what the cited entries recorded. A failing inference is dropped and
- * nothing replaces it. Inferences are kept only when the AI summary passed, because they are
- * shown under it.
+ * R8.27) are checked one by one, not as a section: each claim goes through `verifyClaim`, then
+ * `checkPlacement` for the section the model named, and the text through the same text checks,
+ * with only the claim's own checked counts as numbers, plus a hedge word, no instruction to the
+ * caregiver, no talk about caregivers, and words for how the person may feel only from what the
+ * cited entries recorded. An inference is kept only when its section's AI text passed, because
+ * it is shown under that text, and at most INFERENCES_PER_SECTION_MAX are kept per section, in
+ * the model's order. A failing inference is dropped and nothing replaces it.
  */
 export type AiSuggestionOut = { text: string; source: string };
 export type AiWentWellOut = {
@@ -70,6 +77,8 @@ export type AiNeedsChangeOut = {
   suggestion: AiSuggestionOut | null;
 };
 export type AiInferenceOut = {
+  /** The section it shows in, as the model named it and `checkPlacement` accepted (R8.27). */
+  section: InferenceSection;
   text: string;
   /** The verified claim, kept so a cached output is verified again on read. */
   claim: Claim;
@@ -88,8 +97,15 @@ export type TrendValidation = {
   output: ValidTrendOutput;
   /** Why each section was dropped, as a short code (for tests; never logged with text). */
   rejected: Partial<Record<TrendSectionKey, string>>;
-  /** Why each dropped inference was dropped, by its place in the model's list. */
-  droppedInferences: { index: number; reason: string }[];
+  /**
+   * Why each dropped inference was dropped, by its place in the model's list, with the section
+   * the model named when it was a known one (for the drop codes in the log; never text).
+   */
+  droppedInferences: {
+    index: number;
+    reason: string;
+    section: InferenceSection | null;
+  }[];
 };
 export type ValidationContext = {
   facts: WeekFacts;
@@ -353,7 +369,7 @@ export function validateTrendOutput(
     );
     // Nothing to word: the fixed version stays (it says nothing stood out).
     if (candidates.size === 0)
-      return list.length === 0 ? "empty" : "unknown_item";
+      return list.length === 0 ? "nothing_to_word" : "unknown_item";
     if (list.length === 0) return "empty";
     const seen = new Set<string>();
     const out: AiWentWellOut[] = [];
@@ -400,7 +416,7 @@ export function validateTrendOutput(
     if (list.length > TREND_ITEMS_MAX) return "too_many_items";
     const selected = new Map(selection.map((s) => [s.taskKey, s]));
     if (selected.size === 0)
-      return list.length === 0 ? "empty" : "unknown_item";
+      return list.length === 0 ? "nothing_to_word" : "unknown_item";
     // Every selected item, once: a dropped item would hide a real change (R8.12).
     if (list.length !== selected.size) return "items_differ";
     const cards = new Set(approvedCards.map((c) => c.id));
@@ -477,27 +493,38 @@ export function validateTrendOutput(
     else output.times_of_day = { text: (text as string).trim() };
   }
 
-  // ---- Inferences (R8.22 to R8.26) ----
+  // ---- Inferences (R8.22 to R8.27) ----
+  // An inference shows under its section's AI text, so that text must have passed.
+  const sectionPassed: Record<InferenceSection, boolean> = {
+    summary: output.summary !== null,
+    went_well: output.went_well !== null && output.went_well.length > 0,
+    needs_change:
+      output.needs_change !== null && output.needs_change.length > 0,
+    times_of_day: output.times_of_day !== null,
+  };
   const list = raw.inferences;
   if (Array.isArray(list)) {
     const seen = new Set<string>();
+    const perSection: Record<InferenceSection, number> = {
+      summary: 0,
+      went_well: 0,
+      needs_change: 0,
+      times_of_day: 0,
+    };
     list.forEach((item, index) => {
-      const why =
-        index >= INFERENCES_MAX
-          ? "too_many"
-          : output.summary === null
-            ? "summary_fixed"
-            : null;
-      const checked = why ?? checkInference(item, facts, t.taskKeys);
-      if (typeof checked === "string") {
-        droppedInferences.push({ index, reason: checked });
-        return;
-      }
-      if (seen.has(checked.text)) {
-        droppedInferences.push({ index, reason: "duplicate" });
-        return;
-      }
+      const named =
+        isObj(item) && isInferenceSection(item.section) ? item.section : null;
+      const drop = (reason: string) =>
+        droppedInferences.push({ index, reason, section: named });
+      if (index >= INFERENCES_MAX) return drop("too_many");
+      const checked = checkInference(item, facts, t.taskKeys);
+      if (typeof checked === "string") return drop(checked);
+      if (!sectionPassed[checked.section]) return drop("section_fixed");
+      if (seen.has(checked.text)) return drop("duplicate");
+      if (perSection[checked.section] >= INFERENCES_PER_SECTION_MAX)
+        return drop("section_full");
       seen.add(checked.text);
+      perSection[checked.section] += 1;
       output.inferences.push(checked);
     });
   }
@@ -528,8 +555,12 @@ export function checkInference(
   taskKeys: Set<string>,
 ): AiInferenceOut | string {
   if (!isObj(item) || typeof item.text !== "string") return "shape";
+  const section = item.section;
+  if (!isInferenceSection(section)) return "misplaced";
   const verdict = verifyClaim(item.claim, item.entry_ids, facts);
   if (!verdict.ok) return `claim:${verdict.reason}`;
+  // R8.27: the claim must fit the section the model named.
+  if (!checkPlacement(verdict.claim, section)) return "misplaced";
   // The only numbers allowed are the ones the claim stated and the server checked.
   const why = checkAiText(
     item.text,
@@ -544,6 +575,7 @@ export function checkInference(
   if (hit) return `pattern:${hit}`;
   if (!stateWordsRecorded(text, verdict.cited)) return "state_word";
   return {
+    section,
     text,
     claim: verdict.claim,
     entry_ids: [...new Set(item.entry_ids as string[])],
@@ -563,16 +595,20 @@ export function applyTrendOutput(
     ...fixed,
     sectionSources: { ...fixed.sectionSources },
   };
+  // The verified inferences go under their own section's AI text only (R8.27), never with a
+  // Suggestion; the fixed version never has one.
+  const inferencesFor = (section: InferenceSection) => {
+    const list = (valid.inferences ?? [])
+      .filter((i) => i.section === section)
+      .slice(0, INFERENCES_PER_SECTION_MAX)
+      .map((i) => ({ text: i.text, entryIds: [...i.entry_ids] }));
+    return list.length > 0 ? { inferences: list } : {};
+  };
   if (valid.summary !== null && fixed.summary.status === "ok") {
-    // The verified inferences go under the AI summary only (design "Patterns and inferences").
-    const inferences = (valid.inferences ?? []).map((i) => ({
-      text: i.text,
-      entryIds: [...i.entry_ids],
-    }));
     out.summary = {
       ...fixed.summary,
       text: valid.summary,
-      ...(inferences.length > 0 ? { inferences } : {}),
+      ...inferencesFor("summary"),
     };
     out.sectionSources.summary = "ai";
   }
@@ -590,6 +626,7 @@ export function applyTrendOutput(
       status: "ok",
       entryIds: items.flatMap((i) => i.entryIds),
       items,
+      ...inferencesFor("went_well"),
     };
     out.sectionSources.wentWell = "ai";
   }
@@ -629,7 +666,11 @@ export function applyTrendOutput(
           suggestion: suggestionOf(a, f),
         };
       });
-      out.needsChange = { ...fixed.needsChange, items };
+      out.needsChange = {
+        ...fixed.needsChange,
+        items,
+        ...inferencesFor("needs_change"),
+      };
       out.sectionSources.needsChange = "ai";
     }
   }
@@ -638,6 +679,7 @@ export function applyTrendOutput(
     out.timesOfDay = {
       ...fixed.timesOfDay,
       text: withCaveat(valid.times_of_day.text),
+      ...inferencesFor("times_of_day"),
     };
     out.sectionSources.timesOfDay = "ai";
   }

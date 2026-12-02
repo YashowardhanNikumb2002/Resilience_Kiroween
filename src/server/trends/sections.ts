@@ -47,10 +47,11 @@ export type NeedsChangeItem = TrendItem & {
   suggestion: TrendSuggestion | null;
 };
 /**
- * A pattern the AI found and the server verified (task 5.3, R8.22 to R8.26). Shown only under an
- * AI summary; the fixed version never has one.
+ * A pattern the AI found and the server verified (task 5.3, R8.22 to R8.27). Shown only under its
+ * own section's AI text, never with a Suggestion; the fixed version never has one.
  */
 export type TrendInference = { text: string; entryIds: string[] };
+type WithInferences = { inferences?: TrendInference[] };
 export type TimeBand = {
   group: TimeBandKey;
   good: number;
@@ -75,14 +76,16 @@ export type TrendSections = {
    * chip and label only on a section marked "ai".
    */
   sectionSources: Record<TrendSectionKey, TrendSource>;
-  summary: SectionState<{ text: string; inferences?: TrendInference[] }>;
-  wentWell: SectionState<{ items: TrendItem[] }>;
-  needsChange: SectionState<{ items: NeedsChangeItem[] }>;
-  timesOfDay: SectionState<{
-    bands: TimeBand[];
-    busiest: TimeBandKey | null;
-    text: string;
-  }>;
+  summary: SectionState<{ text: string } & WithInferences>;
+  wentWell: SectionState<{ items: TrendItem[] } & WithInferences>;
+  needsChange: SectionState<{ items: NeedsChangeItem[] } & WithInferences>;
+  timesOfDay: SectionState<
+    {
+      bands: TimeBand[];
+      busiest: TimeBandKey | null;
+      text: string;
+    } & WithInferences
+  >;
 };
 
 const S = L.sentences;
@@ -369,6 +372,10 @@ export function fillTrendSections(
       ? { ...filled, note: quoteNote }
       : filled;
   };
+  const inferences = (s: WithInferences): WithInferences =>
+    s.inferences
+      ? { inferences: s.inferences.map((i) => ({ ...i, text: f(i.text) })) }
+      : {};
   const { summary, wentWell, needsChange, timesOfDay } = sections;
   return {
     source: sections.source,
@@ -378,19 +385,16 @@ export function fillTrendSections(
         ? {
             ...summary,
             text: f(summary.text),
-            ...(summary.inferences
-              ? {
-                  inferences: summary.inferences.map((i) => ({
-                    ...i,
-                    text: f(i.text),
-                  })),
-                }
-              : {}),
+            ...inferences(summary),
           }
         : summary,
     wentWell:
       wentWell.status === "ok"
-        ? { ...wentWell, items: wentWell.items.map(wellItem) }
+        ? {
+            ...wentWell,
+            items: wentWell.items.map(wellItem),
+            ...inferences(wentWell),
+          }
         : wentWell,
     needsChange:
       needsChange.status === "ok"
@@ -402,11 +406,12 @@ export function fillTrendSections(
                 ? { ...i.suggestion, text: f(i.suggestion.text) }
                 : null,
             })),
+            ...inferences(needsChange),
           }
         : needsChange,
     timesOfDay:
       timesOfDay.status === "ok"
-        ? { ...timesOfDay, text: f(timesOfDay.text) }
+        ? { ...timesOfDay, text: f(timesOfDay.text), ...inferences(timesOfDay) }
         : timesOfDay,
   };
 }

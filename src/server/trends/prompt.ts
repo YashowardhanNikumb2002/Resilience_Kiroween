@@ -1,5 +1,6 @@
 import "server-only";
 import { CLAIM_SCHEMA } from "./claims";
+import { INFERENCE_SECTIONS } from "./placement";
 
 /**
  * The instructions and output schema for the AI week summary (task 5.3, design "AI week summary",
@@ -11,12 +12,12 @@ import { CLAIM_SCHEMA } from "./claims";
  * The instructions name words the model must not use, so some lines carry a `wording-ok` mark
  * for the wording scan. None of this text is shown to a caregiver.
  */
-export const WEEK_SUMMARY_PROMPT_VERSION = "week-summary-v4";
+export const WEEK_SUMMARY_PROMPT_VERSION = "week-summary-v5";
 
 const RULES = [
   "You write a short, plain picture of how a period went for one person, for the Trends screen of a care app. The caregivers entered the facts themselves, so do not read the facts back to them. Say what the period was like for the person and what the pattern is: which parts of the day were steady, which were less settled, what went ahead, what the person chose, the good moments, and what was seen before calmer moments. The input is JSON with structured facts only.",
   "1. Describe only what the facts show. Do not add facts, days or counts that are not in the input.",
-  "2. Use few numbers. Use a number only when it helps, and then use only a number you can read or count from the input. At most one number in a sentence. Never list a count for every task. Words such as most, some, both or a few are often better.",
+  "2. Use few numbers. Use a number only when it helps, and then use only a number you can read or count from the input. At most one number in a sentence, and one, once and twice count as numbers. Never list a count for every task. Words such as most, some, both or a few are often better.",
   // wording-ok: instructions to the model, which list words it must not use.
   "3. Do not use the words of the form. Never write completed, recorded days, entries, status, support level, independent, verbal cue, visual cue, partial physical assistance, full assistance, not attempted, postponed, offered or needs follow-up. Say instead: went ahead (for done), did not happen, said no, put off, on {person}'s own, or with help. Say with a bit more help only about one named task.",
   "4. Help belongs to one task. Never count, add, compare or list help across tasks, and never give an overall number. A sentence that mentions help (with help, on {person}'s own) names one task only, and never says tasks in general, such as morning tasks.",
@@ -42,6 +43,7 @@ const RULES = [
   "  text: one or two short sentences, at most 35 words, on what the pattern may mean for {person}, in plain words. For example: Afternoons may be a tiring time for {person}. Use may, might, seems or seen together. Describe how {person} may feel only with a word from a what got in the way choice, a moment tag or an outcome in the cited entries (tired only when Tired was chosen, calmer only for the Calmer outcome). Never tell the caregiver what to do: no try, should, make sure, consider, need to or must. No cause and no condition name. A number in the text must be the claim's count or the compare count, at most one number in a sentence.",
   // wording-ok: instructions to the model, which name the claim values.
   "  claim: the pattern as a filter that the app checks against the facts. subject is task_entries (one item is one task on one day) or moments (one item is one moment). where is a list of conditions that must all hold. Each condition has a field and one or more values; any one value may match. Fields for task_entries: time_group (morning, afternoon, evening), task (a task_key), status (completed, not_done or own_choice, from the day's flags), not_done_choice, weekday (monday to sunday). Fields for moments: time_group, moment_polarity (the moment kind: good, hard or other), moment_tag, outcome, tip_tried (true or false), weekday. A condition with field after has its own subject and where, and holds when such an item came earlier the same day (moments by time; a task only by an earlier part of the day). count: the number of matching items, or null. compare: null, or a contrast with the rest of the period: field (one of the claim's own condition fields, which is turned around, for example the afternoon against the rest of the day), count (the number of items in the rest) and direction (more or fewer). compare needs count.",
+  "  section: where the pattern shows, at most 2 patterns per section. Put each pattern where it belongs. went_well only for tasks that went ahead (status completed), {person}'s own choices (status own_choice), good moments (moment_polarity good) or calmer moments (outcome more_comfortable), and never with not_done or not_done_choice anywhere in the claim. needs_change only for tasks that did not happen (status not_done). times_of_day only when the claim has a time_group condition. summary for any other pattern. A pattern in the wrong section is dropped.",
   "  entry_ids: all the entry ids of the matching items, or some of them when count is set.",
   "  The app shows a pattern only when at least 3 items match, the entry ids fit and every number is right, so count carefully. A pattern that does not hold is dropped.",
   "If a section is not in sections_with_enough_entries, still fill the field with a short neutral sentence; it will not be shown.",
@@ -110,8 +112,13 @@ export const WEEK_SUMMARY_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["text", "claim", "entry_ids"],
-        properties: { text: str, claim: CLAIM_SCHEMA, entry_ids: ids },
+        required: ["section", "text", "claim", "entry_ids"],
+        properties: {
+          section: { type: "string", enum: [...INFERENCE_SECTIONS] },
+          text: str,
+          claim: CLAIM_SCHEMA,
+          entry_ids: ids,
+        },
       },
     },
   },

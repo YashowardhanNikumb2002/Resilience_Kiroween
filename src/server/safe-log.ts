@@ -1,4 +1,5 @@
 import "server-only";
+import { TREND_DROP_CODES } from "./trends/drops";
 
 /**
  * Safe logger (task 0.8, requirement P-4).
@@ -18,6 +19,8 @@ export const LOG_EVENTS = [
   "health_check",
   "unexpected_error",
   "ai_week_summary_failed",
+  "ai_week_summary_checked",
+  "ai_week_summary_dropped",
 ] as const;
 
 export const LOG_ROUTES = [
@@ -58,6 +61,15 @@ export const AI_FAILURE_CODES = [
   "cache_write_failed",
 ] as const;
 const HTTP_FAILURE = /^http_[1-5][0-9]{2}$/;
+/** Where a dropped part of the AI week summary was (task 5.3, R8.27). */
+export const AI_DROP_ITEMS = ["section", "inference"] as const;
+export const AI_DROP_SECTIONS = [
+  "summary",
+  "went_well",
+  "needs_change",
+  "times_of_day",
+  "unknown",
+] as const;
 export type LogEvent = (typeof LOG_EVENTS)[number];
 export type LogRoute = (typeof LOG_ROUTES)[number];
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -95,6 +107,11 @@ export const FIELD_RULES = {
   latencyMs: isIntInRange(0, 600_000),
   aiCode: (value: unknown) =>
     isOneOf(AI_FAILURE_CODES)(value) || isString(HTTP_FAILURE)(value),
+  aiItem: isOneOf(AI_DROP_ITEMS),
+  aiSection: isOneOf(AI_DROP_SECTIONS),
+  aiDrop: isOneOf(TREND_DROP_CODES),
+  aiReturned: isIntInRange(0, 100),
+  aiKept: isIntInRange(0, 100),
 } as const satisfies Record<string, FieldRule>;
 
 export interface SafeLogFields {
@@ -108,6 +125,11 @@ export interface SafeLogFields {
   status?: number;
   latencyMs?: number;
   aiCode?: string;
+  aiItem?: (typeof AI_DROP_ITEMS)[number];
+  aiSection?: (typeof AI_DROP_SECTIONS)[number];
+  aiDrop?: string;
+  aiReturned?: number;
+  aiKept?: number;
 }
 
 export const REDACTED = "[redacted]";

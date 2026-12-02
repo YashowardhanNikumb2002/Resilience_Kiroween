@@ -18,7 +18,7 @@ import {
   type TaskEntryRow,
 } from "./trends/facts";
 import { guidanceModelFromEnv } from "./guidance/model";
-import { safeLogError } from "./safe-log";
+import { safeLog, safeLogError } from "./safe-log";
 import { approvedCardRefs, type ApprovedCardRef } from "./trends/request";
 import { fillTrendSections, type TrendSections } from "./trends/sections";
 import {
@@ -42,7 +42,8 @@ import { zonedToUtc } from "./zoned-time";
  *   `trends/week-summary.ts`), which has the same shape. Only the opt-in flag is read from the
  *   consent (guidance_consent(), which any active member may call; the consent record itself is
  *   owner-only). The cache is `trend_summaries`, read under row-level security and written
- *   through save_trend_summary(). Failures log one short code, never text (S-8).
+ *   through save_trend_summary(). Failures log one short code, and a fresh AI answer logs one
+ *   drop code per dropped section or pattern and two counts, never text (S-8).
  * - Free-text columns (notes, "what happened", reasons typed in) are not selected, with one
  *   exception: the person's own "what matters to me" profile field, shown as the grey note under
  *   "Own choices". It is filled in after the facts are built, never enters them, and is not logged.
@@ -351,6 +352,21 @@ export async function loadProgress(
       cache: ai.cache,
       log: (code) =>
         safeLogError("ai_week_summary_failed", { circleId, aiCode: code }),
+      // Codes and counts only, never text (S-8): why a section or a pattern did not show.
+      report: (r) => {
+        safeLog("ai_week_summary_checked", {
+          circleId,
+          aiReturned: r.inferencesReturned,
+          aiKept: r.inferencesKept,
+        });
+        for (const d of r.drops)
+          safeLog("ai_week_summary_dropped", {
+            circleId,
+            aiItem: d.item,
+            aiSection: d.section,
+            aiDrop: d.code,
+          });
+      },
     });
     // Names go in only now, after validation (design step 8); the model never sees them.
     const sections = fillTrendSections(unnamed, {

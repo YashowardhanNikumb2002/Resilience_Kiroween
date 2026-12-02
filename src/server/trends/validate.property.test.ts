@@ -1,6 +1,6 @@
 /**
  * Property 28 (Property AI-W): the AI week summary stays grounded.
- * **Validates: Requirements 8.15, 8.16, 8.18, 8.19, 8.20, 8.22, 8.23, 8.25**
+ * **Validates: Requirements 8.15, 8.16, 8.18, 8.19, 8.20, 8.22, 8.23, 8.25, 8.27**
  *
  * For any facts object and any model output, `validateTrendOutput` accepts only output whose
  * entry ids all come from the facts, whose `needs_change` items all match the rule-selected items,
@@ -10,7 +10,9 @@
  * recorded an entry or a caregiver role key. An inference is shown only when `verifyClaim`
  * accepts its claim and an independent evaluation of the claim agrees (task 5.3, 2026-12-02):
  * mismatched ids, fewer than 3 matching entries, an unknown field or value, or a wrong count or
- * contrast is never shown, and nothing is shown in its place.
+ * contrast is never shown, and nothing is shown in its place. An inference is shown only in a
+ * section where the placement rules accept its claim (R8.27, checked against a separate placement
+ * oracle), only under that section's AI text, and no section ever shows more than 2.
  *
  * The oracle below is written separately from the validator, so a check removed from the
  * validator fails here.
@@ -512,15 +514,20 @@ function assertGrounded(
     expect(fixed.timesOfDay.status).toBe("ok");
     expect(textOk(out.times_of_day.text, facts)).toBe(true);
   }
-  // Every inference that passed holds by the independent evaluation, and sits under an AI summary.
+  // Every inference that passed holds by the independent evaluation, fits its section, sits
+  // under that section's AI text, and no section has more than 2 (R8.27).
   expect(out.inferences.length).toBeLessThanOrEqual(4);
-  if (out.inferences.length > 0) expect(out.summary).not.toBeNull();
+  const perSection: Record<string, number> = {};
   for (const i of out.inferences) {
     expect(oracleHolds(i.claim, i.entry_ids, facts), JSON.stringify(i)).toBe(
       true,
     );
+    expect(oPlaced(i.claim as OClaim, i.section), JSON.stringify(i)).toBe(true);
+    expect(sectionShown(out, i.section)).toBe(true);
     expect(textOk(i.text, facts)).toBe(true);
+    perSection[i.section] = (perSection[i.section] ?? 0) + 1;
   }
+  for (const n of Object.values(perSection)) expect(n).toBeLessThanOrEqual(2);
 }
 
 /** Fields code owns are the same in the AI version; a section that failed is the fixed one. */
@@ -938,6 +945,135 @@ function oracleMatch(c: OClaim, f: WeekFacts) {
   return { match, ids: match.flatMap((i) => i.ids), rest };
 }
 
+/**
+ * A separate reading of the placement rules (design "Patterns and inferences", R8.27). It shares
+ * no code with `placement.ts`.
+ */
+const O_SECTIONS = ["summary", "went_well", "needs_change", "times_of_day"];
+const O_SECTION_KEYS: Record<string, TrendSectionKey> = {
+  summary: "summary",
+  went_well: "wentWell",
+  needs_change: "needsChange",
+  times_of_day: "timesOfDay",
+};
+function oPlaced(c: OClaim, section: string): boolean {
+  const everyCondition = (ws: OCond[]): OCond[] =>
+    ws.flatMap((w) =>
+      w.field === "after" ? everyCondition(w.where ?? []) : [w],
+    );
+  const top = c.where.filter((w) => w.field !== "after");
+  const within = (w: OCond, allowed: string[]) =>
+    (w.values ?? []).length > 0 &&
+    (w.values ?? []).every((v) => allowed.includes(v));
+  if (section === "summary") return true;
+  if (section === "went_well")
+    return (
+      !everyCondition(c.where).some(
+        (w) =>
+          w.field === "not_done_choice" ||
+          (w.field === "status" && (w.values ?? []).includes("not_done")),
+      ) &&
+      top.some(
+        (w) =>
+          (w.field === "status" && within(w, ["completed", "own_choice"])) ||
+          (w.field === "moment_polarity" && within(w, ["good"])) ||
+          (w.field === "outcome" && within(w, ["more_comfortable"])),
+      )
+    );
+  if (section === "needs_change")
+    return top.some((w) => w.field === "status" && within(w, ["not_done"]));
+  if (section === "times_of_day")
+    return top.some((w) => w.field === "time_group");
+  return false;
+}
+/** Whether a section shows its AI text, so an inference may sit under it. */
+function sectionShown(
+  out: ReturnType<typeof validateTrendOutput>["output"],
+  section: string,
+): boolean {
+  if (section === "summary") return out.summary !== null;
+  if (section === "went_well")
+    return out.went_well !== null && out.went_well.length > 0;
+  if (section === "needs_change")
+    return out.needs_change !== null && out.needs_change.length > 0;
+  if (section === "times_of_day") return out.times_of_day !== null;
+  return false;
+}
+/** The inferences on the screen, section by section. */
+function screenInferences(screen: TrendSections) {
+  return Object.fromEntries(
+    O_SECTIONS.map((sec) => {
+      const st = screen[O_SECTION_KEYS[sec]] as {
+        status: string;
+        inferences?: { text: string; entryIds: string[] }[];
+      };
+      return [sec, st.status === "ok" ? (st.inferences ?? []) : []];
+    }),
+  );
+}
+/**
+ * Claims near the placement lines: something positive, sometimes with a not-done condition at the
+ * top or inside `after`, so a placement rule that is too loose shows up (R8.27).
+ */
+const NOT_DONE_CONDS: OCond[] = [
+  { field: "status", values: ["not_done"] },
+  ...CHOICES.slice(0, 3).map((c) => ({
+    field: "not_done_choice",
+    values: [c],
+  })),
+];
+const placementShapeArb: fc.Arbitrary<OClaim> = fc
+  .record({
+    subject: fc.constantFrom("task_entries", "moments"),
+    positive: fc.constantFrom<string[]>(
+      ["completed"],
+      ["own_choice"],
+      ["completed", "own_choice"],
+    ),
+    moment: fc.constantFrom<OCond>(
+      { field: "moment_polarity", values: ["good"] },
+      { field: "outcome", values: ["more_comfortable"] },
+    ),
+    notDone: fc.option(fc.constantFrom(...NOT_DONE_CONDS), { nil: null }),
+    inAfter: fc.boolean(),
+    count: fc.boolean(),
+  })
+  .map(({ subject, positive, moment, notDone, inAfter, count }) => {
+    const first: OCond =
+      subject === "task_entries"
+        ? { field: "status", values: positive }
+        : moment;
+    const extra: OCond[] = !notDone
+      ? []
+      : inAfter || subject === "moments"
+        ? [{ field: "after", subject: "task_entries", where: [notDone] }]
+        : [notDone];
+    return {
+      subject,
+      where: [first, ...extra],
+      count: count ? 0 : null,
+      compare: null,
+    };
+  });
+/** A section of the grounded answer made to fail, so its inferences have no AI text to sit under. */
+const brokenSectionArb = fc.option(fc.constantFrom(...O_SECTIONS), {
+  nil: null,
+});
+function breakSection(answer: Answer, section: string | null): Answer {
+  const a = structuredClone(answer);
+  if (section === "summary") a.summary = "Things got worse.";
+  if (section === "went_well" && a.went_well[0])
+    a.went_well[0].text = "Things got worse.";
+  if (section === "needs_change" && a.needs_change[0])
+    a.needs_change[0].text = "Things got worse.";
+  if (section === "times_of_day") a.times_of_day.text = "Things got worse.";
+  return a;
+}
+const sectionArb = fc.oneof(
+  { weight: 8, arbitrary: fc.constantFrom(...O_SECTIONS) },
+  { weight: 1, arbitrary: fc.constant("elsewhere") },
+);
+
 // ---- Inferences: generators ---------------------------------------------------------------------
 const POOL: Record<string, string[]> = {
   time_group: GROUPS,
@@ -1000,6 +1136,7 @@ const claimShapeArb: fc.Arbitrary<OClaim> = subjectArb.chain((subject) =>
       };
     }),
 );
+const anyShapeArb = fc.oneof(claimShapeArb, placementShapeArb);
 type InferenceFault =
   | "none"
   | "foreign_id"
@@ -1089,23 +1226,33 @@ function buildInference(
 const SAFE_INFERENCES = [
   "This part of the week may stand out for {person}.",
   "These moments were seen together on several days.",
+  "This may be worth noticing for {person}.",
+  "{person}'s week might show this on several days.",
+  "This seems to come up for {person} on several days.",
+  "This might be part of {person}'s week.",
 ];
 
-describe("Property 28, inferences: shown only when the claim holds (R8.22, R8.23, R8.25)", () => {
+describe("Property 28, inferences: shown only when the claim holds, in a section that fits (R8.22, R8.23, R8.25, R8.27)", () => {
   it("an inference is shown exactly when verifyClaim accepts it and the independent evaluation agrees", () => {
     fc.assert(
       fc.property(
         factsArb,
-        claimShapeArb,
+        anyShapeArb,
         faultArb,
+        sectionArb,
+        brokenSectionArb,
         fc.nat(),
-        (facts, shape, fault, pick) => {
+        (facts, shape, fault, section, broken, pick) => {
           const { fixed, ctx, request } = setup(facts, []);
           const inf = {
+            section,
             text: SAFE_INFERENCES[pick % SAFE_INFERENCES.length],
             ...buildInference(shape, facts, fault, pick),
           };
-          const answer = { ...grounded(request, [], pick), inferences: [inf] };
+          const answer = {
+            ...breakSection(grounded(request, [], pick), broken),
+            inferences: [inf],
+          };
           const { output, droppedInferences } = validateTrendOutput(
             answer,
             ctx,
@@ -1124,17 +1271,28 @@ describe("Property 28, inferences: shown only when the claim holds (R8.22, R8.23
           )
             expect(truth, fault).toBe(false);
           const shown = output.inferences.length === 1;
-          expect(shown).toBe(truth && output.summary !== null);
+          expect(shown).toBe(
+            truth &&
+              oPlaced(inf.claim, section) &&
+              sectionShown(output, section),
+          );
           if (!shown) expect(droppedInferences).toHaveLength(1);
-          // On the screen: the shown ones under the summary, nothing in place of a dropped one.
+          // On the screen: a shown one only in its own section, nothing in place of a dropped one.
           const screen = applyTrendOutput(fixed, output, []);
-          const listed =
-            screen.summary.status === "ok"
-              ? (screen.summary.inferences ?? [])
-              : [];
-          expect(listed.map((i) => i.text)).toEqual(shown ? [inf.text] : []);
-          if (shown)
-            expect(listed[0].entryIds).toEqual([...new Set(inf.entry_ids)]);
+          const bySection = screenInferences(screen);
+          for (const sec of O_SECTIONS) {
+            const listed = bySection[sec];
+            const here = shown && sec === section;
+            expect(listed.map((i) => i.text)).toEqual(here ? [inf.text] : []);
+            if (here) {
+              expect(listed[0].entryIds).toEqual([...new Set(inf.entry_ids)]);
+              // Only text and entries: an inference never carries a Suggestion (R8.26).
+              expect(Object.keys(listed[0]).sort()).toEqual([
+                "entryIds",
+                "text",
+              ]);
+            }
+          }
           if (fixed.summary.status === "ok" && output.summary !== null)
             expect(screen.summary.status === "ok" && screen.summary.text).toBe(
               answer.summary,
@@ -1170,6 +1328,59 @@ describe("Property 28, inferences: shown only when the claim holds (R8.22, R8.23
         );
       }),
       { numRuns: 300 },
+    );
+  });
+
+  it("no section ever shows more than 2 inferences, kept in the model's order", () => {
+    fc.assert(
+      fc.property(
+        factsArb,
+        fc.array(anyShapeArb, { minLength: 1, maxLength: 3 }),
+        fc.array(sectionArb, { minLength: 1, maxLength: 6 }),
+        brokenSectionArb,
+        fc.nat(),
+        (facts, shapes, sections, broken, pick) => {
+          const { fixed, ctx, request } = setup(facts, []);
+          const infs = sections.map((section, i) => ({
+            section,
+            text: SAFE_INFERENCES[i],
+            ...buildInference(shapes[i % shapes.length], facts, "none", pick),
+          }));
+          const { output } = validateTrendOutput(
+            {
+              ...breakSection(grounded(request, [], pick), broken),
+              inferences: infs,
+            },
+            ctx,
+          );
+          // The expected list, by the oracles: the first 4 only, each holding, fitting and under
+          // a shown section, and at most 2 per section in order.
+          const used: Record<string, number> = {};
+          const expected = infs.filter((inf, i) => {
+            if (i >= 4) return false;
+            if (!oracleHolds(inf.claim, inf.entry_ids, facts)) return false;
+            if (!oPlaced(inf.claim, inf.section)) return false;
+            if (!sectionShown(output, inf.section)) return false;
+            if ((used[inf.section] ?? 0) >= 2) return false;
+            used[inf.section] = (used[inf.section] ?? 0) + 1;
+            return true;
+          });
+          expect(output.inferences.map((i) => [i.section, i.text])).toEqual(
+            expected.map((i) => [i.section, i.text]),
+          );
+          const bySection = screenInferences(
+            applyTrendOutput(fixed, output, []),
+          );
+          for (const sec of O_SECTIONS) {
+            expect(bySection[sec].length).toBeLessThanOrEqual(2);
+            expect(bySection[sec].map((i) => i.text)).toEqual(
+              expected.filter((i) => i.section === sec).map((i) => i.text),
+            );
+          }
+          assertGrounded(ctx, output);
+        },
+      ),
+      { numRuns: 500 },
     );
   });
 });

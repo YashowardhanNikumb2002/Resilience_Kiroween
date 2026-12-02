@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import type { GuidanceModel } from "@/server/guidance/model";
+import { trendDrops, type TrendDrop } from "./drops";
 import type { WeekFacts } from "./facts";
 import { WEEK_SUMMARY_PROMPT_VERSION } from "./prompt";
 import {
@@ -23,7 +24,7 @@ import {
 
 /**
  * The AI week summary pipeline (task 5.3, design "AI week summary", steps 4 to 11, R8.14 to
- * R8.21). It returns the same `TrendSections` shape as the fixed version, with placeholders; the
+ * R8.27). It returns the same `TrendSections` shape as the fixed version, with placeholders; the
  * caller fills in names with `fillTrendSections()`.
  *
  * 1. Without permission (`aiAllowed`: the circle's AI opt-in and AI_TRENDS_ENABLED) or without a
@@ -56,6 +57,16 @@ export type WeekSummaryOutcome =
   | `http_${number}`;
 /** Failure codes for the log: short and fixed, never text (S-8). */
 export type WeekSummaryLog = (code: string) => void;
+/**
+ * What the checks did with a fresh model answer, for the log (R8.27, S-8): one drop code per
+ * dropped section and per dropped inference, and how many inferences came back and were kept.
+ * Codes and counts only, never text. Not called for a cached answer, which was checked before.
+ */
+export type WeekSummaryReport = {
+  drops: TrendDrop[];
+  inferencesReturned: number;
+  inferencesKept: number;
+};
 
 /** The feature flag (design step 4). Only the exact value "true" turns it on. */
 export function aiTrendsEnabled(
@@ -89,6 +100,7 @@ export async function weekSummarySections(input: {
   model: GuidanceModel | null;
   cache: TrendSummaryCache | null;
   log?: WeekSummaryLog;
+  report?: (r: WeekSummaryReport) => void;
 }): Promise<{ sections: TrendSections; outcome: WeekSummaryOutcome }> {
   const { facts, approvedCards, model, cache } = input;
   const log = input.log ?? (() => {});
@@ -127,8 +139,16 @@ export async function weekSummarySections(input: {
     log(result.code);
     return { sections: fixed, outcome: result.code };
   }
-  const { output } = validateTrendOutput(result.output, ctx);
-  // Inferences are shown only under a passed AI summary, so the four sections decide.
+  const validation = validateTrendOutput(result.output, ctx);
+  const { output } = validation;
+  const returned = (result.output as { inferences?: unknown } | null)
+    ?.inferences;
+  input.report?.({
+    drops: trendDrops(validation),
+    inferencesReturned: Array.isArray(returned) ? returned.length : 0,
+    inferencesKept: output.inferences.length,
+  });
+  // Inferences are shown only under a passed AI section, so the four sections decide.
   const anyPassed = [
     output.summary,
     output.went_well,
