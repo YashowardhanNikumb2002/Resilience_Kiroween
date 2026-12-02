@@ -114,6 +114,7 @@ select is(
         'save_task_entry', 'save_routine_template',
         'save_shift', 'start_shift', 'shift_start_panel',
         'can_read_shift_tasks', 'set_shift_tasks', 'suggest_schedule_change', 'close_schedule_suggestion',
+        'owner_setup_progress', 'finish_owner_setup',
         'set_shift_prep', 'update_shift_prep', 'save_my_member_card', 'next_caregiver_card',
         'read_handoff', 'can_read_handoff', 'submitted_handoff_of_shift',
         'handoff_prefill', 'save_handoff_draft', 'submit_handoff',

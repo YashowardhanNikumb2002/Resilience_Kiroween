@@ -777,6 +777,17 @@ Object.assign(WRITERS, {
     }),
   },
 });
+// Task 1.13 (R15.8): only the owner reads and finishes the first-time setup.
+Object.assign(WRITERS, {
+  owner_setup_progress: {
+    allowed: ["owner"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+  finish_owner_setup: {
+    allowed: ["owner"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+});
 // Task 3.12 (R16): the owner adds the preparation task; the owner or a caregiver on the shift
 // updates it (the matrix shift is the owner's, so only the owner). Every member saves their own
 // card and reads who is next.
