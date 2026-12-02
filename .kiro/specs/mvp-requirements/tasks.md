@@ -457,7 +457,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-45
     - Status 2026-11-28: ticked, merged (#56).
     - _Requirements: 8.1, 8.2, 8.4, 8.5, 8.7, 4.9_
 
-  - [-] 5.2 Build the progress screens (Suchith)
+  - [ ] 5.2 Build the progress screens (Suchith)
     - OD-44: the Trends tab and screens are shown to the owner, and to members with "Can see trends" (R8.13, task 1.14).
     - ProgressTile, EvidenceDrawer (each figure links to the entries and who recorded them), NotEnoughEntries, the trend note, and a first tile "Comfort and participation". Items are labeled Recorded.
     - Done when: a period with too little data shows "Not enough entries to show a trend" and fills nothing in.
@@ -469,7 +469,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-45
     - Update 2026-12-02: "What went well" now follows the mockup: a round icon badge per item (check, branching arrow, heart, waves, sun), thin dividers instead of boxes, and an optional grey `note` on `TrendItem`. "After a tip" gets "It may help again. It may not help every time." and "Own choices" gets the person's confirmed "what matters to me" field (read as the viewer under RLS, cut to 160 characters, added in `fillTrendSections()` after the facts, so it never reaches the facts or a model). Both lines are drafts for Nishita. Checked at 360 px with a throwaway page and sample props, not signed in.
     - Open for Nishita: the section titles, every fixed sentence and suggestion line in `src/content/progress-labels.ts`, and the time-of-day boundaries (before 12 PM, 12 to 5 PM, from 5 PM). Open for the team: whether "Own choices" should count offered tasks, and how a named-shift task with no due time is placed (left out of "Times of day" now).
     - _Requirements: 8.1, 8.2, 8.3, 8.6, 8.9, 8.14, 8.15, 8.16, 8.17, 8.19, 8.21, S-11_
-  - [ ] 5.3 Build the AI week summary on the server (Yash) **(OD-46; after 4.10's adapter exists)**
+  - [-] 5.3 Build the AI week summary on the server (Yash) **(OD-46; after 4.10's adapter exists)**
     - 2026-12-02: `buildWeekFacts`, the time-group mapping, the item selection and the fixed-sentence version moved into 5.2 (`src/server/trends/`). This task adds the AI path that returns the same `TrendSections` shape with `source: "ai"`.
     - In `src/server/trends/`: `buildWeekFacts` (structured facts with entry ids, no free text, no names, no check-ins), the time-group mapping, the rule-based selection of "What might need a change" items, the fixed-sentence version, `GuidanceModel.summarizeWeek` in the existing adapter with `store: false`, `validateTrendOutput` with the trends word list, name placeholders filled after validation, and the `trend_summaries` cache (migration, RLS, a SECURITY DEFINER write function). Add `AI_TRENDS_ENABLED` to `.env.example` with no value. Extend the guidance guard to allow only the `summarizeWeek` import.
     - Done when: with the flag off no request leaves the app; a model error, a timeout or an output that fails the validator gives the fixed-sentence version; a request carries no free text and no names (checked in a test); the cache is reused while `facts_hash` is unchanged; a helper reads no `trend_summaries` row; the property test for Property 28 passes; and Nishita has approved a sample output for the demo circle.
