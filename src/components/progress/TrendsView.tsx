@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon, type IconName } from "@/components/icons";
 import { EvidenceDrawer } from "@/components/progress/EvidenceDrawer";
 import { TimesOfDay } from "@/components/progress/TimesOfDay";
 import { TrendSection } from "@/components/progress/TrendSection";
@@ -8,11 +9,44 @@ import { InfoLabel } from "@/components/safety/InfoLabel";
 import { PROGRESS_LABELS as L } from "@/content/progress-labels";
 import { LABELS, STANDARD_TEXTS } from "@/content/standard-texts";
 import type { ProgressData } from "@/server/progress";
-import type { NeedsChangeItem } from "@/server/trends/sections";
+import type { NeedsChangeItem, TrendItem } from "@/server/trends/sections";
 
 type Trends = Extract<ProgressData, { view: "trends" }>;
 const choiceLabel = (key: string) =>
   (LABELS.notDoneChoice as Record<string, string | undefined>)[key] ?? key;
+
+/** The icon beside each "What went well" item, by item key (the smooth item is `smooth_<band>`). */
+function wentWellIcon(key: string): IconName {
+  if (key === "tasks_done") return "check";
+  if (key === "own_choices") return "branch";
+  if (key === "good_moments") return "heart";
+  if (key === "after_tip") return "waves";
+  if (key.startsWith("smooth_")) return "sun";
+  return "check";
+}
+
+/**
+ * One "What went well" item as in the mockup: a round icon badge on the left, the title and the
+ * text beside it, and an optional small grey note. The icon is decorative; the title is the
+ * item's heading. Items are separated by thin dividers in the list.
+ */
+function WentWellItem({ item }: { item: TrendItem }) {
+  return (
+    <li className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+      <span
+        aria-hidden="true"
+        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"
+      >
+        <Icon name={wentWellIcon(item.key)} className="size-[22px]" />
+      </span>
+      <div className="flex min-w-0 flex-col gap-1">
+        <h3 className="text-lg font-bold">{item.title}</h3>
+        <p>{item.text}</p>
+        {item.note && <p className="text-sm text-muted">{item.note}</p>}
+      </div>
+    </li>
+  );
+}
 
 function ChangeItem({
   item,
@@ -100,15 +134,9 @@ export function TrendsView({ data }: { data: Trends }) {
           ok.items.length === 0 ? (
             <p>{L.nothingWentWell}</p>
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col divide-y divide-primary/20">
               {ok.items.map((i) => (
-                <li
-                  key={i.key}
-                  className="flex flex-col gap-1 rounded-2xl border border-border p-3"
-                >
-                  <h3 className="text-lg font-bold">{i.title}</h3>
-                  <p>{i.text}</p>
-                </li>
+                <WentWellItem key={i.key} item={i} />
               ))}
             </ul>
           )

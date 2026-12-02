@@ -26,6 +26,12 @@ export type TrendItem = {
   key: string;
   title: string;
   text: string;
+  /**
+   * An optional small grey line under the text. The AI version may carry one too. The
+   * "what matters to me" quote under "Own choices" is never produced here or by AI: the server
+   * adds it in `fillTrendSections()` from the profile, after the AI boundary.
+   */
+  note?: string;
   entryIds: string[];
 };
 export type TrendSuggestion = {
@@ -182,6 +188,7 @@ export function fixedSections(facts: WeekFacts): TrendSections {
       key: "after_tip",
       title: S.afterTipTitle,
       text: S.calmerAfterTip(calmerAfterTip.length),
+      note: S.afterTipNote,
       entryIds: calmerAfterTip.map((m) => m.entryId),
     });
   if (ownChoiceDays.length > 0)
@@ -285,16 +292,50 @@ export function fillText(
     );
 }
 
+/** The longest "what matters to me" quote shown under "Own choices", in characters. */
+export const WHAT_MATTERS_QUOTE_MAX = 160;
+
+/** One line of at most WHAT_MATTERS_QUOTE_MAX characters, cut with an ellipsis. */
+export function shortQuote(value: string): string {
+  const one = value.replace(/\s+/g, " ").trim();
+  if (one.length <= WHAT_MATTERS_QUOTE_MAX) return one;
+  const cut = one.slice(0, WHAT_MATTERS_QUOTE_MAX - 1);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > WHAT_MATTERS_QUOTE_MAX - 30 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
+/**
+ * Puts the names into the text, after it is built or validated (fixed or AI). This is also the
+ * one place the person's "what matters to me" profile field is added, as the grey note under
+ * "Own choices": it is read by the loader under the viewer's row-level security and never goes
+ * into the facts, so no model sees it (task 5.3). With no value, the item keeps its own note.
+ */
 export function fillTrendSections(
   sections: TrendSections,
-  names: { person: string; taskNames: Record<string, string> },
+  names: {
+    person: string;
+    taskNames: Record<string, string>;
+    whatMattersToMe?: string | null;
+  },
 ): TrendSections {
   const f = (t: string) => fillText(t, names);
   const item = <T extends TrendItem>(i: T): T => ({
     ...i,
     title: f(i.title),
     text: f(i.text),
+    ...(i.note !== undefined ? { note: f(i.note) } : {}),
   });
+  const quote = names.whatMattersToMe ? shortQuote(names.whatMattersToMe) : "";
+  // Only the template around the quote is filled; the quote goes in as is, so placeholders
+  // typed into the profile are not expanded.
+  const [before, after = ""] = S.ownChoicesNote.split("{quote}");
+  const quoteNote = quote ? `${f(before)}${quote}${f(after)}` : null;
+  const wellItem = (i: TrendItem): TrendItem => {
+    const filled = item(i);
+    return i.key === "own_choices" && quoteNote
+      ? { ...filled, note: quoteNote }
+      : filled;
+  };
   const { summary, wentWell, needsChange, timesOfDay } = sections;
   return {
     source: sections.source,
@@ -302,7 +343,7 @@ export function fillTrendSections(
       summary.status === "ok" ? { ...summary, text: f(summary.text) } : summary,
     wentWell:
       wentWell.status === "ok"
-        ? { ...wentWell, items: wentWell.items.map(item) }
+        ? { ...wentWell, items: wentWell.items.map(wellItem) }
         : wentWell,
     needsChange:
       needsChange.status === "ok"

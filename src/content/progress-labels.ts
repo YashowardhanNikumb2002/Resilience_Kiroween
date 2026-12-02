@@ -129,6 +129,14 @@ export const PROGRESS_LABELS = {
       `${wasWere(n, "good moment", "good moments")} recorded.`,
     mostOften: (tag: string) => `Most often: ${tag}.`,
     afterTipTitle: "After a tip",
+    /** The grey line under "After a tip" (draft, Nishita). */
+    afterTipNote: "It may help again. It may not help every time.",
+    /**
+     * The grey line under "Own choices" (draft, Nishita). `{quote}` is the person's own
+     * "what matters to me" profile field, added by the server after the AI boundary; it is
+     * never part of the facts or of a model's output.
+     */
+    ownChoicesNote: 'What matters to {person}: "{quote}"',
     smoothTitle: "A smooth part of the day",
     smoothBand: (band: string, done: number) =>
       `In the ${band}, ${count(done, "task was", "tasks were")} completed and no hard moments were recorded.`,

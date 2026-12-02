@@ -35,7 +35,9 @@ import { zonedToUtc } from "./zoned-time";
  *   names or ids (R8.21). Everyone else who may open the screen gets the sections.
  * - The sections come from `buildWeekFacts` and the fixed sentences. The AI version (task 5.3)
  *   will produce the same `TrendSections` shape; this task never calls a model.
- * - Free-text columns (notes, "what happened", reasons typed in) are not selected at all.
+ * - Free-text columns (notes, "what happened", reasons typed in) are not selected, with one
+ *   exception: the person's own "what matters to me" profile field, shown as the grey note under
+ *   "Own choices". It is filled in after the facts are built, never enters them, and is not logged.
  */
 export type EvidenceEntry = {
   id: string;
@@ -163,56 +165,71 @@ export async function loadProgress(
     const endUtc = zonedToUtc(to, "00:00", timeZone, 1)?.toISOString();
     if (!startUtc || !endUtc) return { status: "error" };
 
-    const [defs, entries, moments, carried, continuity, members, person] =
-      await Promise.all([
-        supabase
-          .from("task_definitions")
-          .select(
-            "id, name, time_group, due_time, is_medication_related, origin",
-          )
-          .eq("circle_id", circleId),
-        supabase
-          .from("task_entries")
-          .select(
-            "id, task_definition_id, entry_date, status, support_level, not_done_choices, created_by, updated_at",
-          )
-          .eq("circle_id", circleId)
-          .gte("entry_date", from)
-          .lte("entry_date", to),
-        supabase
-          .from("abc_observations")
-          .select(
-            "id, observed_at, tag_keys, outcome, escalation_shown, guidance_option_id, created_by",
-          )
-          .eq("circle_id", circleId)
-          .gte("observed_at", startUtc)
-          .lt("observed_at", endUtc),
-        // Open now (so open at the end of a period that ends today), or created in the period.
-        supabase
-          .from("carried_over_items")
-          .select(
-            "id, task_definition_id, task_name, kind, state, reason_choices, created_at, closed_at, closed_by, handoffs(created_by)",
-          )
-          .eq("circle_id", circleId)
-          .neq("kind", "information")
-          .lt("created_at", endUtc)
-          .or(`state.eq.open,created_at.gte.${startUtc}`),
-        supabase
-          .from("progress_handoff_continuity_v")
-          .select("event, record_id, event_at")
-          .eq("circle_id", circleId)
-          .gte("event_on", from)
-          .lte("event_on", to),
-        supabase
-          .from("memberships")
-          .select("user_id, role")
-          .eq("circle_id", circleId),
-        supabase
-          .from("person_profiles")
-          .select("preferred_name")
-          .eq("circle_id", circleId)
-          .maybeSingle(),
-      ]);
+    const [
+      defs,
+      entries,
+      moments,
+      carried,
+      continuity,
+      members,
+      person,
+      whatMatters,
+    ] = await Promise.all([
+      supabase
+        .from("task_definitions")
+        .select("id, name, time_group, due_time, is_medication_related, origin")
+        .eq("circle_id", circleId),
+      supabase
+        .from("task_entries")
+        .select(
+          "id, task_definition_id, entry_date, status, support_level, not_done_choices, created_by, updated_at",
+        )
+        .eq("circle_id", circleId)
+        .gte("entry_date", from)
+        .lte("entry_date", to),
+      supabase
+        .from("abc_observations")
+        .select(
+          "id, observed_at, tag_keys, outcome, escalation_shown, guidance_option_id, created_by",
+        )
+        .eq("circle_id", circleId)
+        .gte("observed_at", startUtc)
+        .lt("observed_at", endUtc),
+      // Open now (so open at the end of a period that ends today), or created in the period.
+      supabase
+        .from("carried_over_items")
+        .select(
+          "id, task_definition_id, task_name, kind, state, reason_choices, created_at, closed_at, closed_by, handoffs(created_by)",
+        )
+        .eq("circle_id", circleId)
+        .neq("kind", "information")
+        .lt("created_at", endUtc)
+        .or(`state.eq.open,created_at.gte.${startUtc}`),
+      supabase
+        .from("progress_handoff_continuity_v")
+        .select("event, record_id, event_at")
+        .eq("circle_id", circleId)
+        .gte("event_on", from)
+        .lte("event_on", to),
+      supabase
+        .from("memberships")
+        .select("user_id, role")
+        .eq("circle_id", circleId),
+      supabase
+        .from("person_profiles")
+        .select("preferred_name")
+        .eq("circle_id", circleId)
+        .maybeSingle(),
+      // The note under "Own choices" (read as the viewer; confirmed values only). It is added
+      // after the facts are built and never goes into them, so no model sees it (task 5.3).
+      supabase
+        .from("profile_fields")
+        .select("value_text")
+        .eq("circle_id", circleId)
+        .eq("field_key", "what_matters_to_me")
+        .eq("review_status", "confirmed")
+        .maybeSingle(),
+    ]);
     if (
       defs.error ||
       entries.error ||
@@ -247,9 +264,14 @@ export async function loadProgress(
     });
     const preferredName =
       (person.data?.preferred_name as string | undefined) ?? L.personFallback;
+    // Missing or unreadable: no note, and the screen still loads.
+    const whatMattersToMe = whatMatters.error
+      ? null
+      : ((whatMatters.data?.value_text as string | undefined) ?? null);
     const sections = fillTrendSections(fixedSections(facts), {
       person: preferredName,
       taskNames,
+      whatMattersToMe,
     });
 
     // The entries behind every section, with who recorded each and when (R8.2, R8.7).
