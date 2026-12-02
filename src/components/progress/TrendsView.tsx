@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { EvidenceDrawer } from "@/components/progress/EvidenceDrawer";
 import { TimesOfDay } from "@/components/progress/TimesOfDay";
+import { TrendsLoading } from "@/components/progress/TrendsLoading";
 import { TrendSection } from "@/components/progress/TrendSection";
 import { Disclaimer } from "@/components/safety/Disclaimer";
 import { EscalationNotice } from "@/components/safety/EscalationNotice";
@@ -144,9 +146,7 @@ function ChangeItem({
  * Nothing here writes: "Try this in the plan" only opens the routine (S-6).
  */
 export function TrendsView({ data }: { data: Trends }) {
-  const { sections: s, evidence, timeZone } = data;
-  const common = { evidence, timeZone };
-  const src = s.sectionSources;
+  const { evidence, timeZone } = data;
   return (
     <div className="flex flex-col gap-6">
       {data.escalationEntryIds.length > 0 && (
@@ -159,6 +159,25 @@ export function TrendsView({ data }: { data: Trends }) {
           />
         </div>
       )}
+      {/* The escalation notice above, the disclaimer and the trend note show at once. The four
+          sections wait for the AI week summary, with a loading card each. A new period gets
+          new loading cards (the key). All four arrive together (R8.19, all or nothing). */}
+      <Suspense key={data.days} fallback={<TrendsLoading days={data.days} />}>
+        <TrendCards data={data} />
+      </Suspense>
+      <Disclaimer />
+      <p className="text-muted">{STANDARD_TEXTS.trendNote.text}</p>
+    </div>
+  );
+}
+/** The four sections, once the AI week summary (or the fixed-sentence version) is ready. */
+async function TrendCards({ data }: { data: Trends }) {
+  const s = await data.sections;
+  const { evidence, timeZone } = data;
+  const common = { evidence, timeZone };
+  const src = s.sectionSources;
+  return (
+    <>
       <TrendSection
         title={L.summaryTitle(data.days)}
         state={s.summary}
@@ -241,8 +260,6 @@ export function TrendsView({ data }: { data: Trends }) {
           </>
         )}
       </TrendSection>
-      <Disclaimer />
-      <p className="text-muted">{STANDARD_TEXTS.trendNote.text}</p>
-    </div>
+    </>
   );
 }

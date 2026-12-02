@@ -20,7 +20,11 @@ import {
 import { guidanceModelFromEnv } from "./guidance/model";
 import { AI_REPAIR_CODES, safeLog, safeLogError } from "./safe-log";
 import { approvedCardRefs, type ApprovedCardRef } from "./trends/request";
-import { fillTrendSections, type TrendSections } from "./trends/sections";
+import {
+  fillTrendSections,
+  fixedSections,
+  type TrendSections,
+} from "./trends/sections";
 import {
   aiTrendsEnabled,
   weekSummarySections,
@@ -65,7 +69,12 @@ export type ProgressData =
       from: string;
       to: string;
       timeZone: string;
-      sections: TrendSections;
+      /**
+       * The four sections. A promise, so the screen can show the rest at once and a loading card
+       * per section while the AI week summary is written (it can take several seconds). It never
+       * rejects: any failure gives the fixed-sentence version, as the AI path already does.
+       */
+      sections: Promise<TrendSections>;
       /** Entries in the period where a red-flag rule matched; the notice shows first (R8.21). */
       escalationEntryIds: string[];
       evidence: Record<string, EvidenceEntry>;
@@ -364,51 +373,57 @@ export async function loadProgress(
     const whatMattersToMe = whatMatters.error
       ? null
       : ((whatMatters.data?.value_text as string | undefined) ?? null);
-    const ai = await aiSetup(supabase, circleId, from, to);
-    const { sections: unnamed } = await weekSummarySections({
-      facts,
-      approvedCards: ai.approvedCards,
-      aiAllowed: ai.allowed,
-      model: ai.model,
-      cache: ai.cache,
-      // Codes only (S-8). The repair codes say what the one repair call did; the rest are failures.
-      log: (code) =>
-        (AI_REPAIR_CODES as readonly string[]).includes(code)
-          ? safeLog("ai_week_summary_repair", { circleId, aiCode: code })
-          : safeLogError("ai_week_summary_failed", { circleId, aiCode: code }),
-      // Token counts of the call, on success and on failure; numbers only (S-8).
-      usage: (u) =>
-        safeLog("ai_week_summary_usage", {
-          circleId,
-          aiInputTokens: u.inputTokens ?? undefined,
-          aiOutputTokens: u.outputTokens ?? undefined,
-          aiReasoningTokens: u.reasoningTokens ?? undefined,
-        }),
-      // Codes and counts only, never text (S-8): why a section or a pattern did not show.
-      report: (r) => {
-        safeLog("ai_week_summary_checked", {
-          circleId,
-          aiStage: r.stage,
-          aiReturned: r.inferencesReturned,
-          aiKept: r.inferencesKept,
-        });
-        for (const d of r.drops)
-          safeLog("ai_week_summary_dropped", {
+    const fill = (unnamed: TrendSections) =>
+      fillTrendSections(unnamed, {
+        person: preferredName,
+        taskNames,
+        whatMattersToMe,
+      });
+    const writeSections = async (): Promise<TrendSections> => {
+      const ai = await aiSetup(supabase, circleId, from, to);
+      const { sections: unnamed } = await weekSummarySections({
+        facts,
+        approvedCards: ai.approvedCards,
+        aiAllowed: ai.allowed,
+        model: ai.model,
+        cache: ai.cache,
+        // Codes only (S-8). The repair codes say what the one repair call did; the rest are failures.
+        log: (code) =>
+          (AI_REPAIR_CODES as readonly string[]).includes(code)
+            ? safeLog("ai_week_summary_repair", { circleId, aiCode: code })
+            : safeLogError("ai_week_summary_failed", {
+                circleId,
+                aiCode: code,
+              }),
+        // Token counts of the call, on success and on failure; numbers only (S-8).
+        usage: (u) =>
+          safeLog("ai_week_summary_usage", {
+            circleId,
+            aiInputTokens: u.inputTokens ?? undefined,
+            aiOutputTokens: u.outputTokens ?? undefined,
+            aiReasoningTokens: u.reasoningTokens ?? undefined,
+          }),
+        // Codes and counts only, never text (S-8): why a section or a pattern did not show.
+        report: (r) => {
+          safeLog("ai_week_summary_checked", {
             circleId,
             aiStage: r.stage,
-            aiItem: d.item,
-            aiSection: d.section,
-            aiDrop: d.code,
+            aiReturned: r.inferencesReturned,
+            aiKept: r.inferencesKept,
           });
-      },
-    });
-    // Names go in only now, after validation (design step 8); the model never sees them.
-    const sections = fillTrendSections(unnamed, {
-      person: preferredName,
-      taskNames,
-      whatMattersToMe,
-    });
-
+          for (const d of r.drops)
+            safeLog("ai_week_summary_dropped", {
+              circleId,
+              aiStage: r.stage,
+              aiItem: d.item,
+              aiSection: d.section,
+              aiDrop: d.code,
+            });
+        },
+      });
+      // Names go in only now, after validation (design step 8); the model never sees them.
+      return fill(unnamed);
+    };
     // The entries behind every section, with who recorded each and when (R8.2, R8.7).
     const sharedIds = sharing
       ? (sharing.data ?? []).map((m) => m.user_id as string)
@@ -422,6 +437,17 @@ export async function loadProgress(
       ),
     ]);
     if (!names) return { status: "error" };
+    // Started once the reads above have succeeded, and not awaited here: the page streams it in
+    // (see `sections` in ProgressData). The model call is the slow part; the rest of the screen
+    // does not wait for it.
+    const sections = writeSections().catch((): TrendSections => {
+      safeLogError("ai_week_summary_failed", {
+        circleId,
+        aiCode: "unexpected",
+      });
+      return fill(fixedSections(facts));
+    });
+
     const nameOf = (id: string | null | undefined) =>
       (id ? names.get(id) : undefined) ?? L.someone;
     const taskName = new Map(defRows.map((d) => [d.id, d.name]));

@@ -80,6 +80,8 @@ export const AI_FAILURE_CODES = [
   "invalid_output",
   "cache_read_failed",
   "cache_write_failed",
+  // Anything else thrown while the summary was written; the screen shows the fixed sentences.
+  "unexpected",
   ...AI_REPAIR_CODES,
 ] as const;
 /** Which answer a check line is about: the first one, or the one merged after the repair call. */

@@ -44,6 +44,10 @@ export const PROGRESS_LABELS = {
   wentWellTitle: "What went well",
   needsChangeTitle: "What might need a change",
   timesOfDayTitle: "Times of day",
+  /** While the four sections are written (draft, Nishita). Read out once by screen readers. */
+  loadingStatus: "Loading the trends for this period.",
+  /** On each section's loading card (draft, Nishita). */
+  loadingSection: "Getting this part ready. It can take a few seconds.",
   /** The chip on a section written by AI (task 5.3). Never shown on the fixed-sentence version. */
   aiChip: "Written by AI",
   // ---- Evidence drawer (R8.2, R8.7) ----------------------------------------------------------
