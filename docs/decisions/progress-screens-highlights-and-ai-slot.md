@@ -76,3 +76,25 @@ Open points for Yash and Nishita:
 - **Tab name.** The mockup says "Trends". The app calls the tab "Progress".
 - A red-flag match shows the escalation notice above everything else on the page.
 
+
+## Revised direction (Nishita and Yash, 2026-12-01)
+
+Mockup: `images/progress-trends-ai-mockup.png` (360 px, fictional data for Hal, draft wording by Kiro). It replaces the card-and-chart layout above as the target. The screen is for the owner, and for members the owner shares it with (R8.13). AI reads the week's recorded data and writes plain-language meaning, not counts. Order on the screen:
+
+1. **The week in short.** An AI summary of the week (assistance needed, good moments, hard moments, whether tips were followed by a calmer moment). **Pattern noticed** plus "Written by AI" and Nishita's label. "See what this is based on" opens the entries (R8.2).
+2. **What went well.** Plain-language highlights: tasks done, and tasks offered and declined, which show Hal making his own choice; a tip followed by a calmer moment; good moments; parts of the day that went smoothly.
+3. **What might need a change.** Tasks carried over and still not done, with the reasons caregivers gave, and an AI **Suggestion** from an approved source to change how or when the task is done. "Try this in the plan" opens a proposal that the owner edits and approves. Nothing changes without that confirmation, and it is written to the audit log (S-6). A clinician-recommended task gets no AI change, only "a question for the care team".
+4. **Times of day.** Good moments, hard moments and tasks not done by time of day. The busiest band is outlined, and shapes show each kind, not color alone. The text says what was recorded together, with no cause.
+
+Changes Kiro made from the brief, for the team to check:
+- **No "sundowning" and no "due to".** The brief said evening incidents happen "due to sundowning causing more incomplete tasks". That names a cause and a clinical label, which the safety rules forbid (S-1, "observed together, never caused by"). The mockup says "Most hard moments and unfinished tasks were recorded between 4 and 7 PM … They may not be connected, and this does not explain why."
+- **"Seemed to help", not "worked".** A tip followed by a calmer moment is shown as "recorded as calmer afterwards" and "It may help again. It may not help every time" (R7.11, R14.8).
+- **"Hard moments", not "irritability" or "incidents".** The words match Log a moment and describe what was seen.
+- **"Might need a change", not "negative".** Carried-over items are not called missed or failed.
+- **Assistance stays per task.** The summary says "Garden time needed only a reminder on most days" for one task. It never gives one overall level or number for all tasks (R4.9).
+
+Open decisions this adds:
+- **What AI reads.** The brief says all data, including task notes and "What got in the way" reasons. That is option B above. It needs Yash and Nishita to decide it, the consent text to say notes go to OpenAI, and the HC-9 check. Caregiver check-ins (R18) are never read: no view, export or AI context may include them.
+- **Scheduling suggestions.** The brief also wants AI suggestions during task planning. That is R15.3 and R15.4 (P1) and is a separate screen. "Try this in the plan" is the only link from this screen.
+- **Spec changes.** R8 (progress), the "Progress and Pattern Design" section and task 5.2 still describe counts and charts. They need updating to this layout before it is built.
+- **Red flags.** If a red-flag rule matched in the week (for example a fall), the escalation notice shows above the summary. The mockup shows a week with none.
