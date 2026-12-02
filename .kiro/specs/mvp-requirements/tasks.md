@@ -267,8 +267,8 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-45
   - [ ] 2.9 Split the intake into Essentials and Later (Suchith) (OD-38, decided by Nishita and Yash 2026-11-25; assigned to Suchith by Yash)
     - Essentials: identity and connection, daily support, hearing and vision, known stressful situations. Later: strengths and goals, care instructions. Each caregiver's availability and limits moved to joiner onboarding (OD-44, task 1.12, R15.9). Builds on 2.4.
     - OD-46 (2026-12-01): the intake is owner only (R15.10). #121 builds it in the screens, the API routes and the database.
-    - Done when: the app is usable once Essentials is submitted, the owner sees a reminder to finish Later, and nothing (tasks, ABC, handoff) is blocked while Later is open.
-    - _Requirements: 15.7_
+    - Done when: the app is usable once Essentials is submitted, the owner sees a reminder to finish Later, nothing (tasks, ABC, handoff) is blocked while Later is open, and the Later sections do not show or open until Essentials is sent (R15.11, Yash 2026-12-02; asked on #113).
+    - _Requirements: 15.7, 15.11_
   - [ ] 2.10 Add the missed and double dose options to the entry sheet (Suchith; Yash reviews) **(safety, R4.13; before the Dec 1 checkpoint)**
     - The "I am unsure about a dose" box in the task entry sheet (#88) covers an uncertain dose. R4.13 also names a missed and a double dose. Add them as choices in the same box. Each one shows only "Follow your care plan or contact the prescriber or pharmacist" and the care contacts. The app never says what to do about the dose (S-4).
     - Done when: each of the three choices shows that line and the contacts, none of them marks a dose as given, and no text suggests an action about the dose.
