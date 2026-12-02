@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MEMBER_LABELS } from "@/content/owner-labels";
@@ -90,13 +91,21 @@ function Member({ m }: { m: MemberRow }) {
           {busy && !asking ? MEMBER_LABELS.savingRole : MEMBER_LABELS.saveRole}
         </Button>
         {!m.isYou && !asking && (
-          <Button
-            variant="outline"
-            type="button"
-            onClick={() => setAsking(true)}
-          >
-            {MEMBER_LABELS.removeButton}
-          </Button>
+          <>
+            <Button
+              variant="outline"
+              type="button"
+              onClick={() => setAsking(true)}
+            >
+              {MEMBER_LABELS.removeButton}
+            </Button>
+            <Link
+              href={`/more/members/${m.id}/access`}
+              className="btn-primary inline-flex min-h-11 items-center justify-center px-5 font-semibold"
+            >
+              {MEMBER_LABELS.accessSettings}
+            </Link>
+          </>
         )}
       </div>
       {asking && (
