@@ -443,5 +443,75 @@
         "limits": "Cannot do overnights."
       }
     ]
+  },
+  "demo_handoff": {
+    "_note": "Task 3.10, conflict 1 option A (Nishita, 2026-11-29): the persona pack's Ruth-to-Noah handoff (section 7), reshaped into the OD-44 form. reset_demo() writes it on Ruth's Day shift the day before the reset: the task entries and the two moments are the records the summary comes from, then a submitted handoff with Nishita's note (approved as drafted), initials RB, the walk added to the next shift and the bath not added, and the Add to profile note. 'Photos and favorite movies' is recorded as completed because the good moment happened over a photo; this, and the reason choices, are Kiro's reading of section 7, for Nishita to confirm.",
+    "day": -1,
+    "author": "caregiver_a",
+    "shift_label": "Day",
+    "signed_at": "18:55",
+    "initials": "RB",
+    "note": "Restless around 4:30, settled after tea and a song. It's cooler after 7, so a short walk then if he's up for it. Offer the bath again tomorrow before tea, with the TV off. Please check his hearing aid batteries.",
+    "entries": [
+      {
+        "task": "Lunch and water",
+        "status": "completed",
+        "support_level": "visual_cue_or_setup"
+      },
+      {
+        "task": "Walk, 15 minutes",
+        "status": "postponed",
+        "not_done_choices": ["other"],
+        "context_note": "Hot afternoon."
+      },
+      {
+        "task": "Bath or wash up",
+        "status": "declined",
+        "not_done_choices": ["tired", "too_noisy"]
+      },
+      {
+        "task": "Dinner",
+        "status": "completed",
+        "support_level": "visual_cue_or_setup"
+      },
+      {
+        "task": "Photos and favorite movies",
+        "status": "completed",
+        "support_level": "independent"
+      }
+    ],
+    "carry": {
+      "Walk, 15 minutes": "add",
+      "Bath or wash up": "dont_add"
+    },
+    "moments": [
+      {
+        "tag": "distress_during_hygiene",
+        "at": "16:35",
+        "antecedent": "Ruth said it was bath time. The TV was loud and he had just woken from a nap.",
+        "behavior": "Said \"not now\" and shook his head at the bathroom door.",
+        "consequence": "Ruth turned off the TV and offered tea first. He said \"after my tea,\" then said no again later.",
+        "outcome": "about_the_same",
+        "checks": [
+          {
+            "area": "body",
+            "item_key": "tired"
+          },
+          {
+            "area": "surroundings",
+            "item_key": "too_noisy"
+          }
+        ]
+      },
+      {
+        "tag": "felt_close",
+        "at": "18:10",
+        "behavior": "Told Ruth the whole route of his old bus while looking at a photo of it."
+      }
+    ],
+    "profile_note": {
+      "group": "daily_support",
+      "text": "Bath goes better with the TV off and tea first."
+    }
   }
 }
