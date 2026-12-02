@@ -132,7 +132,6 @@ export const HANDOFF_LABELS = {
     "We filled this in from what was recorded this shift. Change anything that is not right.",
   noShift:
     "There is no shift to hand off right now. You can write a handoff from two hours before your shift starts until 12 hours after it ends.",
-  backToShift: "Back to Shift",
   coverage: "Coverage",
   coverageWho: "Who covered this shift",
   coverageDate: "Date",
