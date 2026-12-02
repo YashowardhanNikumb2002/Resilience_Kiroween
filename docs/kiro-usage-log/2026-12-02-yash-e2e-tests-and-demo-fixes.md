@@ -1,0 +1,5 @@
+### 2026-12-02 · Yash · Playwright end-to-end tests for J1, J2 and J7, and the demo bugs they found
+- Kiro explored each journey at 360 px with the Playwright MCP server, then wrote `@playwright/test` specs (`e2e/`). Each spec resets the demo first, and caregiver A is whoever has a seeded shift open at that hour.
+- The runs found three real problems. Tasks recorded on the Tasks screen were saved with no shift, so the handoff showed them as "Not recorded" (fixed in #165). After one handoff was submitted, `demo:reset` failed with "A submitted handoff cannot be removed." (fixed here). Between 22:30 and 5:00 no seeded shift could be started (fixed in #163).
+- One failure was the test's own fault. Playwright matches button names by substring, so `name: "Close"` clicked "Felt close" and changed the moment's tag. Exact names fixed it.
+- Not covered: J1 step 10 (the Trends screen is not built), J2's profile context and the typed "walk to the bank" match (the app does not do these yet), and daytime runs as Ruth, because every local run so far was at night.

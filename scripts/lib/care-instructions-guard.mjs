@@ -14,7 +14,17 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
-export const ALLOWED_WRITERS = ["src/app/api/profile/instructions/route.ts"];
+export const ALLOWED_WRITERS = [
+  // The owner's care-instructions screen (task 1.6).
+  "src/app/api/profile/instructions/route.ts",
+  // Clinician-recommended items (task 2.5, R13). These two routes call add_ and
+  // decide_clinician_recommendation(); deciding a medication reference saves a care instruction.
+  // They are people's screens, not AI or suggestion code, and the database lets only the owner
+  // decide (R13.3). Being listed here exempts them from Rule 2 only: Rule 1 still applies to any
+  // AI or suggestion path, and any other new writer needs its own reviewed entry (review on #114).
+  "src/app/api/recommendations/route.ts",
+  "src/app/api/recommendations/[recommendationId]/decide/route.ts",
+];
 
 const RESTRICTED_PATH =
   /(^|[/._-])(guidance|suggestions?|ai|assistant|llm|prompts?)([/._-]|$)/i;

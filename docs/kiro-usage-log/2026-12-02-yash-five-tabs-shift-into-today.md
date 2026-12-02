@@ -1,0 +1,5 @@
+### 2026-12-02 · Yash · Five tabs: Shift folded into Today
+- Asked Kiro how to fit Today, Shift and Schedule into two tabs so the bar has five. Kiro compared folding Shift into Today with folding it into Schedule, and recommended Today, because Today and Shift already overlapped (both showed open follow-ups) and design.md's `/today` row already listed shift status and carried-over items.
+- Kiro moved the shift start screen into a `ShiftStartSection` component at the top of Today, turned `/shift` into a redirect to `/today`, kept `/shift/handoff` with Today shown as the current tab, and updated the navigation and route rows in design.md (a spec change).
+- Checked with Playwright MCP at 360 px on a local dev server: five tabs, `/shift` lands on Today, and the order is shift, then Today's plan, then the thought for today.
+- Not solved: Today now shows two "Open follow-ups" headings (the shift's flagged follow-ups from the last 7 days, and today's tasks marked needs follow-up). Naming them is Nishita's wording call. `/shift/handoff` showed "The shift did not load" locally both before and after the change.
