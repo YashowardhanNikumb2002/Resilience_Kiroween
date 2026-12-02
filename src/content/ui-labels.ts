@@ -15,7 +15,8 @@ export const NAV_ITEMS = [
   { href: "/shift", label: "Shift", icon: "shift" },
   // Task 3.11 (R19.1, OD-44): the Schedule tab. "Schedule" approved by Nishita on 2026-11-29.
   { href: "/schedule", label: "Schedule", icon: "schedule" },
-  { href: "/progress", label: "Progress", icon: "progress" },
+  // OD-45: the tab is "Trends"; the route stays /progress.
+  { href: "/progress", label: "Trends", icon: "progress" },
   { href: "/more", label: "More", icon: "more" },
 ] as const;
 

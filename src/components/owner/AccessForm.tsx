@@ -127,13 +127,13 @@ export function AccessForm({
         />
       </section>
 
-      {/* Progress */}
+      {/* Trends (OD-45) */}
       <section
         className="card-surface flex flex-col gap-3"
         aria-labelledby="trends-h"
       >
         <h2 id="trends-h" className="text-lg font-bold text-primary">
-          Progress
+          Trends
         </h2>
         <Toggle
           id="can-see-trends"

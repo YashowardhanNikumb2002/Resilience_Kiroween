@@ -27,7 +27,7 @@ export const ACCESS_LABELS = {
   canEditPlan: "Can edit the plan",
   canEditPlanHelp: "They can add and change routine tasks.",
   canSeeTrends: "Can see trends",
-  canSeeTrendsHelp: "They can open the progress overview.",
+  canSeeTrendsHelp: "They can open the Trends screen.",
   canSeeOtherShifts: "Can see other shifts' tasks",
   canSeeOtherShiftsHelp: "They can read task lists for shifts they are not on.",
   canVerifyMedication: "Can confirm medication given",
