@@ -1,6 +1,6 @@
 import { STANDARD_TEXTS } from "@/content/standard-texts";
 import { TASK_LABELS } from "@/content/task-labels";
-import type { CareContact } from "@/server/today-plan";
+import type { CareContact } from "@/lib/today-plan-types";
 /**
  * Shown when a caregiver is unsure about a dose (R4.13, S-4). It gives the approved line and
  * the care contacts from the profile. It never says what to do about the dose. With no care

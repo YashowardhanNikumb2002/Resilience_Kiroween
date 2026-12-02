@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { LABELS } from "@/content/standard-texts";
 import { TASK_LABELS } from "@/content/task-labels";
-import type { CareContact, PlanEntry, PlanTask } from "@/server/today-plan";
+import type { CareContact, PlanEntry, PlanTask } from "@/lib/today-plan-types";
 import { MedicationUncertaintyNotice } from "./MedicationUncertaintyNotice";
 import { draftKey, readDraft, removeDraft, writeDraft } from "./taskDrafts";
 import {

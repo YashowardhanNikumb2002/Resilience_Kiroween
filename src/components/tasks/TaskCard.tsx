@@ -1,7 +1,7 @@
 import { OriginLabel } from "@/components/recommendations/OriginLabel";
 import { LABELS } from "@/content/standard-texts";
 import { TASK_LABELS } from "@/content/task-labels";
-import type { PlanEntry, PlanTask } from "@/server/today-plan";
+import type { PlanEntry, PlanTask } from "@/lib/today-plan-types";
 // A calendar day such as 2026-11-28, shown the same way for every viewer.
 function formatDay(day: string): string {
   return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", {
