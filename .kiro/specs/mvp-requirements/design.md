@@ -33,7 +33,7 @@ The steering file `.kiro/steering/tech-stack-and-workflow.md` still says "propos
 
 | Tier | Design coverage |
 |---|---|
-| P0 | Auth, care circle, roles, consent, audit (R2). Profile (R3). Required onboarding (R1). Tasks with "What got in the way" (R4). Shifts and handoffs (R5). ABC (R6). Scenario-card guidance with red-flag rules (R7 core). Basic progress (R8 basic). Demo data (R12). Clinician-recommended items entered by a caregiver (R13). Log a moment: the record, the safety notice and the tips on one screen (R14, OD-44). Intake and editable routine (R15). Night view, color and info points (R17). The team may move some of these to P1 (see the scope options in the build order). |
+| P0 | Auth, care circle, roles, consent, audit (R2). Profile (R3). Required onboarding (R1). Tasks with "What got in the way" (R4). Shifts and handoffs (R5). ABC (R6). Scenario-card guidance with red-flag rules (R7 core). Basic progress (R8 basic) and the AI week summary (R8.14 to R8.21, OD-46). Demo data (R12). Clinician-recommended items entered by a caregiver (R13). Log a moment: the record, the safety notice and the tips on one screen (R14, OD-44). Intake and editable routine (R15). Night view, color and info points (R17). The team may move some of these to P1 (see the scope options in the build order). |
 | P1 (order from requirements) | Live AI guidance over the approved library, then pattern cards (R8.8), trend labels (R8.11), suggested day or week plans (R15.3), profile proposals (R3.7), manual doctor-visit records (R9), clinician login (R13.9), caregiver self-report (R8.10). |
 | P2 | Read-only forum preview (R10), seeded and flagged as sample, built last and cut if behind (OD-11). Wearables (R11) are on the roadmap and are not built (OD-12). A future version needs an opt-in iOS companion app, because a browser cannot read HealthKit (RD §11.2). |
 
@@ -46,7 +46,7 @@ Tables for P1 and P2 are described here so the schema leaves room, but they are 
 - A4. Progress, patterns and guidance run as server code on request. There are no background jobs, except the keep-alive and health-check jobs in section 13.
 - A5. English only (HC-11). Reading level is checked by review, not by tooling.
 - A6. Times are stored in UTC and shown in the circle's time zone (`care_circles.time_zone`).
-- A7. The AI provider is OpenAI with `gpt-6-luna` (OD-43, closes OI-6). The AI card-match path (R7.16 to R7.18) is behind a flag that is off by default. Nothing else in P0 depends on it, and the cards work without it.
+- A7. The AI provider is OpenAI with `gpt-6-luna` (OD-43, closes OI-6). The AI card-match path (R7.16 to R7.18) is behind a flag that is off by default. Nothing else in P0 depends on it, and the cards work without it. The AI week summary (OD-46) uses the same provider behind its own flag, and the Trends screen works without it.
 
 ---
 
@@ -632,8 +632,8 @@ The model never writes text the caregiver sees. It only picks one approved card 
 4. **Display.** The existing card renderer shows the card's approved wording, labeled **Suggestion** with "closest saved guidance" (draft wording, Nishita approves) and the disclaimer. The caregiver can pick another card from the list.
 5. **Fallback.** Error, timeout (`AI_TIMEOUT_MS`, proposed 5 s), "none" or an unknown id: the existing no-match response (R7.4). Nothing is shown about the failure beyond that.
 6. **Provenance.** `record_guidance_request()` allows `response_mode = 'ai'` only when `matched_card_id` is an approved card, the circle's opt-in is on and the flag row is on. The row stores `ai_model_id` and the card id. The typed text follows the same rules as today and is never written to server logs (S-8).
-7. **Code guard.** The OpenAI client lives only in `src/server/guidance/` and is covered by `scripts/lib/guidance-sources-guard.mjs`. Guidance code still cannot import the general data client.
-8. **Weekly summary (stretch).** If it ships after J1, it uses the same adapter. The numbers stay rule-based and AI writes only the words, with the label from `ai-uses.md` and a rule-based fallback. What data it may send is open (OD-43). Proposed default: counts and tags only, no free text.
+7. **Code guard.** The OpenAI client lives only in `src/server/guidance/` and is covered by `scripts/lib/guidance-sources-guard.mjs`. Guidance code still cannot import the general data client. Since OD-46, `src/server/trends/` may call the adapter's `summarizeWeek` method and nothing else in `src/server/guidance/`. The guard allows that one import.
+8. **Weekly summary.** Replaced by the AI week summary (OD-46), which uses the same adapter. See "AI week summary" under Progress and Pattern Design.
 ### P1 AI path (live guidance over the approved library)
 
 Not started until P0 works. Provider is open (OI-6). Amazon Bedrock is a candidate because AWS sponsors the hackathon. Its availability, cost, regional limits and terms are unverified (HC-9), and this design claims nothing about it. The provider sits behind a `GuidanceModel` adapter with one method, so switching providers changes one file.
@@ -720,6 +720,25 @@ The card is labelled **Pattern noticed**, lists the entries, offers "Consider di
 
 ### Little data (R8.9)
 Each tile has a minimum entry count (proposed 3 entries in the period, OI-8). Below it the tile shows "Not enough entries to show a trend". The code never interpolates or fills gaps.
+### AI week summary (R8.14 to R8.21, OD-46)
+Mockup: `docs/decisions/images/progress-trends-ai-mockup.png` (fictional data, draft wording). Only the owner and members with `can_see_trends` other than helpers see it. Helpers keep the counts view.
+
+**Screen order.** (1) The escalation notice, if a red-flag rule matched an entry in the period. (2) "The week in short". (3) "What went well". (4) "What might need a change". (5) "Times of day". (6) The guidance disclaimer and the R8.6 trend note. Every section has "See the entries" (R8.2). The section titles are drafts for Nishita.
+
+**Pipeline, on request.** All of it lives in `src/server/trends/` (`server-only`).
+1. **Facts.** A pure function `buildWeekFacts(rows)` turns the period's rows from the 5.1 views, `task_entries` and `abc_observations` into one structured object: per task the statuses and the latest support level per day, carried-over items and whether they are still open, "What got in the way" choices, moments with tag polarity, time group and outcome, and the tips tried (`guidance_option_id`). Every fact keeps its entry ids. No free text, no names (people appear as role keys, the person as "the person"), no check-ins.
+2. **Time groups.** A task uses its `time_group`. A moment uses its local time in the circle's time zone: morning before 12:00, afternoon 12:00 to 17:00, evening from 17:00 (proposed, Nishita confirms). `named_shift` tasks go to the group of their due time.
+3. **Selection rules (rule-based).** "What might need a change" items are picked by code, not by AI: a task not done on at least 3 days, or a carried-over item still open at the end of the period. Clinician-recommended and medication tasks are marked `no_suggestion`. AI only words the items it is given.
+4. **AI call.** Only when `allow_ai_assistance` is on and `AI_TRENDS_ENABLED` is `true`. One call through `GuidanceModel.summarizeWeek(facts, approvedCards)` with `store: false`. The prompt carries the wording rules (no cause, condition, stage, medication, judgment or support-level counts; declined is a choice; tip outcomes are "seen together").
+5. **Output schema.** JSON: `summary` (at most 80 words); `went_well` and `needs_change` (at most 4 each), each with `title`, `text` and `entry_ids`; an optional `suggestion` on a `needs_change` item with `text` and `source` (an approved card id or `own_pattern`); `times_of_day` with `text`.
+6. **Validator (`validateTrendOutput`).** Every `entry_ids` value comes from the facts. Every `needs_change` item matches a selected item. A suggestion appears only on an item without `no_suggestion`, and its source is a supplied card id or `own_pattern`. All text passes the `validateAiOutput` pattern lists plus a trends list (for example "sundown", "irritab", "agitat", "worked", "caused", "because of", "due to", "declin", "worse", "better"). Anything failing is dropped and the section uses the fixed sentences.
+7. **Version without AI.** The same sections from fixed sentence templates over the same facts (the H1 to H5 drafts in the decision record), labeled **Pattern noticed** without the AI label. Used when AI is off, the opt-in is off, or the call fails, times out (`AI_TIMEOUT_MS`) or fails the validator.
+8. **Names.** The server puts the preferred name and caregivers' display names into the text after validation, from placeholders such as `{person}`. The provider never sees a name.
+9. **Cache.** Table `trend_summaries` (`circle_id`, `period_start`, `period_end`, `facts_hash`, `output` JSON, `ai_model_id`, `created_at`). RLS: read for the owner and members with `can_see_trends` other than helpers. Written only by a SECURITY DEFINER function called from the server. A new call happens only when `facts_hash` changes. The output is labeled AI-generated and is never shown as Recorded.
+10. **Suggestion action.** "Try this in the plan" opens the routine editor (`/more/routine`) with the task selected. Nothing changes until the owner saves, and saving is audited as today (S-6). Plan suggestions in Schedule (R15.3) stay P1.
+11. **Logs.** No facts, prompts or outputs in server logs (S-8). Failures log only a code.
+
+**Data option B (open, OD-46).** If the team allows notes, they are added to the facts only after the opt-in, the consent text says notes go to OpenAI, and the HC-9 check is updated.
 
 ---
 
@@ -738,7 +757,7 @@ Each tile has a minimum entry count (proposed 3 entries in the period, OI-8). Be
 | `/abc/[id]` | A saved moment: detail, finishing it later, and its links | R6, R14.9 |
 | Log a moment sheet (opened from the floating button on every screen; replaces `/guidance` and `/abc/new`) | The record, the safety notice, the moment buttons and words, the tips, and the optional details on one screen (OD-44) | R6, R7, R14 |
 | `/handoff/draft`, `/handoff/[id]` | Shift summary from the records, a pre-selected "Add to the next shift" or "Don't add" per unfinished task, one note, initials, submit; then view, carried-over list, "I've read this", add to profile, addendum (OD-44) | R5 |
-| `/progress` | Overview with evidence drawers. Shown to the owner, and to members with `can_see_trends` | R8, R8.13 |
+| `/progress` | Trends: the AI week summary and its sections, or the same sections without AI, with evidence drawers (OD-46). Shown to the owner, and to members with `can_see_trends`; helpers see counts only | R8, R8.13, R8.14 to R8.21 |
 | `/schedule` | Shifts as time blocks by day. The owner opens and edits any shift and its tasks, and sees availability and open suggestions. Others open only their own shifts ("Your shift") and can send a suggestion | R19 |
 | `/setup` | The owner's first-time setup: circle, profile and intake Essentials, caregivers and invite links, then schedule and access. Can be left and resumed. Each step is read from the records by `owner_setup_progress()` (owner only), so nothing about a step is stored; `finish_owner_setup()` sets `care_circles.setup_finished_at` once the four required steps are done (access is optional). A circle with a `demo_key` skips it (task 1.13) | R15.8 |
 | `/more/members/[memberId]/access` | The owner's access switches for one member | R20 |
@@ -1078,6 +1097,11 @@ For any bar suggestion, whether it comes from the intake or from live entries, t
 
 ---
 
+
+### Property 28: The AI week summary stays grounded
+Short name: Property AI-W.
+For any facts object and any model output, `validateTrendOutput` shall accept only output whose entry ids all come from the facts, whose `needs_change` items all match the rule-selected items, whose suggestions appear only on items allowed one and cite a supplied card id or `own_pattern`, and whose text passes every pattern list. For any rejected output the screen shall show the fixed-sentence version. `buildWeekFacts` shall never include free text, a name or a check-in value. Test layer: PBT over generated facts and outputs.
+**Validates: Requirements 8.15, 8.16, 8.18, 8.19, 8.20**
 ## Testing Strategy
 
 No tests are written in this task. This section is the plan for `tasks.md`.
@@ -1121,7 +1145,8 @@ No tests are written in this task. This section is the plan for `tasks.md`.
 | `HEALTHCHECK_TOKEN` | Netlify, CI | Optional, for the health route. |
 | `APP_ENV` | Netlify, local | `local` or `demo`. |
 | `AI_GUIDANCE_ENABLED`, `AI_PROVIDER`, `AI_MODEL_ID`, `AI_TIMEOUT_MS` | Netlify | `AI_PROVIDER=openai`, `AI_MODEL_ID=gpt-6-luna` (OD-43). The flag is off unless `true`. |
-| `OPENAI_API_KEY` | Local `.env.local` and Netlify, server-side only | Secret. Never `NEXT_PUBLIC_`, never in the repo or logs. Read only in `src/server/guidance/`. |
+| `AI_TRENDS_ENABLED` | Netlify | Turns the AI week summary on (OD-46), separately from card matching. Off unless `true`. |
+| `OPENAI_API_KEY` | Local `.env.local` and Netlify, server-side only | Secret. Never `NEXT_PUBLIC_`, never in the repo or logs. Read only in `src/server/guidance/`. Use a restricted key with Responses API write only, in its own project with a spend limit. |
 
 A `.env.example` lists the names with empty values. The repo contains no real values (HC-10, steering rule).
 
