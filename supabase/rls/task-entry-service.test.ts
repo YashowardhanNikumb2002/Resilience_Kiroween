@@ -765,10 +765,34 @@ describe("the kind of dose concern is saved (task 2.10, R4.13)", () => {
     expect(r.error?.hint).toBe("dose_concern_kind_invalid");
   });
   it("the table refuses a kind without a concern, even for a direct write", async () => {
+    // Its own entry with a concern, so the direct write always has a row to try (review on #129:
+    // picking "the first row with a concern" matched nothing when no earlier test had made one).
+    const clientId = randomUUID();
+    const saved = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      medArgs({
+        p_client_id: clientId,
+        p_medication_concern: true,
+        p_medication_concern_kind: "missed",
+      }),
+    );
+    expect(saved.error).toBeNull();
+    const { rows } = await db.query(
+      "select id from public.task_entries where client_id = $1 and circle_id = $2",
+      [clientId, circle.circleId],
+    );
+    expect(rows).toHaveLength(1);
     await expect(
       db.query(
-        "update public.task_entries set medication_concern = false, medication_concern_kind = 'missed' where id = (select id from public.task_entries where medication_concern limit 1)",
+        "update public.task_entries set medication_concern = false, medication_concern_kind = 'missed' where id = $1",
+        [rows[0].id],
       ),
     ).rejects.toThrow(/task_entries_concern_kind_check/);
+    // Refused, so the entry is unchanged.
+    expect(await stored(clientId)).toEqual({
+      medication_concern: true,
+      medication_concern_kind: "missed",
+    });
   });
 });
