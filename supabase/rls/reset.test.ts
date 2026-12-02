@@ -240,7 +240,7 @@ describe("demo reset (task 1.10, R12.1 to R12.3)", () => {
     ]);
   });
 
-  it("seeds a fortnight of shifts from the persona pack, with their tasks and each person's availability (task 3.11)", async () => {
+  it("seeds the shifts from the persona pack (days_before to days_after), with their tasks and each person's availability (task 3.11)", async () => {
     const circleId = (await run(env)).circleId;
     const snap = await snapshot(circleId);
     const days = new Set(snap.shifts.map((s) => Number(s.day)));
@@ -259,6 +259,21 @@ describe("demo reset (task 1.10, R12.1 to R12.3)", () => {
     expect(new Set(of("Noah").map((s) => `${s.starts}-${s.ends}`))).toEqual(
       new Set(["19:00-22:30"]),
     );
+    // Nights (task 6.5): Maria every day from 22:30 to 07:00 the next morning, so some shift can
+    // be started at any hour (a shift opens two hours before it begins).
+    const nights = snap.shifts.filter((s) => s.label === "Night");
+    expect(nights).toHaveLength(days.size);
+    expect(new Set(nights.map((s) => s.caregiver))).toEqual(new Set(["Maria"]));
+    expect(new Set(nights.map((s) => `${s.starts}-${s.ends}`))).toEqual(
+      new Set(["22:30-07:00"]),
+    );
+    const { rows: overnight } = await db.query(
+      `select count(*)::int as n from public.shifts s join public.care_circles c on c.id = s.circle_id
+        where s.circle_id = $1 and s.label = 'Night'
+          and (s.ends_at at time zone c.time_zone)::date = s.shift_date + 1`,
+      [circleId],
+    );
+    expect(overnight[0].n).toBe(days.size);
     // Mornings: Denise on weekdays, Maria on weekends. Never both on one day.
     const mornings = snap.shifts.filter((s) => s.label === "Morning");
     expect(mornings).toHaveLength(days.size);
