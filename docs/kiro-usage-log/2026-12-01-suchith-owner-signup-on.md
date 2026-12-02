@@ -1,0 +1,3 @@
+### 2026-12-01 · suchith · Owner sign-up switched on, as its own reviewed change
+- Asked Kiro to turn on owner sign-up. Kiro first checked R2.4, which says the team decides whether it is on in the public demo before task 6.5, because of OD-28's concern about strangers typing real health details. It asked for the decision before changing anything, and did not take a pull request approval of the sign-in link as covering it.
+- After Suchith reported that Yash agreed, Kiro wrote the one-line migration the original sign-up migration names as "turning it on", and recorded the decision in R2.4 for Nishita to confirm. It did not apply anything to the hosted database; that happens through the normal merge, and the Netlify setting is Yash's.
