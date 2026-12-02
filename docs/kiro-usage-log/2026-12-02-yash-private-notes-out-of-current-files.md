@@ -1,0 +1,4 @@
+### 2026-12-02 · Yash · Took the private notes out of the current files before publishing
+- Kiro reworded the current files (OD-18 in `requirements.md`, tasks 6.6 and 7.7, `nishita-to-do.md`, the legal checklist, two usage-log entries, the README) so they no longer carry private notes, as Yash, Nishita and Suchith agreed. It checked every version in history for the same phrases before writing the history-rewrite rules.
+- Kiro ran the history rewrite as a dry run on a scratch copy and found that one rule also rewrote the new wording in this pull request. It narrowed the rule and ran it again; the cleaned branch then differed only by the removed files.
+- Suchith's review caught that `docs/decisions/license-and-ownership-for-nishita.md` still held private notes and was not excluded from the public copy. Kiro moved it, the team agreement outline and `docs/strategy/` to `exclude` in `scripts/public-copy-policy.json`, and cleared the items the team had already decided.

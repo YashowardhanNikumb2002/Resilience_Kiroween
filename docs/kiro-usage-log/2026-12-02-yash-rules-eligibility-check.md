@@ -1,0 +1,4 @@
+### 2026-12-02 · Yash · Checked the repo against the official rules and the Devpost checklist
+- Asked Kiro to check eligibility against the Kiroween rules page and Devpost's submission checklist email. Kiro's web fetch got HTTP 403 from Devpost, so Kiro read the page through the Playwright MCP browser instead.
+- Kiro compared the rules with HC-1 to HC-12 and the repo: first commit 2026-11-18, `.kiro/` tracked and not ignored, the live demo answers `/api/health`. Gaps it found: the repo is private with no `LICENSE`, the video and the submission form are not done, the ownership agreement and the ownership check are open, and part of the history uses an old commit email.
+- Kiro pointed out that building the public repo as a fresh `git init` drops the dated history, which is our evidence that the work was done during the Submission Period.

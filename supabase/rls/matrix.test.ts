@@ -289,10 +289,10 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
-  // Task 2.4: owners and family caregivers read the intake; helpers see none of it.
+  // Task 2.4 and 2.9: only the owner reads the intake (review on #121).
   intake_forms: {
     owner: 1,
-    familyCaregiver: 1,
+    familyCaregiver: 0,
     professionalHelper: 0,
     nonMember: 0,
     removedMember: 0,
@@ -737,7 +737,7 @@ Object.assign(WRITERS, {
 // Task 2.4: the intake (owner and family) and each member's own availability.
 Object.assign(WRITERS, {
   save_intake_section: {
-    allowed: ["owner", "familyCaregiver"],
+    allowed: ["owner"],
     args: () => ({
       p_circle_id: circle.circleId,
       p_section: "strengths_goals",
@@ -746,7 +746,7 @@ Object.assign(WRITERS, {
     }),
   },
   submit_intake: {
-    allowed: ["owner", "familyCaregiver"],
+    allowed: ["owner"],
     args: () => ({ p_circle_id: "00000000-0000-4000-8000-000000000000" }),
   },
   confirm_intake_fields: {
@@ -805,7 +805,8 @@ Object.assign(WRITERS, {
     }),
   },
 });
-// Task 2.5: owners and family caregivers add and decide clinician-recommended items (R13.1, R13.3).
+// Task 2.5: owners and family caregivers add clinician-recommended items (R13.1). Only the owner
+// decides them (2026-11-29, migration 20261201073000).
 Object.assign(WRITERS, {
   add_clinician_recommendation: {
     allowed: ["owner", "familyCaregiver"],
@@ -820,7 +821,7 @@ Object.assign(WRITERS, {
     }),
   },
   decide_clinician_recommendation: {
-    allowed: ["owner", "familyCaregiver"],
+    allowed: ["owner"],
     args: () => ({
       p_recommendation_id: ids.recommendation,
       p_decision: "decline",

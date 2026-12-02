@@ -24,28 +24,34 @@ type Row = Record<string, unknown>;
 export async function loadRoutine(
   supabase: SupabaseClient,
   circleId: string,
+  /** A given routine, for example the intake's draft while another routine is on. */
+  templateId?: string,
 ): Promise<
   { status: "ok"; routine: EditableRoutine | null } | { status: "error" }
 > {
-  const templates = await supabase
+  let query = supabase
     .from("routine_templates")
     .select("id, name, is_active, version")
-    .eq("circle_id", circleId)
+    .eq("circle_id", circleId);
+  if (templateId) query = query.eq("id", templateId);
+  const templates = await query
     .order("is_active", { ascending: false })
     .order("created_at", { ascending: false })
     .limit(1);
   if (templates.error) return { status: "error" };
   const t = (templates.data as Row[])[0];
   if (!t) return { status: "ok", routine: null };
-  let query = supabase
+  // A routine that is switched off (a draft from the intake) has its tasks switched off too, so
+  // the owner sees all of them to edit. A routine that is on lists only the tasks that are on.
+  let defsQuery = supabase
     .from("task_definitions")
     .select(
       "id, name, time_group, shift_label, due_time, is_medication_related, category",
     )
     .eq("template_id", t.id as string)
     .eq("origin", "caregiver");
-  if (t.is_active === true) query = query.eq("is_active", true);
-  const defs = await query.order("sort_order");
+  if (t.is_active === true) defsQuery = defsQuery.eq("is_active", true);
+  const defs = await defsQuery.order("sort_order");
   if (defs.error) return { status: "error" };
   return {
     status: "ok",

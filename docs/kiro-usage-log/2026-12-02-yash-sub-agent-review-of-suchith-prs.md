@@ -1,0 +1,5 @@
+### 2026-12-02 · yash · Sub-agent review of Suchith's ten open pull requests
+- Kiro ran five `semantic_reviewer` sub-agents in parallel on the larger pull requests (#113, #114, #115, #121 with #147, #129). Each worked read-only in a temporary worktree. Kiro checked the small ones itself (#97, #149, #120, #38).
+- The parallel reviews found problems that git does not show as conflicts. #113's `reset_demo()` migration would drop #133's shift-prep data, and its tour has no Schedule card, so typecheck fails after a merge with `main`. On #115, a care-team item with a diagnosis word saves but then cannot be confirmed. On #97, a script check showed that the 12 section paragraphs match Nishita's record word for word, but the Handoff card still used wording from before OD-44.
+- Result: Yash approved #114 (code only; Nishita and the #113 merge still come first). He left review comments on the other nine, and none of them was approved. #120 and #38 were marked superseded (by #150, and by #40 and #151).
+- Limits: the sub-agents did not run the database tests or open any screen in a browser. Each review says so.

@@ -455,7 +455,7 @@ describe("recommendations reach the plan only when confirmed (R13.3, R13.7)", ()
     // Only the confirmed item made a task. The proposed ones made none.
     expect(await recommendedTasks()).toBe(before + 1);
   });
-  it("the person who recorded the item, a family caregiver, may confirm it; a helper who tries changes nothing", async () => {
+  it("an item a family caregiver recorded waits for the owner: the caregiver and a helper who try change nothing (2026-11-29)", async () => {
     const r = await add("familyCaregiver");
     const before = await recommendedTasks();
     const refused = await rpc(
@@ -470,7 +470,19 @@ describe("recommendations reach the plan only when confirmed (R13.3, R13.7)", ()
     );
     expect(refused.error?.message).toBe("You don't have access.");
     expect(await recommendedTasks()).toBe(before);
-    const ok = await rpc("familyCaregiver", "decide_clinician_recommendation", {
+    const byCaregiver = await rpc(
+      "familyCaregiver",
+      "decide_clinician_recommendation",
+      {
+        p_recommendation_id: r.id,
+        p_decision: "confirm",
+        p_expected_version: r.version,
+        p_time_group: "morning",
+      },
+    );
+    expect(byCaregiver.error?.message).toBe("You don't have access.");
+    expect(await recommendedTasks()).toBe(before);
+    const ok = await rpc("owner", "decide_clinician_recommendation", {
       p_recommendation_id: r.id,
       p_decision: "confirm",
       p_expected_version: r.version,

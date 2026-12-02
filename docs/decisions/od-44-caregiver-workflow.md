@@ -34,12 +34,12 @@ The app is meant to reduce the workload of caregivers, not add to it.
 - **R5.5 and R5.6 (the six handoff sections and "Nothing to report?").** These are replaced by the shift summary, the per-task choice, one note and initials.
 - **R16 priority.** It moves from P1 to P0, and the owner (not the caregiver) adds the prepare task.
 
-## Still for Nishita to confirm
+## Confirmed by Nishita
 
-These are proposals in the spec. Nothing below ships until Nishita approves it.
+These were proposals in the spec. Nishita approved items 1 and 2 on 2026-11-30 (#130, `docs/decisions/blockers-pack-2-answers-2026-11-30.md`). The wording in item 3 is in her wording records of 2026-11-29 and 2026-11-30.
 
-1. **Default access per role (R20.2).** Family caregiver: "Can verify medication" on, the others off, and every handoff part shown. Professional helper: all switches off, so they see only what every next caregiver always sees: the note, the tasks added to their shift, and any incident that showed the urgent safety notice.
-2. **Pre-selected carry-forward choices (R5.8).** "Add" for postponed, not attempted and needs follow-up. "Don't add" for declined, offered and not recorded.
+1. **Default access per role (R20.2). Approved 2026-11-30.** Family caregiver: "Can verify medication" on, the others off, and every handoff part shown. Professional helper: all switches off, so they see only what every next caregiver always sees: the note, the tasks added to their shift, and any incident that showed the urgent safety notice.
+2. **Pre-selected carry-forward choices (R5.8). Approved 2026-11-30.** She added one short line under each status; the words are in her record. "Add" for postponed, not attempted and needs follow-up. "Don't add" for declined, offered and not recorded.
 3. **Wording.** "Add to the next shift", "Don't add", "offer again", "Your shift", the initials prompt, the time-left line ("left in this shift", S-13), and the limits field's request not to enter health details.
 
 ## Second session (2026-11-29, Nishita and Yash)

@@ -1,0 +1,5 @@
+### 2026-11-29 · suchith · One day of mixed work split into three stacked pull requests
+- A day's changes for 2.4, 2.5 and the new extra details on tasks were mixed in 34 files. Kiro split them into three stacked pull requests: #113 (2.4, base `main`), #114 (2.5, on #113) and #115 (extra details, on #114).
+- Kiro saved the final state first, then built each stage with a script that removes the later work from the mixed files. It merged `main` into the 2.4 branch and applied the later stages as three-way patches. It renumbered the two new migrations so the 2.5 one comes first. The regenerated extra-details migration ends with exactly the same function as before.
+- Kiro then compared all 53 files with the state before the split. 40 were identical, 12 had every added line plus `main`'s changes, and one used Yash's equivalent of our routine filter from `main`. The 718 database tests and CI passed on all three branches.
+- Rewrote the three pull request descriptions in plain English on request.
