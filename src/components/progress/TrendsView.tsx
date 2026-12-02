@@ -109,7 +109,8 @@ function ChangeItem({
  */
 export function TrendsView({ data }: { data: Trends }) {
   const { sections: s, evidence, timeZone } = data;
-  const common = { source: s.source, evidence, timeZone };
+  const common = { evidence, timeZone };
+  const src = s.sectionSources;
   return (
     <div className="flex flex-col gap-6">
       {data.escalationEntryIds.length > 0 && (
@@ -125,11 +126,17 @@ export function TrendsView({ data }: { data: Trends }) {
       <TrendSection
         title={L.summaryTitle(data.days)}
         state={s.summary}
+        source={src.summary}
         {...common}
       >
         {(ok) => <p className="text-lg">{ok.text}</p>}
       </TrendSection>
-      <TrendSection title={L.wentWellTitle} state={s.wentWell} {...common}>
+      <TrendSection
+        title={L.wentWellTitle}
+        state={s.wentWell}
+        source={src.wentWell}
+        {...common}
+      >
         {(ok) =>
           ok.items.length === 0 ? (
             <p>{L.nothingWentWell}</p>
@@ -145,6 +152,7 @@ export function TrendsView({ data }: { data: Trends }) {
       <TrendSection
         title={L.needsChangeTitle}
         state={s.needsChange}
+        source={src.needsChange}
         {...common}
       >
         {(ok) =>
@@ -163,7 +171,12 @@ export function TrendsView({ data }: { data: Trends }) {
           )
         }
       </TrendSection>
-      <TrendSection title={L.timesOfDayTitle} state={s.timesOfDay} {...common}>
+      <TrendSection
+        title={L.timesOfDayTitle}
+        state={s.timesOfDay}
+        source={src.timesOfDay}
+        {...common}
+      >
         {(ok) => (
           <>
             <TimesOfDay bands={ok.bands} busiest={ok.busiest} />

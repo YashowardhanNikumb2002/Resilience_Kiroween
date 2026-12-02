@@ -17,11 +17,15 @@ import {
   type TaskDefinitionRow,
   type TaskEntryRow,
 } from "./trends/facts";
+import { guidanceModelFromEnv } from "./guidance/model";
+import { safeLogError } from "./safe-log";
+import { approvedCardRefs, type ApprovedCardRef } from "./trends/request";
+import { fillTrendSections, type TrendSections } from "./trends/sections";
 import {
-  fillTrendSections,
-  fixedSections,
-  type TrendSections,
-} from "./trends/sections";
+  aiTrendsEnabled,
+  weekSummarySections,
+  type TrendSummaryCache,
+} from "./trends/week-summary";
 import { zonedToUtc } from "./zoned-time";
 
 /**
@@ -33,8 +37,12 @@ import { zonedToUtc } from "./zoned-time";
  *   (R8.13). That is checked with has_access(), not guessed from an empty result.
  * - A professional helper gets counts only, through progress_summary_counts(), with no notes,
  *   names or ids (R8.21). Everyone else who may open the screen gets the sections.
- * - The sections come from `buildWeekFacts` and the fixed sentences. The AI version (task 5.3)
- *   will produce the same `TrendSections` shape; this task never calls a model.
+ * - The sections come from `buildWeekFacts` and the fixed sentences, or, when the circle's AI
+ *   opt-in and AI_TRENDS_ENABLED are on and a key is set, from the AI week summary (task 5.3,
+ *   `trends/week-summary.ts`), which has the same shape. Only the opt-in flag is read from the
+ *   consent (guidance_consent(), which any active member may call; the consent record itself is
+ *   owner-only). The cache is `trend_summaries`, read under row-level security and written
+ *   through save_trend_summary(). Failures log one short code, never text (S-8).
  * - Free-text columns (notes, "what happened", reasons typed in) are not selected, with one
  *   exception: the person's own "what matters to me" profile field, shown as the grey note under
  *   "Own choices". It is filled in after the facts are built, never enters them, and is not logged.
@@ -117,6 +125,72 @@ const tagOf = (key: string) =>
       { label: string; polarity: string } | undefined
     >
   )[key];
+
+/**
+ * What the AI week summary needs, read as the viewer. With the flag off or no key, nothing is
+ * read and no model is made. Any read that fails leaves AI off for this visit.
+ */
+async function aiSetup(
+  supabase: SupabaseClient,
+  circleId: string,
+  from: string,
+  to: string,
+): Promise<{
+  allowed: boolean;
+  model: ReturnType<typeof guidanceModelFromEnv>;
+  approvedCards: ApprovedCardRef[];
+  cache: TrendSummaryCache | null;
+}> {
+  const off = { allowed: false, model: null, approvedCards: [], cache: null };
+  if (!aiTrendsEnabled()) return off;
+  const model = guidanceModelFromEnv();
+  if (!model) return off;
+  const [consent, cards] = await Promise.all([
+    supabase.rpc("guidance_consent", { p_circle_id: circleId }),
+    supabase
+      .from("scenario_cards")
+      .select("id, title")
+      .eq("status", "approved"),
+  ]);
+  const row = (consent.data ?? [])[0] as
+    { ai_assistance?: boolean } | undefined;
+  if (consent.error || cards.error || row?.ai_assistance !== true) return off;
+  const cache: TrendSummaryCache = {
+    async read(factsHash) {
+      const { data, error } = await supabase
+        .from("trend_summaries")
+        .select("output")
+        .eq("circle_id", circleId)
+        .eq("period_start", from)
+        .eq("period_end", to)
+        .eq("facts_hash", factsHash)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw new Error("cache_read_failed");
+      return (data?.output as unknown) ?? null;
+    },
+    async write(factsHash, output, modelId) {
+      const { error } = await supabase.rpc("save_trend_summary", {
+        p_circle_id: circleId,
+        p_period_start: from,
+        p_period_end: to,
+        p_facts_hash: factsHash,
+        p_output: output,
+        p_ai_model_id: modelId,
+      });
+      if (error) throw new Error("cache_write_failed");
+    },
+  };
+  return {
+    allowed: true,
+    model,
+    approvedCards: approvedCardRefs(
+      (cards.data ?? []) as { id: string; title: string }[],
+    ),
+    cache,
+  };
+}
 
 export async function loadProgress(
   rawDays?: string | string[],
@@ -268,7 +342,18 @@ export async function loadProgress(
     const whatMattersToMe = whatMatters.error
       ? null
       : ((whatMatters.data?.value_text as string | undefined) ?? null);
-    const sections = fillTrendSections(fixedSections(facts), {
+    const ai = await aiSetup(supabase, circleId, from, to);
+    const { sections: unnamed } = await weekSummarySections({
+      facts,
+      approvedCards: ai.approvedCards,
+      aiAllowed: ai.allowed,
+      model: ai.model,
+      cache: ai.cache,
+      log: (code) =>
+        safeLogError("ai_week_summary_failed", { circleId, aiCode: code }),
+    });
+    // Names go in only now, after validation (design step 8); the model never sees them.
+    const sections = fillTrendSections(unnamed, {
       person: preferredName,
       taskNames,
       whatMattersToMe,

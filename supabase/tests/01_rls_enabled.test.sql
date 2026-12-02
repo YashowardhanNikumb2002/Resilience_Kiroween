@@ -129,7 +129,8 @@ select is(
         'save_intake_section', 'submit_intake', 'confirm_intake_fields', 'intake_essentials_done',
         'save_my_availability',
         'feature_settings', 'add_clinician_recommendation', 'decide_clinician_recommendation',
-        'link_guidance_tip'
+        'link_guidance_tip',
+        'can_read_trend_summaries', 'save_trend_summary'
       )),
   '',
   'signed-in users can execute only the listed functions in public'

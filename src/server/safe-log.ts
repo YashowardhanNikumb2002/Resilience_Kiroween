@@ -17,6 +17,7 @@ export const LOG_EVENTS = [
   "request_done",
   "health_check",
   "unexpected_error",
+  "ai_week_summary_failed",
 ] as const;
 
 export const LOG_ROUTES = [
@@ -44,6 +45,19 @@ export const ERROR_CODES = [
   "ONBOARDING_REQUIRED",
 ] as const;
 
+/**
+ * Failure codes of an AI call (task 5.3). Never text from a prompt or an answer (S-8). An HTTP
+ * status is `http_` and three digits.
+ */
+export const AI_FAILURE_CODES = [
+  "ai_off",
+  "timeout",
+  "network",
+  "invalid_output",
+  "cache_read_failed",
+  "cache_write_failed",
+] as const;
+const HTTP_FAILURE = /^http_[1-5][0-9]{2}$/;
 export type LogEvent = (typeof LOG_EVENTS)[number];
 export type LogRoute = (typeof LOG_ROUTES)[number];
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -79,6 +93,8 @@ export const FIELD_RULES = {
   errorRef: isString(REFERENCE),
   status: isIntInRange(100, 599),
   latencyMs: isIntInRange(0, 600_000),
+  aiCode: (value: unknown) =>
+    isOneOf(AI_FAILURE_CODES)(value) || isString(HTTP_FAILURE)(value),
 } as const satisfies Record<string, FieldRule>;
 
 export interface SafeLogFields {
@@ -91,6 +107,7 @@ export interface SafeLogFields {
   errorRef?: string;
   status?: number;
   latencyMs?: number;
+  aiCode?: string;
 }
 
 export const REDACTED = "[redacted]";

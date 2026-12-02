@@ -1,0 +1,491 @@
+import "server-only";
+import {
+  AI_OUTPUT_PATTERNS,
+  TRENDS_OUTPUT_PATTERNS,
+  firstPatternMatch,
+} from "@/content/ai-output-patterns";
+import { TREND_ITEMS_MAX } from "@/content/progress-labels";
+import type { WeekFacts } from "./facts";
+import type { ApprovedCardRef } from "./request";
+import type { NeedsChangeSelection } from "./select";
+import {
+  timeBands,
+  type NeedsChangeItem,
+  type TrendItem,
+  type TrendSectionKey,
+  type TrendSections,
+  type TrendSuggestion,
+} from "./sections";
+
+/**
+ * The validator for the AI week summary (task 5.3, design "AI week summary", step 6, R8.18,
+ * R8.19, Property 28). Pure: no network, no database, no logging.
+ *
+ * Each section is checked on its own. A section passes only when every part of it passes; one
+ * bad item drops the whole section, which then shows its fixed sentences. What code decides is
+ * never taken from the model: minimums, which items show, the time-of-day counts, the evidence
+ * behind each item, the "What got in the way" choices and the grey notes. The model only words
+ * them.
+ *
+ * Checks:
+ * - shape: the fields and types of WEEK_SUMMARY_SCHEMA, at most TREND_ITEMS_MAX items per list;
+ * - grounding: every entry id comes from the facts, and from the item it is attached to; "What
+ *   went well" uses only the candidate keys; "What might need a change" words exactly the
+ *   rule-selected items, once each; a suggestion appears only on an item without `noSuggestion`,
+ *   cites `own_pattern` (only with a completed day) or a supplied card id; the busiest part of
+ *   the day, when there is one, is named;
+ * - text: lengths, the shared AI pattern lists and the trends list, only the `{person}` and
+ *   `{task:<key>}` placeholders for keys in the facts, only numbers that code can derive from the
+ *   facts, and no support-level count.
+ */
+export type AiSuggestionOut = { text: string; source: string };
+export type AiWentWellOut = {
+  key: string;
+  title: string;
+  text: string;
+  entry_ids: string[];
+};
+export type AiNeedsChangeOut = {
+  task_key: string;
+  title: string;
+  text: string;
+  entry_ids: string[];
+  suggestion: AiSuggestionOut | null;
+};
+/** The output after validation: a section that failed is null. This is what the cache stores. */
+export type ValidTrendOutput = {
+  summary: string | null;
+  went_well: AiWentWellOut[] | null;
+  needs_change: AiNeedsChangeOut[] | null;
+  times_of_day: { text: string } | null;
+};
+export type TrendValidation = {
+  output: ValidTrendOutput;
+  /** Why each section was dropped, as a short code (for tests; never logged with text). */
+  rejected: Partial<Record<TrendSectionKey, string>>;
+};
+export type ValidationContext = {
+  facts: WeekFacts;
+  /** The fixed-sentence version, with placeholders (fixedSections(facts)). */
+  fixed: TrendSections;
+  selection: NeedsChangeSelection[];
+  approvedCards: ApprovedCardRef[];
+};
+
+export const SUMMARY_MAX_WORDS = 80;
+export const ITEM_TEXT_MAX_WORDS = 60;
+export const TITLE_MAX_WORDS = 8;
+export const TITLE_MAX_CHARS = 60;
+export const TIMES_TEXT_MAX_WORDS = 50;
+const TEXT_MAX_CHARS = 700;
+
+const NUMBER_WORDS: Record<string, number> = {
+  zero: 0,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  twice: 2,
+};
+const SUPPORT_WORDS =
+  /\b(?:support|assistance|assist|independen\w*|cues?|help(?:ed)? with)\b/i;
+const PLACEHOLDER = /\{([^{}]*)\}/g;
+const BAND_WORDS = {
+  morning: /\bmornings?\b/i,
+  afternoon: /\bafternoons?\b/i,
+  evening: /\bevenings?\b/i,
+};
+
+const isObj = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const isStrArray = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every((x) => typeof x === "string");
+const words = (t: string) => t.trim().split(/\s+/).filter(Boolean).length;
+
+/** Every entry id in the facts. */
+export function factEntryIds(facts: WeekFacts): Set<string> {
+  return new Set([
+    ...facts.tasks.flatMap((t) => t.days.flatMap((d) => d.entryIds)),
+    ...facts.moments.map((m) => m.entryId),
+    ...facts.carriedOver.map((c) => c.entryId),
+  ]);
+}
+
+/** Every task key a placeholder may name. */
+export function factTaskKeys(facts: WeekFacts): Set<string> {
+  return new Set([
+    ...facts.tasks.map((t) => t.taskKey),
+    ...facts.carriedOver.map((c) => c.taskKey),
+  ]);
+}
+
+/** The numbers code can derive from the facts; any number in AI text must be one of them. */
+export function allowedNumbers(
+  facts: WeekFacts,
+  fixed: TrendSections,
+  selection: NeedsChangeSelection[],
+): Set<number> {
+  const n = new Set<number>([0, 1, facts.period.days]);
+  const add = (...xs: number[]) => xs.forEach((x) => n.add(x));
+  const allDays = facts.tasks.flatMap((t) => t.days);
+  add(
+    facts.tasks.length,
+    allDays.length,
+    allDays.filter((d) => d.completed).length,
+    allDays.filter((d) => d.notDone).length,
+    allDays.filter((d) => d.ownChoice).length,
+    allDays.filter((d) => d.ownChoice && !d.completed).length,
+  );
+  for (const t of facts.tasks)
+    add(
+      t.days.length,
+      t.days.filter((d) => d.completed).length,
+      t.days.filter((d) => d.notDone).length,
+      t.days.filter((d) => d.ownChoice).length,
+    );
+  const kinds = ["good", "hard", "other"] as const;
+  add(facts.moments.length);
+  for (const k of kinds) add(facts.moments.filter((m) => m.kind === k).length);
+  add(
+    facts.moments.filter((m) => m.tipTried).length,
+    facts.moments.filter(
+      (m) =>
+        m.kind === "hard" && m.tipTried && m.outcome === "more_comfortable",
+    ).length,
+  );
+  add(
+    facts.carriedOver.length,
+    facts.carriedOver.filter((c) => c.openAtEnd).length,
+  );
+  for (const b of timeBands(facts).bands)
+    add(b.good, b.hard, b.notDone, b.good + b.hard + b.notDone);
+  add(selection.length);
+  for (const s of selection)
+    add(s.notDoneDays, s.recordedDays, s.completedDays);
+  // Anything the fixed sentences say, they derived from the facts.
+  const texts: string[] = [];
+  if (fixed.summary.status === "ok") texts.push(fixed.summary.text);
+  if (fixed.wentWell.status === "ok")
+    texts.push(...fixed.wentWell.items.map((i) => i.text));
+  if (fixed.needsChange.status === "ok")
+    texts.push(
+      ...fixed.needsChange.items.flatMap((i) => [
+        i.text,
+        i.suggestion?.text ?? "",
+      ]),
+    );
+  for (const t of texts)
+    for (const m of t.replace(PLACEHOLDER, " ").matchAll(/\d+/g))
+      n.add(Number(m[0]));
+  return n;
+}
+
+type TextLimits = { maxWords: number; maxChars?: number };
+
+/** One AI text: null when it passes, else a short reason code. */
+export function checkAiText(
+  value: unknown,
+  limits: TextLimits,
+  ctx: { taskKeys: Set<string>; numbers: Set<number> },
+): string | null {
+  if (typeof value !== "string") return "not_text";
+  const text = value.trim();
+  if (!text) return "empty";
+  if (text.length > (limits.maxChars ?? TEXT_MAX_CHARS)) return "too_long";
+  if (words(text) > limits.maxWords) return "too_many_words";
+  // Control characters (including new lines) and markup are not plain sentences.
+  if (/[\u0000-\u001f\u007f<>]/.test(text)) return "markup";
+  for (const [, inner] of text.matchAll(PLACEHOLDER)) {
+    if (inner === "person") continue;
+    const m = /^task:([a-z0-9_]+)$/.exec(inner);
+    if (!m || !ctx.taskKeys.has(m[1])) return "placeholder";
+  }
+  const plain = text.replace(PLACEHOLDER, " ");
+  if (/[{}]/.test(plain)) return "placeholder";
+  const hit =
+    firstPatternMatch(plain, AI_OUTPUT_PATTERNS) ??
+    firstPatternMatch(plain, TRENDS_OUTPUT_PATTERNS);
+  if (hit) return `pattern:${hit}`;
+  const digits = [...plain.matchAll(/\d+/g)].map((m) => Number(m[0]));
+  const spelled = [...plain.toLowerCase().matchAll(/\b[a-z]+\b/g)]
+    .map((m) => NUMBER_WORDS[m[0]])
+    .filter((x): x is number => x !== undefined);
+  if ([...digits, ...spelled].some((x) => !ctx.numbers.has(x))) return "number";
+  // R4.9, R8.18: no support-level counts across tasks. A sentence with a support word and a
+  // number must be about one named task.
+  for (const sentence of text.split(/(?<=[.!?])\s+/)) {
+    const bare = sentence.replace(PLACEHOLDER, " ");
+    const hasNumber =
+      /\d/.test(bare) ||
+      [...bare.toLowerCase().matchAll(/\b[a-z]+\b/g)].some(
+        (m) => NUMBER_WORDS[m[0]] !== undefined,
+      );
+    const tasksNamed = new Set(
+      [...sentence.matchAll(/\{task:([a-z0-9_]+)\}/g)].map((m) => m[1]),
+    ).size;
+    if (SUPPORT_WORDS.test(bare) && hasNumber && tasksNamed !== 1)
+      return "support_count";
+  }
+  return null;
+}
+
+const subsetOf = (xs: string[], allowed: Set<string>) =>
+  xs.every((x) => allowed.has(x));
+
+export function validateTrendOutput(
+  raw: unknown,
+  ctx: ValidationContext,
+): TrendValidation {
+  const output: ValidTrendOutput = {
+    summary: null,
+    went_well: null,
+    needs_change: null,
+    times_of_day: null,
+  };
+  const rejected: TrendValidation["rejected"] = {};
+  if (!isObj(raw)) {
+    for (const k of [
+      "summary",
+      "wentWell",
+      "needsChange",
+      "timesOfDay",
+    ] as const)
+      rejected[k] = "shape";
+    return { output, rejected };
+  }
+  const { facts, fixed, selection, approvedCards } = ctx;
+  const allIds = factEntryIds(facts);
+  const t = {
+    taskKeys: factTaskKeys(facts),
+    numbers: allowedNumbers(facts, fixed, selection),
+  };
+
+  // ---- The week in short ----
+  if (fixed.summary.status !== "ok") rejected.summary = "not_enough";
+  else {
+    const why = checkAiText(raw.summary, { maxWords: SUMMARY_MAX_WORDS }, t);
+    if (why) rejected.summary = why;
+    else output.summary = (raw.summary as string).trim();
+  }
+
+  // ---- What went well ----
+  const wentWell = (): string | AiWentWellOut[] => {
+    if (fixed.wentWell.status !== "ok") return "not_enough";
+    const list = raw.went_well;
+    if (!Array.isArray(list)) return "shape";
+    if (list.length > TREND_ITEMS_MAX) return "too_many_items";
+    const candidates = new Map(
+      fixed.wentWell.items.map((i) => [i.key, new Set(i.entryIds)]),
+    );
+    // Nothing to word: the fixed version stays (it says nothing stood out).
+    if (candidates.size === 0)
+      return list.length === 0 ? "empty" : "unknown_item";
+    if (list.length === 0) return "empty";
+    const seen = new Set<string>();
+    const out: AiWentWellOut[] = [];
+    for (const item of list) {
+      if (
+        !isObj(item) ||
+        typeof item.key !== "string" ||
+        !isStrArray(item.entry_ids)
+      )
+        return "shape";
+      const allowed = candidates.get(item.key);
+      if (!allowed || seen.has(item.key)) return "unknown_item";
+      seen.add(item.key);
+      if (
+        !subsetOf(item.entry_ids, allIds) ||
+        !subsetOf(item.entry_ids, allowed)
+      )
+        return "entry_id";
+      const why =
+        checkAiText(
+          item.title,
+          { maxWords: TITLE_MAX_WORDS, maxChars: TITLE_MAX_CHARS },
+          t,
+        ) ?? checkAiText(item.text, { maxWords: ITEM_TEXT_MAX_WORDS }, t);
+      if (why) return why;
+      out.push({
+        key: item.key,
+        title: (item.title as string).trim(),
+        text: (item.text as string).trim(),
+        entry_ids: [...item.entry_ids],
+      });
+    }
+    return out;
+  };
+  const ww = wentWell();
+  if (typeof ww === "string") rejected.wentWell = ww;
+  else output.went_well = ww;
+
+  // ---- What might need a change ----
+  const needsChange = (): string | AiNeedsChangeOut[] => {
+    if (fixed.needsChange.status !== "ok") return "not_enough";
+    const list = raw.needs_change;
+    if (!Array.isArray(list)) return "shape";
+    if (list.length > TREND_ITEMS_MAX) return "too_many_items";
+    const selected = new Map(selection.map((s) => [s.taskKey, s]));
+    if (selected.size === 0)
+      return list.length === 0 ? "empty" : "unknown_item";
+    // Every selected item, once: a dropped item would hide a real change (R8.12).
+    if (list.length !== selected.size) return "items_differ";
+    const cards = new Set(approvedCards.map((c) => c.id));
+    const seen = new Set<string>();
+    const out: AiNeedsChangeOut[] = [];
+    for (const item of list) {
+      if (
+        !isObj(item) ||
+        typeof item.task_key !== "string" ||
+        !isStrArray(item.entry_ids) ||
+        !("suggestion" in item)
+      )
+        return "shape";
+      const s = selected.get(item.task_key);
+      if (!s || seen.has(item.task_key)) return "items_differ";
+      seen.add(item.task_key);
+      if (
+        !subsetOf(item.entry_ids, allIds) ||
+        !subsetOf(item.entry_ids, new Set(s.entryIds))
+      )
+        return "entry_id";
+      const why =
+        checkAiText(
+          item.title,
+          { maxWords: TITLE_MAX_WORDS, maxChars: TITLE_MAX_CHARS },
+          t,
+        ) ?? checkAiText(item.text, { maxWords: ITEM_TEXT_MAX_WORDS }, t);
+      if (why) return why;
+      const own = `{task:${s.taskKey}}`;
+      if (!`${item.title} ${item.text}`.includes(own)) return "task_not_named";
+      let suggestion: AiSuggestionOut | null = null;
+      if (item.suggestion !== null) {
+        const sg = item.suggestion;
+        if (!isObj(sg) || typeof sg.source !== "string") return "shape";
+        if (s.noSuggestion) return "suggestion_not_allowed";
+        if (sg.source === "own_pattern") {
+          if (s.completedDays === 0) return "suggestion_source";
+        } else if (!cards.has(sg.source)) return "suggestion_source";
+        const sWhy = checkAiText(sg.text, { maxWords: ITEM_TEXT_MAX_WORDS }, t);
+        if (sWhy) return sWhy;
+        suggestion = { text: (sg.text as string).trim(), source: sg.source };
+      }
+      out.push({
+        task_key: item.task_key,
+        title: (item.title as string).trim(),
+        text: (item.text as string).trim(),
+        entry_ids: [...item.entry_ids],
+        suggestion,
+      });
+    }
+    return out;
+  };
+  const nc = needsChange();
+  if (typeof nc === "string") rejected.needsChange = nc;
+  else output.needs_change = nc;
+
+  // ---- Times of day ----
+  if (fixed.timesOfDay.status !== "ok") rejected.timesOfDay = "not_enough";
+  else {
+    const td = raw.times_of_day;
+    const text = isObj(td) ? td.text : undefined;
+    const why = checkAiText(text, { maxWords: TIMES_TEXT_MAX_WORDS }, t);
+    const busiest = fixed.timesOfDay.busiest;
+    if (why) rejected.timesOfDay = why;
+    else if (busiest && !BAND_WORDS[busiest].test(text as string))
+      rejected.timesOfDay = "busiest_not_named";
+    else output.times_of_day = { text: (text as string).trim() };
+  }
+
+  return { output, rejected };
+}
+
+/**
+ * The sections with the AI text put in where it passed. Everything else is the fixed version.
+ * The result keeps its placeholders; `fillTrendSections()` adds the names afterwards.
+ */
+export function applyTrendOutput(
+  fixed: TrendSections,
+  valid: ValidTrendOutput,
+  approvedCards: ApprovedCardRef[],
+): TrendSections {
+  const out: TrendSections = {
+    ...fixed,
+    sectionSources: { ...fixed.sectionSources },
+  };
+  if (valid.summary !== null && fixed.summary.status === "ok") {
+    out.summary = { ...fixed.summary, text: valid.summary };
+    out.sectionSources.summary = "ai";
+  }
+  if (
+    valid.went_well &&
+    valid.went_well.length > 0 &&
+    fixed.wentWell.status === "ok"
+  ) {
+    const byKey = new Map(fixed.wentWell.items.map((i) => [i.key, i]));
+    const items: TrendItem[] = valid.went_well.flatMap((a) => {
+      const f = byKey.get(a.key);
+      return f ? [{ ...f, title: a.title, text: a.text }] : [];
+    });
+    out.wentWell = {
+      status: "ok",
+      entryIds: items.flatMap((i) => i.entryIds),
+      items,
+    };
+    out.sectionSources.wentWell = "ai";
+  }
+  if (
+    valid.needs_change &&
+    valid.needs_change.length > 0 &&
+    fixed.needsChange.status === "ok"
+  ) {
+    const byKey = new Map(valid.needs_change.map((a) => [a.task_key, a]));
+    const titles = new Map(approvedCards.map((c) => [c.id, c.title]));
+    const suggestionOf = (
+      a: AiNeedsChangeOut,
+      f: NeedsChangeItem,
+    ): TrendSuggestion | null => {
+      if (!a.suggestion || f.noSuggestion) return null;
+      if (a.suggestion.source === "own_pattern")
+        return { text: a.suggestion.text, source: { kind: "own_pattern" } };
+      const title = titles.get(a.suggestion.source);
+      return title
+        ? {
+            text: a.suggestion.text,
+            source: { kind: "card", cardId: a.suggestion.source, title },
+          }
+        : null;
+    };
+    // Only when the AI worded every item; otherwise the fixed version stays.
+    if (
+      fixed.needsChange.items.every((f) => byKey.has(f.key)) &&
+      byKey.size === fixed.needsChange.items.length
+    ) {
+      const items: NeedsChangeItem[] = fixed.needsChange.items.map((f) => {
+        const a = byKey.get(f.key)!;
+        return {
+          ...f,
+          title: a.title,
+          text: a.text,
+          suggestion: suggestionOf(a, f),
+        };
+      });
+      out.needsChange = { ...fixed.needsChange, items };
+      out.sectionSources.needsChange = "ai";
+    }
+  }
+  if (valid.times_of_day && fixed.timesOfDay.status === "ok") {
+    out.timesOfDay = { ...fixed.timesOfDay, text: valid.times_of_day.text };
+    out.sectionSources.timesOfDay = "ai";
+  }
+  out.source = Object.values(out.sectionSources).includes("ai")
+    ? "ai"
+    : "fixed";
+  return out;
+}

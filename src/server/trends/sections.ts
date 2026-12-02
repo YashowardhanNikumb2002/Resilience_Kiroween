@@ -12,7 +12,8 @@ import { selectNeedsChange } from "./select";
 /**
  * The sections of the Trends screen, in one shape for both versions (task 5.2, R8.14 to R8.19):
  * - `source: "fixed"`: fixed sentences built here from the facts (R8.19). Built in this task.
- * - `source: "ai"`: the same shape from the AI call after its validator (task 5.3, not built).
+ * - `source: "ai"`: the same shape from the AI call after its validator (task 5.3,
+ *   `week-summary.ts` and `validate.ts`).
  * The screen renders whichever it gets, and shows the "Written by AI" chip and the AI label only
  * for `"ai"`. Numbers that decide what shows (minimums, the items to change, the time-of-day
  * counts) always come from code, never from the model.
@@ -52,8 +53,23 @@ export type TimeBand = {
   notDone: number;
   entryIds: string[];
 };
+export type TrendSectionKey =
+  "summary" | "wentWell" | "needsChange" | "timesOfDay";
+export const TREND_SECTION_KEYS: readonly TrendSectionKey[] = [
+  "summary",
+  "wentWell",
+  "needsChange",
+  "timesOfDay",
+];
 export type TrendSections = {
+  /** "ai" when at least one section has AI text (task 5.3); see `sectionSources`. */
   source: TrendSource;
+  /**
+   * Who wrote each section. The AI validator checks each section on its own, so one section can
+   * fall back to the fixed sentences while the others keep the AI text. The screen shows the AI
+   * chip and label only on a section marked "ai".
+   */
+  sectionSources: Record<TrendSectionKey, TrendSource>;
   summary: SectionState<{ text: string }>;
   wentWell: SectionState<{ items: TrendItem[] }>;
   needsChange: SectionState<{ items: NeedsChangeItem[] }>;
@@ -276,7 +292,19 @@ export function fixedSections(facts: WeekFacts): TrendSections {
       }
     : { status: "not_enough" };
 
-  return { source: "fixed", summary, wentWell, needsChange, timesOfDay };
+  return {
+    source: "fixed",
+    sectionSources: {
+      summary: "fixed",
+      wentWell: "fixed",
+      needsChange: "fixed",
+      timesOfDay: "fixed",
+    },
+    summary,
+    wentWell,
+    needsChange,
+    timesOfDay,
+  };
 }
 
 /** Puts the preferred name and the task names into the text, after it is built or validated. */
@@ -339,6 +367,7 @@ export function fillTrendSections(
   const { summary, wentWell, needsChange, timesOfDay } = sections;
   return {
     source: sections.source,
+    sectionSources: sections.sectionSources,
     summary:
       summary.status === "ok" ? { ...summary, text: f(summary.text) } : summary,
     wentWell:
