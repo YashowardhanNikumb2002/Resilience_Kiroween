@@ -1,5 +1,6 @@
 import "server-only";
 import { LABELS } from "@/content/standard-texts";
+import { TASK_LABELS } from "@/content/task-labels";
 
 /**
  * Task 2.2: input checks for POST /api/tasks/entries, and the mapping from database errors to
@@ -11,7 +12,9 @@ import { LABELS } from "@/content/standard-texts";
 const STATUSES = Object.keys(LABELS.taskStatus);
 const SUPPORT_LEVELS = Object.keys(LABELS.supportLevel);
 const MED_ENTRY_TYPES = Object.keys(LABELS.medicationEntryType);
-const DOSE_CONCERN_KINDS = ["unsure", "missed", "double"];
+// The kinds the screen offers, so the screen and this check always match (review on #129). The
+// database checks the same three again (task_entries_concern_kind_check, save_task_entry()).
+const DOSE_CONCERN_KINDS = Object.keys(TASK_LABELS.doseConcern);
 const NOT_DONE_CHOICES = Object.keys(LABELS.notDoneChoice);
 const SUPPORT_LEVEL_STATUSES = ["completed", "needs_follow_up"];
 const NOT_DONE_STATUSES = [
