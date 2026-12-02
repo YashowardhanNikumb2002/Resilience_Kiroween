@@ -1,0 +1,4 @@
+### 2026-12-02 · Suchith · #115: refuse a diagnosis or a stage when a care-team item is added
+- Asked Kiro to fix blocking point 2 of Yash's review on #115: "moderate dementia" was accepted as a care-team item and then refused at Confirm, with no way to edit it there. Kiro read the add function (`074000`) and the task trigger (`076000`) to find the gap: adding checked only medication words.
+- Kiro proposed a small trigger on `clinician_recommendations` (`20261201079000`) that reuses `mentions_diagnosis()`, instead of copying `add_clinician_recommendation()` again (#131). It also added a draft help line, "No diagnosis or stage.", for Nishita to approve, and two database tests.
+- Checked: the trigger alone, in a rolled-back transaction on the local database (diagnosis refused on insert and on update, ordinary text and unrelated updates pass). The new tests were not run: that database lacks this stack's other migrations, so CI is the first run.

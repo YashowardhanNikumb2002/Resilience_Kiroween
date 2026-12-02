@@ -58,7 +58,9 @@ export const RECOMMENDATION_LABELS = {
   titleLabel: "Name of the item",
   titleHelp: "A short name, for example “Walk after lunch”.",
   detailsLabel: "Details (optional)",
-  detailsHelp: "Write what the care team said, in their words if you can.",
+  // Draft for Nishita (review on #115): the details go onto the task, so a diagnosis or a stage is refused.
+  detailsHelp:
+    "Write what the care team said, in their words if you can. No diagnosis or stage.",
   byLabel: "Recommended by (name or office)",
   onLabel: "Date recommended",
   addButton: "Add an item",
