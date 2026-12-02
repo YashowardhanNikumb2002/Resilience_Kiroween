@@ -15,12 +15,13 @@ The screen shows descriptive trends of what caregivers recorded (R8). "Progress"
 - The tab label in `src/content/ui-labels.ts` (`NAV_ITEMS`).
 - The tab list in `design.md` (navigation lines, OD-45).
 - The OD-45 row in `requirements.md`.
+- On the owner's access settings screen, the heading of the "Can see trends" switch (was "Progress") and its help line, now "They can open the Trends screen." (was "They can open the progress overview."). Suchith's review: the owner would otherwise see "Trends" in the bar and "Progress" here. Both are drafts for Nishita.
 
 ## What does not change
 
 - The route stays `/progress`, and the icon name stays `progress`. No link breaks.
 - Requirement 8 keeps its name.
-- The screen's own heading and tile wording are not part of this decision. If Nishita wants them to read "Trends" too, that goes through the wording review.
+- The Trends screen's own heading and tile wording are not part of this decision. If Nishita wants them to read "Trends" too, that goes through the wording review.
 - Who sees the tab (owner, and members with "Can see trends") is unchanged.
 
 ## Not verified
