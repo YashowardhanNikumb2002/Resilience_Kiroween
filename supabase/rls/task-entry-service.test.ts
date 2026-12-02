@@ -764,6 +764,64 @@ describe("the kind of dose concern is saved (task 2.10, R4.13)", () => {
     );
     expect(r.error?.hint).toBe("dose_concern_kind_invalid");
   });
+  it("an older row (a concern saved before the kind existed) still passes the table rule", async () => {
+    const clientId = randomUUID();
+    const saved = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      medArgs({ p_client_id: clientId, p_medication_concern: true }),
+    );
+    expect(saved.error).toBeNull();
+    // What a row written before the column existed looks like: a concern, and no kind.
+    await db.query(
+      "update public.task_entries set medication_concern_kind = null where client_id = $1 and circle_id = $2",
+      [clientId, circle.circleId],
+    );
+    expect(await stored(clientId)).toEqual({
+      medication_concern: true,
+      medication_concern_kind: null,
+    });
+  });
+  it("a professional helper saves a kind on their own entry, and cannot change another person's", async () => {
+    const own = randomUUID();
+    const mine = await rpc(
+      "professionalHelper",
+      "save_task_entry",
+      medArgs({
+        p_client_id: own,
+        p_medication_concern: true,
+        p_medication_concern_kind: "double",
+      }),
+    );
+    expect(mine.error).toBeNull();
+    expect(await stored(own)).toEqual({
+      medication_concern: true,
+      medication_concern_kind: "double",
+    });
+    const theirs = randomUUID();
+    const family = await rpc(
+      "familyCaregiver",
+      "save_task_entry",
+      medArgs({
+        p_client_id: theirs,
+        p_medication_concern: true,
+        p_medication_concern_kind: "unsure",
+      }),
+    );
+    expect(family.error).toBeNull();
+    const edit = await rpc(
+      "professionalHelper",
+      "save_task_entry",
+      medArgs({
+        p_client_id: theirs,
+        p_expected_version: family.data.version,
+        p_medication_concern: true,
+        p_medication_concern_kind: "missed",
+      }),
+    );
+    expect(edit.error?.message).toBe("You don't have access.");
+    expect((await stored(theirs)).medication_concern_kind).toBe("unsure");
+  });
   it("the table refuses a kind without a concern, even for a direct write", async () => {
     // Its own entry with a concern, so the direct write always has a row to try (review on #129:
     // picking "the first row with a concern" matched nothing when no earlier test had made one).
