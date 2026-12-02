@@ -136,6 +136,23 @@ input[type="checkbox"]:disabled {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+/* The urgent safety notice in Log a moment pulses twice in about one second, once, and stays red
+   (R14.6, R17.2). Two pulses a second is under the three-flash limit (WCAG 2.3.1). Reduced motion
+   removes it (rule below). */
+@keyframes notice-pulse {
+  0%,
+  50%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--urgent), transparent 55%);
+  }
+  25%,
+  75% {
+    box-shadow: 0 0 0 0.5rem color-mix(in srgb, var(--urgent), transparent 55%);
+  }
+}
+@utility notice-pulse {
+  animation: notice-pulse 1s ease-in-out 1;
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -289,3 +289,48 @@ describe("the library import (task 4.2)", () => {
     ).rejects.toThrow(/Refused/);
   });
 });
+
+describe("moment buttons that show a card's tips (task 3.3, match_tags)", () => {
+  it("imports Nishita's mapping, and the same file again changes nothing", async () => {
+    await run(write("tags.json", approvedCopy()));
+    const { rows } = await db.query(
+      "select slug, match_tags from public.scenario_cards where cardinality(match_tags) > 0 order by slug",
+    );
+    expect(rows).toEqual([
+      { slug: "a-declined-task", match_tags: ["distress_during_hygiene"] },
+      {
+        slug: "asks-the-same-question-again",
+        match_tags: ["repeated_questions"],
+      },
+      {
+        slug: "restless-late-in-the-day",
+        match_tags: ["sleep_or_late_day_changes"],
+      },
+      { slug: "wants-to-go-out", match_tags: ["wandering_or_exit_seeking"] },
+    ]);
+    const again = await run(write("tags.json", approvedCopy()));
+    expect(again.changed).toBe(0);
+  });
+  it("a changed tag list bumps the card's version; a tag not on the list is refused", async () => {
+    const lib = approvedCopy();
+    const card = lib.scenario_cards.find((c) => c.slug === "wants-to-go-out")!;
+    const before = (
+      await db.query(
+        "select version from public.scenario_cards where slug = 'wants-to-go-out'",
+      )
+    ).rows[0].version as number;
+    (card as unknown as { match_tags: string[] }).match_tags = [
+      "wandering_or_exit_seeking",
+      "agitation",
+    ];
+    expect((await run(write("tags2.json", lib))).changed).toBe(1);
+    const after = (
+      await db.query(
+        "select version from public.scenario_cards where slug = 'wants-to-go-out'",
+      )
+    ).rows[0].version as number;
+    expect(after).toBe(before + 1);
+    (card as unknown as { match_tags: string[] }).match_tags = ["not_a_tag"];
+    await expect(run(write("tags3.json", lib))).rejects.toThrow();
+  });
+});

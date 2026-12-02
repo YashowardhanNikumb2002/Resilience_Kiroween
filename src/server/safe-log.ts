@@ -26,6 +26,9 @@ export const LOG_ROUTES = [
   "/api/auth/after-sign-in",
   "/api/tasks/entries",
   "/api/guidance",
+  "/api/moments",
+  "/api/moments/details",
+  "/api/moments/tip",
 ] as const;
 
 /** Error codes (design, Error Handling, E-1 to E-9). */
