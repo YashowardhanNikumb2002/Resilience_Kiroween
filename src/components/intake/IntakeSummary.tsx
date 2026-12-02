@@ -7,6 +7,7 @@ import {
   SITUATION_OPTIONS,
   type IntakeSectionKey,
 } from "@/content/intake-labels";
+import { stepOneSectionClosed } from "@/lib/intake-essentials";
 import type { IntakeForm } from "@/lib/intake-types";
 type Task = {
   name: string;
@@ -63,13 +64,10 @@ export function IntakeSummary({
   // "Not answered" once. Step 1 and step 2 are listed apart, as on the intake list (review on #113).
   // Once step 1 is sent, its sections cannot be opened from the intake: their details are changed
   // on the profile screen (task 2.9; the database refuses the save too).
-  const essentialsDone = ESSENTIAL_SECTIONS.every(
-    (k) => forms[k].status === "submitted" || forms[k].status === "reviewed",
-  );
   const sectionCard = (key: IntakeSectionKey) => {
     const def = INTAKE_SECTIONS[key];
     const form = forms[key];
-    const locked = essentialsDone && ESSENTIAL_SECTIONS.includes(key);
+    const locked = stepOneSectionClosed(forms, key);
     const answers = form.answers;
     const fields = isObject(answers.fields) ? answers.fields : {};
     const picked = Array.isArray(answers.situations)

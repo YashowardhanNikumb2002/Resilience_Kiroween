@@ -4,6 +4,7 @@ import { AvailabilityPrompt } from "@/components/today/AvailabilityPrompt";
 import { IntakePrompt } from "@/components/today/IntakePrompt";
 import { TodaySummary } from "@/components/today/TodaySummary";
 import { UI_LABELS } from "@/content/ui-labels";
+import { todayReminders } from "@/lib/today-reminders";
 import { loadIntakeProgress, loadMyAvailability } from "@/server/intake";
 import { loadMyCircle } from "@/server/my-circle";
 import { loadDayPlan } from "@/server/today-plan";
@@ -57,11 +58,20 @@ export default async function TodayPage({
           They stay below the shift start section: carried-over items show first (R5.2).
           "Finish setting up" comes first, then availability (Suchith, 2026-12-01). Nishita has not
           approved this order yet. Both are reminders only and block nothing. */}
-      {/* Step 1 has the bar at the top of every screen. This card is the step 2 reminder. */}
-      {progress && progress.essentialsDone && !progress.laterDone ? (
-        <IntakePrompt essentialsDone />
-      ) : null}
-      {needsAvailability ? <AvailabilityPrompt /> : null}
+      {/* Step 1 has the bar at the top of every screen. "Finish setting up" is the step 2
+          reminder. The order lives in todayReminders(), which has its own test. */}
+      {todayReminders({
+        stepTwoOpen: Boolean(
+          progress && progress.essentialsDone && !progress.laterDone,
+        ),
+        needsAvailability,
+      }).map((r) =>
+        r === "finishSetup" ? (
+          <IntakePrompt key={r} essentialsDone />
+        ) : (
+          <AvailabilityPrompt key={r} />
+        ),
+      )}
       {plan ? <TodaySummary plan={plan} /> : <OwnerNotice kind="error" />}
     </div>
   );
