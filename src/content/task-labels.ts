@@ -34,6 +34,9 @@ export const TASK_LABELS = {
   sheetNote: "Note (optional)",
   sheetMedType: "What are you recording?",
   doseConcernTitle: "Dose concern",
+  // Draft for Nishita (review on #129): the choice that clears a dose concern. The three kinds
+  // below are one choice, so they are radio buttons with this as the "none" option.
+  doseConcernNone: "No concern about a dose",
   doseConcern: {
     unsure: "I am unsure about a dose",
     missed: "A dose may have been missed",

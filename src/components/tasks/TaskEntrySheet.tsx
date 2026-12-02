@@ -15,6 +15,7 @@ import type { CareContact, PlanEntry, PlanTask } from "@/server/today-plan";
 import { MedicationUncertaintyNotice } from "./MedicationUncertaintyNotice";
 import { draftKey, readDraft, removeDraft, writeDraft } from "./taskDrafts";
 import {
+  DoseConcernPicker,
   MedicationEntryTypePicker,
   NotDoneChoices,
   StatusPicker,
@@ -272,30 +273,16 @@ export function TaskEntrySheet({
                   onChange={(k) => set({ medEntryType: k })}
                 />
               ) : null}
-              <fieldset className="flex flex-col">
-                <legend className="font-medium">
-                  {TASK_LABELS.doseConcernTitle}
-                </legend>
-                {Object.entries(TASK_LABELS.doseConcern).map(([key, label]) => (
-                  <label key={key} className="flex min-h-11 items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={
-                        form.medicationConcern &&
-                        (form.medicationConcernKind ?? "unsure") === key
-                      }
-                      onChange={(e) =>
-                        set({
-                          medicationConcern: e.target.checked,
-                          medicationConcernKind: e.target.checked ? key : null,
-                        })
-                      }
-                      className="size-5 shrink-0"
-                    />
-                    <span className="font-medium">{label}</span>
-                  </label>
-                ))}
-              </fieldset>
+              <DoseConcernPicker
+                concern={form.medicationConcern}
+                kind={form.medicationConcernKind ?? null}
+                onChange={({ concern, kind }) =>
+                  set({
+                    medicationConcern: concern,
+                    medicationConcernKind: kind,
+                  })
+                }
+              />
               {form.medicationConcern ? (
                 <MedicationUncertaintyNotice contacts={contacts} />
               ) : null}
