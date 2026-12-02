@@ -1,6 +1,7 @@
 import { SignInForm } from "@/components/auth/SignInForm";
 import { BrandMark } from "@/components/shell/BrandMark";
-import { AUTH_LABELS } from "@/content/ui-labels";
+import Link from "next/link";
+import { AUTH_LABELS, OWNER_SIGNUP_LABELS } from "@/content/ui-labels";
 import { safeReturnTo } from "@/server/route-guard";
 // Public page (see PUBLIC in src/server/route-guard.ts). The proxy sends signed-out people here
 // with ?returnTo=<page they wanted>. Only same-site paths are kept (safeReturnTo).
@@ -13,6 +14,7 @@ export default async function SignInPage({
     : params.returnTo;
   const returnTo = safeReturnTo(raw);
   const expired = params.expired === "1";
+  const signUpOpen = process.env.OWNER_SIGNUP_ENABLED === "true";
   return (
     <div className="flex flex-col gap-6 pt-1">
       <div className="flex flex-col items-center gap-3 text-center">
@@ -34,6 +36,19 @@ export default async function SignInPage({
         </div>
         <SignInForm returnTo={returnTo} sessionExpired={expired} />
       </section>
+      {/* Owner sign-up (task 1.4b, OD-40) is off unless OWNER_SIGNUP_ENABLED is "true", the same
+          switch as /sign-up, so the link never leads to a page that is not found. */}
+      {signUpOpen ? (
+        <p className="text-base text-muted">
+          {OWNER_SIGNUP_LABELS.noAccount}{" "}
+          <Link
+            href="/sign-up"
+            className="inline-flex min-h-11 items-center font-semibold text-primary underline"
+          >
+            {OWNER_SIGNUP_LABELS.startLink}
+          </Link>
+        </p>
+      ) : null}
       <aside className="rounded-2xl border border-dashed border-primary bg-accentbg p-4">
         <p className="font-semibold">{AUTH_LABELS.invitedTitle}</p>
         <p>{AUTH_LABELS.invitedBody}</p>

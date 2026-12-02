@@ -198,6 +198,10 @@ export const OWNER_SIGNUP_LABELS = {
     "You already started a care circle with this account. Sign in to open it.",
   // The switch for owner sign-up is off (database hint owner_signup_off). Draft for Nishita.
   signUpNotOpen: "Starting a care circle is not open yet.",
+  // The sign-in page's link to /sign-up, shown only when OWNER_SIGNUP_ENABLED is "true". Draft for
+  // Nishita (OD-40).
+  noAccount: "Don't have an account?",
+  startLink: "Start a care circle",
   needsEmailConfirmation:
     "Your account was created. Open the sign-in page to continue.",
   haveAccount: "Already have an account?",
