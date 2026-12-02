@@ -312,6 +312,30 @@ describe("demo reset (task 1.10, R12.1 to R12.3)", () => {
     expect(lim.Noah).toBe("Cannot do overnights.");
     expect(lim.Ruth).toBe("Rests after lunch.");
   });
+  it("resets again after a handoff was submitted, and outside the reset a submitted handoff still cannot be deleted (task 6.4)", async () => {
+    const circleId = (await run(env)).circleId;
+    const { rows } = await db.query(
+      `insert into public.handoffs (circle_id, shift_id, client_id, status, submitted_at, signed_initials, signed_at,
+                                    created_by, updated_by, source_type)
+       select s.circle_id, s.id, gen_random_uuid(), 'submitted', now(), 'RU', now(), a.user_id, a.user_id, 'caregiver'
+         from public.shifts s join public.shift_assignments a on a.shift_id = s.id
+        where s.circle_id = $1 order by s.starts_at limit 1
+       returning id`,
+      [circleId],
+    );
+    // Outside reset_demo() the freeze still holds, even for the database owner.
+    await expect(
+      db.query("delete from public.handoffs where id = $1", [rows[0].id]),
+    ).rejects.toThrow(/A submitted handoff cannot be removed/);
+    // The next reset removes the old circle with its submitted handoff.
+    const next = (await run(env)).circleId;
+    expect(next).not.toBe(circleId);
+    const { rows: left } = await db.query(
+      "select count(*)::int as n from public.handoffs where id = $1",
+      [rows[0].id],
+    );
+    expect(left[0].n).toBe(0);
+  });
   it("on the seeded schedule a caregiver reads only their own shifts' tasks, and every shift's time block (R19.3)", async () => {
     const circleId = (await run(env)).circleId;
     const signIn = async (key: string) => {

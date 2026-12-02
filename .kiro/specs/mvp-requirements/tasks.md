@@ -502,6 +502,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-45
   - [ ] 6.4 Write the end-to-end tests (Yash, Suchith) **(required)**
     - Playwright flows at 360 px for J1 (golden path), J2 ("Stroll & Purpose") and J7 (Log a moment). Write each as a clear step list so it doubles as the demo-video script.
     - Done when: all three flows pass against the seeded demo.
+    - Status 2026-12-02 (Yash, with Kiro): **built, in review.** `e2e/` with `npm run test:e2e` (Playwright, 360 px). J1 steps 1 to 9, J2 (as far as the app goes) and J7, plus the Urgent notice, pass on the local stack. Caregiver A is whoever has a seeded shift open now. J1 step 10 is `fixme` until the Trends screen (5.2) exists. Not ticked until J1 also passes on the public URL.
     - _Requirements: NFR-12, HC-5_
 
   - [ ] 6.5 Deploy the demo and prepare judge access (Yash)
