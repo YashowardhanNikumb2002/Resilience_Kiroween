@@ -323,7 +323,7 @@ describe("deciding (R13.3, R13.4, R13.8, done-when)", () => {
       p_kind: "exercise",
       p_title: "Chair exercises",
     });
-    const { data, error } = await decide("familyCaregiver", r, "confirm", {
+    const { data, error } = await decide("owner", r, "confirm", {
       p_time_group: "morning",
       p_due_time: "10:30",
       p_valid_from: "2026-12-01",
