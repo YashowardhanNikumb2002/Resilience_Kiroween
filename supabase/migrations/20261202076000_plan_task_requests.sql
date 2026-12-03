@@ -173,6 +173,10 @@ begin
   if v_user is null or not public.has_role(p_circle_id, array['owner']::public.circle_role[]) then
     perform public.access_denied('not_owner');
   end if;
+  -- Locks in one order: the circle first, as save_routine_template() does, then the request. Two
+  -- decisions on one request, or a decision and a routine save, then wait for each other instead
+  -- of deadlocking, and the second decision sees the request already decided.
+  perform 1 from public.care_circles where id = p_circle_id for update;
   select * into v_r from public.plan_task_requests where id = p_id and circle_id = p_circle_id for update;
   if v_r.id is null then
     perform public.access_denied('no_request');
@@ -196,8 +200,6 @@ begin
       or (v_f ->> 'due_time')::time is distinct from v_r.due_time
       or (v_f ->> 'is_medication_related')::boolean <> v_r.is_medication_related
       or v_f ->> 'category' <> v_r.category::text;
-    -- Same lock as save_routine_template(), so a save and an approval cannot interleave.
-    perform 1 from public.care_circles where id = p_circle_id for update;
     select * into v_t from public.routine_templates
       where circle_id = p_circle_id and is_active for update;
     if v_t.id is null then

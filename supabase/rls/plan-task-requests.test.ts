@@ -287,6 +287,62 @@ describe("the owner decides", () => {
   });
 });
 
+describe("two decisions at the same moment", () => {
+  it("one request decided twice at once adds one task, and the other call is told it was decided", async () => {
+    const { id } = (await must("familyCaregiver", "request_plan_task", {
+      p_circle_id: circle.circleId,
+      p_task: { name: "Both at once", time_group: "morning" },
+    })) as { id: string };
+    const [a, b] = await Promise.all([
+      decide("owner", id, "approve"),
+      decide("owner", id, "approve"),
+    ]);
+    const errors = [a.error, b.error];
+    expect(errors.filter((e) => e === null).length).toBe(1);
+    expect(errors.find((e) => e !== null)?.hint).toBe("request_decided");
+    const { rows } = await db.query(
+      "select count(*)::int as n from public.task_definitions where template_id = $1 and name = 'Both at once'",
+      [template],
+    );
+    expect(rows[0].n).toBe(1);
+  });
+  it("an approval and a routine save at once both finish, and the save is refused only by its old version", async () => {
+    const { id } = (await must("familyCaregiver", "request_plan_task", {
+      p_circle_id: circle.circleId,
+      p_task: { name: "Next to a save", time_group: "evening" },
+    })) as { id: string };
+    const { rows: t } = await db.query(
+      "select version from public.routine_templates where id = $1",
+      [template],
+    );
+    const [approve, save] = await Promise.all([
+      decide("owner", id, "approve"),
+      rpc("owner", "save_routine_template", {
+        p_circle_id: circle.circleId,
+        p_template_id: template,
+        p_expected_version: t[0].version,
+        p_name: "Daily",
+        p_is_active: true,
+        p_tasks: (
+          await db.query(
+            "select id, name, time_group from public.task_definitions where template_id = $1 and is_active order by sort_order",
+            [template],
+          )
+        ).rows,
+      }),
+    ]);
+    // Whichever ran second either saw a moved version (the save) or ran after it (the approval).
+    // Neither deadlocks, and the new task is never switched off by the save.
+    expect(approve.error).toBeNull();
+    if (save.error) expect(save.error.hint).toBe("version_conflict");
+    const { rows } = await db.query(
+      "select is_active from public.task_definitions where template_id = $1 and name = 'Next to a save'",
+      [template],
+    );
+    expect(rows).toEqual([{ is_active: true }]);
+  });
+});
+
 describe("the routine save is the owner's only (R4.19, proposed)", () => {
   it("a member with the switch on cannot save the routine directly", async () => {
     for (const p of ["familyCaregiver", "professionalHelper"] as Persona[]) {
