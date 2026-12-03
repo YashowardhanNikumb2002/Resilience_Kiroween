@@ -736,7 +736,8 @@ function assertScreen(
     );
     for (const i of shown.needsChange.items) {
       const a = out.needs_change!.find((x) => x.task_key === i.key)!;
-      expect([i.title, i.text]).toEqual([a.title, a.text]);
+      // The title is always the task's own name from code; the text is the model's.
+      expect([i.title, i.text]).toEqual([`{task:${i.key}}`, a.text]);
       // The AI's suggestion when it gave one that passed; when it gave none, the fixed version's
       // (the caregivers' own pattern); never one on a no-suggestion item.
       const f = fixed.needsChange.items.find((x) => x.key === i.key)!;

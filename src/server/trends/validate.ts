@@ -864,9 +864,11 @@ export function applyTrendOutput(
       ...fixed.needsChange,
       items: fixed.needsChange.items.map((f) => {
         const a = byKey.get(f.key)!;
+        // The title stays code's: the task's own name (`{task:KEY}`), as in the fixed version.
+        // The model's titles were vague ("Afternoon task", "Another afternoon task"), so two
+        // cards could look the same (2026-12-02). The model words only the text.
         return {
           ...f,
-          title: a.title,
           text: a.text,
           suggestion: suggestionOf(a, f),
         };
