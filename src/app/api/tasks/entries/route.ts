@@ -13,6 +13,36 @@ import {
 // (E-4), and `expectedVersion` for an edit, so a stale edit gets 409 with the latest entry (E-5).
 // Responses never include database messages or the entry's notes in the log (P-4).
 const ROUTE = "/api/tasks/entries" as const;
+/**
+ * The caller's started shift that has not ended, or null. Read as the caller (row-level security
+ * applies). With two (a rare overlap), the one that started last.
+ */
+async function runningShiftId(
+  supabase: Awaited<ReturnType<typeof serverClient>>,
+  circleId: string,
+  userId: string,
+): Promise<string | null> {
+  const nowIso = new Date().toISOString();
+  const [shifts, mine] = await Promise.all([
+    supabase
+      .from("shifts")
+      .select("id, started_at")
+      .eq("circle_id", circleId)
+      .not("started_at", "is", null)
+      .gt("ends_at", nowIso)
+      .order("started_at", { ascending: false })
+      .limit(20),
+    supabase
+      .from("shift_assignments")
+      .select("shift_id")
+      .eq("circle_id", circleId)
+      .eq("user_id", userId),
+  ]);
+  if (shifts.error || mine.error) return null;
+  const own = new Set((mine.data ?? []).map((a) => a.shift_id as string));
+  const found = (shifts.data ?? []).find((s) => own.has(s.id as string));
+  return (found?.id as string | undefined) ?? null;
+}
 const NO_STORE = { "cache-control": "no-store" };
 
 export async function POST(request: Request): Promise<Response> {
@@ -77,9 +107,21 @@ export async function POST(request: Request): Promise<Response> {
       fieldErrors: parsed.fieldErrors,
     });
 
+  // A task recorded while the caller's own shift is running belongs to that shift, so the handoff
+  // lists it with its status and support level (R5.4, J1 step 8). The Tasks screen sends no shift.
+  const input = parsed.value.shiftId
+    ? parsed.value
+    : {
+        ...parsed.value,
+        shiftId: await runningShiftId(
+          supabase,
+          parsed.value.circleId,
+          auth.claims.sub,
+        ),
+      };
   const { data, error } = await supabase.rpc(
     "save_task_entry",
-    toRpcArgs(parsed.value),
+    toRpcArgs(input),
   );
   if (!error) {
     const saved = data as { id: string; version: number };

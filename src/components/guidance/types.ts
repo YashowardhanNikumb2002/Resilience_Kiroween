@@ -33,9 +33,7 @@ export type GuidanceAnswer = {
   responseMode: "card" | "no_match";
   escalationFirst: boolean;
   contextRefs: { table: "profile_fields"; id: string; field: string }[];
-};
-/** A scenario card the caregiver can pick (approved cards only, read under row-level security). */
-export type PickCard = {
-  scenarioKey: "outing_conflict" | "declined_task";
-  title: string;
+  /** Which rules turned the notice red (Log a moment marks a moment only for its own words). */
+  redFlagRuleIds?: string[];
+  builtInFlags?: string[];
 };

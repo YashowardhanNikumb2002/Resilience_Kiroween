@@ -58,6 +58,13 @@ export const STANDARD_TEXTS = {
     "R4.13, R8.1 carried-over medication items, S-4",
   ),
   generalGuidanceOnly: approved("General guidance only", "R7.8, OD-29"),
+  // R16.6 (task 3.12): the preparation task and the "Who is with me next" card are an idea being
+  // tested, never a claim that it reduces anxiety. Draft until Nishita approves the wording.
+  prepHypothesis: {
+    text: "This is an idea we are testing. No study has shown that it helps.",
+    source: "R16.6, design shift_prep_tasks",
+    status: "draft",
+  },
   // Shown when no approved card matches and the "no approved match" card is not approved yet (4.3).
   noApprovedMatch: {
     text: "No approved guidance matches this situation yet. Safety and escalation information is below.",
@@ -76,8 +83,10 @@ export const STANDARD_TEXTS = {
     "Ideas that could help. Tick any that fit, or add your own.",
     "R6.9, OD-21",
   ),
+  // Option (b), approved by Nishita on 2026-11-30 (blockers pack 2), for every place the four
+  // checks appear.
   fourChecksClinicianStep: approved(
-    "A new or sudden change means contacting the person's clinician.",
+    "If a change is new or sudden, contact the person's clinician.",
     "OD-21, literature review V2, design Guidance Design",
   ),
   careInstructionsSource: approved(
@@ -86,27 +95,46 @@ export const STANDARD_TEXTS = {
   ),
   carriedOverHeading: approved("Carried over", "R5.8, OD-27"),
   markReadButton: approved("I've read this", "R5.9, OD-27"),
-  // Task 4.5 (draft until Nishita approves). Neutral on purpose: a tip and what happened next
-  // are shown side by side, never as cause and result (R7.11, R14.8). No "worked", "result" or
-  // "effective" anywhere in this flow.
-  tipTriedButton: {
-    text: "I tried this",
-    source: "R14.8, design right-now screen",
+  // Draft until Nishita approves this exact text (review on #120): OD-38 (2026-11-25) approves having
+  // the line, and no decision record has its wording yet. Shown on the Today and Tasks screens
+  // (R4.16 names the day screen; Nishita to confirm both).
+  fewerTasksLine: {
+    text: "A day with fewer tasks done can still be a good day.",
+    source: "R4.16, OD-38",
     status: "draft",
   },
-  tipTriedLine: {
-    text: "You tried:",
-    source: "R7.11, design Turning guidance into an ABC entry",
+  // Task 4.5 and 3.3. Neutral on purpose: a tip and what happened next are shown side by side,
+  // never as cause and result (R7.11, R14.8). No "worked", "result" or "effective" in this flow.
+  // Approved by Nishita on 2026-11-30 (blockers pack 2). "Record what happened" and the
+  // "afterwards" prompt were dropped there: "Did it help?" covers them.
+  tipTriedButton: approved("I tried this", "R14.8, design Log a moment"),
+  tipTriedLine: approved(
+    "You tried:",
+    "R7.11, design Turning guidance into an ABC entry",
+  ),
+  // Log a moment (task 3.3, OD-44). Approved with R14.19 on 2026-11-29 and R14.17.
+  logMomentIntro: approved(
+    "Save a hard moment or a good one. You can add more later.",
+    "R14.19, OD-44",
+  ),
+  notEveryIdeaWorks: approved(
+    "Not every idea works. That does not mean you did something wrong.",
+    "R14.17",
+  ),
+  // Named in R14.5, R14.6, R14.11 and R14.17; the exact wording is for Nishita to confirm.
+  dangerQuestion: {
+    text: "Is anyone in danger?",
+    source: "R14.5, R14.6",
     status: "draft",
   },
-  recordWhatHappenedButton: {
-    text: "Record what happened",
-    source: "R7.11, design Turning guidance into an ABC entry",
+  whatHelped: {
+    text: "What helped?",
+    source: "R14.11",
     status: "draft",
   },
-  afterTipPrompt: {
-    text: "What did you see or hear afterwards?",
-    source: "R7.11, design Turning guidance into an ABC entry",
+  didItHelp: {
+    text: "Did it help?",
+    source: "R14.17",
     status: "draft",
   },
 } as const satisfies Record<string, StandardText>;
@@ -149,8 +177,13 @@ export const LABELS = {
     willingness_observation: "Observation about willingness",
     administration_verified: "Administration verified by a caregiver",
   },
+  // "Did it help?" in Log a moment shows calmer, about the same, more upset and not sure (R14.17).
+  // "Calmer" is stored as more_comfortable. The other two older values are kept for past records.
   abcOutcome: {
-    more_comfortable: "More comfortable",
+    more_comfortable: "Calmer",
+    about_the_same: "About the same",
+    more_upset: "More upset",
+    not_sure: "Not sure",
     still_distressed: "Still distressed",
     declined_help: "Declined help",
     needs_follow_up: "Needs follow-up",

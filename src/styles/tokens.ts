@@ -46,5 +46,20 @@ export const allowedPairs: readonly AllowedPair[] = [
   ...ui("primary", ["bg", "surface", "accentbg", "urgentbg"]),
 ];
 
+/**
+ * Tokens drawn straight on the page, with no card behind them: page titles, secondary text,
+ * the header wordmark and links, field outlines and the focus ring. They sit on the lavender
+ * top of the body gradient in `globals.css`, so the test checks them against every
+ * `color-mix(in oklch, var(--primary) N%, white)` stop of that gradient, not only on `bg`.
+ */
+export const onGradientPairs: readonly Omit<AllowedPair, "bg">[] = [
+  { fg: "ink", kind: "text" },
+  { fg: "muted", kind: "text" },
+  { fg: "primary", kind: "text" },
+  { fg: "border", kind: "ui" },
+  // The focus ring reuses `primary`.
+  { fg: "primary", kind: "ui" },
+];
+
 export const MIN_TEXT_CONTRAST = 4.5;
 export const MIN_UI_CONTRAST = 3;

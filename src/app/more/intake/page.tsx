@@ -30,7 +30,8 @@ export default async function IntakePage({
   const { welcome } = await searchParams;
   const me = await loadMyCircle();
   if (me.status !== "ok") return <OwnerNotice kind="error" />;
-  const canUse = me.role === "owner" || me.role === "family_caregiver";
+  // The intake is the owner's (R15, R15.7). Family caregivers and helpers do not fill it in (R15.9).
+  const canUse = me.role === "owner";
   if (!canUse) {
     return (
       <div className="flex flex-col gap-4">
@@ -54,6 +55,13 @@ export default async function IntakePage({
   const essentialsDone = ESSENTIAL_SECTIONS.every(
     (k) => forms[k].status === "submitted" || forms[k].status === "reviewed",
   );
+  // Step 1 is sent but step 2 is still open: the screen is about step 2 only.
+  const step2Only =
+    essentialsDone &&
+    INTAKE_SECTION_KEYS.some(
+      (k) =>
+        forms[k].status === "not_started" || forms[k].status === "in_progress",
+    );
   const setupMode = welcome === "1" || (me.role === "owner" && !essentialsDone);
   const allDone = INTAKE_SECTION_KEYS.every(
     (k) => forms[k].status === "submitted" || forms[k].status === "reviewed",
@@ -113,27 +121,44 @@ export default async function IntakePage({
           <p>{L.welcomeBody}</p>
         </section>
       ) : null}
-      <p>{me.role === "owner" ? L.ownerIntro : L.intro}</p>
+      {/* While step 2 is open after step 1 is sent, the line says so (task 2.9); otherwise the
+          owner's intro, since the owner's save adds the answers to the profile (review on #113). */}
+      <p>
+        {step2Only
+          ? L.introLater
+          : me.role === "owner"
+            ? L.ownerIntro
+            : L.intro}
+      </p>
       <section className="flex flex-col gap-2" aria-labelledby="essentials-h">
         <h2 id="essentials-h" className="text-2xl font-bold text-primary">
           {L.essentialsHeading}
         </h2>
-        <p>{L.essentialsHelp}</p>
-        <ul className="flex flex-col gap-2">
-          {ESSENTIAL_SECTIONS.map(sectionLink)}
-        </ul>
+        {essentialsDone ? (
+          <p className="card-surface">{L.essentialsSentNote}</p>
+        ) : (
+          <>
+            <p>{L.essentialsHelp}</p>
+            <ul className="flex flex-col gap-2">
+              {ESSENTIAL_SECTIONS.map(sectionLink)}
+            </ul>
+          </>
+        )}
       </section>
-      <section className="flex flex-col gap-2" aria-labelledby="later-h">
-        <h2 id="later-h" className="text-2xl font-bold text-primary">
-          {L.laterHeading}
-        </h2>
-        <p>{L.laterHelp}</p>
-        <ul className="flex flex-col gap-2">
-          {INTAKE_SECTION_KEYS.filter(
-            (k) => !ESSENTIAL_SECTIONS.includes(k),
-          ).map(sectionLink)}
-        </ul>
-      </section>
+      {/* Step 2 shows only once step 1 is sent (R15.11). Its sections do not open before that. */}
+      {essentialsDone ? (
+        <section className="flex flex-col gap-2" aria-labelledby="later-h">
+          <h2 id="later-h" className="text-2xl font-bold text-primary">
+            {L.laterHeading}
+          </h2>
+          <p>{L.laterHelp}</p>
+          <ul className="flex flex-col gap-2">
+            {INTAKE_SECTION_KEYS.filter(
+              (k) => !ESSENTIAL_SECTIONS.includes(k),
+            ).map(sectionLink)}
+          </ul>
+        </section>
+      ) : null}
       {/* Once everything is saved and only the drafts wait, the next step is the review, so it is
           the main button; checking the answers again stays as a plain link (2026-11-29). */}
       {/* Everything sent and nothing waiting (for example the routine is already on): the intake is
@@ -164,13 +189,17 @@ export default async function IntakePage({
           >
             {L.reviewLink}
           </Link>
-          {/* Same choice as after the save: the routine can be turned on later (2026-11-29). */}
-          <Link
-            href={HOME_PATH}
-            className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
-          >
-            {L.doThisLater}
-          </Link>
+          {/* Same choice as after the save: the routine can be turned on later (2026-11-29).
+              Only once step 1 is sent: before that, Today sends the owner back here (review on
+              #113, blocker 4). */}
+          {essentialsDone ? (
+            <Link
+              href={HOME_PATH}
+              className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
+            >
+              {L.doThisLater}
+            </Link>
+          ) : null}
           <Link
             href={`/more/intake/check${flag}`}
             className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"

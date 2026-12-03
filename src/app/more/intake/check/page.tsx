@@ -26,7 +26,7 @@ export default async function IntakeCheckPage({
   const flag = welcome === "1" ? "?welcome=1" : "";
   const me = await loadMyCircle();
   if (me.status !== "ok") return <OwnerNotice kind="error" />;
-  if (me.role !== "owner" && me.role !== "family_caregiver") {
+  if (me.role !== "owner") {
     return (
       <div className="flex flex-col gap-4">
         <BackLink href="/more" label={OWNER_LABELS.backToMore} />
@@ -80,6 +80,11 @@ export default async function IntakeCheckPage({
         missing={missing}
         flag={flag}
         allDone={INTAKE_SECTION_KEYS.every(
+          (k) =>
+            loaded.forms[k].status === "submitted" ||
+            loaded.forms[k].status === "reviewed",
+        )}
+        stepOneSent={ESSENTIAL_SECTIONS.every(
           (k) =>
             loaded.forms[k].status === "submitted" ||
             loaded.forms[k].status === "reviewed",

@@ -50,3 +50,8 @@ next-env.d.ts
 
 # Playwright MCP output (screenshots and page snapshots)
 /.playwright-mcp
+
+# Playwright (task 6.4)
+/test-results/
+/playwright-report/
+/blob-report/

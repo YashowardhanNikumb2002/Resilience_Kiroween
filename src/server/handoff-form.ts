@@ -1,28 +1,31 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CircleRole } from "@/content/standard-texts";
-import { HANDOFF_LABELS } from "@/content/shift-labels";
-import { LABELS } from "@/content/standard-texts";
 import type {
+  CarryChoice,
   DraftRef,
-  HandoffValues,
   Person,
+  SignoffValues,
+  Signoff,
+  SummaryMoment,
+  SummaryTask,
 } from "@/components/shift/handoffTypes";
 import { loadMyCircle } from "./my-circle";
 import type { Handoff, Shift } from "./shift-start";
-import { zonedTime } from "./zoned-time";
 
 /**
- * Data for the end-of-shift handoff screen (task 3.7, R5.4 to R5.6, R5.11, R5.13, R5.14). Every
- * read runs as the caller, so row-level security and read_handoff() decide what comes back. The
- * caller sees their own draft (only the author reads a draft), or the shift's submitted handoff
- * when they may read it.
+ * Data for the end-of-shift handoff screen (tasks 3.7 and 3.10, OD-44, R5.4 to R5.8, R5.11 to
+ * R5.14). Every read runs as the caller. The summary comes from handoff_summary(), which only
+ * someone who may write the shift's handoff can read. The caller sees their own draft (only the
+ * author reads a draft), or the shift's submitted handoff when they may read it. The submitted one
+ * is found through submitted_handoff_of_shift(), not the table, so the owner's access switches
+ * (task 1.14) cannot hide it and show a second draft form (review on #83).
  *
  * Which shift: the `shift` in the address when given, else the caller's latest shift that opened
  * (two hours before it starts) and ended less than 12 hours ago. An owner or family caregiver who
  * is on no such shift gets the circle's latest one.
  */
-export type { HandoffValues, Person };
+export type { Person };
 export type HandoffForm =
   | { status: "signed_out" }
   | { status: "not_member" }
@@ -33,13 +36,13 @@ export type HandoffForm =
       timeZone: string;
       shift: Shift;
       userId: string;
+      /** Names of everyone the summary mentions. */
       people: Person[];
       draft: DraftRef | null;
-      values: HandoffValues;
-      toFinish: number;
-      helperSections: string[];
-      /** A listed task is medication-related, so the form shows the care-plan line (S-4). */
-      medicationInExceptions: boolean;
+      values: SignoffValues;
+      tasks: SummaryTask[];
+      moments: SummaryMoment[];
+      next: { caregiverId: string | null; startsAt: string } | null;
     }
   | {
       status: "submitted";
@@ -78,118 +81,59 @@ export function chooseHandoffShift(
   );
 }
 
-const label = (map: Record<string, string>, key: string | null | undefined) =>
-  key ? (map[key] ?? key) : "";
-
-type Prefill = {
-  coverage: {
-    caregiver_id: string;
-    date: string;
-    start: string;
-    end: string;
-    next_caregiver_id: string | null;
-  };
-  completed: { task_name: string; support_level: string | null }[];
-  exceptions: {
-    task_name: string;
-    status: string;
-    not_done_choices: string[] | null;
-    is_medication_related?: boolean;
-  }[];
-  to_finish: unknown[];
-  helper_sections: string[];
+type Summary = {
+  caregiver_ids: string[];
+  next: {
+    shift_id: string;
+    starts_at: string;
+    caregiver_id: string | null;
+  } | null;
+  tasks: SummaryTask[];
+  moments: SummaryMoment[];
 };
-
-/** Draft text from the shift's records (R5.4). Plain lines the caregiver can edit. */
-export function prefillText(p: Prefill): {
-  completedCare: string;
-  exceptions: string;
-} {
-  const support = LABELS.supportLevel as Record<string, string>;
-  const status = LABELS.taskStatus as Record<string, string>;
-  const reasons = LABELS.notDoneChoice as Record<string, string>;
-  return {
-    completedCare: p.completed
-      .map((c) =>
-        c.support_level
-          ? `${c.task_name}: ${label(support, c.support_level)}`
-          : c.task_name,
-      )
-      .join("\n"),
-    exceptions: p.exceptions
-      .map((e) => {
-        const why = (e.not_done_choices ?? []).map((r) => label(reasons, r));
-        return `${e.task_name}: ${label(status, e.status)}${why.length ? ` (${why.join(", ")})` : ""}`;
-      })
-      .join("\n"),
-  };
+/** The saved choices, with the pre-selected one for any unfinished task not chosen yet (R5.8). */
+export function choicesWithDefaults(
+  tasks: SummaryTask[],
+  saved: Record<string, unknown> | null | undefined,
+): Record<string, CarryChoice> {
+  const out: Record<string, CarryChoice> = {};
+  for (const t of tasks) {
+    if (!t.unfinished) continue;
+    const s = saved?.[t.task_definition_id];
+    out[t.task_definition_id] =
+      s === "add" || s === "dont_add" ? s : (t.default_choice ?? "dont_add");
+  }
+  return out;
 }
-
-/** A draft's text as one addendum, each part under its heading, within the addendum limit. */
+/** A leftover draft's text as one addendum (the old sections, or the OD-44 note). */
 function draftAsAddendum(h: Record<string, unknown>): string {
-  return (
-    [
-      ["completed_care", "completed_care"],
-      ["exceptions", "exceptions"],
-      ["observation_highlights", "observation_highlights"],
-      ["incidents_response", "incidents_response"],
-      ["next_shift_priorities", "next_shift_priorities"],
-    ] as const
-  )
-    .map(([column, section]) => {
-      const text =
-        typeof h[column] === "string" ? (h[column] as string).trim() : "";
-      return text ? `${HANDOFF_LABELS.sections[section].label}:\n${text}` : "";
-    })
+  return [
+    "note",
+    "completed_care",
+    "exceptions",
+    "observation_highlights",
+    "incidents_response",
+    "next_shift_priorities",
+  ]
+    .map((c) => (typeof h[c] === "string" ? (h[c] as string).trim() : ""))
     .filter(Boolean)
     .join("\n\n");
 }
-
-async function peopleOf(
+async function namesFor(
   supabase: SupabaseClient,
-  circleId: string,
-  userId: string,
-  extra: (string | null)[],
+  ids: (string | null | undefined)[],
 ): Promise<Person[] | null> {
-  // Owners and family caregivers read every membership; a helper reads their own. People on
-  // shifts are readable by every member, so a helper can still name who works next.
-  const [members, assigned] = await Promise.all([
-    supabase
-      .from("memberships")
-      .select("user_id")
-      .eq("circle_id", circleId)
-      .is("removed_at", null),
-    supabase
-      .from("shift_assignments")
-      .select("user_id")
-      .eq("circle_id", circleId)
-      .limit(200),
-  ]);
-  if (members.error || assigned.error) return null;
-  const ids = [
-    ...new Set(
-      [
-        userId,
-        ...(members.data ?? []).map((m) => m.user_id as string),
-        ...(assigned.data ?? []).map((a) => a.user_id as string),
-        ...extra,
-      ].filter((v): v is string => Boolean(v)),
-    ),
-  ];
-  const names = await supabase
+  const unique = [...new Set(ids.filter((v): v is string => Boolean(v)))];
+  if (unique.length === 0) return [];
+  const { data, error } = await supabase
     .from("user_profiles")
     .select("id, display_name")
-    .in("id", ids);
-  if (names.error) return null;
-  const byId = new Map(
-    (names.data ?? []).map((r) => [r.id as string, r.display_name as string]),
-  );
-  return ids
-    .filter((id) => byId.has(id))
-    .map((id) => ({ id, name: byId.get(id) as string }))
-    .sort((a, b) =>
-      a.id === userId ? -1 : b.id === userId ? 1 : a.name.localeCompare(b.name),
-    );
+    .in("id", unique);
+  if (error) return null;
+  return (data ?? []).map((r) => ({
+    id: r.id as string,
+    name: r.display_name as string,
+  }));
 }
 
 export async function loadHandoffForm(
@@ -246,38 +190,41 @@ export async function loadHandoffForm(
     }
     if (!shift) return { status: "no_shift" };
 
-    // Row-level security returns the caller's own handoffs, and every submitted one to owners and
-    // family caregivers. A shift has at most one submitted handoff.
-    const handoffs = await supabase
-      .from("handoffs")
-      .select(
-        "id, client_id, status, version, created_by, coverage_caregiver_id, coverage_date, coverage_start, coverage_end, next_caregiver_id, completed_care, exceptions, observation_highlights, incidents_response, next_shift_priorities",
-      )
-      .eq("shift_id", shift.id)
-      .order("updated_at", { ascending: false })
-      .limit(20);
-    if (handoffs.error) return { status: "error" };
-    const rows = handoffs.data ?? [];
-    const submitted = rows.find((h) => h.status === "submitted");
-    if (submitted) {
-      const read = await supabase.rpc("read_handoff", {
-        p_handoff_id: submitted.id,
-      });
-      if (read.error) return { status: "error" };
-      const handoff = read.data as Handoff;
-      const ids = [
+    // The shift's submitted handoff, through a function (see the header), and the caller's own
+    // drafts, which row-level security always returns to their author.
+    const [sub, drafts] = await Promise.all([
+      supabase.rpc("submitted_handoff_of_shift", { p_shift_id: shift.id }),
+      supabase
+        .from("handoffs")
+        .select(
+          "id, client_id, status, version, created_by, note, carry_choices, completed_care, exceptions, observation_highlights, incidents_response, next_shift_priorities",
+        )
+        .eq("shift_id", shift.id)
+        .eq("created_by", userId)
+        .eq("status", "draft")
+        .order("updated_at", { ascending: false })
+        .limit(5),
+    ]);
+    if (sub.error || drafts.error) return { status: "error" };
+    const draftRow = (drafts.data ?? [])[0] as
+      Record<string, unknown> | undefined;
+    const submittedId = (sub.data as string | null) ?? null;
+    if (submittedId) {
+      const [read, signoff] = await Promise.all([
+        supabase.rpc("read_handoff", { p_handoff_id: submittedId }),
+        supabase.rpc("handoff_signoff", { p_handoff_id: submittedId }),
+      ]);
+      if (read.error || signoff.error) return { status: "error" };
+      const handoff = {
+        ...(read.data as Handoff),
+        signoff: signoff.data as Signoff,
+      };
+      const names = await namesFor(supabase, [
         handoff.author_id,
         ...(handoff.addenda ?? []).map((a) => a.author_id),
-      ];
-      const names = await supabase
-        .from("user_profiles")
-        .select("id, display_name")
-        .in("id", [...new Set(ids)]);
-      if (names.error) return { status: "error" };
-      const mine = submitted.created_by === userId;
-      const leftover = rows.find(
-        (h) => h.status === "draft" && h.created_by === userId,
-      );
+      ]);
+      if (!names) return { status: "error" };
+      const mine = handoff.author_id === userId;
       return {
         status: "submitted",
         timeZone,
@@ -285,85 +232,58 @@ export async function loadHandoffForm(
         userId,
         role,
         handoff,
-        names: new Map(
-          (names.data ?? []).map((r) => [
-            r.id as string,
-            r.display_name as string,
-          ]),
-        ),
+        names: new Map(names.map((p) => [p.id, p.name])),
         mine,
         canAddendum: mine || role === "owner" || role === "family_caregiver",
-        // A draft cannot be deleted (no database change in 3.7), so it is not offered again once
-        // this person has added a note to the handoff.
+        // A draft cannot be deleted, so it is not offered again once this person has added a
+        // note to the handoff.
         leftoverDraft:
-          leftover &&
+          draftRow &&
           !(handoff.addenda ?? []).some((a) => a.author_id === userId)
-            ? draftAsAddendum(leftover) || null
+            ? draftAsAddendum(draftRow) || null
             : null,
       };
     }
 
-    const draft = rows.find(
-      (h) => h.status === "draft" && h.created_by === userId,
-    );
-    const pre = await supabase.rpc("handoff_prefill", { p_shift_id: shift.id });
-    if (pre.error) return { status: "error" };
-    const prefill = pre.data as Prefill;
-    const people = await peopleOf(supabase, circleId, userId, [
-      prefill.coverage.next_caregiver_id,
-      (draft?.coverage_caregiver_id as string | null) ?? null,
-      (draft?.next_caregiver_id as string | null) ?? null,
+    const sum = await supabase.rpc("handoff_summary", { p_shift_id: shift.id });
+    if (sum.error) return { status: "error" };
+    const summary = sum.data as Summary;
+    const people = await namesFor(supabase, [
+      userId,
+      ...summary.caregiver_ids,
+      summary.next?.caregiver_id,
+      ...summary.tasks.map((t) => t.recorded_by),
+      ...summary.moments.map((m) => m.recorded_by),
     ]);
     if (!people) return { status: "error" };
-    const text = prefillText(prefill);
-    const values: HandoffValues = draft
-      ? {
-          coverageCaregiverId: (draft.coverage_caregiver_id as string) ?? "",
-          coverageDate: (draft.coverage_date as string) ?? "",
-          coverageStart: draft.coverage_start
-            ? zonedTime(draft.coverage_start as string, timeZone)
-            : "",
-          coverageEnd: draft.coverage_end
-            ? zonedTime(draft.coverage_end as string, timeZone)
-            : "",
-          nextCaregiverId: (draft.next_caregiver_id as string) ?? "",
-          completedCare: (draft.completed_care as string) ?? "",
-          exceptions: (draft.exceptions as string) ?? "",
-          observationHighlights: (draft.observation_highlights as string) ?? "",
-          incidentsResponse: (draft.incidents_response as string) ?? "",
-          nextShiftPriorities: (draft.next_shift_priorities as string) ?? "",
-        }
-      : {
-          coverageCaregiverId: userId,
-          coverageDate: shift.shift_date,
-          coverageStart: zonedTime(shift.starts_at, timeZone),
-          coverageEnd: zonedTime(shift.ends_at, timeZone),
-          nextCaregiverId: prefill.coverage.next_caregiver_id ?? "",
-          completedCare: text.completedCare,
-          exceptions: text.exceptions,
-          observationHighlights: "",
-          incidentsResponse: "",
-          nextShiftPriorities: "",
-        };
     return {
       status: "draft",
       timeZone,
       shift,
       userId,
       people,
-      draft: draft
+      draft: draftRow
         ? {
-            id: draft.id as string,
-            clientId: draft.client_id as string,
-            version: draft.version as number,
+            id: draftRow.id as string,
+            clientId: draftRow.client_id as string,
+            version: draftRow.version as number,
           }
         : null,
-      values,
-      toFinish: prefill.to_finish.length,
-      helperSections: prefill.helper_sections,
-      medicationInExceptions: prefill.exceptions.some(
-        (e) => e.is_medication_related === true,
-      ),
+      values: {
+        note: (draftRow?.note as string | null) ?? "",
+        choices: choicesWithDefaults(
+          summary.tasks,
+          draftRow?.carry_choices as Record<string, unknown> | undefined,
+        ),
+      },
+      tasks: summary.tasks,
+      moments: summary.moments,
+      next: summary.next
+        ? {
+            caregiverId: summary.next.caregiver_id,
+            startsAt: summary.next.starts_at,
+          }
+        : null,
     };
   } catch {
     return { status: "error" };

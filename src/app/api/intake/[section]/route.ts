@@ -36,10 +36,8 @@ export async function POST(
   ) {
     return errorResponse(400, "BAD_REQUEST");
   }
-  const access = await requireRole(auth, b.circleId, [
-    "owner",
-    "family_caregiver",
-  ]);
+  // The intake is the owner's (R15, R15.9); the database refuses anyone else too (review on #121).
+  const access = await requireRole(auth, b.circleId, ["owner"]);
   if (!access.ok) return access.response;
   const { data, error } = await auth.supabase.rpc("save_intake_section", {
     p_circle_id: b.circleId,

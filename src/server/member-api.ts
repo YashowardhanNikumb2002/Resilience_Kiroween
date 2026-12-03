@@ -51,6 +51,8 @@ const BY_HINT: Record<string, [number, OwnerErrorCode]> = {
   availability_invalid: [422, "AVAILABILITY_INVALID"],
   limits_too_long: [422, "LIMITS_TOO_LONG"],
   owner_must_activate: [403, "OWNER_MUST_ACTIVATE"],
+  // A save to a step 1 section after step 1 is sent (review on #121).
+  step1_closed: [409, "STEP1_CLOSED"],
   access_change_invalid: [422, "BAD_REQUEST"],
   not_owner_or_no_member: [403, "ACCESS_DENIED"],
 };

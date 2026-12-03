@@ -12,6 +12,9 @@
       "key": "owner",
       "email": "maria.demo@example.com",
       "display_name": "Maria",
+      "preferred_name": "Maria",
+      "relationship_to_person": "daughter",
+      "photo_placeholder_key": "warm-1",
       "role": "owner",
       "password_env": "DEMO_PASSWORD_OWNER",
       "about": "Hal's daughter, 52. Runs the care circle and the settings. Covers the gaps and is on call at night."
@@ -20,6 +23,9 @@
       "key": "caregiver_a",
       "email": "ruth.demo@example.com",
       "display_name": "Ruth",
+      "preferred_name": "Ruth",
+      "relationship_to_person": "wife",
+      "photo_placeholder_key": "warm-2",
       "role": "family_caregiver",
       "password_env": "DEMO_PASSWORD_CAREGIVER_A",
       "about": "Hal's wife, 77. Caregiver A. Covers daytimes, most days 11:00 AM to 7:00 PM."
@@ -28,6 +34,9 @@
       "key": "caregiver_b",
       "email": "noah.demo@example.com",
       "display_name": "Noah",
+      "preferred_name": "Noah",
+      "relationship_to_person": "grandson",
+      "photo_placeholder_key": "warm-3",
       "role": "family_caregiver",
       "password_env": "DEMO_PASSWORD_CAREGIVER_B",
       "about": "Hal's grandson, 24. Caregiver B. Covers evenings, most days 7:00 PM to 10:30 PM."
@@ -36,6 +45,9 @@
       "key": "helper",
       "email": "denise.demo@example.com",
       "display_name": "Denise",
+      "preferred_name": "Denise",
+      "relationship_to_person": "aide",
+      "photo_placeholder_key": "warm-4",
       "role": "professional_helper",
       "password_env": "DEMO_PASSWORD_HELPER",
       "about": "Part-time aide, 38. Most days 7:00 AM to 11:00 AM. Sees only helper-visible profile fields."
@@ -336,9 +348,9 @@
     }
   ],
   "schedule": {
-    "_note": "Seed v2, part 2 (task 3.11, OD-44). A fortnight of shifts around the day the demo is reset, from the usual caregivers in Nishita's persona pack v3 (section 8, availability): Denise 7:00 AM to 11:00 AM on weekdays, Maria covers weekend mornings (she fills any gaps), Ruth 11:00 AM to 7:00 PM and Noah 7:00 PM to 10:30 PM every day. Noah has no overnights. Each shift gets the tasks the persona pack gives that caregiver. Times are in the circle's time zone. The weekend rule is Kiro's, for Nishita to confirm.",
+    "_note": "Seed v2, part 2 (task 3.11, OD-44). A fortnight of shifts around the day the demo is reset, from the usual caregivers in Nishita's persona pack v3 (section 8, availability): Denise 7:00 AM to 11:00 AM on weekdays, Maria covers weekend mornings (she fills any gaps), Ruth 11:00 AM to 7:00 PM and Noah 7:00 PM to 10:30 PM every day. Noah has no overnights. Each shift gets the tasks the persona pack gives that caregiver. Times are in the circle's time zone. The weekend rule is Kiro's, for Nishita to confirm. Since 2026-12-02 (task 6.5, Kiro's proposal for Nishita to confirm): Maria also has a night shift, 10:30 PM to 7:00 AM every day, so a judge can start a shift at any hour, and the schedule runs 60 days after the reset so the demo still has shifts until Jan 29, 2027.",
     "days_before": 6,
-    "days_after": 7,
+    "days_after": 60,
     "shifts": [
       {
         "caregiver": "helper",
@@ -372,6 +384,10 @@
         "start": "11:00",
         "end": "19:00",
         "isodow": [1, 2, 3, 4, 5, 6, 7],
+        "prep": {
+          "lead_minutes": 10,
+          "friendly_line": "He'll be spending some time with you tonight."
+        },
         "tasks": [
           "Lunch and water",
           "Walk, 15 minutes",
@@ -387,6 +403,14 @@
         "end": "22:30",
         "isodow": [1, 2, 3, 4, 5, 6, 7],
         "tasks": ["Bedtime routine"]
+      },
+      {
+        "caregiver": "owner",
+        "label": "Night",
+        "start": "22:30",
+        "end": "07:00",
+        "isodow": [1, 2, 3, 4, 5, 6, 7],
+        "tasks": ["Bedtime routine", "Wake up and wash up"]
       }
     ],
     "availability": [
@@ -419,5 +443,75 @@
         "limits": "Cannot do overnights."
       }
     ]
+  },
+  "demo_handoff": {
+    "_note": "Task 3.10, conflict 1 option A (Nishita, 2026-11-29): the persona pack's Ruth-to-Noah handoff (section 7), reshaped into the OD-44 form. reset_demo() writes it on Ruth's Day shift the day before the reset: the task entries and the two moments are the records the summary comes from, then a submitted handoff with Nishita's note (approved as drafted), initials RB, the walk added to the next shift and the bath not added, and the Add to profile note. 'Photos and favorite movies' is recorded as completed because the good moment happened over a photo; this, and the reason choices, are Kiro's reading of section 7, for Nishita to confirm.",
+    "day": -1,
+    "author": "caregiver_a",
+    "shift_label": "Day",
+    "signed_at": "18:55",
+    "initials": "RB",
+    "note": "Restless around 4:30, settled after tea and a song. It's cooler after 7, so a short walk then if he's up for it. Offer the bath again tomorrow before tea, with the TV off. Please check his hearing aid batteries.",
+    "entries": [
+      {
+        "task": "Lunch and water",
+        "status": "completed",
+        "support_level": "visual_cue_or_setup"
+      },
+      {
+        "task": "Walk, 15 minutes",
+        "status": "postponed",
+        "not_done_choices": ["other"],
+        "context_note": "Hot afternoon."
+      },
+      {
+        "task": "Bath or wash up",
+        "status": "declined",
+        "not_done_choices": ["tired", "too_noisy"]
+      },
+      {
+        "task": "Dinner",
+        "status": "completed",
+        "support_level": "visual_cue_or_setup"
+      },
+      {
+        "task": "Photos and favorite movies",
+        "status": "completed",
+        "support_level": "independent"
+      }
+    ],
+    "carry": {
+      "Walk, 15 minutes": "add",
+      "Bath or wash up": "dont_add"
+    },
+    "moments": [
+      {
+        "tag": "distress_during_hygiene",
+        "at": "16:35",
+        "antecedent": "Ruth said it was bath time. The TV was loud and he had just woken from a nap.",
+        "behavior": "Said \"not now\" and shook his head at the bathroom door.",
+        "consequence": "Ruth turned off the TV and offered tea first. He said \"after my tea,\" then said no again later.",
+        "outcome": "about_the_same",
+        "checks": [
+          {
+            "area": "body",
+            "item_key": "tired"
+          },
+          {
+            "area": "surroundings",
+            "item_key": "too_noisy"
+          }
+        ]
+      },
+      {
+        "tag": "felt_close",
+        "at": "18:10",
+        "behavior": "Told Ruth the whole route of his old bus while looking at a photo of it."
+      }
+    ],
+    "profile_note": {
+      "group": "daily_support",
+      "text": "Bath goes better with the TV off and tea first."
+    }
   }
 }

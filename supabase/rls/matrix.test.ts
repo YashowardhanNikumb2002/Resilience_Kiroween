@@ -23,6 +23,7 @@ import {
   type Persona,
   type SeededCircle,
 } from "./harness";
+import { signAndSubmit } from "./handoff-helpers";
 
 let h: Harness;
 let circle: SeededCircle;
@@ -199,6 +200,14 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
+  // Task 3.12 (R16): the owner's shift has a preparation task. Every member reads it.
+  shift_prep_tasks: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 1,
+    nonMember: 0,
+    removedMember: 0,
+  },
   // A note from the family caregiver: the owner reads it, the author reads it, nobody else does.
   schedule_suggestions: {
     owner: 1,
@@ -280,10 +289,10 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
-  // Task 2.4: owners and family caregivers read the intake; helpers see none of it.
+  // Task 2.4 and 2.9: only the owner reads the intake (review on #121).
   intake_forms: {
     owner: 1,
-    familyCaregiver: 1,
+    familyCaregiver: 0,
     professionalHelper: 0,
     nonMember: 0,
     removedMember: 0,
@@ -598,7 +607,32 @@ Object.assign(WRITERS, {
   },
   submit_handoff: {
     allowed: ["owner"],
-    args: () => ({ p_handoff_id: ids.handoff, p_expected_version: 99 }),
+    args: () => ({
+      p_handoff_id: ids.handoff,
+      p_expected_version: 99,
+      p_initials: "MO",
+    }),
+  },
+  // Task 3.10 (OD-44): the summary and the draft for whoever may write the shift's handoff (the
+  // matrix shift is the owner's), and the signature part for everyone who may read the handoff.
+  handoff_summary: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({ p_shift_id: ids.shift }),
+  },
+  save_handoff_signoff: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_client_id: "44444444-4444-4444-8444-444444444444",
+      p_expected_version: 99,
+      p_shift_id: ids.shift,
+      p_note: null,
+      p_carry_choices: {},
+    }),
+  },
+  handoff_signoff: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({ p_handoff_id: ids.handoff }),
   },
   read_handoff: {
     allowed: ["owner", "familyCaregiver"],
@@ -694,7 +728,7 @@ Object.assign(WRITERS, {
 // Task 2.4: the intake (owner and family) and each member's own availability.
 Object.assign(WRITERS, {
   save_intake_section: {
-    allowed: ["owner", "familyCaregiver"],
+    allowed: ["owner"],
     args: () => ({
       p_circle_id: circle.circleId,
       p_section: "strengths_goals",
@@ -703,7 +737,7 @@ Object.assign(WRITERS, {
     }),
   },
   submit_intake: {
-    allowed: ["owner", "familyCaregiver"],
+    allowed: ["owner"],
     args: () => ({ p_circle_id: "00000000-0000-4000-8000-000000000000" }),
   },
   confirm_intake_fields: {
@@ -768,6 +802,55 @@ Object.assign(WRITERS, {
       p_decision: "decline",
       p_expected_version: 99,
     }),
+  },
+});
+// Task 1.13 (R15.8): only the owner reads and finishes the first-time setup.
+Object.assign(WRITERS, {
+  owner_setup_progress: {
+    allowed: ["owner"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+  finish_owner_setup: {
+    allowed: ["owner"],
+    args: () => ({ p_circle_id: circle.circleId }),
+  },
+});
+// Task 3.12 (R16): the owner adds the preparation task; the owner or a caregiver on the shift
+// updates it (the matrix shift is the owner's, so only the owner). Every member saves their own
+// card and reads who is next.
+Object.assign(WRITERS, {
+  set_shift_prep: {
+    allowed: ["owner"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_shift_id: ids.shift,
+      p_enabled: true,
+      p_lead_minutes: 10,
+    }),
+  },
+  update_shift_prep: {
+    allowed: ["owner"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_shift_id: ids.shift,
+      p_expected_version: 99,
+      p_status: "done",
+      p_friendly_line: null,
+      p_lead_minutes: 10,
+    }),
+  },
+  save_my_member_card: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_preferred_name: "Matrix",
+      p_relationship_to_person: null,
+      p_photo_placeholder_key: null,
+    }),
+  },
+  next_caregiver_card: {
+    allowed: ["owner", "familyCaregiver", "professionalHelper"],
+    args: () => ({ p_circle_id: circle.circleId, p_shift_id: ids.shift }),
   },
 });
 // accept_invitation is open to every signed-in person by design: the code is the permission.
@@ -979,6 +1062,13 @@ beforeAll(async () => {
     p_shift_id: ids.shift,
     p_task_ids: [ids.task],
   });
+  // Task 3.12: the preparation task on the owner's shift.
+  await must("owner", "set_shift_prep", {
+    p_circle_id: c,
+    p_shift_id: ids.shift,
+    p_enabled: true,
+    p_lead_minutes: 10,
+  });
   ids.suggestion = (
     (await must("familyCaregiver", "suggest_schedule_change", {
       p_circle_id: c,
@@ -1005,11 +1095,7 @@ beforeAll(async () => {
     p_next_shift_priorities: "Offer the walk after lunch.",
   })) as { id: string; version: number };
   ids.handoff = draft.id;
-  await must("owner", "submit_handoff", {
-    p_handoff_id: ids.handoff,
-    p_expected_version: draft.version,
-    p_confirm_nothing_in_exceptions: true,
-  });
+  await signAndSubmit(h.people.owner.client, ids.handoff, "MO");
   ids.carried = (
     await db.query(
       "select id from public.carried_over_items where handoff_id = $1",

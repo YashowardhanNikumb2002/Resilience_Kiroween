@@ -1,0 +1,9 @@
+{
+  "exclude": [
+    "docs/research/Project_Resilience_Expanded_RD_Case_Study_v2.md",
+    "docs/decisions/license-and-ownership-for-nishita.md",
+    "docs/legal/team-agreement-outline.md",
+    "docs/strategy/"
+  ],
+  "reviewBeforePublishing": []
+}

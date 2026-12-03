@@ -13,7 +13,7 @@ Not legal advice. A lawyer should review the agreement and the terms of use befo
 | 2 | Official license text, ready to copy to the repo root as `LICENSE` | Yash, at publication | Draft: `LICENSE-AGPL-3.0.draft.txt` (official text from gnu.org) |
 | 3 | Copyright notice, README license section, file headers, "Source code" link | Yash, Suchith | Draft: `notices.md` |
 | 4 | "Not medical advice" banner and short terms of use | Suchith (banner), attorney (terms) | Draft: `notices.md`. The banner is already required by R12.4 |
-| 5 | Team agreement | Team, then a lawyer | Outline: `team-agreement-outline.md`. Not signed |
+| 5 | Team agreement | Team, then a lawyer | Outline written, kept privately. Not signed |
 | 6 | Each member confirms their contributions are theirs to license | Each member | **Not done. Do this before the repo goes public** |
 | 7 | Publish from a clean new repository, so the full case study and family story are not in the public history (OI-21) | Yash | Waiting for the team to agree |
 | 8 | Publish late, close to the Dec 4, 2:00 pm PT deadline, once everything else is ready | Yash | Later |

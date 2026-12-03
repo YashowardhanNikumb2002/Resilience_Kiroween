@@ -6,40 +6,14 @@ import { loadRecommendationLabels } from "./recommendations";
  * back. Nothing here writes: entries are saved through POST /api/tasks/entries, and
  * clinician-entered care contacts are only read (S-1).
  */
-export type PlanTask = {
-  id: string;
-  name: string;
-  timeGroup: "morning" | "afternoon" | "evening" | "named_shift";
-  shiftLabel: string | null;
-  dueTime: string | null;
-  isMedication: boolean;
-  /** Extra details for everyone in the care circle (helpers too). Null when empty. */
-  details: string | null;
-  /** Set when the task came from a confirmed item the care team recommended (R13.4, R13.6). */
-  recommendedBy: { by: string; on: string } | null;
-};
-export type PlanEntry = {
-  id: string;
-  clientId: string;
-  taskDefinitionId: string;
-  status: string;
-  supportLevel: string | null;
-  medEntryType: string | null;
-  medicationConcern: boolean;
-  notDoneChoices: string[];
-  contextNote: string | null;
-  version: number;
-};
-export type CareContact = { title: string; details: string | null };
-export type DayPlan = {
-  circleId: string;
-  /** The signed-in person, so a draft on this device is kept for that person only. */
-  userId: string;
-  date: string;
-  tasks: PlanTask[];
-  entries: PlanEntry[];
-  contacts: CareContact[];
-};
+import type {
+  CareContact,
+  DayPlan,
+  PlanEntry,
+  PlanTask,
+} from "@/lib/today-plan-types";
+// The shared shapes live in src/lib so Client Components need not import from src/server.
+export type { CareContact, DayPlan, PlanEntry, PlanTask };
 type Row = Record<string, unknown>;
 /** Today's date in the circle's time zone, as YYYY-MM-DD. */
 export function dayInZone(zone: string, now = new Date()): string {
@@ -81,7 +55,7 @@ export async function loadDayPlan(
     supabase
       .from("task_entries")
       .select(
-        "id, client_id, task_definition_id, status, support_level, med_entry_type, medication_concern, not_done_choices, context_note, version, updated_at",
+        "id, client_id, task_definition_id, status, support_level, med_entry_type, medication_concern, medication_concern_kind, not_done_choices, context_note, version, updated_at",
       )
       .eq("circle_id", circleId)
       .eq("entry_date", date)
@@ -131,6 +105,8 @@ export async function loadDayPlan(
       supportLevel: (e.support_level as string | null) ?? null,
       medEntryType: (e.med_entry_type as string | null) ?? null,
       medicationConcern: e.medication_concern === true,
+      medicationConcernKind:
+        (e.medication_concern_kind as string | null) ?? null,
       notDoneChoices: (e.not_done_choices as string[] | null) ?? [],
       contextNote: (e.context_note as string | null) ?? null,
       version: e.version as number,

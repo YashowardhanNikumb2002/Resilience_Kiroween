@@ -27,7 +27,7 @@ export const ACCESS_LABELS = {
   canEditPlan: "Can edit the plan",
   canEditPlanHelp: "They can add and change routine tasks.",
   canSeeTrends: "Can see trends",
-  canSeeTrendsHelp: "They can open the progress overview.",
+  canSeeTrendsHelp: "They can open the Trends screen.",
   canSeeOtherShifts: "Can see other shifts' tasks",
   canSeeOtherShiftsHelp: "They can read task lists for shifts they are not on.",
   canVerifyMedication: "Can confirm medication given",
@@ -239,6 +239,9 @@ export const OWNER_ERRORS = {
   ROUTINE_INVALID:
     "Each task needs a name and a time of day. A time, if you add one, looks like 08:30.",
   NOTHING_TO_SUBMIT: "There is nothing new to send.",
+  // Draft for Nishita (review on #121): a step 1 section after step 1 is sent.
+  STEP1_CLOSED:
+    "Step 1 is already sent. Change these details in Profile, under More.",
   // Draft for Nishita (option B, review on #113).
   STEP1_INCOMPLETE: "Fill in all of step 1 before you save. Then try again.",
   OWNER_CREATES_PROFILE:

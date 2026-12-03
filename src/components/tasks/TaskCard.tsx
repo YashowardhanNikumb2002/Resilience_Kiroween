@@ -1,7 +1,7 @@
 import { OriginLabel } from "@/components/recommendations/OriginLabel";
 import { LABELS } from "@/content/standard-texts";
 import { TASK_LABELS } from "@/content/task-labels";
-import type { PlanEntry, PlanTask } from "@/server/today-plan";
+import type { PlanEntry, PlanTask } from "@/lib/today-plan-types";
 import { formatDate } from "@/lib/date-format";
 /**
  * One task in the plan. The status is written as words, never color alone (A-3). It shows the

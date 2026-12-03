@@ -7,6 +7,7 @@ import {
   SITUATION_OPTIONS,
   type IntakeSectionKey,
 } from "@/content/intake-labels";
+import { stepOneSectionClosed } from "@/lib/intake-essentials";
 import type { IntakeForm } from "@/lib/intake-types";
 type Task = {
   name: string;
@@ -61,9 +62,12 @@ export function IntakeSummary({
 }) {
   // Only answered rows show, so the real answers are easy to find; a section with none says
   // "Not answered" once. Step 1 and step 2 are listed apart, as on the intake list (review on #113).
+  // Once step 1 is sent, its sections cannot be opened from the intake: their details are changed
+  // on the profile screen (task 2.9; the database refuses the save too).
   const sectionCard = (key: IntakeSectionKey) => {
     const def = INTAKE_SECTIONS[key];
     const form = forms[key];
+    const locked = stepOneSectionClosed(forms, key);
     const answers = form.answers;
     const fields = isObject(answers.fields) ? answers.fields : {};
     const picked = Array.isArray(answers.situations)
@@ -130,12 +134,14 @@ export function IntakeSummary({
               {(isOwner ? L.ownerStatus : L.status)[form.status]}
             </span>
           </div>
-          <Link
-            href={`/more/intake/${key}${flag}`}
-            className="inline-flex min-h-11 items-center px-2 font-semibold text-primary underline"
-          >
-            {L.checkEdit}
-          </Link>
+          {locked ? null : (
+            <Link
+              href={`/more/intake/${key}${flag}`}
+              className="inline-flex min-h-11 items-center px-2 font-semibold text-primary underline"
+            >
+              {L.checkEdit}
+            </Link>
+          )}
         </div>
         {answers.nothing_to_add === true ? (
           <p>{L.checkNothingToAdd}</p>

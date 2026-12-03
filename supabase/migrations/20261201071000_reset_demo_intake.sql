@@ -4,7 +4,13 @@
 -- "intake" list has the answers, copied from its profile_fields, so nothing new is said about the
 -- person. They are written as sent by the owner, with source_type 'seed', and they create no
 -- profile field and no routine: the profile and the routine come from steps 4 and 6 as before.
--- Everything else in the function is unchanged from 20261129012000.
+--
+-- This file runs after 20261201022000_reset_demo_shift_prep.sql (#133), so it keeps that file's two
+-- changes as well: each caregiver's card (preferred_name, relationship_to_person,
+-- photo_placeholder_key on memberships) and the shift_prep_tasks insert for shifts the seed marks
+-- with `prep`. The function is a three-way merge of 20261129012000 (base), this PR's intake change
+-- and 022000 (Yash's proposal on #113, 2026-12-02). Everything else is unchanged from 20261129012000.
+-- Needs 20261201021000 (shift_prep_tasks).
 create or replace function public.reset_demo(p_seed jsonb, p_user_ids jsonb)
 returns uuid
 language plpgsql
@@ -51,14 +57,19 @@ begin
     insert into public.user_profiles (id, display_name)
       values ((p_user_ids ->> (v_member ->> 'key'))::uuid, v_member ->> 'display_name')
       on conflict (id) do update set display_name = excluded.display_name;
-    insert into public.memberships (circle_id, user_id, role, can_verify_medication, invited_by)
-      values (
-        v_circle,
-        (p_user_ids ->> (v_member ->> 'key'))::uuid,
-        (v_member ->> 'role')::public.circle_role,
-        (v_member ->> 'role') in ('owner', 'family_caregiver'),
-        case when v_member ->> 'role' = 'owner' then null else v_owner end
-      );
+    insert into public.memberships (
+      circle_id, user_id, role, can_verify_medication, invited_by,
+      preferred_name, relationship_to_person, photo_placeholder_key
+    ) values (
+      v_circle,
+      (p_user_ids ->> (v_member ->> 'key'))::uuid,
+      (v_member ->> 'role')::public.circle_role,
+      (v_member ->> 'role') in ('owner', 'family_caregiver'),
+      case when v_member ->> 'role' = 'owner' then null else v_owner end,
+      v_member ->> 'preferred_name',
+      v_member ->> 'relationship_to_person',
+      v_member ->> 'photo_placeholder_key'
+    );
   end loop;
 
   -- 3. Consent, recorded by the owner. AI assistance stays off unless the seed says otherwise.
@@ -167,6 +178,14 @@ begin
             returning id into v_shift_id;
           insert into public.shift_assignments (shift_id, circle_id, user_id)
             values (v_shift_id, v_circle, v_who);
+          if v_shift ? 'prep' then
+            insert into public.shift_prep_tasks (circle_id, shift_id, lead_minutes, friendly_line, created_by, source_type)
+              values (
+                v_circle, v_shift_id,
+                coalesce((v_shift -> 'prep' ->> 'lead_minutes')::int, 10),
+                v_shift -> 'prep' ->> 'friendly_line', v_owner, 'seed'
+              );
+          end if;
           for v_task_name in select jsonb_array_elements_text(v_shift -> 'tasks') loop
             select d.id into v_task_id from public.task_definitions d
              where d.circle_id = v_circle and d.template_id = v_template and d.name = v_task_name;
