@@ -39,6 +39,8 @@ export type TrendSuggestion = {
   text: string;
   source:
     { kind: "own_pattern" } | { kind: "card"; cardId: string; title: string };
+  /** True when the AI wrote this suggestion; false for the fixed sentence (also as a fallback). */
+  byAi: boolean;
 };
 export type NeedsChangeItem = TrendItem & {
   /** Clinician-recommended or medication task: only the care-team line (R8.16). */
@@ -282,6 +284,7 @@ export function fixedSections(facts: WeekFacts): TrendSections {
               ? {
                   text: S.ownPatternSuggestion(s.taskKey, s.completedDays),
                   source: { kind: "own_pattern" },
+                  byAi: false,
                 }
               : null,
         })),

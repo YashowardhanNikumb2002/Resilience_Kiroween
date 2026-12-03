@@ -754,6 +754,8 @@ function assertScreen(
               : null
             : (f.suggestion?.text ?? null),
       );
+      // Marked as written by AI exactly when the model's own suggestion is the one shown.
+      if (i.suggestion) expect(i.suggestion.byAi).toBe(a.suggestion !== null);
     }
   }
   // "What went well" in the AI version shows exactly the items that passed, with AI text.

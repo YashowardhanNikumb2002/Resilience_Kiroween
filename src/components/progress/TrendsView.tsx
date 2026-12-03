@@ -80,8 +80,14 @@ function ChangeItem({
       ) : (
         item.suggestion && (
           <div className="flex flex-col gap-2 rounded-2xl border border-accent/40 bg-accentbg/40 p-3">
-            <div>
+            <div className="flex flex-wrap items-center gap-2">
               <InfoLabel kind="suggestion" />
+              {/* Only a suggestion the AI wrote; the fixed sentence (also as a fallback) has none. */}
+              {item.suggestion.byAi && (
+                <span className="inline-flex min-h-7 items-center rounded-full border border-primary/40 px-3 py-0.5 text-sm font-medium text-ink">
+                  {L.aiChip}
+                </span>
+              )}
             </div>
             <p>{item.suggestion.text}</p>
             <p className="text-sm text-muted">

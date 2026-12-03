@@ -856,12 +856,17 @@ export function applyTrendOutput(
       // item that may have a suggestion does not lose it because of the model (2026-12-02).
       if (!a.suggestion) return f.suggestion;
       if (a.suggestion.source === "own_pattern")
-        return { text: a.suggestion.text, source: { kind: "own_pattern" } };
+        return {
+          text: a.suggestion.text,
+          source: { kind: "own_pattern" },
+          byAi: true,
+        };
       const title = titles.get(a.suggestion.source);
       return title
         ? {
             text: a.suggestion.text,
             source: { kind: "card", cardId: a.suggestion.source, title },
+            byAi: true,
           }
         : null;
     };
