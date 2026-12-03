@@ -36,9 +36,16 @@ export function PatternList({
             key={i.text}
             className="flex flex-col gap-2 rounded-r-2xl border-l-4 border-primary/40 bg-primary/5 py-2 pr-3 pl-3"
           >
-            <p className="text-sm font-semibold text-primary">
-              {L.patternHeading}
-            </p>
+            {/* Every pattern is found and worded by the AI (only the AI version has patterns), so
+                each carries the chip. "What it is based on" below is built by code. */}
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-semibold text-primary">
+                {L.patternHeading}
+              </p>
+              <span className="inline-flex min-h-7 items-center rounded-full border border-primary/40 bg-surface px-3 py-0.5 text-sm font-medium text-ink">
+                {L.aiChip}
+              </span>
+            </div>
             <p>{i.text}</p>
             <div className="flex flex-col gap-0.5 text-sm text-muted">
               <p className="font-semibold">{L.patternBasedOn}</p>
