@@ -72,10 +72,15 @@ function Inferences({
 }) {
   if (!items || items.length === 0) return null;
   return (
-    <ul className="flex list-disc flex-col gap-3 pl-5">
+    // No bullets: a bullet hung outside the text and did not line up with the card (2026-12-02).
+    // Each pattern is a block aligned with the section text, marked by a thin bar on the left.
+    <ul className="flex flex-col gap-3">
       {items.map((i) => (
-        <li key={i.text} className="flex flex-col gap-2">
-          <p className="list-item">{i.text}</p>
+        <li
+          key={i.text}
+          className="flex flex-col gap-1 border-l-4 border-primary/30 pl-3"
+        >
+          <p>{i.text}</p>
           <EvidenceDrawer
             entryIds={i.entryIds}
             evidence={evidence}
