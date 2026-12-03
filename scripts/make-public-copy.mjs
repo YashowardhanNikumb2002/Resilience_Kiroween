@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Builds the clean tree for the public repository (task 6.6, OD-19, OI-21 option i). It copies only
-// tracked files, leaves out what the policy file says stays private, and adds the LICENSE, the
-// license section in the README, the file headers and the library notice from
-// docs/legal/notices.md. It never touches git history: the output is a plain folder, and the team
+// tracked files, leaves out what the policy file says stays private, and adds the file headers and
+// the library notice from docs/legal/notices.md. It adds a LICENSE and the README license section
+// only when the repository does not already have them (both are in the repo since #1, so a copy
+// gets exactly one of each). It never touches git history: the output is a plain folder, and the team
 // creates the new repository from it with the private commit address.
 //
 //   node scripts/make-public-copy.mjs                 plan only, nothing is written
@@ -141,13 +142,25 @@ function withHeader(file, text) {
   return `${header}\n${text}`;
 }
 
+// LICENSE and the README license section are in the repository since #1. Add them only if missing,
+// so the copy never has two license sections (review on #1).
+const hasLicenseFile = kept.includes("LICENSE");
+const readmeHasLicense = /^## License\s*$/m.test(
+  readFileSync(join(root, "README.md"), "utf8"),
+);
+const added = [
+  ...(hasLicenseFile ? [] : ["LICENSE"]),
+  ...(readmeHasLicense ? [] : ["README license section"]),
+  "content/library notice",
+];
+
 const headered = kept.filter((f) => headerFor(f));
 console.log(`Tracked files:            ${tracked.length}`);
 console.log(`Left out (policy):        ${dropped.length}`);
 for (const f of dropped) console.log(`  - ${f}`);
 console.log(`Copied:                   ${kept.length}`);
 console.log(`Getting a file header:    ${headered.length}`);
-console.log("Added: LICENSE, README license section, content/library notice");
+console.log(`Added:                    ${added.join(", ")}`);
 console.log("\nStill to decide before publishing (copied as they are):");
 for (const item of policy.reviewBeforePublishing)
   console.log(`  ? ${item.path}: ${item.why}`);
@@ -207,15 +220,18 @@ for (const file of kept) {
     writeFileSync(to, withHeader(file, readFileSync(join(root, file), "utf8")));
   }
 }
-copyFileSync(
-  join(root, "docs/legal/LICENSE-AGPL-3.0.draft.txt"),
-  join(out, "LICENSE"),
-);
-const readmePath = join(out, "README.md");
-writeFileSync(
-  readmePath,
-  `${readFileSync(readmePath, "utf8").trimEnd()}\n\n${README_LICENSE}\n`,
-);
+if (!hasLicenseFile)
+  copyFileSync(
+    join(root, "docs/legal/LICENSE-AGPL-3.0.draft.txt"),
+    join(out, "LICENSE"),
+  );
+if (!readmeHasLicense) {
+  const readmePath = join(out, "README.md");
+  writeFileSync(
+    readmePath,
+    `${readFileSync(readmePath, "utf8").trimEnd()}\n\n${README_LICENSE}\n`,
+  );
+}
 const libReadme = join(out, "content/library/README.md");
 mkdirSync(dirname(libReadme), { recursive: true });
 writeFileSync(

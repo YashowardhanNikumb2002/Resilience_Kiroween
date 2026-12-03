@@ -4,4 +4,6 @@
 # 2026-11-25, Yash (task 1.10): supabase/rls/reset.test.ts passed `stack.serviceRoleKey`, a variable
 # holding the LOCAL stack's key read at run time, to the reset script. The rule matched the variable
 # name as if it were a value. No key is in the repository. The line was rewritten in the next commit.
-d6c3ef780c82fba5a35cf9502a9c6a757c99ba83:supabase/rls/reset.test.ts:supabase-service-role-assignment:63
+# 2026-12-02: the commit hash changed from d6c3ef7 to 52f805d when the history was cleaned for the
+# move to this repository (same commit, same line).
+52f805d7cba5bd51f5073015ad354006b68cfa8b:supabase/rls/reset.test.ts:supabase-service-role-assignment:63
