@@ -52,6 +52,11 @@ const BY_HINT: Record<string, [number, OwnerErrorCode]> = {
   step1_closed: [409, "STEP1_CLOSED"],
   access_change_invalid: [422, "BAD_REQUEST"],
   not_owner_or_no_member: [403, "ACCESS_DENIED"],
+  // Task 2.13: requests to add a task.
+  task_invalid: [422, "ROUTINE_INVALID"],
+  too_many_open: [409, "TASK_REQUEST_LIMIT"],
+  request_decided: [409, "TASK_REQUEST_DECIDED"],
+  no_active_routine: [409, "NO_ACTIVE_ROUTINE"],
 };
 
 export function errorResponse(status: number, code: OwnerErrorCode): Response {

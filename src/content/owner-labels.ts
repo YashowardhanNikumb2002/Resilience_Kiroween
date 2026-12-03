@@ -25,7 +25,9 @@ export const ACCESS_LABELS = {
     "Choose what this person can edit and see. Changes take effect right away.",
   // Switch labels (R20.1)
   canEditPlan: "Can edit the plan",
-  canEditPlanHelp: "They can add and change routine tasks.",
+  // Draft for Nishita (task 2.13): the switch now sends a request, it no longer edits directly.
+  canEditPlanHelp:
+    "They can ask to add a task to the routine. You decide each request in More.",
   canSeeTrends: "Can see trends",
   canSeeTrendsHelp: "They can open the Trends screen.",
   canSeeOtherShifts: "Can see other shifts' tasks",
@@ -248,6 +250,13 @@ export const OWNER_ERRORS = {
   LIMITS_TOO_LONG: "Keep limits short, up to 500 characters.",
   OWNER_MUST_ACTIVATE:
     "Only the owner can turn on the routine from the intake.",
+  // Task 2.13 (requests to add a task). Drafts, Nishita approves.
+  TASK_REQUEST_LIMIT:
+    "You have 20 requests waiting for the owner. Wait for the owner to decide them.",
+  TASK_REQUEST_DECIDED:
+    "This request was already decided. Reload the page to see it.",
+  NO_ACTIVE_ROUTINE:
+    "Turn on a daily routine first, under More, then add the task.",
   BAD_REQUEST: "Check what you entered and try again.",
   SAVE_FAILED: "We could not save that. Try again.",
   ACCESS_SETTINGS_FAILED: "The access settings could not be saved.",

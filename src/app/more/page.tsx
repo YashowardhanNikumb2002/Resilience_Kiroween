@@ -3,6 +3,7 @@ import { GOOD_MOMENTS_LABELS } from "@/content/good-moments-labels";
 import { OWNER_LABELS } from "@/content/owner-labels";
 import { PROFILE_LABELS } from "@/content/profile-labels";
 import { RECOMMENDATION_LABELS } from "@/content/recommendation-labels";
+import { PLAN_REQUEST_LABELS } from "@/content/plan-request-labels";
 import { ROUTINE_LABELS } from "@/content/routine-labels";
 import { ONBOARDING_LABELS } from "@/content/ui-labels";
 import { ONBOARDING_STAGES } from "@/content/onboarding";
@@ -18,6 +19,7 @@ import {
 } from "@/server/intake";
 import { loadMyCircle } from "@/server/my-circle";
 import { loadOwnerCircle } from "@/server/owner-circle";
+import { countPendingRequests } from "@/server/plan-requests";
 
 const link =
   "card-surface flex min-h-14 items-center font-semibold text-ink transition duration-200 hover:-translate-y-0.5";
@@ -41,6 +43,11 @@ export default async function MorePage() {
   // Once step 1 is done, the link is about the rest ("Add more about {name}"), not about setting
   // up from scratch (review on #113). If the progress cannot be loaded, the setup name stays.
   let setupLabel: string = INTAKE_LABELS.menuLink;
+  // How many requests to add a task wait for the owner (proposed task 2.13). Unknown reads as 0.
+  const waitingRequests =
+    owner.status === "ok"
+      ? ((await countPendingRequests(owner.supabase, owner.circleId)) ?? 0)
+      : 0;
   if (canIntake) {
     const loaded = await loadIntakeForms(me.supabase, me.circleId);
     if (
@@ -105,6 +112,11 @@ export default async function MorePage() {
           </Link>
           <Link href="/more/routine" className={link}>
             {ROUTINE_LABELS.link}
+          </Link>
+          <Link href="/more/requests" className={link}>
+            {waitingRequests
+              ? PLAN_REQUEST_LABELS.moreLinkWaiting(waitingRequests)
+              : PLAN_REQUEST_LABELS.moreLink}
           </Link>
           <Link href="/more/consent" className={link}>
             {OWNER_LABELS.consentLink}

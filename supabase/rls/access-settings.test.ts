@@ -382,17 +382,24 @@ describe("set_member_access (R20.1, R20.3, R20.4)", () => {
 describe("each switch off denies and on allows (R20.4)", () => {
   for (const p of OTHERS) {
     it(`Can edit the plan: ${p}`, async () => {
-      // Off denies and on allows, for both roles. The version check proves the call got past the
-      // access check.
+      // Off denies and on allows a request to add a task, for both roles (task 2.13). The task
+      // check proves the call got past the access check, and an empty name sends nothing. The
+      // routine save itself stays the owner's either way.
       for (const on of [false, true, false]) {
         await must("owner", "set_member_access", {
           p_circle_id: circle.circleId,
           p_user_id: h.people[p].userId,
           p_changes: { can_edit_plan: on },
         });
-        const { error } = await saveRoutine(p);
+        const { error } = await rpc(p, "request_plan_task", {
+          p_circle_id: circle.circleId,
+          p_task: { name: "", time_group: "morning" },
+        });
         expect(error?.hint, `${p} ${on}`).toBe(
-          on ? "version_conflict" : "cannot_edit_plan",
+          on ? "task_invalid" : "cannot_request_task",
+        );
+        expect((await saveRoutine(p)).error?.hint, `${p} save`).toBe(
+          "not_owner",
         );
       }
     });

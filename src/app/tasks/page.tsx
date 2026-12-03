@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { OwnerNotice } from "@/components/owner/OwnerNotice";
 import { TaskList } from "@/components/tasks/TaskList";
+import { PLAN_REQUEST_LABELS } from "@/content/plan-request-labels";
 import { TASK_LABELS } from "@/content/task-labels";
 import { loadMyCircle } from "@/server/my-circle";
 import { canEditPlan } from "@/server/plan-access";
@@ -21,15 +22,22 @@ export default async function TasksPage() {
         <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
           {TASK_LABELS.tasksTitle}
         </h1>
-        {/* The owner, or a member with "Can edit the plan" (R4.1, R20.1, OD-42): the routine
-            editor, which saves explicitly and audits the change (R4.14). The page, the route and
-            the database check the same rule again. */}
-        {mayEditPlan ? (
+        {/* The owner adds a task in the routine editor, which saves explicitly and audits the
+            change (R4.14). A member with "Can edit the plan" asks the owner instead (proposed task
+            2.13). The pages, the routes and the database check the same rules again. */}
+        {me.role === "owner" ? (
           <Link
             href="/more/routine?from=tasks"
             className="btn-primary inline-flex min-h-11 shrink-0 items-center justify-center px-5 font-semibold"
           >
             {TASK_LABELS.addTask}
+          </Link>
+        ) : mayEditPlan ? (
+          <Link
+            href="/tasks/request"
+            className="btn-primary inline-flex min-h-11 shrink-0 items-center justify-center px-5 font-semibold"
+          >
+            {PLAN_REQUEST_LABELS.askButton}
           </Link>
         ) : null}
       </div>

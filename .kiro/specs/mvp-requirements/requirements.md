@@ -167,6 +167,7 @@ Formerly section 3, user stories and acceptance criteria.
 15. WHEN a task is saved as declined, postponed, not attempted or needs follow-up, THE SYSTEM SHALL ask the optional question "What got in the way?" with short choices (for example tired, in pain, not interested, confused by the steps, too noisy, other) and a note. THE answer SHALL be stored with the task entry. (P1) A repeated answer MAY create a proposal under R3.7, which waits for confirmation.
 16. THE day screen SHALL show the line "A day with fewer tasks done can still be a good day." (wording approved by Nishita).
 17. (P1) THE routine template MAY hold "moments", plan items such as listening to old songs together, that carry no status, no support level and no carry-forward.
+19. (Proposed 2026-12-03 by Suchith, task 2.13; number 18 is the extra details proposed in #3; for Nishita and the team to approve. It would change R4.1 and R20.1 as decided in OD-42.) A member the owner switched "Can edit the plan" on for SHALL NOT edit the routine directly. They MAY ask to add one task at a time. THE request SHALL change nothing until the owner decides it. THE owner SHALL see waiting requests in More, MAY change the task before adding it, and SHALL either add it to the routine or not add it, with one explicit press. Each request and each decision SHALL be audited, without the task name. Only adding a task can be requested.
 
 ### Requirement 5: Shifts, handoffs and carrying work forward (P0) · RD §7, 7.1, 7.2
 

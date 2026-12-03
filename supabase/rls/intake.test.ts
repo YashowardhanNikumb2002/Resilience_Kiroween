@@ -363,7 +363,8 @@ describe("submitting the intake (2.4 done-when, R15.2)", () => {
     // Only the owner switches on the routine the intake made (R15.2, review on #66).
     // Suchith's re-review of #66: the routine left off (or not given) but the tasks sent along
     // would switch the tasks on. That is refused too, and nothing can be logged.
-    // With "Can edit the plan" on, so the intake rule is what refuses (task 1.14).
+    // With "Can edit the plan" on. Since task 2.13 the routine save is the owner's only, so the
+    // role check refuses first; the intake trigger stays as a second guard.
     await rpc("owner", "set_member_access", {
       p_circle_id: circle.circleId,
       p_user_id: h.people.familyCaregiver.userId,
@@ -385,9 +386,7 @@ describe("submitting the intake (2.4 done-when, R15.2)", () => {
           category: t.category,
         })),
       });
-      expect(tasksOnly.error?.hint, String(p_is_active)).toBe(
-        "owner_must_activate",
-      );
+      expect(tasksOnly.error?.hint, String(p_is_active)).toBe("not_owner");
     }
     const { rows: stillOff } = await db.query(
       "select bool_or(is_active) as any_on from public.task_definitions where template_id = $1",
@@ -403,7 +402,7 @@ describe("submitting the intake (2.4 done-when, R15.2)", () => {
       p_is_active: false,
       p_tasks: [{ name: "Evening music", time_group: "evening" }],
     });
-    expect(newTask.error?.hint).toBe("owner_must_activate");
+    expect(newTask.error?.hint).toBe("not_owner");
     // Nothing can be logged against a task of the draft.
     const logged = await rpc("familyCaregiver", "save_task_entry", {
       p_circle_id: circle.circleId,
@@ -445,8 +444,9 @@ describe("submitting the intake (2.4 done-when, R15.2)", () => {
     } finally {
       await db.query("rollback");
     }
+    // Since task 2.13 the routine save is the owner's only, so the role check refuses first.
     const family = await activate("familyCaregiver");
-    expect(family.error?.hint).toBe("owner_must_activate");
+    expect(family.error?.hint).toBe("not_owner");
     const { rows: still } = await db.query(
       "select is_active from public.routine_templates where id = $1",
       [routineId],
