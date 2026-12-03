@@ -783,6 +783,11 @@ export function checkInference(
  * complete (`isComplete`), else exactly the fixed version of every section. The two are never
  * mixed. The result keeps its placeholders; `fillTrendSections()` adds the names afterwards.
  */
+/** True when a title holds this task's placeholder and no other task's (prompt v9). */
+export function namesOnlyOwnTask(title: string, taskKey: string): boolean {
+  const keys = [...title.matchAll(/\{task:([^}]+)\}/g)].map((m) => m[1]);
+  return keys.includes(taskKey) && keys.every((k) => k === taskKey);
+}
 export function applyTrendOutput(
   fixed: TrendSections,
   valid: ValidTrendOutput,
@@ -864,11 +869,13 @@ export function applyTrendOutput(
       ...fixed.needsChange,
       items: fixed.needsChange.items.map((f) => {
         const a = byKey.get(f.key)!;
-        // The title stays code's: the task's own name (`{task:KEY}`), as in the fixed version.
-        // The model's titles were vague ("Afternoon task", "Another afternoon task"), so two
-        // cards could look the same (2026-12-02). The model words only the text.
+        // The model's title (prompt v9: "{task:KEY}: <its idea>") is used only when it names
+        // this item's own task and no other. Otherwise the title is code's, the task's own name,
+        // as in the fixed version: v8 titles were vague ("Afternoon task"), so two cards could
+        // look the same (2026-12-02).
         return {
           ...f,
+          title: namesOnlyOwnTask(a.title, f.key) ? a.title : f.title,
           text: a.text,
           suggestion: suggestionOf(a, f),
         };

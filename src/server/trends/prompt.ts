@@ -17,6 +17,10 @@ import { MOMENT_COLUMNS, TASK_DAY_COLUMNS } from "./request";
  * INFERENCE_STATE_WORDS, so the model never quotes the form ("Tired was chosen"); one example per
  * section from a fictional week; concrete, gentle suggestions. Every safety rule of v7 stays. A
  * second set of instructions and a smaller schema are for the one repair call (step 6).
+ * v9 (2026-12-02): "What might need a change" titles start with the task and sum up the item's
+ * own suggestion ("{task:KEY}: a morning time"), or what happened when there is none; a
+ * suggestion is expected whenever the caregivers' own pattern or an approved card supports one
+ * (v8 offered null first, and the model often left suggestions out).
  *
  * DRAFT: Nishita approves a sample output before the demo uses it. Changing the instructions or
  * the schema changes WEEK_SUMMARY_PROMPT_VERSION, so cached summaries are not reused.
@@ -24,7 +28,7 @@ import { MOMENT_COLUMNS, TASK_DAY_COLUMNS } from "./request";
  * The instructions name words the model must not use, so some lines carry a `wording-ok` mark
  * for the wording scan. None of this text is shown to a caregiver.
  */
-export const WEEK_SUMMARY_PROMPT_VERSION = "week-summary-v8";
+export const WEEK_SUMMARY_PROMPT_VERSION = "week-summary-v9";
 
 const columns = (list: readonly string[]) => `[${list.join(", ")}]`;
 /** The "What got in the way" choices as the screen shows them. */
@@ -77,9 +81,10 @@ const RULES = [
   "  Example: title Easy mornings; text: The morning routine went ahead on most days. {task:task_1} seems to be a steady start to {person}'s day.",
   "  Example: title Laughs at lunch; text: {person} shared a laugh over lunch on a few days.",
   "- needs_change: word every item in needs_change_items, once each, with the same task_key, in the same order. Do not add or drop items. Mention the task as {task:KEY}. Say what happened and when (the part of the day from time_group), and what seemed to get in the way, in the plain words above for the item's reasons. Use often, most days or some days rather than counts such as 4 of 6. Never say why it happened. entry_ids come only from that item.",
-  "  Example: title Afternoon bath; text: {task:task_3} often did not happen in the afternoon, when {person} seemed worn out.",
-  "  suggestion: null when no_suggestion is true. Otherwise null, or one concrete, gentle idea for a different time or way to do the task, with source own_pattern (only when completed_days is above 0, based on the days it went ahead or the steadier part of the day) or the exact id of one card from approved_cards that fits (the id, not the title). An idea is never a promise.",
-  "  Example suggestion: A morning bath may suit {person}, since mornings seem steadier. (source own_pattern)",
+  "  title: write it after the suggestion. Start with the task as {task:KEY}, then a colon and at most 5 plain words. With a suggestion, those words sum up the suggestion's idea. With no suggestion, they say what happened, in plain words. A short phrase, never an instruction and never a promise. Never another task's key.",
+  "  suggestion: null only when no_suggestion is true, or when completed_days is 0 and no card in approved_cards fits. Otherwise give one concrete, gentle idea for a different time or way to do the task, with source own_pattern (when completed_days is above 0, based on the days it went ahead or the steadier part of the day) or the exact id of one card from approved_cards that fits (the id, not the title). An idea is never a promise.",
+  "  Example: title {task:task_3}: a morning time; text: {task:task_3} often did not happen in the afternoon, when {person} seemed worn out; suggestion: A morning time for {task:task_3} may suit {person}, since mornings seem steadier. (source own_pattern)",
+  "  Example with no_suggestion true: title {task:task_4}: often put off; suggestion null.",
   "- times_of_day: one or two sentences about which part of the day good moments, hard moments and tasks that did not happen came in, from times_of_day. When busiest is set, name that part of the day (morning, afternoon or evening). Say what was seen together. Never say why. Do not add a line saying they may not be connected: the app adds it.",
   "  Example: Most of the harder moments, and most of the tasks that did not happen, came in the afternoon. Mornings and evenings were mostly steady.",
   "- inferences: at most 4 patterns that stand out to you across all the facts. There is no fixed list of patterns. Look at tasks, moments, parts of the day, weekdays, what got in the way, outcomes, tips tried and what happened earlier the same day, and report what you see. Give at least one pattern for went_well and at least one for needs_change when the facts hold one with at least 3 matching items. An empty list is fine when nothing stands out.",

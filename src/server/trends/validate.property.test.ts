@@ -70,6 +70,7 @@ import {
   applyTrendOutput,
   validateTrendOutput,
   type ValidationContext,
+  namesOnlyOwnTask,
 } from "./validate";
 
 // ---- Generators ----------------------------------------------------------------------------------
@@ -736,8 +737,11 @@ function assertScreen(
     );
     for (const i of shown.needsChange.items) {
       const a = out.needs_change!.find((x) => x.task_key === i.key)!;
-      // The title is always the task's own name from code; the text is the model's.
-      expect([i.title, i.text]).toEqual([`{task:${i.key}}`, a.text]);
+      // The model's title when it names only this task (prompt v9), else the task's own name.
+      expect([i.title, i.text]).toEqual([
+        namesOnlyOwnTask(a.title, i.key) ? a.title : `{task:${i.key}}`,
+        a.text,
+      ]);
       // The AI's suggestion when it gave one that passed; when it gave none, the fixed version's
       // (the caregivers' own pattern); never one on a no-suggestion item.
       const f = fixed.needsChange.items.find((x) => x.key === i.key)!;

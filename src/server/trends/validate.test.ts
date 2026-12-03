@@ -16,6 +16,7 @@ import {
   withCaveat,
   withoutCaveat,
   type ValidTrendOutput,
+  namesOnlyOwnTask,
 } from "./validate";
 
 const ctx = {
@@ -415,6 +416,22 @@ describe("the Times of day caveat is always the server's", () => {
     expect(shown.sectionSources.timesOfDay).toBe("ai");
     expect((shown.timesOfDay as { text: string }).text).toBe(
       `Moments came at different times of day. ${CAVEAT}`,
+    );
+  });
+});
+describe("namesOnlyOwnTask (prompt v9 titles)", () => {
+  it("accepts a title that names only its own task", () => {
+    expect(namesOnlyOwnTask("{task:task_1}: a morning time", "task_1")).toBe(
+      true,
+    );
+  });
+  it("rejects a vague title, another task, or two tasks", () => {
+    expect(namesOnlyOwnTask("Afternoon task", "task_1")).toBe(false);
+    expect(namesOnlyOwnTask("{task:task_2}: a morning time", "task_1")).toBe(
+      false,
+    );
+    expect(namesOnlyOwnTask("{task:task_1} and {task:task_2}", "task_1")).toBe(
+      false,
     );
   });
 });
