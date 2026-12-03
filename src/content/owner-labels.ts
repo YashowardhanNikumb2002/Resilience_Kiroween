@@ -18,6 +18,37 @@ export const OWNER_LABELS = {
     "We could not load this page. Try again. If it keeps happening, tell the owner of your care circle.",
 } as const;
 
+export const ACCESS_LABELS = {
+  heading: "Access settings",
+  backToMembers: "Back to Members",
+  intro:
+    "Choose what this person can edit and see. Changes take effect right away.",
+  // Switch labels (R20.1)
+  canEditPlan: "Can edit the plan",
+  canEditPlanHelp: "They can add and change routine tasks.",
+  canSeeTrends: "Can see trends",
+  canSeeTrendsHelp: "They can open the Trends screen.",
+  canSeeOtherShifts: "Can see other shifts' tasks",
+  canSeeOtherShiftsHelp: "They can read task lists for shifts they are not on.",
+  canVerifyMedication: "Can confirm medication given",
+  canVerifyMedicationHelp: "They can mark a medication task as confirmed.",
+  // Handoff parts (R5.12, R20.1)
+  handoffPartsHeading: "What they see in a handoff",
+  handoffPartsHelp:
+    "The note written for them, tasks added to their shift, and any safety incident always reach them. Choose which of these other parts they also see.",
+  taskSummary: "Task summary",
+  taskSummaryHelp: "What was done in the shift, with statuses.",
+  goodMoments: "Good moments",
+  goodMomentsHelp: "Positive moments recorded in the shift.",
+  incidentDetails: "Incident details",
+  incidentDetailsHelp: "Details of incidents and their ABC summaries.",
+  // Actions
+  save: "Save",
+  saving: "Saving",
+  saved: "Saved.",
+  defaultsNote: "These are proposals. Nishita confirms the defaults.",
+} as const;
+
 export const MEMBER_LABELS = {
   heading: "Members and invites",
   membersHeading: "Members",
@@ -45,6 +76,7 @@ export const MEMBER_LABELS = {
   cancelingInvite: "Cancelling",
   cancelInviteName: "Cancel invite link",
   noMembers: "No other members yet.",
+  accessSettings: "Access settings",
 } as const;
 
 export const INVITE_FORM_LABELS = {
@@ -148,6 +180,8 @@ export const AUDIT_LABELS = {
     suggestion_accepted: "Accepted a suggestion",
     suggestion_rejected: "Did not accept a suggestion",
     routine_template_saved: "Saved the routine",
+    intake_submitted: "Sent the intake for review",
+    intake_fields_confirmed: "Confirmed details from the intake",
     doctor_visit_confirmed: "Confirmed a doctor visit",
     demo_seeded: "Demo data was reset",
   },
@@ -171,13 +205,52 @@ export const OWNER_ERRORS = {
   CONSENT_DATE_FUTURE: "Choose today or an earlier date.",
   INVITE_NOT_OPEN:
     "This invite link was already used or cancelled. Reload the page to see the list.",
+  // Draft wording, Nishita approves.
+  MEMBER_IN_THIS_CIRCLE: "This person is already in your care circle.",
+  MEMBER_IN_OTHER_CIRCLE:
+    "This person is part of another care circle, so no invite link was made.",
   NO_PROFILE: "Add the person's preferred name first, then try again.",
   RECOMMENDER_MISSING: "Enter who recommended it and the date.",
   RECOMMENDED_ON_FUTURE: "The date recommended cannot be in the future.",
   MEDICATION_ENTRY_OFF:
     "Medication entries cannot be added or changed in this version.",
+  // Task 2.5 (clinician-recommended items). Drafts, Nishita approves.
+  RECOMMENDATION_KIND_REQUIRED: "Choose what kind of item this is.",
+  RECOMMENDATION_TITLE_REQUIRED:
+    "Add a short name for this item, up to 120 characters.",
+  RECOMMENDATION_DETAILS_TOO_LONG: "Details can be up to 2000 characters.",
+  RECOMMENDATION_MEDICATION_WORDS:
+    "Medication information belongs in Care instructions, entered from the care team.",
+  RECOMMENDATION_DECIDED:
+    "This item was already decided. Reload the page to see it.",
+  RECOMMENDATION_TIME_REQUIRED: "Choose when in the day this happens.",
+  RECOMMENDATION_SHIFT_NAME: "A named shift needs its name.",
+  RECOMMENDATION_DATES_INVALID: "The end date is before the start date.",
+  ANSWERS_INVALID:
+    "Check the answers and try again. Each answer is short text.",
+  PREFERRED_NAME_INVALID:
+    "The preferred name goes in the first section, up to 60 characters.",
+  PREFERRED_NAME_REQUIRED:
+    "Add the person's preferred name in the first section, then send.",
+  ROUTINE_INVALID:
+    "Each task needs a name and a time of day. A time, if you add one, looks like 08:30.",
+  NOTHING_TO_SUBMIT: "There is nothing new to send.",
+  // Draft for Nishita (review on #121): a step 1 section after step 1 is sent.
+  STEP1_CLOSED:
+    "Step 1 is already sent. Change these details in Profile, under More.",
+  // Draft for Nishita (option B, review on #113).
+  STEP1_INCOMPLETE: "Fill in all of step 1 before you save. Then try again.",
+  OWNER_CREATES_PROFILE:
+    "The owner needs to send the intake first. That starts the person's profile.",
+  NOT_A_DRAFT:
+    "This is not a draft any more. Reload the page to see the latest.",
+  AVAILABILITY_INVALID: "Choose days and times like 07:00 to 11:00.",
+  LIMITS_TOO_LONG: "Keep limits short, up to 500 characters.",
+  OWNER_MUST_ACTIVATE:
+    "Only the owner can turn on the routine from the intake.",
   BAD_REQUEST: "Check what you entered and try again.",
   SAVE_FAILED: "We could not save that. Try again.",
+  ACCESS_SETTINGS_FAILED: "The access settings could not be saved.",
 } as const;
 export type OwnerErrorCode = keyof typeof OWNER_ERRORS;
 

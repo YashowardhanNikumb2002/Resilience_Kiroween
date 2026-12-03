@@ -129,7 +129,7 @@ describe("with no approved rules, the built-in rules still show the urgent notic
     ])
       expect(notice(text), text).toBe(false);
   });
-  it("a yes to 'Is anyone in danger?' always shows it, with or without rules (R14.6)", () => {
+  it("a yes to the danger question always shows it, with or without rules (R14.6)", () => {
     expect(
       evaluateRedFlags("", { safety_yes: true }, NO_RULES).builtIn,
     ).toContain("Safety check");

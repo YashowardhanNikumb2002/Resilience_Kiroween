@@ -138,7 +138,14 @@ export function OwnerSignUpForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+    // method="post": if the page's JavaScript has not loaded yet, a press still never puts the
+    // email or password in the page address, browser history or request logs.
+    <form
+      method="post"
+      onSubmit={onSubmit}
+      className="flex flex-col gap-4"
+      noValidate
+    >
       <TextField
         id="first-name"
         label={OWNER_SIGNUP_LABELS.firstNameLabel}

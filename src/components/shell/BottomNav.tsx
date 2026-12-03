@@ -8,7 +8,7 @@ import { NAV_ITEMS, UI_LABELS } from "@/content/ui-labels";
 
 /**
  * Screens without the navigation: sign-in, sign-up and invite (not signed in yet) and onboarding
- * (not finished yet). On these screens every item would only send the person back. The safety page
+ * (not finished yet) and the intake (a focused setup flow with its own Back links). On these screens every item would only send the person back. The safety page
  * is open to everyone, signed in or not, and the navigation cannot tell which, so it has its own
  * Back link and no navigation.
  */
@@ -17,15 +17,29 @@ export const NO_NAV_SCREENS = [
   /^\/sign-up(\/|$)/,
   /^\/invite(\/|$)/,
   /^\/onboarding(\/|$)/,
+  /^\/more\/intake(\/|$)/,
+  // Availability is a setup step too: after onboarding it has "Skip for now", and from More it
+  // has its own Back link (2026-11-29).
+  /^\/more\/availability(\/|$)/,
+  // Sign out has one job. With the navigation it became a way around the intake (2026-11-29).
+  /^\/sign-out(\/|$)/,
   /^\/safety(\/|$)/,
 ];
 
+/** Routes with no tab of their own, and the tab that shows as current on them. */
+const PARENT_TAB: Record<string, string> = {
+  // The shift start screen is part of Today; the end-of-shift handoff opens from there.
+  "/shift": "/today",
+};
 /** Bottom navigation: five items, each at least 44 px tall, with a text label and an icon. */
 export function BottomNav() {
   const pathname = usePathname();
   if (NO_NAV_SCREENS.some((re) => re.test(pathname))) return null;
-  const active = NAV_ITEMS.findIndex(
-    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
+  const under = (href: string) =>
+    pathname === href || pathname.startsWith(`${href}/`);
+  const parent = Object.entries(PARENT_TAB).find(([route]) => under(route));
+  const active = NAV_ITEMS.findIndex((item) =>
+    parent ? item.href === parent[1] : under(item.href),
   );
   return (
     <nav

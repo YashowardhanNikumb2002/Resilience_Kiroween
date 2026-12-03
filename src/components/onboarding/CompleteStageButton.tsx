@@ -40,7 +40,11 @@ export function CompleteStageButton({
         complete = body.onboardingComplete === true;
       }
       // Full load so the proxy sees the new onboarding state.
-      window.location.assign(last && complete ? HOME_PATH : nextHref);
+      // The last step goes to Today with a flag. Today sends the owner and family caregivers on to
+      // the intake when step 1 is not sent yet (R15.7).
+      window.location.assign(
+        last && complete ? `${HOME_PATH}?welcome=1` : nextHref,
+      );
     } catch {
       setFailed(true);
       setBusy(false);

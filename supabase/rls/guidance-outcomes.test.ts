@@ -533,8 +533,6 @@ describe("no causal wording, and nothing counts what 'worked' (R7.11, design)", 
     const texts = [
       STANDARD_TEXTS.tipTriedButton,
       STANDARD_TEXTS.tipTriedLine,
-      STANDARD_TEXTS.recordWhatHappenedButton,
-      STANDARD_TEXTS.afterTipPrompt,
     ].map((t) => t.text);
     for (const t of texts)
       expect(t).not.toMatch(

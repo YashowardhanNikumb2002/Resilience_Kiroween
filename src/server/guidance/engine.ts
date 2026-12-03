@@ -28,7 +28,7 @@ export type RedFlagRule = {
   kind: "keyword" | "record" | "answer";
   pattern_or_params: Record<string, unknown>;
 };
-/** Record-based signals from guidance_record_signals(), plus the "Is anyone in danger?" answer. */
+/** Record-based signals from guidance_record_signals(), plus the danger question (`dangerQuestion`) answer. */
 export type Signals = {
   unresolved_tasks?: boolean;
   escalating_support?: boolean;
@@ -59,6 +59,8 @@ export type Card = {
   uncertainty_statement: string;
   seek_help_text: string;
   match_keywords: string[][];
+  /** Moment buttons (behavior tag keys) that show this card's tips; each counts as one group (3.3). */
+  match_tags?: string[];
   priority: number;
   options: CardOption[];
 };
@@ -326,7 +328,7 @@ const BUILT_IN_SIGNALS = [
 export type RedFlagResult = {
   /** Ids of approved database rules that matched (recorded in the guidance log). */
   matched: string[];
-  /** Categories matched by built-in rules, or "Safety check" for a yes to "Is anyone in danger?". */
+  /** Categories matched by built-in rules, or "Safety check" for a yes to the danger question (`dangerQuestion`). */
   builtIn: string[];
   /** True when a rule or the signals could not be read; the notice shows to be safe. */
   failed: boolean;
@@ -422,12 +424,17 @@ export function evaluateRedFlags(
 
 /**
  * Typed text: each card scores the number of its keyword groups with at least one hit (a group
- * is a list of words or phrases that mean the same thing). The highest score of at least 1 wins;
- * ties go to the lower priority number, then the lower slug. A picked scenario takes the card for
- * that scenario. The "no approved match" card never wins a match.
+ * is a list of words or phrases that mean the same thing). A tapped moment button adds one more
+ * group when the card lists that tag in `match_tags` (Log a moment, task 3.3). The highest score of
+ * at least 1 wins; ties go to the lower priority number, then the lower slug. A picked scenario
+ * takes the card for that scenario. The "no approved match" card never wins a match.
  */
 export function matchScenario(
-  input: { text?: string; scenarioKey?: Card["scenario_key"] },
+  input: {
+    text?: string;
+    scenarioKey?: Card["scenario_key"];
+    tagKey?: string;
+  },
   cards: readonly Card[],
 ): Card | null {
   const candidates = cards
@@ -444,13 +451,15 @@ export function matchScenario(
   let best: Card | null = null;
   let bestScore = 0;
   for (const card of candidates) {
-    const score = (card.match_keywords ?? []).filter(
-      (group) =>
-        Array.isArray(group) &&
-        group.some(
-          (phrase) => typeof phrase === "string" && hasPhrase(norm, phrase),
-        ),
-    ).length;
+    const score =
+      (card.match_keywords ?? []).filter(
+        (group) =>
+          Array.isArray(group) &&
+          group.some(
+            (phrase) => typeof phrase === "string" && hasPhrase(norm, phrase),
+          ),
+      ).length +
+      (input.tagKey && (card.match_tags ?? []).includes(input.tagKey) ? 1 : 0);
     if (score > bestScore) {
       best = card;
       bestScore = score;
