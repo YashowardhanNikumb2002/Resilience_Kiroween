@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Icon, type IconName } from "@/components/icons";
-import { EvidenceDrawer } from "@/components/progress/EvidenceDrawer";
+import {
+  DRAWER_SUMMARY_CLASS,
+  EvidenceDrawer,
+} from "@/components/progress/EvidenceDrawer";
 import { PatternList } from "@/components/progress/PatternList";
 import { RefreshTrends } from "@/components/progress/RefreshTrends";
 import { formatWrittenAt } from "@/components/progress/format";
@@ -235,8 +238,18 @@ async function TrendCards({ data }: { data: Trends }) {
       >
         {(ok) => (
           <>
-            <TimesOfDay bands={ok.bands} busiest={ok.busiest} />
-            <p>{ok.text}</p>
+            {/* Words first, numbers one tap away (2026-12-03, Nishita's review: "not to show
+                how many times", a report without explanation). The bars and the counts in words
+                stay together in the drawer, so nothing there relies on color alone (A-3). */}
+            <p className="text-lg">{ok.text}</p>
+            <details>
+              <summary className={DRAWER_SUMMARY_CLASS}>
+                {L.timesOfDayNumbers}
+              </summary>
+              <div className="mt-2">
+                <TimesOfDay bands={ok.bands} busiest={ok.busiest} />
+              </div>
+            </details>
             {src.timesOfDay === "ai" && (
               <PatternList items={ok.inferences} {...common} />
             )}

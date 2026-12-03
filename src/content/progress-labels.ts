@@ -27,9 +27,12 @@ const listWords = (items: string[]) =>
 const wasWere = (n: number, one: string, many: string) =>
   n === 1 ? `1 ${one} was` : `${n} ${many} were`;
 
-/** The caveat after "Times of day" text (draft, Nishita): seen together, not explained. */
-const TIMES_OF_DAY_CAVEAT =
-  "They may not be connected, and this does not explain why.";
+/**
+ * The caveat after "Times of day" text (draft, Nishita): seen together, not explained.
+ * 2026-12-03 (Yash, with Kiro): was "They may not be connected, and this does not explain why.",
+ * which Nishita's review called dry; "They" also had no clear referent.
+ */
+const TIMES_OF_DAY_CAVEAT = "This shows when things happened, not why.";
 
 /** The time-of-day groups of the routine (task_time_group, without named shifts). */
 export type TimeBandKey = "morning" | "afternoon" | "evening";
@@ -195,6 +198,11 @@ export const PROGRESS_LABELS = {
     hard: (n: number) => count(n, "hard moment", "hard moments"),
     notDone: (n: number) => count(n, "task not done", "tasks not done"),
   },
+  /**
+   * The link that opens the bars and counts under the "Times of day" text (draft, Nishita,
+   * 2026-12-03). The words come first; the numbers are one tap away.
+   */
+  timesOfDayNumbers: "See the numbers by part of the day",
   /** Marks the band with the most hard moments and tasks not done. */
   busiestTag: "Most hard moments and tasks not done",
   taskFallback: "A task",
@@ -223,8 +231,12 @@ export const PROGRESS_LABELS = {
       `${wasWere(n, "good moment", "good moments")} recorded.`,
     mostOften: (tag: string) => `Most often: ${tag}.`,
     afterTipTitle: "After a tip",
-    /** The grey line under "After a tip" (draft, Nishita). */
-    afterTipNote: "It may help again. It may not help every time.",
+    /**
+     * The grey line under "After a tip" (draft, Nishita). 2026-12-03: was "It may help again.
+     * It may not help every time." (Nishita's review: reads like a robot).
+     */
+    afterTipNote:
+      "This may be worth keeping in mind. It may not suit every moment.",
     /**
      * The grey line under "Own choices" (draft, Nishita). `{quote}` is the person's own
      * "what matters to me" profile field, added by the server after the AI boundary; it is
