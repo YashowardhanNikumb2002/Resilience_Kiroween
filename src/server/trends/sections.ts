@@ -50,7 +50,12 @@ export type NeedsChangeItem = TrendItem & {
  * A pattern the AI found and the server verified (task 5.3, R8.22 to R8.27). Shown only under its
  * own section's AI text, never with a Suggestion; the fixed version never has one.
  */
-export type TrendInference = { text: string; entryIds: string[] };
+export type TrendInference = {
+  text: string;
+  entryIds: string[];
+  /** What the pattern is based on, in words built by code from the checked claim (claim-words.ts). */
+  basis: string[];
+};
 type WithInferences = { inferences?: TrendInference[] };
 export type TimeBand = {
   group: TimeBandKey;
@@ -374,7 +379,13 @@ export function fillTrendSections(
   };
   const inferences = (s: WithInferences): WithInferences =>
     s.inferences
-      ? { inferences: s.inferences.map((i) => ({ ...i, text: f(i.text) })) }
+      ? {
+          inferences: s.inferences.map((i) => ({
+            ...i,
+            text: f(i.text),
+            basis: i.basis.map(f),
+          })),
+        }
       : {};
   const { summary, wentWell, needsChange, timesOfDay } = sections;
   return {

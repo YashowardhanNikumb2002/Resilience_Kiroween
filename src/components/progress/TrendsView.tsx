@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { EvidenceDrawer } from "@/components/progress/EvidenceDrawer";
+import { PatternList } from "@/components/progress/PatternList";
 import { RegenerateSummary } from "@/components/progress/RegenerateSummary";
 import { TimesOfDay } from "@/components/progress/TimesOfDay";
 import { TrendsLoading } from "@/components/progress/TrendsLoading";
@@ -12,11 +13,7 @@ import { InfoLabel } from "@/components/safety/InfoLabel";
 import { PROGRESS_LABELS as L } from "@/content/progress-labels";
 import { LABELS, STANDARD_TEXTS } from "@/content/standard-texts";
 import type { ProgressData } from "@/server/progress";
-import type {
-  NeedsChangeItem,
-  TrendInference,
-  TrendItem,
-} from "@/server/trends/sections";
+import type { NeedsChangeItem, TrendItem } from "@/server/trends/sections";
 
 type Trends = Extract<ProgressData, { view: "trends" }>;
 const choiceLabel = (key: string) =>
@@ -52,43 +49,6 @@ function WentWellItem({ item }: { item: TrendItem }) {
         {item.note && <p className="text-sm text-muted">{item.note}</p>}
       </div>
     </li>
-  );
-}
-
-/**
- * The patterns the AI found and the server checked against the entries (R8.22 to R8.27), under
- * the AI text of the section they belong to. They sit inside that AI section, so its Pattern
- * noticed label, the AI chip and the AI label cover them. Each has its own "See the entries" for
- * the entries behind it. An inference never carries a Suggestion (R8.26).
- */
-function Inferences({
-  items,
-  evidence,
-  timeZone,
-}: {
-  items: TrendInference[] | undefined;
-  evidence: Trends["evidence"];
-  timeZone: string;
-}) {
-  if (!items || items.length === 0) return null;
-  return (
-    // No bullets: a bullet hung outside the text and did not line up with the card (2026-12-02).
-    // Each pattern is a block aligned with the section text, marked by a thin bar on the left.
-    <ul className="flex flex-col gap-3">
-      {items.map((i) => (
-        <li
-          key={i.text}
-          className="flex flex-col gap-1 border-l-4 border-primary/30 pl-3"
-        >
-          <p>{i.text}</p>
-          <EvidenceDrawer
-            entryIds={i.entryIds}
-            evidence={evidence}
-            timeZone={timeZone}
-          />
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -196,7 +156,7 @@ async function TrendCards({ data }: { data: Trends }) {
           <>
             <p className="text-lg">{ok.text}</p>
             {src.summary === "ai" && (
-              <Inferences items={ok.inferences} {...common} />
+              <PatternList items={ok.inferences} {...common} />
             )}
           </>
         )}
@@ -219,7 +179,7 @@ async function TrendCards({ data }: { data: Trends }) {
               </ul>
             )}
             {src.wentWell === "ai" && (
-              <Inferences items={ok.inferences} {...common} />
+              <PatternList items={ok.inferences} {...common} />
             )}
           </>
         )}
@@ -246,7 +206,7 @@ async function TrendCards({ data }: { data: Trends }) {
               </ul>
             )}
             {src.needsChange === "ai" && (
-              <Inferences items={ok.inferences} {...common} />
+              <PatternList items={ok.inferences} {...common} />
             )}
           </>
         )}
@@ -262,7 +222,7 @@ async function TrendCards({ data }: { data: Trends }) {
             <TimesOfDay bands={ok.bands} busiest={ok.busiest} />
             <p>{ok.text}</p>
             {src.timesOfDay === "ai" && (
-              <Inferences items={ok.inferences} {...common} />
+              <PatternList items={ok.inferences} {...common} />
             )}
           </>
         )}

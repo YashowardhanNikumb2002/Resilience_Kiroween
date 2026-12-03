@@ -64,6 +64,8 @@ import {
   type TrendSections,
 } from "./sections";
 import { verifyClaim } from "./claims";
+import { describeClaim } from "./claim-words";
+import type { Claim } from "./claims";
 import {
   applyTrendOutput,
   validateTrendOutput,
@@ -1230,7 +1232,7 @@ function screenInferences(screen: TrendSections) {
     O_SECTIONS.map((sec) => {
       const st = screen[O_SECTION_KEYS[sec]] as {
         status: string;
-        inferences?: { text: string; entryIds: string[] }[];
+        inferences?: { text: string; entryIds: string[]; basis: string[] }[];
       };
       return [sec, st.status === "ok" ? (st.inferences ?? []) : []];
     }),
@@ -1514,11 +1516,16 @@ describe("Property 28, inferences: shown only when the claim holds, in a section
             expect(listed.map((i) => i.text)).toEqual(here ? [inf.text] : []);
             if (here) {
               expect(listed[0].entryIds).toEqual([...new Set(inf.entry_ids)]);
-              // Only text and entries: an inference never carries a Suggestion (R8.26).
+              // Only text, entries and the code-built details: an inference never carries a
+              // Suggestion (R8.26). The details come from the checked claim, not from the model.
               expect(Object.keys(listed[0]).sort()).toEqual([
+                "basis",
                 "entryIds",
                 "text",
               ]);
+              expect(listed[0].basis).toEqual(
+                describeClaim(inf.claim as unknown as Claim),
+              );
             }
           }
           // A failing inference never makes the screen fall back: it is AI whenever the four

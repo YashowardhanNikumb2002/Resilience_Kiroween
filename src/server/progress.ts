@@ -59,6 +59,8 @@ export type EvidenceEntry = {
   title: string;
   lines: string[];
   at: string;
+  /** The day it belongs to, in the circle's time zone (a task entry's own date). */
+  day: string;
   recordedBy: string;
 };
 export type ProgressData =
@@ -478,6 +480,7 @@ export async function loadProgress(
         ),
         lines,
         at: e.updated_at,
+        day: e.entry_date,
         recordedBy: nameOf(e.created_by),
       };
     }
@@ -497,6 +500,7 @@ export async function loadProgress(
         title: hard ? L.momentHard : good ? L.momentGood : L.momentOther,
         lines,
         at: m.observed_at,
+        day: dayInZone(timeZone, new Date(m.observed_at)),
         recordedBy: nameOf(m.created_by),
       };
     }
@@ -511,6 +515,7 @@ export async function loadProgress(
           ? [L.inTheWayLine(c.reason_choices.map(choiceLabel).join(", "))]
           : [],
         at: c.created_at,
+        day: dayInZone(timeZone, new Date(c.created_at)),
         recordedBy: nameOf(c.handoffs?.created_by),
       };
     }

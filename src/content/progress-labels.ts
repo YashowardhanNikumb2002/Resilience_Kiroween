@@ -19,6 +19,11 @@
  */
 const count = (n: number, one: string, many: string) =>
   n === 1 ? `1 ${one}` : `${n} ${many}`;
+/** "A", "A and B", "A, B and C". */
+const listWords = (items: string[]) =>
+  items.length <= 1
+    ? (items[0] ?? "")
+    : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 const wasWere = (n: number, one: string, many: string) =>
   n === 1 ? `1 ${one} was` : `${n} ${many} were`;
 
@@ -52,6 +57,66 @@ export const PROGRESS_LABELS = {
   regenerateButton: "Write the AI summary again",
   regenerateNote:
     "Testing only. This skips the saved summary and makes a new AI request.",
+  // ---- Details under an AI pattern (task 5.3; draft, Nishita) --------------------------------
+  // Built by code from the claim the server checked, never by the model (claim-words.ts).
+  patternHeading: "Pattern noticed",
+  patternBasedOn: "What it is based on",
+  patternCount: (subject: "task_entries" | "moments", n: number | null) =>
+    subject === "task_entries"
+      ? n === null
+        ? "Task days where:"
+        : `${count(n, "task day", "task days")} where:`
+      : n === null
+        ? "Moments where:"
+        : `${count(n, "moment", "moments")} where:`,
+  patternCondition: (field: string, values: string[]) =>
+    `${field}: ${values.join(" or ")}`,
+  patternAfter: (subject: "task_entries" | "moments", what: string) =>
+    `Earlier the same day, ${subject === "task_entries" ? "a task" : "a moment"} with ${what}`,
+  patternCompare: (
+    other: string,
+    subject: "task_entries" | "moments",
+    n: number,
+  ) =>
+    `${other}: ${subject === "task_entries" ? count(n, "task day", "task days") : count(n, "moment", "moments")}`,
+  patternCompareOther: {
+    time_group: "Other parts of the day",
+    task: "Other tasks",
+    status: "Other task states",
+    not_done_choice: "Other reasons",
+    moment_polarity: "Other kinds of moment",
+    moment_tag: "Other tags",
+    outcome: "Other outcomes",
+    tip_tried: "The other way round",
+    weekday: "Other days of the week",
+    after: "Without that earlier item",
+  },
+  patternFields: {
+    time_group: "Part of the day",
+    task: "Task",
+    status: "What happened",
+    not_done_choice: "What got in the way",
+    moment_polarity: "Kind of moment",
+    moment_tag: "Tag",
+    outcome: "Afterwards",
+    tip_tried: "A tip was tried",
+    weekday: "Day of the week",
+  },
+  patternValues: {
+    status: {
+      completed: "Done",
+      not_done: "Not done",
+      own_choice: "{person}'s own choice",
+    } as Record<string, string>,
+    momentPolarity: {
+      good: "Good moment",
+      hard: "Hard moment",
+      other: "Other moment",
+    } as Record<string, string>,
+    tipTried: { true: "Yes", false: "No" } as Record<string, string>,
+  },
+  patternDays: (days: string[]) => `Days: ${listWords(days)}`,
+  patternRecordedBy: (names: string[]) => `Recorded by ${listWords(names)}`,
   /** The chip on a section written by AI (task 5.3). Never shown on the fixed-sentence version. */
   aiChip: "Written by AI",
   // ---- Evidence drawer (R8.2, R8.7) ----------------------------------------------------------

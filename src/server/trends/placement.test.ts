@@ -275,6 +275,12 @@ describe("inferences by section (R8.27)", () => {
       {
         text: "Mornings may be a good time for {person}.",
         entryIds: MOMENT_IDS,
+        // What it is based on: built by code from the checked claim (claim-words.ts).
+        basis: [
+          "Moments where:",
+          "Kind of moment: Good moment",
+          "Part of the day: Morning",
+        ],
       },
     ]);
     expect(inferencesOf(screen.timesOfDay)).toHaveLength(1);

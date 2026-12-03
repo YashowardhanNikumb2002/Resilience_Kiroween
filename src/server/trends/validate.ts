@@ -1,4 +1,5 @@
 import "server-only";
+import { describeClaim } from "./claim-words";
 import {
   AI_OUTPUT_PATTERNS,
   INFERENCE_HEDGE,
@@ -795,7 +796,11 @@ export function applyTrendOutput(
     const list = (valid.inferences ?? [])
       .filter((i) => i.section === section)
       .slice(0, INFERENCES_PER_SECTION_MAX)
-      .map((i) => ({ text: i.text, entryIds: [...i.entry_ids] }));
+      .map((i) => ({
+        text: i.text,
+        entryIds: [...i.entry_ids],
+        basis: describeClaim(i.claim),
+      }));
     return list.length > 0 ? { inferences: list } : {};
   };
   const out: TrendSections = {
