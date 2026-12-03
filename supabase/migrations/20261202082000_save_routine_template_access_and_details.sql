@@ -4,7 +4,8 @@
 -- dropped "details": every routine save cleared the task details (seen on a local database).
 -- This file is the one definition with both. It was built with a three-way merge of the function
 -- from 20261126180000 (base), 20261202080000 (details) and 20261201011000 (access), and differs from
--- 20261201011000 only in the details lines. Signature unchanged, so the grants stay.
+-- 20261201011000 only in the details lines and the role check below. Signature unchanged, so the
+-- grants stay.
 create or replace function public.save_routine_template(
   p_circle_id uuid,
   p_template_id uuid,
@@ -25,10 +26,20 @@ declare
   v_id uuid;
   v_i integer := 0;
 begin
-  -- The owner, or any member the owner switched on "Can edit the plan" for (R4.1, R20.1, R20.4,
-  -- OD-42). The owner always passes has_access(). A family caregiver needs the switch too. The
-  -- intake draft trigger still keeps activating an intake routine to the owner (R15.2).
-  if (select auth.uid()) is null or not public.has_access(p_circle_id, 'edit_plan') then
+  -- Who may save. Proposed task 2.13 (R4.19, #6's replacement, 20261202076000) makes this the
+  -- owner's only and adds plan_task_requests: a member with "Can edit the plan" then asks instead.
+  -- Until that table exists, the rule of 20261201011000 stays: the owner, or any member the owner
+  -- switched "Can edit the plan" on for (R4.1, R20.1, R20.4, OD-42). Checking for the table keeps
+  -- the result the same in either merge order. The intake draft trigger still keeps activating an
+  -- intake routine to the owner (R15.2).
+  if (select auth.uid()) is null then
+    perform public.access_denied('cannot_edit_plan');
+  end if;
+  if to_regclass('public.plan_task_requests') is not null then
+    if not public.has_role(p_circle_id, array['owner']::public.circle_role[]) then
+      perform public.access_denied('not_owner');
+    end if;
+  elsif not public.has_access(p_circle_id, 'edit_plan') then
     perform public.access_denied('cannot_edit_plan');
   end if;
   if p_tasks is null or jsonb_typeof(p_tasks) <> 'array' or jsonb_array_length(p_tasks) > 60 then
