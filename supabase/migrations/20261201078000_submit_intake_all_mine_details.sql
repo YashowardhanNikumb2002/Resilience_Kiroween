@@ -6,6 +6,7 @@
 -- submit_intake(), so a family caregiver's save that landed in between was sent too, and its
 -- drafts, written as the owner, were then confirmed by the owner's save without the owner seeing
 -- them. Now the check reads the same rows the function locks and sends, in the same transaction.
+-- The role check is owner only (OD-46, R15.10), as in 20261201072500 on main. Do not widen it.
 -- Everything else is unchanged from 20261201075000 (task details). Signature and grants unchanged.
 create or replace function public.submit_intake(p_circle_id uuid)
 returns jsonb
@@ -35,8 +36,8 @@ declare
   v_n integer;
   v_all_mine boolean := true;
 begin
-  if v_user is null or not public.has_role(p_circle_id, array['owner', 'family_caregiver']::public.circle_role[]) then
-    perform public.access_denied('not_owner_or_family');
+  if v_user is null or not public.has_role(p_circle_id, array['owner']::public.circle_role[]) then
+    perform public.access_denied('not_owner');
   end if;
   perform 1 from public.care_circles where id = p_circle_id for update;
   if not exists (select 1 from public.intake_forms where circle_id = p_circle_id and status = 'in_progress') then
