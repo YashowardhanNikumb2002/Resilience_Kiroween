@@ -40,7 +40,17 @@ export async function loadPlanRequests(
   supabase: SupabaseClient,
   circleId: string,
   someone: string,
-): Promise<{ pending: PlanRequest[]; decided: PlanRequest[] } | null> {
+): Promise<{
+  pending: PlanRequest[];
+  decided: PlanRequest[];
+  timeZone: string;
+} | null> {
+  const circle = await supabase
+    .from("care_circles")
+    .select("time_zone")
+    .eq("id", circleId)
+    .maybeSingle();
+  if (circle.error || !circle.data) return null;
   const { data, error } = await supabase
     .from("plan_task_requests")
     .select(
@@ -68,6 +78,7 @@ export async function loadPlanRequests(
   }
   const all = rows.map((r) => toRequest(r, names, someone));
   return {
+    timeZone: circle.data.time_zone as string,
     pending: all.filter((r) => r.status === "pending"),
     decided: all
       .filter((r) => r.status !== "pending")

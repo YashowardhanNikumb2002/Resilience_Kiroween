@@ -4,7 +4,7 @@ import { PlanRequestForm } from "@/components/plan-requests/PlanRequestForm";
 import { BackLink } from "@/components/shell/BackLink";
 import { PLAN_REQUEST_LABELS as L } from "@/content/plan-request-labels";
 import { TASK_LABELS } from "@/content/task-labels";
-import { formatDateTime } from "@/server/owner-format";
+import { formatDateTimeIn } from "@/server/owner-format";
 import { loadMyCircle } from "@/server/my-circle";
 import { canEditPlan } from "@/server/plan-access";
 import { loadPlanRequests } from "@/server/plan-requests";
@@ -25,6 +25,7 @@ export default async function RequestTaskPage() {
       </div>
     );
   const requests = await loadPlanRequests(me.supabase, me.circleId, L.someone);
+  const tz = requests?.timeZone ?? "UTC";
   const mine = requests
     ? [...requests.pending, ...requests.decided].sort((a, b) =>
         b.requestedAt.localeCompare(a.requestedAt),
@@ -51,7 +52,7 @@ export default async function RequestTaskPage() {
                 <span className="font-semibold">{r.task.name}</span>
                 <span>{L.status[r.status]}</span>
                 <span className="text-muted">
-                  {formatDateTime(r.requestedAt)}
+                  {formatDateTimeIn(r.requestedAt, tz)}
                 </span>
               </li>
             ))}

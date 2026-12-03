@@ -19,6 +19,13 @@ export const PLAN_REQUEST_LABELS = {
   },
   cannotAsk:
     "Only people the owner allowed to edit the plan can ask to add a task.",
+  // Today, for the owner, when requests wait
+  todayTitle: "Task requests",
+  todayBody: (n: number) =>
+    n === 1
+      ? "1 request to add a task is waiting for you."
+      : `${n} requests to add a task are waiting for you.`,
+  todayAction: "See the requests",
   // More, for the owner
   moreLink: "Task requests",
   moreLinkWaiting: (n: number) => `Task requests (${n} waiting)`,

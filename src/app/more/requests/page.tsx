@@ -3,7 +3,7 @@ import { PlanRequestReview } from "@/components/plan-requests/PlanRequestReview"
 import { BackLink } from "@/components/shell/BackLink";
 import { OWNER_LABELS } from "@/content/owner-labels";
 import { PLAN_REQUEST_LABELS as L } from "@/content/plan-request-labels";
-import { formatDateTime } from "@/server/owner-format";
+import { formatDateTimeIn } from "@/server/owner-format";
 import { loadOwnerCircle } from "@/server/owner-circle";
 import { loadPlanRequests } from "@/server/plan-requests";
 // Always read fresh: a decided request must leave the list at once.
@@ -19,6 +19,7 @@ export default async function TaskRequestsPage() {
     L.someone,
   );
   if (!requests) return <OwnerNotice kind="error" />;
+  const tz = requests.timeZone;
   return (
     <div className="flex flex-col gap-4">
       <BackLink href="/more" label={OWNER_LABELS.backToMore} />
@@ -34,7 +35,10 @@ export default async function TaskRequestsPage() {
             key={r.id}
             id={r.id}
             task={r.task}
-            fromLine={L.fromLine(r.requestedBy, formatDateTime(r.requestedAt))}
+            fromLine={L.fromLine(
+              r.requestedBy,
+              formatDateTimeIn(r.requestedAt, tz),
+            )}
           />
         ))
       )}
@@ -51,7 +55,10 @@ export default async function TaskRequestsPage() {
                   {L.decidedLine(L.status[r.status], r.decidedBy ?? L.someone)}
                 </span>
                 <span className="text-muted">
-                  {L.fromLine(r.requestedBy, formatDateTime(r.requestedAt))}
+                  {L.fromLine(
+                    r.requestedBy,
+                    formatDateTimeIn(r.requestedAt, tz),
+                  )}
                 </span>
               </li>
             ))}
