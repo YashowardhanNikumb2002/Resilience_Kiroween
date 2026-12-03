@@ -3,9 +3,10 @@ import type { TimeBand } from "@/server/trends/sections";
 
 /**
  * Good moments, hard moments and tasks not done by time of day (R8.17), as one horizontal bar per
- * part of the day (2026-12-02, simplified for older readers). The bar is split into a colored part
- * per kind, sized by its count; all bars share one scale, so a busier part of the day has a longer
- * bar. Under each bar, the same three counts are written out ("5 good moments"), always in the same
+ * part of the day (2026-12-02, simplified for older readers). Every bar with entries fills the
+ * whole width and is split into a colored part per kind, sized by its share of that part of the
+ * day. (A shared scale was tried first: a quieter part of the day then had a half-empty bar,
+ * which read as "not filled in".) Under each bar, the same three counts are written out ("5 good moments"), always in the same
  * order, so nothing relies on color alone (A-3). The kinds also differ by more than color: good is
  * solid purple, hard is solid brown, and not done is grey stripes; a small gap separates the parts.
  * Bars are hidden from screen readers, which read the written counts. The part of the day with the
@@ -27,7 +28,7 @@ const NUMBER: Record<Kind, string> = {
   hard: "text-onprimary",
   notDone: "rounded bg-surface px-1 text-ink",
 };
-/** A part narrower than this share of the bar shows no number inside (the words below have it). */
+/** A part smaller than this share of its bar shows no number inside (the words below have it). */
 const MIN_SHARE_FOR_NUMBER = 0.12;
 
 function Swatch({ kind }: { kind: Kind }) {
@@ -39,7 +40,7 @@ function Swatch({ kind }: { kind: Kind }) {
   );
 }
 
-function Bar({ band, scale }: { band: TimeBand; scale: number }) {
+function Bar({ band }: { band: TimeBand }) {
   const total = KINDS.reduce((n, k) => n + band[k], 0);
   return (
     <div
@@ -47,17 +48,14 @@ function Bar({ band, scale }: { band: TimeBand; scale: number }) {
       className="h-8 w-full overflow-hidden rounded-full bg-primary/10"
     >
       {total > 0 && (
-        <div
-          className="flex h-full gap-0.5"
-          style={{ width: `${(total / scale) * 100}%` }}
-        >
+        <div className="flex h-full w-full gap-0.5">
           {KINDS.filter((k) => band[k] > 0).map((k) => (
             <div
               key={k}
               className={`flex h-full items-center justify-center text-sm font-bold ${FILL[k]}`}
               style={{ flexGrow: band[k], flexBasis: 0 }}
             >
-              {band[k] / scale >= MIN_SHARE_FOR_NUMBER && (
+              {band[k] / total >= MIN_SHARE_FOR_NUMBER && (
                 <span className={NUMBER[k]}>{band[k]}</span>
               )}
             </div>
@@ -75,11 +73,6 @@ export function TimesOfDay({
   bands: TimeBand[];
   busiest: TimeBand["group"] | null;
 }) {
-  // One scale for every bar: the longest bar is the part of the day with the most entries.
-  const scale = Math.max(
-    1,
-    ...bands.map((b) => KINDS.reduce((n, k) => n + b[k], 0)),
-  );
   return (
     <ul className="flex flex-col gap-3">
       {bands.map((b) => {
@@ -103,7 +96,7 @@ export function TimesOfDay({
                 {L.busiestTag}
               </p>
             )}
-            <Bar band={b} scale={scale} />
+            <Bar band={b} />
             {empty ? (
               <p className="text-muted">{L.bandNothing}</p>
             ) : (
