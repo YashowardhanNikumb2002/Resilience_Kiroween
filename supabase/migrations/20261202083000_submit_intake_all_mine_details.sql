@@ -1,5 +1,5 @@
--- submit_intake() with both changes: the "details" field from 20261201075000 (task details, #115)
--- and "all_mine" from 20261201072000 (#113). 20261201075000 redefines submit_intake() from the
+-- submit_intake() with both changes: the "details" field from 20261202080000 (task details, #115)
+-- and "all_mine" from 20261201072000 (#113). 20261202080000 redefines submit_intake() from the
 -- intake version and runs after 20261201072000, so on its own it would drop "all_mine". This file
 -- is the one definition that has both. From #113's note: submit_intake() returns "all_mine": true
 -- when every section it sent was last saved by the caller (review on #113). The submit route used to check this in a separate query before calling
@@ -7,7 +7,7 @@
 -- drafts, written as the owner, were then confirmed by the owner's save without the owner seeing
 -- them. Now the check reads the same rows the function locks and sends, in the same transaction.
 -- The role check is owner only (OD-46, R15.10), as in 20261201072500 on main. Do not widen it.
--- Everything else is unchanged from 20261201075000 (task details). Signature and grants unchanged.
+-- Everything else is unchanged from 20261202080000 (task details). Signature and grants unchanged.
 create or replace function public.submit_intake(p_circle_id uuid)
 returns jsonb
 language plpgsql

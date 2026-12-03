@@ -3,7 +3,7 @@
 -- added or edited, not only when it is confirmed.
 --
 -- Why: confirming an item copies its details into a new task (decide_clinician_recommendation()).
--- The task's own check (20261201076000) refuses a diagnosis or a stage, but adding an item checked
+-- The task's own check (20261202081000) refuses a diagnosis or a stage, but adding an item checked
 -- only medication words. So "moderate dementia" was accepted as an item and then refused at
 -- Confirm, and the owner could not edit the details there. Refusing at the start keeps Confirm
 -- from failing on this rule and tells the writer while they can still fix the text (S-4, S-13).

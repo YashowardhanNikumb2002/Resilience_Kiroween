@@ -10,7 +10,7 @@
 -- * Redefined in full, each with only the details added: check_intake_answers() (2.4) and
 --   decide_clinician_recommendation() (2.5, as changed by 20261129020000, owner only). Signatures
 --   and grants are unchanged. save_routine_template() (a caller that leaves "details" out keeps the
---   stored text) and submit_intake() are defined once, in 20261201077000 and 20261201078000, with
+--   stored text) and submit_intake() are defined once, in 20261202082000 and 20261202083000, with
 --   the changes that came from main (#131) and #113 as well.
 -- * History: capture_version() keeps the earlier text, as for every other column.
 alter table public.task_definitions
@@ -94,7 +94,7 @@ begin
           raise exception 'Medication information belongs in Care instructions, entered from the care team.'
             using errcode = '22023', hint = 'medication_words';
         end if;
-        -- A diagnosis or a stage too (20261201076000 defines mentions_diagnosis(); it is looked up
+        -- A diagnosis or a stage too (20261202081000 defines mentions_diagnosis(); it is looked up
         -- when this runs). The autosave refuses it at once, so the send does not fail on it later.
         if public.mentions_diagnosis(v_task ->> 'details') then
           raise exception 'A diagnosis or a stage does not belong in the extra details.'
