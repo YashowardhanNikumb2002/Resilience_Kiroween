@@ -4,24 +4,28 @@ import { BackLink } from "@/components/shell/BackLink";
 import { OWNER_LABELS } from "@/content/owner-labels";
 import { ROUTINE_LABELS } from "@/content/routine-labels";
 import { TASK_LABELS } from "@/content/task-labels";
-import { loadOwnerCircle } from "@/server/owner-circle";
+import { loadMyCircle } from "@/server/my-circle";
+import { canEditPlan } from "@/server/plan-access";
 import { loadRoutine } from "@/server/routine";
 // Always read fresh: a saved routine must show at once.
 export const dynamic = "force-dynamic";
-// Owner-only routine editor. Hiding the link is a convenience: this page, the route and the
-// database check the role again. For now only the owner edits the plan. Whether family caregivers
-// may is the open decision on #79.
+// Routine editor for the owner and for a member the owner switched "Can edit the plan" on for
+// (R4.1, R20.1, OD-42). Hiding the link is a convenience: this page, the route and the database
+// check the same rule again.
 export default async function RoutinePage({
   searchParams,
 }: {
   searchParams: Promise<{ saved?: string; from?: string }>;
 }) {
-  const owner = await loadOwnerCircle();
-  if (owner.status !== "ok") return <OwnerNotice kind={owner.status} />;
+  const me = await loadMyCircle();
+  if (me.status === "not_member") return <OwnerNotice kind="not_owner" />;
+  if (me.status !== "ok") return <OwnerNotice kind="error" />;
+  if (!(await canEditPlan(me.supabase, me.circleId)))
+    return <OwnerNotice kind="not_owner" />;
   const { saved, from } = await searchParams;
   // Opened from "Add a task" on Tasks: Back and Save return there.
   const fromTasks = from === "tasks";
-  const loaded = await loadRoutine(owner.supabase, owner.circleId);
+  const loaded = await loadRoutine(me.supabase, me.circleId);
   if (loaded.status !== "ok") return <OwnerNotice kind="error" />;
   const routine = loaded.routine;
   return (
@@ -38,7 +42,7 @@ export default async function RoutinePage({
       <p>{ROUTINE_LABELS.intro}</p>
       <RoutineEditor
         key={`${routine?.templateId ?? "new"}-${routine?.version ?? 0}`}
-        circleId={owner.circleId}
+        circleId={me.circleId}
         templateId={routine?.templateId ?? null}
         version={routine?.version ?? null}
         initialName={routine?.name ?? "Daily routine"}
