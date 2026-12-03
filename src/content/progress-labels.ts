@@ -112,26 +112,21 @@ export const PROGRESS_LABELS = {
     afternoon: "12 PM to 5 PM",
     evening: "From 5 PM",
   } satisfies Record<TimeBandKey, string>,
-  goodCount: (n: number) => `Good moments: ${n}`,
-  hardCount: (n: number) => `Hard moments: ${n}`,
-  notDoneCount: (n: number) => `Tasks not done: ${n}`,
+  /**
+   * One line per kind in each part of the day, always in this order (draft, Nishita). Words, not
+   * marks to count, so older readers can compare the parts of the day (simplified 2026-12-02).
+   * Zero reads "0 hard moments", in the same form, so the lines stay easy to compare.
+   */
+  bandLine: {
+    good: (n: number) => count(n, "good moment", "good moments"),
+    hard: (n: number) => count(n, "hard moment", "hard moments"),
+    notDone: (n: number) => count(n, "task not done", "tasks not done"),
+  },
   /** Marks the band with the most hard moments and tasks not done. */
   busiestTag: "Most hard moments and tasks not done",
   taskFallback: "A task",
-  /** Legend above the bands (draft, Nishita): a filled circle, a filled triangle, an outlined square. */
-  legendLabel: "What the marks mean",
-  legend: {
-    good: "Good moment",
-    hard: "Hard moment",
-    notDone: "Task not done",
-  },
-  /** Shown after the marks of one kind when there are more than TIME_MARKS_MAX (draft). */
-  moreMarks: (n: number) => `+${n}`,
   /** A band with no entries in this period (draft). */
   bandNothing: "Nothing recorded.",
-  /** The counts of one band for screen readers; the marks themselves are hidden (A-3). */
-  bandCountsSr: (good: string, hard: string, notDone: string) =>
-    `${good}. ${hard}. ${notDone}.`,
   // ---- Fixed sentences (draft, Nishita; H1 to H5 in the decision record) ---------------------
   sentences: {
     tasksDone: (done: number, total: number) =>
@@ -214,8 +209,6 @@ export const PROGRESS_MINIMUM_ENTRIES = 3;
 export const NEEDS_CHANGE_MIN_DAYS = 3;
 /** At most this many items in "What went well" and "What might need a change" (design step 5). */
 export const TREND_ITEMS_MAX = 4;
-/** At most this many marks of one kind in a Times of day band; the rest show as "+N". */
-export const TIME_MARKS_MAX = 14;
 /** The periods the screen offers, in days. The database allows up to 93. */
 export const PROGRESS_PERIOD_DAYS: readonly number[] =
   PROGRESS_LABELS.periods.map((p) => p.days);
