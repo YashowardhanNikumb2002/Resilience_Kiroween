@@ -1,5 +1,5 @@
 -- Proposed task 2.13 (R4.19 proposed; changes R4.1 and R20.1 as decided in OD-42, for Nishita and
--- the team to approve). Push after 20261203010000.
+-- the team to approve). Push after 20261202075000.
 --
 -- "Can edit the plan" no longer edits the routine directly. A member the owner switched it on for
 -- sends a request to add one task, and the request changes nothing until the owner decides it.
@@ -15,8 +15,11 @@
 -- * decide_plan_task_request(): the owner only. Approve (with the task as the owner left it) or
 --   decline. A request is decided once.
 -- * save_routine_template(): back to the owner only. Redefined in full from 20261201011000; the
---   role check is the only change. The proposed task 2.11 (#3) redefines this function again in
---   20261202082000 with has_access('edit_plan'); that copy must take this owner-only check.
+--   role check is the only change. Dated before the proposed task 2.11 (#3), whose
+--   20261202082000 redefines this function again with the task details. That copy is owner only
+--   once this table exists, so the result is the same in either merge order on a fresh database.
+--   On the hosted project, deploy this before #3: a later push of this file would need
+--   --include-all and would drop the details.
 --
 -- Audit entries hold ids and the decision only, never the task name (P-4).
 
