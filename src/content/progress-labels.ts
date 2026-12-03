@@ -117,6 +117,14 @@ export const PROGRESS_LABELS = {
   },
   patternDays: (days: string[]) => `Days: ${listWords(days)}`,
   patternRecordedBy: (names: string[]) => `Recorded by ${listWords(names)}`,
+  // ---- When the AI summary was written, and the refresh (draft, Nishita) ----------------------
+  writtenAt: (w: {
+    day: "today" | "yesterday" | "date";
+    date: string;
+    time: string;
+  }) => `AI summary written ${w.day === "date" ? w.date : w.day} at ${w.time}`,
+  refreshButton: "Check for new entries",
+  refreshing: "Checking",
   /** The chip on a section written by AI (task 5.3). Never shown on the fixed-sentence version. */
   aiChip: "Written by AI",
   // ---- Evidence drawer (R8.2, R8.7) ----------------------------------------------------------

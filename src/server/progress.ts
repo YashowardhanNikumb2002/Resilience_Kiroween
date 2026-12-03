@@ -54,6 +54,12 @@ import { zonedToUtc } from "./zoned-time";
  *   exception: the person's own "what matters to me" profile field, shown as the grey note under
  *   "Own choices". It is filled in after the facts are built, never enters them, and is not logged.
  */
+/** The four sections, and when the AI summary on screen was written (null when none is shown). */
+export type WrittenSections = {
+  sections: TrendSections;
+  /** ISO time the saved AI summary was written, or now for a new one; null for the fixed version. */
+  writtenAt: string | null;
+};
 export type EvidenceEntry = {
   id: string;
   title: string;
@@ -77,7 +83,7 @@ export type ProgressData =
        * per section while the AI week summary is written (it can take several seconds). It never
        * rejects: any failure gives the fixed-sentence version, as the AI path already does.
        */
-      sections: Promise<TrendSections>;
+      sections: Promise<WrittenSections>;
       /** Entries in the period where a red-flag rule matched; the notice shows first (R8.21). */
       escalationEntryIds: string[];
       evidence: Record<string, EvidenceEntry>;
@@ -161,8 +167,17 @@ async function aiSetup(
   model: ReturnType<typeof guidanceModelFromEnv>;
   approvedCards: ApprovedCardRef[];
   cache: TrendSummaryCache | null;
+  /** When the summary the cache gave back, or the one just saved, was written. */
+  written: { at: string | null };
 }> {
-  const off = { allowed: false, model: null, approvedCards: [], cache: null };
+  const written: { at: string | null } = { at: null };
+  const off = {
+    allowed: false,
+    model: null,
+    approvedCards: [],
+    cache: null,
+    written,
+  };
   if (!aiTrendsEnabled()) return off;
   const model = guidanceModelFromEnv();
   if (!model) return off;
@@ -180,7 +195,7 @@ async function aiSetup(
     async read(factsHash) {
       const { data, error } = await supabase
         .from("trend_summaries")
-        .select("output")
+        .select("output, created_at")
         .eq("circle_id", circleId)
         .eq("period_start", from)
         .eq("period_end", to)
@@ -189,9 +204,12 @@ async function aiSetup(
         .limit(1)
         .maybeSingle();
       if (error) throw new Error("cache_read_failed");
+      if (data) written.at = data.created_at as string;
       return (data?.output as unknown) ?? null;
     },
     async write(factsHash, output, modelId) {
+      // The answer is shown now even if saving it fails, so it was written now.
+      written.at = new Date().toISOString();
       const { error } = await supabase.rpc("save_trend_summary", {
         p_circle_id: circleId,
         p_period_start: from,
@@ -210,6 +228,7 @@ async function aiSetup(
       (cards.data ?? []) as { id: string; title: string }[],
     ),
     cache,
+    written,
   };
 }
 
@@ -386,7 +405,7 @@ export async function loadProgress(
         taskNames,
         whatMattersToMe,
       });
-    const writeSections = async (): Promise<TrendSections> => {
+    const writeSections = async (): Promise<WrittenSections> => {
       const ai = await aiSetup(supabase, circleId, from, to);
       const { sections: unnamed } = await weekSummarySections({
         facts,
@@ -434,7 +453,13 @@ export async function loadProgress(
         },
       });
       // Names go in only now, after validation (design step 8); the model never sees them.
-      return fill(unnamed);
+      const sections = fill(unnamed);
+      // A time only when the screen shows the AI version (R8.19): a cached or new answer can
+      // still fall back to the fixed sentences, which are worked out fresh on every visit.
+      return {
+        sections,
+        writtenAt: sections.source === "ai" ? ai.written.at : null,
+      };
     };
     // The entries behind every section, with who recorded each and when (R8.2, R8.7).
     const sharedIds = sharing
@@ -452,12 +477,12 @@ export async function loadProgress(
     // Started once the reads above have succeeded, and not awaited here: the page streams it in
     // (see `sections` in ProgressData). The model call is the slow part; the rest of the screen
     // does not wait for it.
-    const sections = writeSections().catch((): TrendSections => {
+    const sections = writeSections().catch((): WrittenSections => {
       safeLogError("ai_week_summary_failed", {
         circleId,
         aiCode: "unexpected",
       });
-      return fill(fixedSections(facts));
+      return { sections: fill(fixedSections(facts)), writtenAt: null };
     });
 
     const nameOf = (id: string | null | undefined) =>

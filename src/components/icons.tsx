@@ -15,7 +15,8 @@ export type IconName =
   | "heart"
   | "branch"
   | "waves"
-  | "sun";
+  | "sun"
+  | "refresh";
 
 const paths: Record<IconName, string> = {
   today: "M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5",
@@ -42,6 +43,7 @@ const paths: Record<IconName, string> = {
   waves:
     "M3 9.5c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0M3 15c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0",
   sun: "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4",
+  refresh: "M20 11a8 8 0 00-14.5-4.5M4 4v3h3M4 13a8 8 0 0014.5 4.5M20 20v-3h-3",
 };
 
 /** Soft fill shapes for the "filled" look, drawn behind the outline (used for the active tab). */

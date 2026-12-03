@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { EvidenceDrawer } from "@/components/progress/EvidenceDrawer";
 import { PatternList } from "@/components/progress/PatternList";
+import { RefreshTrends } from "@/components/progress/RefreshTrends";
+import { formatWrittenAt } from "@/components/progress/format";
 import { RegenerateSummary } from "@/components/progress/RegenerateSummary";
 import { TimesOfDay } from "@/components/progress/TimesOfDay";
 import { TrendsLoading } from "@/components/progress/TrendsLoading";
@@ -145,12 +147,20 @@ export function TrendsView({ data }: { data: Trends }) {
 }
 /** The four sections, once the AI week summary (or the fixed-sentence version) is ready. */
 async function TrendCards({ data }: { data: Trends }) {
-  const s = await data.sections;
+  const { sections: s, writtenAt } = await data.sections;
   const { evidence, timeZone } = data;
   const common = { evidence, timeZone };
   const src = s.sectionSources;
   return (
     <>
+      {/* When the AI summary on screen was written; nothing for the fixed version, which is
+          worked out fresh on every visit. The refresh shows in both. */}
+      <div className="-mt-2 flex flex-col items-start text-sm text-muted">
+        {writtenAt ? (
+          <p>{L.writtenAt(formatWrittenAt(writtenAt, timeZone))}</p>
+        ) : null}
+        <RefreshTrends />
+      </div>
       <TrendSection
         title={L.summaryTitle(data.days)}
         state={s.summary}
