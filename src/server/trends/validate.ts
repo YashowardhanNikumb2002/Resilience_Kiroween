@@ -840,7 +840,11 @@ export function applyTrendOutput(
       a: AiNeedsChangeOut,
       f: NeedsChangeItem,
     ): TrendSuggestion | null => {
-      if (!a.suggestion || f.noSuggestion) return null;
+      if (f.noSuggestion) return null;
+      // The AI may leave the suggestion out. Then the item keeps the fixed version's suggestion
+      // (the caregivers' own pattern, made only when the task went ahead on some days), so an
+      // item that may have a suggestion does not lose it because of the model (2026-12-02).
+      if (!a.suggestion) return f.suggestion;
       if (a.suggestion.source === "own_pattern")
         return { text: a.suggestion.text, source: { kind: "own_pattern" } };
       const title = titles.get(a.suggestion.source);
