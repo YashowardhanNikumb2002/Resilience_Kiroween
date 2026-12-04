@@ -139,7 +139,6 @@ test("J1 step 9: caregiver B sees the handoff and the carried-over item", async 
 test("J1 step 10: the owner opens the progress overview (R8)", async ({
   page,
 }) => {
-  test.fixme(true, "The Trends screen (/progress, task 5.2) is not built yet.");
   await signIn(page, persona("owner"));
   await page.goto("/progress");
   await expect(page.getByRole("heading", { name: "Trends" })).toBeVisible();
