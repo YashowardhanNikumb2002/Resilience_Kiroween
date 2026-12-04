@@ -484,7 +484,7 @@ stateDiagram-v2
 - `escalation_shown` (boolean, true when the S-3 notice was in its urgent red state at save: a red-flag rule matched, rule evaluation failed, or the answer to "Is anyone in danger?" was yes). Since OD-44 the notice is always on screen in its cream state, which does not count, so the record flag (OI-1, part A) and R5.12 only pick up urgent moments.
 - Provenance, `version`. Index: `(circle_id, observed_at desc)`, `(task_entry_id)`, `(handoff_id)`.
 
-**behavior_tags** (P0 seed table). `key`, `polarity` (`concern`, `positive`, `neutral`), `sort_order`, `on_default_bar`. Labels are not a column: they live in `BEHAVIOR_TAGS` in `src/content/standard-texts.ts` (3.1, one home for wording). Seeded from R6.4: concern tags (agitation, repeated questions, wandering or exit-seeking, distress during hygiene, sleep or late-day changes, communication frustration, medication-related, changes around meals or preferred activities), plus positive and neutral tags (successful reassurance, enjoyable activity). Read-only to apps. The label for the medication tag is a copy question (gap G10). Proposed 2026-11-25 (R14.18, accepted by Yash 2026-11-25): add the positive tags `shared_a_laugh` and `felt_close`. The default bar is five concern and three positive tags (`successful_reassurance`, `enjoyable_activity`, `felt_close`). Labels are Nishita's (OI-13).
+**behavior_tags** (P0 seed table). `key`, `polarity` (`concern`, `positive`, `neutral`), `sort_order`, `on_default_bar`. Labels are not a column: they live in `BEHAVIOR_TAGS` in `src/content/standard-texts.ts` (3.1, one home for wording). Seeded from R6.4: concern tags (agitation, repeated questions, wandering or exit-seeking, distress during hygiene, sleep or late-day changes, communication frustration, medication-related, changes around meals or preferred activities), plus positive and neutral tags (successful reassurance, enjoyable activity). Read-only to apps. The label for the medication tag is a copy question (gap G10). Proposed 2026-11-25 (R14.18, accepted by Yash 2026-11-25): add the positive tags `shared_a_laugh` and `felt_close`. The default bar is five concern and three positive tags (`successful_reassurance`, `enjoyable_activity`, `shared_a_laugh`; Nishita swapped `felt_close` for `shared_a_laugh` on 2026-12-02). Labels are Nishita's (OI-13).
 
 **abc_cause_checks** (P0; reviewed by Yash 2026-11-21; added for R6.9 and R14). `id`, `observation_id`, `circle_id`, `area` (`body`, `needs`, `surroundings`, `approach`), `item_key` (from a fixed list in shared constants, or `other`), `note` (optional), provenance.
 - Unique `(observation_id, area, item_key)`. Same RLS pattern as `abc_observations`. No computed cause or function column exists, by design (R6.7, R14.12).
@@ -677,7 +677,7 @@ All progress views are `security_invoker` views over RLS-protected tables, so a 
 | Support-level history per task | Per task and day, the latest `support_level` of completed entries | Recorded |
 | Status counts | Count of `task_entries` grouped by `status` in the period | Recorded |
 | Positive and comfort observations | ABC rows with a positive or neutral tag, or `outcome = more_comfortable` | Recorded |
-| Handoff continuity | Count of handoffs submitted and read, carried-over items closed, and follow-ups closed in the period | Recorded |
+| Handoff continuity | Count of handoffs submitted and read, and carried-over items closed in the period (a closed follow-up is a closed carried-over item) | Recorded |
 | Support-level pattern card (P1) | Rule below | Pattern noticed |
 
 - No incident count or checklist completion is the headline (R8.4). The first tile is "Comfort and participation".
@@ -705,7 +705,7 @@ Areas (decided by Nishita, OD-32):
 | Meals | Meal-related tasks (needs a task category field on `task_definitions`), including support level | A higher share `completed` or `offered`, or lower support used |
 | How tasks were done | `support_level` of completed tasks, per task | Lower support used on the same task |
 | Participation | Task status across all tasks | A higher share `completed` or `offered` |
-| Continuity | Handoffs, carried-over items and follow-ups | A higher share of carried-over items and follow-ups closed |
+| Continuity | Handoffs and carried-over items | A higher share of carried-over items closed |
 
 ### Pattern rule (R8.8, OD-14), P1
 Implemented once as a pure function `detectSupportPattern(entries, windowSize = 5, threshold = 3)` over a task's recorded entries. Query code only fetches the data. Parameters are stored in `app_settings` so they can be configured.

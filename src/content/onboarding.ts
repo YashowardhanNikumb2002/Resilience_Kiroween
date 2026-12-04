@@ -119,9 +119,9 @@ export const ONBOARDING_TOUR = {
   },
   // Log a moment is a button above the bar, not a bar item, so it has its own card (shown after
   // the five bar cards, with the `suggestion` icon). Nishita's wording of 2026-11-29, with her
-  // change of 2026-11-30 ("For a hard moment"), as she wrote it.
+  // changes of 2026-11-30 ("For a hard moment") and 2026-12-02 (ideas show only for a hard moment).
   logAMoment: {
     title: "Log a moment: good or hard",
-    text: 'Tap "Log a moment" to save the moment. For a hard moment, it shows ideas from approved sources to help you log. Logged moments will be saved and you can add details to finish the note later.',
+    text: 'Tap "Log a moment" to save the moment. For a hard moment, it shows ideas from approved sources. Logged moments will be saved and you can add details to finish the note later.',
   },
 } as const;

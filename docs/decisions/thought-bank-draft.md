@@ -1,6 +1,6 @@
-# Thought for today: bank (56 lines, approved by Nishita)
+# Thought for today: bank (62 lines, approved by Nishita)
 
-**Status:** Approved by Nishita on 2026-11-27 after four review rounds (2026-11-25 to 2026-11-27). Every line below is hers or one she kept. Three lines she asked to change are set aside at the end until she gives her wording. **Date:** 2026-11-27.
+**Status:** Approved by Nishita on 2026-11-27 after four review rounds (2026-11-25 to 2026-11-27). Every line below is hers or one she kept. On 2026-12-02 she approved six new lines that replace the three set-aside ones. **Date:** 2026-11-27.
 
 ## What they are for
 - A small positive note shown right before each shift starts. Separate from onboarding, which explains the role.
@@ -15,7 +15,7 @@
 ## Why a bank and not live AI
 - A line shown to a stressed caregiver should be read by a person first. Live text cannot be reviewed or scanned before it appears.
 - The AI provider is not chosen (OI-6), live AI is P1, and nothing leaves the app unless the owner opts in (OD-29).
-- No quick repeats: with 56 lines and a random pick each shift, the chance of at least one repeat within 10 shifts is about 57 percent. A per-device "deck" that shows every line before any repeat avoids that. A caregiver on 5 shifts a week sees all 56 in about 11 weeks.
+- No quick repeats: with 62 lines and a random pick each shift, the chance of at least one repeat within 10 shifts is about 54 percent. A per-device "deck" that shows every line before any repeat avoids that. A caregiver on 5 shifts a week sees all 62 in about 12 weeks.
 
 ## Be kind to yourself
 
@@ -108,10 +108,13 @@
 | 55 | Be as kind to yourself as you are to them. | Approved by Nishita |  | 1.3 |
 | 56 | A kind smile speaks more than words. | Nishita's wording | her wording, 2026-11-27 | short |
 
-## Set aside (waiting for Nishita's wording)
+## Added 2026-12-02
 
-Not in the bank. She marked these Change without wording.
-
-- Take a quiet moment for yourself before you begin.
-- Heavy day? Choose one small thing. That is enough.
-- You do not have to do it all alone.
+| # | Line | Status | Note | Grade |
+|---|---|---|---|---|
+| 57 | Your care matters, and so do you. Take a moment before you start. | Approved by Nishita | 2026-12-02, replaces a set-aside line | short |
+| 58 | Before you care for them, check in with yourself. | Approved by Nishita | 2026-12-02, replaces a set-aside line | short |
+| 59 | Give yourself a moment first. You deserve care too. | Approved by Nishita | 2026-12-02, replaces a set-aside line | short |
+| 60 | Hard days ask a lot of you. Go easy on yourself. | Approved by Nishita | 2026-12-02, replaces a set-aside line | short |
+| 61 | It's okay to lean on others too. | Approved by Nishita | 2026-12-02, replaces a set-aside line | short |
+| 62 | You can share the load. That is part of caring. | Approved by Nishita | 2026-12-02, replaces a set-aside line | short |

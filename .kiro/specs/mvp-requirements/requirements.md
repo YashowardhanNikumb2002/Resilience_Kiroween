@@ -240,7 +240,7 @@ Formerly section 3, user stories and acceptance criteria.
 **User Story:** As a caregiver or owner, I want to see how care is going in terms that matter to the person, so that "progress" means comfort, participation and continuity, not only completed checkboxes.
 
 #### Acceptance Criteria
-1. THE overview SHALL show, for a selectable period (default 7 days): support-level history per task; status counts; positive and comfort observations (calm moments, enjoyable activities, successful reassurance); handoff continuity (submitted, read, carried-over items closed, follow-ups closed).
+1. THE overview SHALL show, for a selectable period (default 7 days): support-level history per task; status counts; positive and comfort observations (calm moments, enjoyable activities, successful reassurance); handoff continuity (submitted, read, carried-over items closed; a closed follow-up counts as a closed carried-over item).
 2. EVERY figure SHALL link to the underlying entries, showing who recorded each.
 3. THE overview SHALL label each element **Recorded** or **Pattern noticed**.
 4. THE overview SHALL NOT show incident count or checklist completion as the sole headline measure.

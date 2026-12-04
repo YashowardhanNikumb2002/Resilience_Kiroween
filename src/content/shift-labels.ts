@@ -16,7 +16,7 @@ export const SHIFT_LABELS = {
   errorTitle: "The shift did not load",
   errorBody: "Check your connection and try again.",
   tryAgain: "Refresh page and try again.",
-  // Nishita, 2026-11-30 (#130, grammar).
+  // Nishita, 2026-12-02 (grammar fix approved).
   notMemberTitle:
     "You are not part of a care circle. Please reach out to the owner for access.",
   notMemberBody:
@@ -68,14 +68,14 @@ export const SHIFT_LABELS = {
   someone: "A former member",
   // Task 3.7 additions to the start screen. Drafts.
   tasksHeading: "Tasks",
-  // Nishita, 2026-11-30 (blockers pack 2).
+  // Nishita, 2026-11-30 (blockers pack 2) and 2026-12-02 (docs/decisions/nishita-answers-2026-12-02.md).
   writeHandoff: "End of shift: review and sign the handoff",
-  // Nishita, 2026-11-30 (#130, section A): the carried-over task buttons and the reason box.
+  // Nishita, 2026-12-02 (replaces #130, section A): the carried-over task buttons and the reason box.
   markDone: "Mark as done",
-  closeWithReason: "Not doing this task",
-  closeReasonLabel: "Why is this task not being done? (a few words)",
+  closeWithReason: "Close without completing task",
+  closeReasonLabel: "Reason",
   closeConfirm: "Save",
-  cancel: "Cancel",
+  cancel: "Back",
   closing: "Saving…",
   notesWaiting: "Notes about profile awaiting your review and approval",
   notesWaitingIntro:
@@ -203,11 +203,11 @@ export const HANDOFF_LABELS = {
     `This note is ${length} characters. One note can hold ${max}. Shorten it or split it into two notes. Nothing was cut.`,
   addendumSaved: "Note added.",
   profileHeading: "Add to the profile",
-  // Nishita, 2026-11-30 (#130, check 6): one help text for a professional helper, whose note waits
-  // for approval, and one for an owner or family caregiver, whose note is saved at once. Both keep
-  // the medication sentence.
+  // Nishita, 2026-12-02 (replaces #130, check 6): one help text for a professional helper, whose
+  // note waits for approval, and one for an owner or family caregiver, whose note is saved at once.
+  // Both keep the medication sentence.
   profileHelp:
-    "Information about the person you are providing care for, such as what helps or what to avoid. If anything has changed or needs to be updated, you can add it here and it will be sent to the owner for approval. Medication information belongs in Care instructions, entered from the care team.",
+    "Information about the person you are providing care for, such as what helps or what to avoid. If anything has changed or needs to be updated, you can add it here and it will be sent for approval. Medication information belongs in Care instructions, entered from the care team.",
   profileHelpDirect:
     "Information about the person you are providing care for, such as what helps or what to avoid. If anything has changed or needs to be updated, you can add it here and it is added to the profile right away. Medication information belongs in Care instructions, entered from the care team.",
   profileGroup: "Part of the profile",
@@ -215,8 +215,8 @@ export const HANDOFF_LABELS = {
   profileButton: "Add to profile",
   profileSaved:
     "Added to the profile. The next caregiver will see the updates at the start of their shift.",
-  // Nishita, 2026-11-30 (#130, check 4).
-  profileProposed: "Sent to the owner for approval.",
+  // Nishita, 2026-12-02.
+  profileProposed: "Sent for approval.",
   saving: "Saving…",
   tasksHeading: "Tasks",
   supportLevel: "Support",

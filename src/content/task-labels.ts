@@ -1,8 +1,8 @@
 // Labels for the Today plan and Tasks screens (task 2.3). Nishita answered all 45 on 2026-11-29
-// (docs/decisions/wording-review-2-answers-2026-11-29.md). Three small checks are still open with
-// her (recordedCount, followUpWhy, sessionExpired), so TASK_LABELS_STATUS stays "draft" until she
-// closes them. Then change the marker.
-export const TASK_LABELS_STATUS = "draft" as const;
+// (docs/decisions/wording-review-2-answers-2026-11-29.md) and closed the last four checks on
+// 2026-12-02 (docs/decisions/nishita-answers-2026-12-02.md: recordedCount, followUpWhy,
+// sessionExpired, sheetStatus).
+export const TASK_LABELS_STATUS = "approved" as const;
 // Kept apart from ui-labels.ts so task 2.3 and task 3.6 do not edit the same file.
 // Status, support level and "What got in the way?" names come from LABELS in standard-texts.ts.
 export const TASK_LABELS = {
@@ -12,7 +12,7 @@ export const TASK_LABELS = {
   openTasks: "View tasks",
   // Nishita, 2026-11-30 (#130): her wording for the count line.
   recordedCount: (done: number, total: number) =>
-    `${done} of ${total} tasks recorded today. This is a counter, not a grade.`,
+    `${done} of ${total} tasks recorded today. This is a tracker, not a grade.`,
   followUpsTitle: "Open follow-ups",
   followUpWhy: "Reasons:",
   followUpsEmpty: "No tasks are marked as needing follow-up.",
@@ -28,7 +28,7 @@ export const TASK_LABELS = {
   // A medication task that is not a verified dose is never shown as "Completed" (R4.12).
   medNotVerified: "Recorded, not verified as given",
   extraDetails: "Extra details",
-  sheetStatus: "Status",
+  sheetStatus: "Status:",
   sheetSupport: "Level of help needed:",
   supportNotRecorded: "Not recorded",
   supportHint: "Support level is about this task only. It is not a grade.",
