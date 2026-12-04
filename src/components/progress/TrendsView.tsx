@@ -7,7 +7,7 @@ import {
 } from "@/components/progress/EvidenceDrawer";
 import { PatternList } from "@/components/progress/PatternList";
 import { RefreshTrends } from "@/components/progress/RefreshTrends";
-import { formatWrittenAt } from "@/components/progress/format";
+import { formatDay, formatWrittenAt } from "@/components/progress/format";
 import { RegenerateSummary } from "@/components/progress/RegenerateSummary";
 import { TimesOfDay } from "@/components/progress/TimesOfDay";
 import { TrendsLoading } from "@/components/progress/TrendsLoading";
@@ -17,7 +17,7 @@ import { EscalationNotice } from "@/components/safety/EscalationNotice";
 import { InfoLabel } from "@/components/safety/InfoLabel";
 import { PROGRESS_LABELS as L } from "@/content/progress-labels";
 import { LABELS, STANDARD_TEXTS } from "@/content/standard-texts";
-import type { ProgressData } from "@/server/progress";
+import type { EvidenceEntry, ProgressData } from "@/server/progress";
 import type { NeedsChangeItem, TrendItem } from "@/server/trends/sections";
 
 type Trends = Extract<ProgressData, { view: "trends" }>;
@@ -57,13 +57,23 @@ function WentWellItem({ item }: { item: TrendItem }) {
   );
 }
 
+/** Most notes shown under "Something else"; the rest are in the entries. */
+const NOTES_SHOWN = 3;
 function ChangeItem({
   item,
   canEditPlan,
+  evidence,
 }: {
   item: NeedsChangeItem;
   canEditPlan: boolean;
+  evidence: Record<string, EvidenceEntry>;
 }) {
+  // "Something else" is what the caregiver chose when none of the reasons fit. Where they also
+  // wrote a note on that entry, the note is the context (Nishita, 2026-12-03). Newest first.
+  const otherNotes = [...new Set(item.entryIds)]
+    .flatMap((id) => evidence[id] ?? [])
+    .filter((e) => e.note && e.reasonKeys?.includes("other"))
+    .sort((a, b) => b.at.localeCompare(a.at));
   return (
     <li className="flex flex-col gap-2 rounded-2xl border border-border p-3">
       <h3 className="text-lg font-bold">{item.title}</h3>
@@ -73,7 +83,26 @@ function ChangeItem({
         {item.reasons.length > 0 ? (
           <ul className="list-disc pl-5">
             {item.reasons.map((r) => (
-              <li key={r}>{choiceLabel(r)}</li>
+              <li key={r}>
+                {choiceLabel(r)}
+                {r === "other" && otherNotes.length > 0 && (
+                  <ul className="mt-1 flex flex-col gap-1 pl-1">
+                    {otherNotes.slice(0, NOTES_SHOWN).map((e) => (
+                      <li key={e.id} className="list-none">
+                        <span>{`\u201c${e.note}\u201d`}</span>{" "}
+                        <span className="text-sm text-muted">
+                          {L.noteBy(e.recordedBy, formatDay(e.day))}
+                        </span>
+                      </li>
+                    ))}
+                    {otherNotes.length > NOTES_SHOWN && (
+                      <li className="list-none text-sm text-muted">
+                        {L.moreNotes(otherNotes.length - NOTES_SHOWN)}
+                      </li>
+                    )}
+                  </ul>
+                )}
+              </li>
             ))}
           </ul>
         ) : (
@@ -222,6 +251,7 @@ async function TrendCards({ data }: { data: Trends }) {
                     key={i.key}
                     item={i}
                     canEditPlan={data.canEditPlan}
+                    evidence={evidence}
                   />
                 ))}
               </ul>

@@ -64,6 +64,13 @@ export type WrittenSections = {
   /** ISO time the saved AI summary was written, or now for a new one; null for the fixed version. */
   writtenAt: string | null;
 };
+/** A note on the screen is cut to this many characters, so one long note does not fill a card. */
+export const NOTE_MAX_CHARS = 280;
+function noteText(value: string | null | undefined): string | null {
+  const t = (value ?? "").trim().replace(/\s+/g, " ");
+  if (!t) return null;
+  return t.length > NOTE_MAX_CHARS ? `${t.slice(0, NOTE_MAX_CHARS - 1)}…` : t;
+}
 export type EvidenceEntry = {
   id: string;
   title: string;
@@ -72,6 +79,13 @@ export type EvidenceEntry = {
   /** The day it belongs to, in the circle's time zone (a task entry's own date). */
   day: string;
   recordedBy: string;
+  /**
+   * The caregiver's own note on a task entry, as written (a screen-only value: it is never in the
+   * facts and never sent to an AI model). Cut to NOTE_MAX_CHARS.
+   */
+  note?: string;
+  /** The "What got in the way" choices of a task entry, so a note can sit beside "Something else". */
+  reasonKeys?: string[];
 };
 export type ProgressData =
   | { status: "signed_out" | "not_member" | "error" | "no_access" }
@@ -305,7 +319,7 @@ export async function loadProgress(
       supabase
         .from("task_entries")
         .select(
-          "id, task_definition_id, entry_date, status, support_level, not_done_choices, created_by, updated_at",
+          "id, task_definition_id, entry_date, status, support_level, not_done_choices, created_by, updated_at, context_note",
         )
         .eq("circle_id", circleId)
         .gte("entry_date", from)
@@ -516,6 +530,7 @@ export async function loadProgress(
     const evidence: Record<string, EvidenceEntry> = {};
     for (const e of entryRows) {
       const lines: string[] = [];
+      const note = noteText(e.context_note);
       if (e.status === "completed" && e.support_level)
         lines.push(L.supportLine(supportLabel(e.support_level)));
       if (e.not_done_choices?.length)
@@ -532,6 +547,10 @@ export async function loadProgress(
         at: e.updated_at,
         day: e.entry_date,
         recordedBy: nameOf(e.created_by),
+        ...(note ? { note } : {}),
+        ...(e.not_done_choices?.length
+          ? { reasonKeys: [...e.not_done_choices] }
+          : {}),
       };
     }
     for (const m of momentRows) {

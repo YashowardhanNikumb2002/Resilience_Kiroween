@@ -59,6 +59,12 @@ export type TaskEntryRow = {
   not_done_choices: NotDoneChoice[] | null;
   created_by: string;
   updated_at: string;
+  /**
+   * The caregiver's own note on the entry (task sheet "Notes"). The screen shows it to the people
+   * who can already read the entry (progress.ts, evidence). It is never copied into the facts, so
+   * it never reaches the AI call (R8.20).
+   */
+  context_note?: string | null;
 };
 export type MomentRow = {
   id: string;

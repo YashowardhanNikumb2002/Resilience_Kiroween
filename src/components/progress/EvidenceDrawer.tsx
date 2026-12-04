@@ -41,6 +41,7 @@ export function EvidenceList({
               {e.lines.map((line) => (
                 <p key={line}>{line}</p>
               ))}
+              {e.note && <p>{L.noteLine(e.note)}</p>}
               <p className="text-sm text-muted">
                 {L.recordedByOne(e.recordedBy, formatWhen(e.at, timeZone))}
               </p>

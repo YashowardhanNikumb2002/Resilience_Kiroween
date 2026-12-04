@@ -170,6 +170,12 @@ export const PROGRESS_LABELS = {
   whoCanSee: "Who can see this",
   memberFallback: "a member",
   taskEntryLine: (task: string, status: string) => `${task}: ${status}`,
+  /** The caregiver's own note under an entry (Nishita, 2026-12-03: "something else" is what the caregiver wrote). */
+  noteLine: (text: string) => `Note: ${text}`,
+  /** "Something else" with the note written under it: who wrote it and on which day. */
+  noteBy: (name: string, day: string) => `${name}, ${day}`,
+  moreNotes: (n: number) =>
+    n === 1 ? "1 more note in the entries" : `${n} more notes in the entries`,
   supportLine: (level: string) => `Support: ${level}`,
   inTheWayLine: (choices: string) => `What got in the way: ${choices}`,
   momentGood: "A good moment",
