@@ -884,15 +884,6 @@ describe("reads, closing items and profile notes (R5.9, R5.10, R5.14)", () => {
         [ids.handoff],
       )
     ).rows[0].id;
-    // A helper without the verify grant cannot complete a medication check.
-    expect(
-      (
-        await rpc("professionalHelper", "close_carried_over_item", {
-          p_item_id: meds,
-          p_how: "completed",
-        })
-      ).error?.message,
-    ).toBe("You don't have access.");
     expect(
       (
         await rpc("owner", "close_carried_over_item", {

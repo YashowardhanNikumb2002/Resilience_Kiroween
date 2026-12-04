@@ -1,3 +1,4 @@
+import { STANDARD_TEXTS } from "@/content/standard-texts";
 import type { OnboardingPartKey } from "@/content/ui-labels";
 
 /**
@@ -8,9 +9,9 @@ import type { OnboardingPartKey } from "@/content/ui-labels";
  * Wording status:
  * - `STAGE_ONE_INTRO` is approved by Nishita (2026-11-26).
  * - The texts of Understand change and Support a choice are approved by Nishita (2026-11-28,
- *   `docs/decisions/blockers-answers-2026-11-28.md`). Notice context and Coordinate care are not
- *   written yet (Nishita asked for them in small chunks, still open), so they show
- *   `ONBOARDING_SECTION_PLACEHOLDER`.
+ *   `docs/decisions/blockers-answers-2026-11-28.md`). Notice context and Coordinate care have a
+ *   DRAFT text since 2026-12-04 (Suchith with Kiro), for Nishita to approve. They are not yet
+ *   split into the small Back and Next chunks she asked for (task 7.11).
  * - Stage titles are approved. The tour is a draft again since 2026-11-29: it now explains the
  *   bar at the bottom (see ONBOARDING_TOUR).
  *
@@ -70,6 +71,39 @@ export const ONBOARDING_SECTION_TEXT: Partial<
     'If they say "not now", that is an answer. Try again later, or a different way.',
     'Try not to argue or correct them when it does not matter. If they say it is 1985, you do not need to win the point. Answer the feeling: "You sound worried. I\'m here."',
     "Always be truthful. You can choose what to talk about, but never trick, threaten or rush them.",
+  ],
+  // DRAFT for Nishita (Suchith with Kiro, 2026-12-04). Not approved. Written to the 2.1 to 2.5
+  // outline in blockers-answers-2026-11-28.md and blockers-pack-2-answers-2026-11-30.md, because
+  // the full approved text is not in the repo. Lines marked (approved) are her exact wording or an
+  // approved standard text; the rest is new. Grouped by chunk so task 7.11 can split it later.
+  notice_context: [
+    // 2.1 (first line approved, Nishita 2026-11-30)
+    "Write what you saw in your words using (before, what happened, after) format.",
+    "Before: where they were, who was there, and what was going on.",
+    "What happened: what they did or said, in plain words. Write \"said 'not now' and shook his head\", not a label for the person.",
+    "After: what you did, and what happened next.",
+    // 2.2 (last line approved: fourChecksClinicianStep)
+    "When a moment is hard, four checks can help you look for possible causes: their body, what they may need, their surroundings, and how the moment was going.",
+    "These are guesses to test, not findings.",
+    STANDARD_TEXTS.fourChecksClinicianStep.text,
+    // 2.3 (an example, approved as an idea with Ruth and Hal at bath time; changed on 2026-12-04 to
+    // fictional names outside the demo persona and a different task, so Nishita reviews it again)
+    "An example. Before: Sam laid out June's clothes for the morning. The room was cold, and the radio was loud.",
+    'What happened: June said "I\'m already dressed" and pulled the blanket back up.',
+    'After: Sam turned the radio down, closed the window and asked, "The blue sweater or the green one?" June chose the blue one and got dressed. Sam wrote down what was tried.',
+  ],
+  coordinate_care: [
+    // 2.4 (last line approved, Nishita 2026-11-30)
+    "Each task gets a status: completed, offered, declined, postponed, not attempted or needs follow-up.",
+    "If a task was completed, you also choose how much help it took, from independent to full assistance.",
+    "Support level is not used as grading.",
+    // 2.5 (first line approved, OD-44 item 2; the Log a moment line is the approved logMomentIntro;
+    // the last line is the approved urgent line)
+    "At the end of a shift, the handoff shows what you recorded. Choose which unfinished tasks go to the next caregiver, add a note if you like, and sign with your initials.",
+    'For example, Sam\'s note to Lee said: "Warm the room first and let June choose her sweater."',
+    "Unfinished tasks you add stay carried over until someone completes or closes them.",
+    'Use "Log a moment" to save a hard moment or a good one. You can add more later.',
+    STANDARD_TEXTS.escalationEmergency.text,
   ],
 };
 

@@ -5,6 +5,8 @@ import { HOME_PATH } from "../lib/home";
  * Who may open which path (task 1.4, R1.1, E-9). Pure, so it can be tested without a server.
  * The proxy (src/proxy.ts) calls it on every request after verifying the session.
  *
+ * - The root (/) sends signed-out people to /sign-in and signed-in people to the home screen
+ *   (or onboarding).
  * - Public paths are open to everyone, signed in or not. The exception is the sign-in and sign-up pages:
  *   someone who is already signed in is sent on to the home screen (or onboarding).
  * - Signed out: pages go to /sign-in with a `returnTo`, and API calls get 401.
@@ -20,7 +22,6 @@ export type GuardResult =
   | { action: "deny"; status: 401 | 403 };
 
 const PUBLIC = [
-  /^\/$/,
   /^\/sign-up(\/|$)/,
   /^\/sign-in(\/|$)/,
   /^\/invite(\/|$)/,
@@ -58,6 +59,15 @@ export function decideAccess(path: string, who: GuardInput): GuardResult {
   // screen, or to onboarding if it is not finished. The proxy only sets `signedIn` after
   // getClaims() has checked the token, so an expired token shows the sign-in page as usual.
   if (who.signedIn && /^\/sign-(in|up)(\/|$)/.test(path)) {
+    return {
+      action: "redirect",
+      to: who.onboardingComplete ? HOME_PATH : "/onboarding",
+    };
+  }
+  // The root has no screen of its own (2026-12-04): signed out goes to sign-in, signed in goes on
+  // to the home screen, or to onboarding if it is not finished.
+  if (path === "/") {
+    if (!who.signedIn) return { action: "redirect", to: "/sign-in" };
     return {
       action: "redirect",
       to: who.onboardingComplete ? HOME_PATH : "/onboarding",

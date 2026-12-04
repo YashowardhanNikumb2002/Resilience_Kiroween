@@ -243,7 +243,7 @@ describe("medication entries (R4.12, R2.8)", () => {
     ).toBe(1);
   });
 
-  it("a helper without the grant cannot record a verified dose", async () => {
+  it("a professional helper can record a verified dose (everyone verifies, 2026-12-04)", async () => {
     const { error } = await rpc(
       "professionalHelper",
       "save_task_entry",
@@ -253,7 +253,7 @@ describe("medication entries (R4.12, R2.8)", () => {
         p_med_entry_type: "administration_verified",
       }),
     );
-    expect(error?.hint).toBe("cannot_verify_medication");
+    expect(error).toBeNull();
   });
 });
 
@@ -328,7 +328,7 @@ describe("verified doses, after Suchith's review of #45 (R4.12, S-4)", () => {
     ).toBe(0);
   });
 
-  it("a helper without the grant cannot remove a verification either", async () => {
+  it("a professional helper who wrote the entry can remove a verification (2026-12-04)", async () => {
     const args = med({
       p_status: "completed",
       p_med_entry_type: "administration_verified",
@@ -348,7 +348,7 @@ describe("verified doses, after Suchith's review of #45 (R4.12, S-4)", () => {
       p_expected_version: 1,
       p_med_entry_type: null,
     });
-    expect(error?.hint).toBe("cannot_verify_medication");
+    expect(error).toBeNull();
   });
 });
 

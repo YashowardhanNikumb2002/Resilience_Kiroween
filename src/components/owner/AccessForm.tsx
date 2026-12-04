@@ -12,12 +12,14 @@ function Toggle({
   checked,
   label,
   help,
+  disabled = false,
   onChange,
 }: {
   id: string;
   checked: boolean;
   label: string;
   help: string;
+  disabled?: boolean;
   onChange: (v: boolean) => void;
 }) {
   return (
@@ -27,6 +29,7 @@ function Toggle({
           id={id}
           type="checkbox"
           checked={checked}
+          disabled={disabled}
           onChange={(e) => onChange(e.target.checked)}
           className="size-5 shrink-0"
         />
@@ -47,7 +50,6 @@ export function AccessForm({
   canEditPlan,
   canSeeTrends,
   canSeeOtherShifts,
-  canVerifyMedication,
   handoffSections,
 }: {
   membershipId: string;
@@ -55,7 +57,6 @@ export function AccessForm({
   canEditPlan: boolean;
   canSeeTrends: boolean;
   canSeeOtherShifts: boolean;
-  canVerifyMedication: boolean;
   handoffSections: Part[];
 }) {
   const router = useRouter();
@@ -65,7 +66,6 @@ export function AccessForm({
   const [plan, setPlan] = useState(canEditPlan);
   const [trends, setTrends] = useState(canSeeTrends);
   const [otherShifts, setOtherShifts] = useState(canSeeOtherShifts);
-  const [verifyMed, setVerifyMed] = useState(canVerifyMedication);
   const [taskSummary, setTaskSummary] = useState(
     handoffSections.includes("task_summary"),
   );
@@ -87,7 +87,6 @@ export function AccessForm({
       can_edit_plan: plan,
       can_see_trends: trends,
       can_see_other_shifts: otherShifts,
-      can_verify_medication: verifyMed,
       handoff_sections: sections,
     };
 
@@ -171,10 +170,11 @@ export function AccessForm({
         </h2>
         <Toggle
           id="can-verify-medication"
-          checked={verifyMed}
+          checked
           label={L.canVerifyMedication}
-          help={L.canVerifyMedicationHelp}
-          onChange={setVerifyMed}
+          help={L.medicationLocked}
+          disabled
+          onChange={() => {}}
         />
       </section>
 

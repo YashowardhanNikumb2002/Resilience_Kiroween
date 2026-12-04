@@ -8,7 +8,6 @@ const DONE = { signedIn: true, onboardingComplete: true };
 describe("screen guard (task 1.4, R1.1)", () => {
   it("public paths are open to everyone", () => {
     for (const p of [
-      "/",
       "/invite/abc",
       "/safety",
       "/api/health",
@@ -20,6 +19,20 @@ describe("screen guard (task 1.4, R1.1)", () => {
     }
   });
 
+  it("the root goes to sign-in when signed out, otherwise to home or onboarding", () => {
+    expect(decideAccess("/", OUT)).toEqual({
+      action: "redirect",
+      to: "/sign-in",
+    });
+    expect(decideAccess("/", NEW)).toEqual({
+      action: "redirect",
+      to: "/onboarding",
+    });
+    expect(decideAccess("/", DONE)).toEqual({
+      action: "redirect",
+      to: "/today",
+    });
+  });
   it("sign-in and sign-up pages: open when signed out, otherwise sent on to home or onboarding", () => {
     for (const p of ["/sign-in", "/sign-up"]) {
       expect(decideAccess(p, OUT), p).toEqual({ action: "next" });

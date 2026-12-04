@@ -15,7 +15,8 @@ export const dynamic = "force-dynamic";
 // This page only stacks sections. Each task owns its own component file, so tasks do not edit
 // this page at the same time.
 // The shift start section (task 3.6, formerly the Shift tab) comes ABOVE the summary, because
-// R5.2 says carried-over items show first. Do not move the summary above it.
+// R5.2 says carried-over items show first. Do not move the summary above it. Only the two setup
+// reminders sit above the shift section (2026-12-04).
 export default async function TodayPage({
   searchParams,
 }: {
@@ -59,15 +60,15 @@ export default async function TodayPage({
       <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
         {UI_LABELS.todayTitle}
       </h1>
+      {/* The setup reminders come first, above the shift sections, while setup is unfinished
+          (Suchith, 2026-12-04; this moves them ahead of the carried-over items in R5.2, and
+          Nishita has not approved this order yet). Both are reminders only and block nothing.
+          Step 1 has the bar at the top of every screen. The intake card is the step 2 reminder. */}
+      {progress && progress.essentialsDone && !progress.laterDone ? (
+        <IntakePrompt essentialsDone />
+      ) : null}
+      {needsAvailability ? <AvailabilityPrompt /> : null}
       <ShiftStartSection>
-        {/* The shift sections come first, so carried-over items show first (R5.2). The setup
-            reminders come next, above the plan (Suchith, 2026-12-01; Nishita has not approved
-            this order yet). Both are reminders only and block nothing. */}
-        {needsAvailability ? <AvailabilityPrompt /> : null}
-        {/* Step 1 has the bar at the top of every screen. This card is the step 2 reminder. */}
-        {progress && progress.essentialsDone && !progress.laterDone ? (
-          <IntakePrompt essentialsDone />
-        ) : null}
         {waitingRequests > 0 ? (
           <TaskRequestsPrompt waiting={waitingRequests} />
         ) : null}
