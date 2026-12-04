@@ -133,9 +133,10 @@ export const CONSENT_LABELS = {
     "AI assistance is optional and off until you turn it on. When off, guidance shows general information only.",
   // Draft added 2026-11-27 at Suchith's request, reworded after Yash's review of #72. Neutral on
   // purpose: it says what happens either way, does not push the owner to turn AI on, and promises
-  // no feature. Needs Nishita's approval.
+  // no feature. Needs Nishita's approval. "AI features are not available yet." removed 2026-12-04
+  // (Suchith): the AI week summary on Trends is live, so the sentence was no longer true.
   aiAssistanceChoiceNote:
-    "The app works with this off. AI features are not available yet. You can change this at any time.",
+    "The app works with this off. You can change this at any time.",
   trends: "Share counts without names",
   trendsHelp:
     "The project team sees these counts, with names and details removed, for review.",
