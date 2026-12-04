@@ -8,7 +8,6 @@ import { TodaySummary } from "@/components/today/TodaySummary";
 import { UI_LABELS } from "@/content/ui-labels";
 import { loadIntakeProgress, loadMyAvailability } from "@/server/intake";
 import { loadMyCircle } from "@/server/my-circle";
-import { loadOwnerSetup } from "@/server/owner-setup";
 import { countPendingRequests } from "@/server/plan-requests";
 import { loadDayPlan } from "@/server/today-plan";
 // Always read fresh: a saved entry must show at once.
@@ -26,12 +25,6 @@ export default async function TodayPage({
   if (me.status !== "ok") return <OwnerNotice kind="error" />;
   const { welcome } = await searchParams;
   const plan = await loadDayPlan(me.supabase, me.circleId, me.userId);
-  // A new owner is taken through the first-time setup first (task 1.13, R15.8). The seeded demo
-  // owner and an owner who has finished it skip this. If the check fails, nothing is blocked.
-  if (me.role === "owner") {
-    const setup = await loadOwnerSetup();
-    if (setup.status === "ok" && setup.progress.required) redirect("/setup");
-  }
   // The reminder is for the owner, who alone fills in the intake (OD-46, R15.10).
   const canIntake = me.role === "owner";
   const progress = canIntake
