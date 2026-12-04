@@ -56,7 +56,7 @@ Show on first sign-in and link from the footer:
 - Thistled Hearth is a project name used by its authors. Do not use the name or logo to suggest endorsement.
 
 ## 7. Trademark mark
-Write "Thistled Hearth (TM)" in the README and the app title bar. The TM symbol means we claim the name. It does not register it. Check that the name is free for software first (checklist step 9).
+Write "Thistled Hearth (TM)" in the README and the app title bar. The TM symbol means we claim the name. It does not register it. The name was confirmed free to use by Yash on 2026-12-04 (checklist step 9).
 
 ## 8. Library content notice (OD-18)
 Add to `content/library/README.md` when the repo is published:
