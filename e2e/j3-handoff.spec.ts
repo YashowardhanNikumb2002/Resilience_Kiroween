@@ -45,6 +45,11 @@ test("J3 steps 1 to 3: caregiver A keeps the pre-selected choices and signs", as
   const a = onShiftNow();
   await signIn(page, a);
   await startShift(page);
+  // Task 3.12: the time left and who is next show on the shift (R16).
+  await page.goto("/today");
+  await expect(
+    page.getByText(/left in this shift\. .+ is next\./),
+  ).toBeVisible();
   await record(page, WALK, "Postponed");
   await record(page, BATH, "Declined");
   await page.goto("/shift/handoff");
@@ -97,6 +102,8 @@ test("J3 steps 4 to 5: caregiver B sees the walk carried over and the bath as de
   if (!isHelper(b)) {
     await expect(last).toContainText(BATH);
     await expect(last).toContainText("Declined");
+    // Task 3.12 (R16.5): the handoff says how the preparation for the next caregiver went.
+    await expect(last).toContainText("Preparing for the next caregiver");
   }
   // "I've read this" (R5.9).
   const read = page.getByRole("button", { name: "I've read this" }).first();
