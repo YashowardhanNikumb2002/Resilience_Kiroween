@@ -45,6 +45,8 @@ export type TrendSuggestion = {
 export type NeedsChangeItem = TrendItem & {
   /** Clinician-recommended or medication task: only the care-team line (R8.16). */
   noSuggestion: boolean;
+  /** A meal or rest: the care-team line has no "if it continues" (Nishita, round 2). */
+  timeBound?: boolean;
   reasons: NotDoneChoice[];
   suggestion: TrendSuggestion | null;
 };
@@ -276,6 +278,7 @@ export function fixedSections(facts: WeekFacts): TrendSections {
               : S.carriedOnly(s.taskKey),
           entryIds: s.entryIds,
           noSuggestion: s.noSuggestion,
+          timeBound: s.timeBound ?? false,
           reasons: s.reasons,
           // The caregivers' own pattern: days the same task was completed. With none, no
           // suggestion is made (no approved card is matched in the fixed version).

@@ -192,6 +192,11 @@ export const PROGRESS_LABELS = {
   tryInPlanHelp: "Opens the routine. Nothing changes until it is saved.",
   /** For a clinician-recommended or medication task: no suggestion, only this (R8.16). */
   careTeamLine: "Consider mentioning this to the care team if it continues.",
+  /**
+   * The care-team line on a meal or rest card (Nishita, round 2, 2026-12-03, option C), without
+   * "if it continues". The line above is unchanged for medication and clinician tasks.
+   */
+  careTeamLineMeal: "Consider mentioning this to the care team.",
   nothingNeedsChange: "Nothing recorded in this period points to a change.",
   nothingWentWell: "Nothing in this period stood out yet.",
   // ---- Times of day --------------------------------------------------------------------------
@@ -229,7 +234,7 @@ export const PROGRESS_LABELS = {
   // ---- Fixed sentences (draft, Nishita; H1 to H5 in the decision record) ---------------------
   sentences: {
     tasksDone: (done: number, total: number) =>
-      `${done} of the ${total} tasks recorded were done.`,
+      `${done} of the ${total} tasks recorded were completed.`,
     ownChoices: (n: number) =>
       `{person} chose not to do ${count(n, "task", "tasks")}, and that choice was respected.`,
     moments: (good: number, hard: number) =>
@@ -240,9 +245,9 @@ export const PROGRESS_LABELS = {
       `${n === 1 ? "One thing" : `${n} things`} might need a change. See below.`,
     tasksDoneTitle: "Tasks done",
     tasksDoneItem: (done: number) =>
-      `${count(done, "task was", "tasks were")} done.`,
+      `${count(done, "task was", "tasks were")} completed.`,
     allRecordedDays: (taskKey: string, days: number) =>
-      `{task:${taskKey}} was done on all ${days} recorded days.`,
+      `{task:${taskKey}} was completed on all ${days} recorded days.`,
     ownChoicesTitle: "Own choices",
     goodMomentsTitle: "Good moments",
     goodMomentsItem: (n: number) =>
@@ -254,7 +259,7 @@ export const PROGRESS_LABELS = {
      * It may not help every time." (Nishita's review: reads like a robot).
      */
     afterTipNote:
-      "This may be worth keeping in mind. It may not suit every moment.",
+      "A calmer moment followed this tip before. It may not work every time.",
     /**
      * The grey line under "Own choices" (draft, Nishita). `{quote}` is the person's own
      * "what matters to me" profile field, added by the server after the AI boundary; it is
@@ -263,14 +268,14 @@ export const PROGRESS_LABELS = {
     ownChoicesNote: 'What matters to {person}: "{quote}"',
     smoothTitle: "A smooth part of the day",
     smoothBand: (band: string, done: number) =>
-      `In the ${band}, ${count(done, "task was", "tasks were")} done and no hard moments were recorded.`,
+      `In the ${band}, ${count(done, "task was", "tasks were")} completed and no hard moments were recorded.`,
     notDoneDays: (taskKey: string, days: number, total: number) =>
       `{task:${taskKey}} was not done on ${days} of ${total} recorded days.`,
     stillOpen: "It is still open.",
     carriedOnly: (taskKey: string) =>
       `{task:${taskKey}} was carried over and is still open.`,
     ownPatternSuggestion: (taskKey: string, days: number) =>
-      `{task:${taskKey}} was done on ${count(days, "recorded day", "recorded days")}. What was different on ${days === 1 ? "that day" : "those days"} may give an idea for how or when to offer it.`,
+      `{task:${taskKey}} was completed on ${count(days, "recorded day", "recorded days")}. What was different on ${days === 1 ? "that day" : "those days"} may give an idea for how or when to offer it.`,
     busiestBand: (band: string) =>
       `Most hard moments and tasks not done were recorded in the ${band}. ${TIMES_OF_DAY_CAVEAT}`,
     /** Ends every "Times of day" text, fixed or AI; the server adds it after validation. */

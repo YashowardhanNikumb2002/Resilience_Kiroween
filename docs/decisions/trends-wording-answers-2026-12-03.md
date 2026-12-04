@@ -121,3 +121,49 @@ They looked forward to stepping outside for fresh air almost every afternoon. Th
 
 	• Gentle idea: Serve smaller portions on a smaller plate, or offer finger foods that are easier to eat at a comfortable pace.
 ```
+
+## Round 2 (same day, `docs/review/trends-wording-round-2-2026-12-03.html`)
+
+Her answers, as sent:
+
+```
+pattern_change => other: Afternoon tasks being left incomplete seem to be more common lately, with about 45% not happening recently in comparison with the weeks before, which was 20%.
+times_of_day => B
+summary_closing => keep
+after_tip => B
+meal_card => C
+better_word => B
+completed_fixed => completed
+examples => tone
+notes_rules => keep
+notes_start => all
+```
+
+What was done (PR #19, prompt v17):
+
+| Answer | Done |
+|---|---|
+| Pattern line: her own sentence | It is the example the AI copies. Live: "Afternoon tasks seem to be left incomplete more lately: about 45% did not happen, compared with 16% before." The AI changes the numbers to the real ones. |
+| Times of day: B | "The afternoon had most of the hard moments and incomplete tasks. The evening had most of the good moments." is the example. Her caveat line follows it. |
+| Summary closing line: keep | No change. |
+| After-tip line: B | The grey line now reads "A calmer moment followed this tip before. It may not work every time." (fixed text, not AI text). |
+| Meal card: C | A meal or rest card reads "{task} is not happening often." and the care team line **without** "if it continues". The line for medication and clinician tasks is unchanged. No time idea for a meal. |
+| The walk idea: B | "Mornings seem steadier, so a morning time may be a good fit for {task}." is the example. The AI never writes "better". |
+| Fixed lines: completed | "3 of the 5 tasks recorded were completed." The fixed lines are back to "completed". |
+| Examples: tone only | No change. |
+| Notes: keep the safeguards, all notes | **Not built.** Recorded as her decision, see below. |
+
+Also added by Kiro: a change over time now names its start date ("seen from Saturday, November 21"), as an unusual day does, so "starting Saturday" is not ambiguous.
+
+## Decision: notes in the AI (Nishita, 2026-12-03)
+
+She approved the six safeguards on the round 2 page and chose **every note in the app from the start**: task notes, "something else" notes, the written fields of "Log a moment" and handoff notes. The safeguards:
+
+1. Only when the owner turned on AI assistance (OD-29, R2.6).
+2. The person's name, the members' names and any names in the profile are replaced before sending.
+3. A note that still looks like it has a name, a number, an email or a phone number is not sent.
+4. The AI may use what a note says but never quotes it.
+5. Every sentence still passes the same wording checks.
+6. The team checks the AI provider's terms for health notes first.
+
+This changes R8.20 ("SHALL NOT send free-text notes") and OD-46 option B, so it needs a requirement change, the provider check (HC-9) and a build. It is not built. Open for Yash and Suchith: where the replacement list comes from, what happens to the saved summary (a sentence that came from a note is stored), and how a sentence that came from a note is shown as **Recorded**, **Pattern noticed** or **Suggestion**, because the entries behind it cannot be counted the way structured entries can.

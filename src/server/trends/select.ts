@@ -25,6 +25,8 @@ export type NeedsChangeSelection = {
   completedDays: number;
   stillOpen: boolean;
   noSuggestion: boolean;
+  /** A meal or rest (facts.ts TIME_BOUND_CATEGORIES). */
+  timeBound?: boolean;
   /** "What got in the way" choices, most recorded first. */
   reasons: NotDoneChoice[];
   entryIds: string[];
@@ -49,6 +51,7 @@ export function selectNeedsChange(facts: WeekFacts): NeedsChangeSelection[] {
       completedDays: t.days.filter((d) => d.completed).length,
       stillOpen: false,
       noSuggestion: t.noSuggestion,
+      timeBound: t.timeBound ?? false,
       reasons: [],
       entryIds: notDone.flatMap((d) => d.entryIds),
     });
@@ -68,6 +71,7 @@ export function selectNeedsChange(facts: WeekFacts): NeedsChangeSelection[] {
       completedDays: task?.days.filter((d) => d.completed).length ?? 0,
       stillOpen: false,
       noSuggestion: false,
+      timeBound: task?.timeBound ?? false,
       reasons: [],
       entryIds: [],
     };

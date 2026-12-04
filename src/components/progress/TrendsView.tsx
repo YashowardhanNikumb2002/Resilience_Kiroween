@@ -81,7 +81,9 @@ function ChangeItem({
         )}
       </div>
       {item.noSuggestion ? (
-        <p className="font-semibold">{L.careTeamLine}</p>
+        <p className="font-semibold">
+          {item.timeBound ? L.careTeamLineMeal : L.careTeamLine}
+        </p>
       ) : (
         item.suggestion && (
           <div className="flex flex-col gap-2 rounded-2xl border border-accent/40 bg-accentbg/40 p-3">

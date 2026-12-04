@@ -41,6 +41,8 @@ export type CodePatternRef = {
   pointsDifference: number;
   /** For a change over time: the first day of the new level (YYYY-MM-DD). */
   startDay: string | null;
+  /** The same day in words ("November 19"), so "starting Saturday" is not ambiguous. */
+  startDateWords: string | null;
   /** Real entry ids, only those in the period's facts. */
   entryIds: string[];
   /** Plain lines that show how the pattern was found. */
@@ -95,6 +97,7 @@ export function buildCodePatternRefs(
         before: { rows: 0, notDone: 0, percent: p.typicalPercent },
         pointsDifference: p.pointsDifference,
         startDay: null,
+        startDateWords: null,
         entryIds,
         basis: [
           `${cap(weekdayOf(p.day))}, ${dateWords(p.day)}: ${p.notDone} of ${p.rows} tasks not done, against about ${p.typicalPercent}% on a usual day.`,
@@ -168,9 +171,11 @@ export function buildCodePatternRefs(
       before,
       pointsDifference: p.pointsDifference,
       startDay: p.kind === "changePoint" ? p.startDay : null,
+      startDateWords: p.kind === "changePoint" ? dateWords(p.startDay) : null,
       entryIds,
       basis,
       numbers: [
+        ...(p.kind === "changePoint" ? [dayOfMonth(p.startDay)] : []),
         0,
         1,
         now.rows,

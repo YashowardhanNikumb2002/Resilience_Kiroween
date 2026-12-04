@@ -127,6 +127,8 @@ export type TaskFact = {
    * need a change" item (R8.16) is the one place it appears.
    */
   medication?: boolean;
+  /** A meal or rest: tied to a time of day, so it gets the shorter care-team line (round 2). */
+  timeBound?: boolean;
   days: TaskDayFact[];
 };
 export type MomentFact = {
@@ -327,6 +329,7 @@ export function buildWeekFacts(rows: WeekRows): WeekFactsResult {
         def.origin === "clinician_recommendation" ||
         TIME_BOUND_CATEGORIES.includes(def.category ?? "other"),
       medication: def.is_medication_related,
+      timeBound: TIME_BOUND_CATEGORIES.includes(def.category ?? "other"),
       days,
     });
   }

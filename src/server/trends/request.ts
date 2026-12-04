@@ -38,6 +38,8 @@ export type NeedsChangeCandidate = {
   completed_days: number;
   still_open: boolean;
   no_suggestion: boolean;
+  /** A meal or rest: the model writes the one fixed form of sentence for it. */
+  time_bound: boolean;
   reasons: string[];
   entry_ids: string[];
 };
@@ -94,6 +96,8 @@ export type CodePatternRequest = {
   points_difference: number;
   /** The weekday the new level began, for a change over time. */
   started_weekday: string | null;
+  /** The date the new level began in words ("November 19"), for a change over time. */
+  started_date: string | null;
   entry_ids: string[];
 };
 export type WeekSummaryFacts = {
@@ -262,6 +266,7 @@ export function buildWeekSummaryRequest(
             completed_days: s.completedDays,
             still_open: s.stillOpen,
             no_suggestion: s.noSuggestion,
+            time_bound: s.timeBound ?? false,
             reasons: [...s.reasons],
             entry_ids: es(s.entryIds),
           }))
@@ -286,6 +291,7 @@ export function buildWeekSummaryRequest(
       },
       points_difference: Math.abs(p.pointsDifference),
       started_weekday: p.startDay ? weekdayOf(p.startDay) : null,
+      started_date: p.startDateWords,
       entry_ids: es(p.entryIds),
     })),
     times_of_day: {
