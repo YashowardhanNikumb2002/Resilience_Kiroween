@@ -364,7 +364,10 @@ export const INTAKE_LABELS = {
   availabilityTo: "To",
   // Nishita's wording of 2026-11-30 (docs/decisions/blockers-pack-2-answers-2026-11-30.md).
   limitsLabel: "Limits (for example, no overnights)",
-  limitsHelp: "For example: not on weekday mornings, or no lifting.",
+  // DRAFT for Nishita (gap check, task 1.12): the second sentence puts the "no health details" note
+  // next to the field itself, as the task asks (it was only in the page intro).
+  limitsHelp:
+    "For example: not on weekday mornings, or no lifting. Do not add health details.",
   availabilitySave: "Save",
   availabilitySaving: "Saving",
   availabilitySaved: "Saved.",

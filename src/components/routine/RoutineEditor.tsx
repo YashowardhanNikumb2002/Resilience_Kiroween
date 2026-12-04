@@ -5,6 +5,11 @@ import {
   RoutineTaskFields,
   routineInput as input,
 } from "@/components/routine/RoutineTaskFields";
+import {
+  hasUnsavedChanges,
+  useBeforeUnloadWarning,
+  useUnsavedChanges,
+} from "@/components/routine/unsaved-changes";
 import { Button } from "@/components/ui/button";
 import { ownerErrorText } from "@/content/owner-labels";
 import { ROUTINE_LABELS as L } from "@/content/routine-labels";
@@ -74,6 +79,21 @@ export function RoutineEditor({
   const [nameProblem, setNameProblem] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  // What was loaded, to tell whether anything was changed. Row keys are left out.
+  const snapshot = (n: string, a: boolean, r: Row[]) => ({
+    n,
+    a,
+    r: r.map((x) => ({ ...x, key: "" })),
+  });
+  const [initialSnapshot] = useState(() => snapshot(name, activate, rows));
+  const { setDirty } = useUnsavedChanges();
+  const unsaved =
+    !busy && hasUnsavedChanges(initialSnapshot, snapshot(name, activate, rows));
+  useBeforeUnloadWarning(unsaved);
+  useEffect(() => {
+    setDirty(unsaved);
+    return () => setDirty(false);
+  }, [unsaved, setDirty]);
   const update = (key: string, patch: Partial<RoutineTaskInput>) =>
     setRows((list) =>
       list.map((r) => (r.key === key ? { ...r, ...patch } : r)),
@@ -158,6 +178,9 @@ export function RoutineEditor({
   }
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      {startWithNewTask ? (
+        <p className="card-surface">{L.fromTasksNote}</p>
+      ) : null}
       {saved ? (
         <p role="status" className="card-surface font-semibold">
           {isActive ? L.saved : L.savedInactive}
