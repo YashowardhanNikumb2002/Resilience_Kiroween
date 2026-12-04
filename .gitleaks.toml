@@ -1,9 +1,9 @@
-# Secret scan settings for Project Resilience (task 0.9, requirements HC-10 and HC-12).
+# Secret scan settings for Thistled Hearth (task 0.9, requirements HC-10 and HC-12).
 # Runs in CI on every push and pull request, and before every commit through the git pre-commit hook
 # (task 0.10, `.githooks/pre-commit`).
 # All data in this repo is fictional. No real secret may ever be committed.
 
-title = "Project Resilience secret scan"
+title = "Thistled Hearth secret scan"
 
 [extend]
 # Start from gitleaks' built-in rules (cloud keys, tokens, private keys, JWTs and more).

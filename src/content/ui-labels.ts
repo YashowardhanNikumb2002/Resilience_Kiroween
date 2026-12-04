@@ -5,9 +5,9 @@
  * The exact safety texts (disclaimer, escalation notice, demo banner, unsaved-draft text)
  * stay in `standard-texts.ts` and are never repeated here.
  */
-export const APP_NAME = "Project Resilience";
+export const APP_NAME = "Thistled Hearth";
 /** Short name shown as the wordmark in the header. */
-export const BRAND_WORDMARK = "Resilience";
+export const BRAND_WORDMARK = "Thistled Hearth";
 
 export const NAV_ITEMS = [
   { href: "/today", label: "Today", icon: "today" },
@@ -80,7 +80,7 @@ export const UI_LABELS = {
   accessDeniedBody:
     "Your account does not have access to it. Go back to Today, or ask the owner of your care circle.",
   backToToday: "Back to Today",
-  goToToday: "Resilience, go to Today",
+  goToToday: "Thistled Hearth, go to Today",
   todayTitle: "Today",
   todayPlaceholder: "The Today screen is being built. Check back soon.",
   recordedBy: "Recorded by",

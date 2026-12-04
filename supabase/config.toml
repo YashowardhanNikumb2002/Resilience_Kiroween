@@ -3,7 +3,7 @@
 # https://supabase.com/docs/guides/local-development/cli/config
 # A string used to distinguish different Supabase projects on the same host. Defaults to the
 # working directory name when running `supabase init`.
-# Local development settings for Project Resilience (task 0.3). Services P0 does not use are off:
+# Local development settings for Thistled Hearth (task 0.3). Services P0 does not use are off:
 # realtime, storage, edge runtime and analytics. The demo seed is a script (npm run demo:reset), not SQL.
 project_id = "Resilience_Kiroween"
 

@@ -10,7 +10,7 @@ Checked by hand against the wording rules (no diagnosis, cause or outcome claims
 
 ## Feature description (for the submission form)
 
-Project Resilience is an installable web app for family caregivers of a person living with Alzheimer's disease, and for the professional helpers who share the work. It is designed for a phone. All data in the demo is fictional.
+Thistled Hearth is an installable web app for family caregivers of a person living with Alzheimer's disease, and for the professional helpers who share the work. It is designed for a phone. All data in the demo is fictional.
 
 **What a caregiver can do**
 
@@ -30,7 +30,7 @@ Project Resilience is an installable web app for family caregivers of a person l
 
 ## Theme fit: Frankenstein (HC-8, at most one paragraph)
 
-We chose Frankenstein because Project Resilience is stitched together from parts that are not usually found in one app. It joins a person-centered care framework (the person's own preferences and routines come first), a retrieval library that can only answer from reviewed sources, and shift and handoff workflows borrowed from professional care teams. Each part works on its own. The new thing is the seam between them: a hard moment logged on the behavior bar pulls from the person's profile, finds a cited option from the library, and carries unfinished work into the next caregiver's handoff. We kept the join visible on purpose. Every piece of information is labeled as Recorded, Pattern noticed or Suggestion, so a caregiver can see which part of the app produced it. We are honest about the limits: the pieces come from published guidance, the combination is untested, and the result is a prototype with fictional data, not a clinical tool.
+We chose Frankenstein because Thistled Hearth is stitched together from parts that are not usually found in one app. It joins a person-centered care framework (the person's own preferences and routines come first), a retrieval library that can only answer from reviewed sources, and shift and handoff workflows borrowed from professional care teams. Each part works on its own. The new thing is the seam between them: a hard moment logged on the behavior bar pulls from the person's profile, finds a cited option from the library, and carries unfinished work into the next caregiver's handoff. We kept the join visible on purpose. Every piece of information is labeled as Recorded, Pattern noticed or Suggestion, so a caregiver can see which part of the app produced it. We are honest about the limits: the pieces come from published guidance, the combination is untested, and the result is a prototype with fictional data, not a clinical tool.
 
 ---
 

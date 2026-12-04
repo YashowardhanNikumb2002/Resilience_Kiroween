@@ -31,7 +31,7 @@ These files are copied as they are until someone decides. They are also listed i
 3. **Private notes** in `docs/kiro-usage-log.md` and `.kiro/steering/nishita-to-do.md`, and the team agreement outline. Steering has to stay committed (HC-3), so reword those lines instead of removing the file.
 4. **"Stroll & Purpose" example text** in `requirements.md`, `design.md`, `tasks.md` and `docs/review/persona-pack-draft.md` (checklist step 2). Nishita decides if it carries family details.
 5. **Legal names in the copyright line.** The script uses "Nishita Amle, Yashowardhan Nikumb and Suchith Pinreddy" from `notices.md`. Each person confirms their name and that they want to be named.
-6. **Suchith confirms the license** with the ownership agreement (task 7.7), which has to be signed first. The name check for "Project Resilience" and the terms-of-use review are separate open items in `docs/legal/README.md`.
+6. **Suchith confirms the license** with the ownership agreement (task 7.7), which has to be signed first. The name check for "Thistled Hearth" and the terms-of-use review are separate open items in `docs/legal/README.md`.
 7. **The footer "Source code" link** needs the new repository's address, so it is added after the repo exists. It is a small change in the app footer.
 
 ## Publication steps (after the decisions above and three yeses)
