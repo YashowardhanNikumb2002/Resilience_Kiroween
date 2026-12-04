@@ -2,6 +2,7 @@ import "server-only";
 import {
   AI_OUTPUT_PATTERNS,
   INFERENCE_OUTPUT_PATTERNS,
+  NO_SUGGESTION_ITEM_PATTERNS,
   TRENDS_OUTPUT_PATTERNS,
 } from "@/content/ai-output-patterns";
 import { isInferenceSection, type InferenceSection } from "./placement";
@@ -18,6 +19,7 @@ const TEXT_RULES = [
   ...AI_OUTPUT_PATTERNS,
   ...TRENDS_OUTPUT_PATTERNS,
   ...INFERENCE_OUTPUT_PATTERNS,
+  ...NO_SUGGESTION_ITEM_PATTERNS,
 ]
   .map((g) => g.id)
   .concat([
@@ -32,6 +34,7 @@ const TEXT_RULES = [
     "placeholder",
     "length",
     "markup",
+    "characters",
     "task_not_named",
     "busiest_not_named",
   ]);
@@ -82,6 +85,7 @@ const TEXT_REASONS: Record<string, string> = {
   too_long: "length",
   too_many_words: "length",
   markup: "markup",
+  characters: "characters",
   task_not_named: "task_not_named",
   busiest_not_named: "busiest_not_named",
 };

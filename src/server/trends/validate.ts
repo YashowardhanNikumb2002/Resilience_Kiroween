@@ -6,6 +6,7 @@ import {
   INFERENCE_OUTPUT_PATTERNS,
   INFERENCE_STATE_WORDS,
   INFERENCE_STATE_WORDS_NEVER,
+  NO_SUGGESTION_ITEM_PATTERNS,
   TRENDS_OUTPUT_PATTERNS,
   firstPatternMatch,
   type StateWordSource,
@@ -50,13 +51,15 @@ import {
  * each item, the "What got in the way" choices and the grey notes. The model only words them.
  *
  * Checks:
- * - shape: the fields and types of WEEK_SUMMARY_SCHEMA, at most TREND_ITEMS_MAX items per list;
+ * - shape: the fields and types of WEEK_SUMMARY_SCHEMA; at most TREND_ITEMS_MAX items per list
+ *   are kept, and an extra item is dropped alone;
  * - grounding: every entry id comes from the facts, and from the item it is attached to; "What
  *   went well" uses only the candidate keys; "What might need a change" words only the
  *   rule-selected items, at most once each; a suggestion appears only on an item without
  *   `noSuggestion`, cites `own_pattern` (only with a completed day) or a supplied card id; the
  *   busiest part of the day, when there is one, is named;
- * - text: lengths, the shared AI pattern lists and the trends list (which includes form and
+ * - text: NFKC form, no hidden or look-alike characters (only the letters a to z), lengths,
+ *   the shared AI pattern lists and the trends list (which includes form and
  *   status words and pronouns), only the `{person}` and `{task:<key>}` placeholders for keys in
  *   the facts, only numbers that code can derive from the facts, at most one number per
  *   sentence, at most two task names per sentence, no support-level count, no help word in
@@ -191,6 +194,22 @@ const NUMBER_WORDS: Record<string, number> = {
   ten: 10,
   eleven: 11,
   twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
+  twenty: 20,
+  thirty: 30,
+  forty: 40,
+  fifty: 50,
+  sixty: 60,
+  seventy: 70,
+  eighty: 80,
+  ninety: 90,
+  hundred: 100,
   twice: 2,
 };
 const SUPPORT_WORDS =
@@ -209,6 +228,11 @@ export const NUMBERS_PER_SENTENCE_MAX = 1;
 /** At most this many different `{task:...}` names in one sentence of AI text (no lists). */
 export const TASKS_PER_SENTENCE_MAX = 2;
 const CAVEAT = PROGRESS_LABELS.sentences.timesOfDayCaveat;
+/** The lists for the title and text of an item with `noSuggestion` (S-3). */
+const NO_SUGGESTION_GROUPS = [
+  ...INFERENCE_OUTPUT_PATTERNS.filter((g) => g.id === "instruction"),
+  ...NO_SUGGESTION_ITEM_PATTERNS,
+];
 const PLACEHOLDER = /\{([^{}]*)\}/g;
 const BAND_WORDS = {
   morning: /\bmornings?\b/i,
@@ -370,6 +394,29 @@ type TextContext = {
   cited?: CitedRecord;
 };
 
+/**
+ * Every string in a model output (or a cached one) in Unicode NFKC form, so the checks and the
+ * screen read the same characters: full-width or other compatibility forms become plain letters.
+ */
+export function normalizeStrings(v: unknown): unknown {
+  if (typeof v === "string") return v.normalize("NFKC");
+  if (Array.isArray(v)) return v.map(normalizeStrings);
+  if (isObj(v))
+    return Object.fromEntries(
+      Object.entries(v).map(([k, x]) => [k, normalizeStrings(x)]),
+    );
+  return v;
+}
+/**
+ * Characters that are not plain English text: invisible format characters (zero-width space,
+ * soft hyphen, direction marks), other control, private-use or unassigned characters, line and
+ * paragraph separators, combining marks left after NFKC, and any letter other than a to z. That
+ * covers letters outside the Latin script (a Cyrillic "а" that looks like a Latin "a") and
+ * accented Latin letters ("stàge"), which would also slip past the word lists. Curly quotes,
+ * dashes and other punctuation pass. A rejected text only means the fixed sentences show.
+ */
+const NOT_PLAIN_CHARS = /[\p{C}\p{Zl}\p{Zp}\p{M}]|(?![A-Za-z])\p{L}/u;
+
 /** One AI text: null when it passes, else a short reason code. */
 export function checkAiText(
   value: unknown,
@@ -377,12 +424,14 @@ export function checkAiText(
   ctx: TextContext,
 ): string | null {
   if (typeof value !== "string") return "not_text";
-  const text = value.trim();
+  const text = value.normalize("NFKC").trim();
   if (!text) return "empty";
   if (text.length > (limits.maxChars ?? TEXT_MAX_CHARS)) return "too_long";
   if (words(text) > limits.maxWords) return "too_many_words";
   // Control characters (including new lines) and markup are not plain sentences.
   if (/[\u0000-\u001f\u007f<>]/.test(text)) return "markup";
+  // Hidden or look-alike characters could slip a listed word past the checks (review on #11).
+  if (NOT_PLAIN_CHARS.test(text)) return "characters";
   for (const [, inner] of text.matchAll(PLACEHOLDER)) {
     if (inner === "person") continue;
     const m = /^task:([a-z0-9_]+)$/.exec(inner);
@@ -456,9 +505,11 @@ const subsetOf = (xs: string[], allowed: Set<string>) =>
   xs.every((x) => allowed.has(x));
 
 export function validateTrendOutput(
-  raw: unknown,
+  input: unknown,
   ctx: ValidationContext,
 ): TrendValidation {
+  // Checked and kept in NFKC form, so what passed is exactly what shows (review on #11).
+  const raw = normalizeStrings(input);
   const output: ValidTrendOutput = {
     summary: null,
     went_well: null,
@@ -520,6 +571,15 @@ export function validateTrendOutput(
     else output.summary = (raw.summary as string).trim();
   }
 
+  // A list longer than TREND_ITEMS_MAX is not rejected as a whole: an extra item that the facts
+  // do not support is dropped alone, like any other unsupported item, and the items that pass
+  // can never be more than code's own candidates or selected items (review on #11, Property 28).
+  // Only far past the limit is the rest dropped unread, so a long list costs little work.
+  const overLimit = (index: number, kept: number): string | null =>
+    index >= 2 * TREND_ITEMS_MAX || kept >= TREND_ITEMS_MAX
+      ? "too_many_items"
+      : null;
+
   // ---- What went well ----
   // Each item is checked on its own: a failing item is dropped (its reason goes to
   // droppedItems) and the others stay. With candidates, at least one item must pass.
@@ -527,7 +587,6 @@ export function validateTrendOutput(
     if (fixed.wentWell.status !== "ok") return "not_enough";
     const list = raw.went_well;
     if (!Array.isArray(list)) return "shape";
-    if (list.length > TREND_ITEMS_MAX) return "too_many_items";
     const candidates = new Map(
       fixed.wentWell.items.map((i) => [i.key, new Set(i.entryIds)]),
     );
@@ -573,7 +632,7 @@ export function validateTrendOutput(
       };
     };
     list.forEach((item, index) => {
-      const checked = checkItem(item);
+      const checked = overLimit(index, out.length) ?? checkItem(item);
       if (typeof checked === "string")
         return droppedItems.push({
           section: "went_well",
@@ -597,7 +656,6 @@ export function validateTrendOutput(
     if (fixed.needsChange.status !== "ok") return "not_enough";
     const list = raw.needs_change;
     if (!Array.isArray(list)) return "shape";
-    if (list.length > TREND_ITEMS_MAX) return "too_many_items";
     const selected = new Map(selection.map((s) => [s.taskKey, s]));
     if (selected.size === 0)
       return list.length === 0 ? "nothing_to_word" : "unknown_item";
@@ -638,6 +696,15 @@ export function validateTrendOutput(
           tc,
         ) ?? checkAiText(item.text, { maxWords: ITEM_TEXT_MAX_WORDS }, tc);
       if (why) return why;
+      // A medication or clinician-recommended task gets no suggestion, and its title and text
+      // may not carry one either: no instruction and no other time or way (S-3, review on #11).
+      if (s.noSuggestion) {
+        const hit = firstPatternMatch(
+          `${item.title} ${item.text}`.replace(PLACEHOLDER, " "),
+          NO_SUGGESTION_GROUPS,
+        );
+        if (hit) return `pattern:${hit}`;
+      }
       const own = `{task:${s.taskKey}}`;
       if (!`${item.title} ${item.text}`.includes(own)) return "task_not_named";
       // The sentence for a meal or rest belongs to that card only.
@@ -668,7 +735,7 @@ export function validateTrendOutput(
       };
     };
     list.forEach((item, index) => {
-      const checked = checkItem(item);
+      const checked = overLimit(index, out.length) ?? checkItem(item);
       if (typeof checked === "string")
         return droppedItems.push({
           section: "needs_change",

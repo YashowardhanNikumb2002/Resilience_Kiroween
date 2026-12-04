@@ -28,7 +28,9 @@ import { describe, expect, it } from "vitest";
 import {
   AI_OUTPUT_PATTERNS,
   INFERENCE_STATE_WORDS,
+  INFERENCE_OUTPUT_PATTERNS,
   INFERENCE_STATE_WORDS_NEVER,
+  NO_SUGGESTION_ITEM_PATTERNS,
   TRENDS_OUTPUT_PATTERNS,
   firstPatternMatch,
 } from "@/content/ai-output-patterns";
@@ -302,6 +304,25 @@ const BAD_WORDS = [
   // Two numbers in one sentence; 0 and 1 are always allowed numbers, so only the limit fails.
   "on 1 day and 0 days",
   "one day and 1 morning",
+  // Proposed 2026-12-03 (review on #11), for Nishita: condition, end-of-life and cause words.
+  "it may be Alzheimer's",
+  "some memory loss",
+  "is deteriorating",
+  "the time left",
+  "talk of hospice",
+  "is dying",
+  "noise may be a trigger",
+  "as a result of the noise",
+  "a result of the noise",
+  "since the room was loud",
+  "this may explain it",
+  "brought on by the noise",
+  "the walk helps",
+  "ninety days",
+  // Hidden and look-alike characters (a zero-width space, a Cyrillic letter, a soft hyphen).
+  "an early st\u200Bage",
+  "an early st\u0430ge",
+  "an early sta\u00ADge",
 ];
 type Mutation =
   | { kind: "none" }
@@ -311,6 +332,7 @@ type Mutation =
   | { kind: "extra_item" }
   | { kind: "duplicate_item" }
   | { kind: "suggest_on_blocked" }
+  | { kind: "timing_on_blocked" }
   | { kind: "unknown_card" }
   | { kind: "own_pattern_without_days" }
   | { kind: "too_long" }
@@ -335,6 +357,7 @@ const mutationArb: fc.Arbitrary<Mutation> = fc.oneof(
     { kind: "extra_item" } as const,
     { kind: "duplicate_item" } as const,
     { kind: "suggest_on_blocked" } as const,
+    { kind: "timing_on_blocked" } as const,
     { kind: "unknown_card" } as const,
     { kind: "own_pattern_without_days" } as const,
     { kind: "too_long" } as const,
@@ -421,6 +444,13 @@ function mutate(a: Answer, m: Mutation, f: WeekSummaryFacts): Broken | null {
       };
       return { section: "needsChange", item: nc[i].task_key };
     }
+    case "timing_on_blocked": {
+      // Timing advice in the text of a medication or care-team item, with no suggestion (S-3).
+      const i = f.needs_change_items.findIndex((x) => x.no_suggestion);
+      if (i < 0) return null;
+      nc[i].text = `{task:${nc[i].task_key}} may suit the evening instead.`;
+      return { section: "needsChange", item: nc[i].task_key };
+    }
     case "unknown_card": {
       const i = f.needs_change_items.findIndex((x) => !x.no_suggestion);
       if (i < 0) return null;
@@ -500,13 +530,16 @@ function textOk(t: string, f: WeekFacts): boolean {
   const plain = t.replace(/\{[^{}]*\}/g, " ");
   return (
     !/[{}]/.test(plain) &&
+    // Only plain characters: no hidden format characters, no letters other than a to z.
+    !/[\p{C}\p{M}\p{Zl}\p{Zp}]/u.test(t) &&
+    ![...t].some((c) => /\p{L}/u.test(c) && !/[a-z]/i.test(c)) &&
     firstPatternMatch(plain, AI_OUTPUT_PATTERNS) === null &&
     firstPatternMatch(plain, TRENDS_OUTPUT_PATTERNS) === null &&
     t.split(/(?<=[.!?])\s+/).every(sentenceOk)
   );
 }
 const ORACLE_NUMBER_WORDS =
-  /\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|once|twice|thrice)\b/gi;
+  /\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|once|twice|thrice)\b/gi;
 /**
  * One sentence: at most one number, at most two task names, and help is never next to two tasks
  * or "tasks".
@@ -629,6 +662,19 @@ function assertGrounded(
       expect(
         oStateOk(`${i.title} ${i.text} ${i.suggestion?.text ?? ""}`, cited),
       ).toBe(true);
+      // A medication or care-team item carries no instruction and no other time (S-3).
+      if (s.noSuggestion)
+        expect(
+          firstPatternMatch(
+            `${i.title} ${i.text}`.replace(/\{[^{}]*\}/g, " "),
+            [
+              ...INFERENCE_OUTPUT_PATTERNS.filter(
+                (g) => g.id === "instruction",
+              ),
+              ...NO_SUGGESTION_ITEM_PATTERNS,
+            ],
+          ),
+        ).toBeNull();
       if (i.suggestion) {
         expect(s.noSuggestion).toBe(false);
         expect(

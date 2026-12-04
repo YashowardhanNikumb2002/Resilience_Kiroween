@@ -15,7 +15,7 @@
 --   trusted output. Older rows of the same circle and period are removed on write.
 -- * No audit entry: a cache row is not a care record and changes nothing in the plan or profile.
 --
--- Push after 20261201061000. Needs has_access() (20261201011000).
+-- Push after 20261202030000 (the latest migration on main on 2026-12-03). Needs has_access() (20261201011000).
 create table public.trend_summaries (
   id uuid primary key default gen_random_uuid(),
   circle_id uuid not null references public.care_circles (id) on delete cascade,

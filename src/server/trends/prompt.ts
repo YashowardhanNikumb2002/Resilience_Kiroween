@@ -50,6 +50,10 @@ import { MOMENT_COLUMNS, TASK_DAY_COLUMNS } from "./request";
  * "throughout the day", never "different times of day"; steady, steadier and settled always say in
  * terms of what (tasks completed, hard moments); a day with every task incomplete reads "none of
  * the tasks could be completed" (her wording).
+ * Suchith's v10 (2026-12-03, review on #11): rule 6 names the new cause and condition words the validator
+ * rejects (since, trigger, a result of, brought on, explain, helps; Alzheimer's, memory loss,
+ * dying, hospice, time left); the suggestion example no longer says "since"; an item with
+ * no_suggestion true names no other time or way.
  *
  * DRAFT: Nishita approves a sample output before the demo uses it. Changing the instructions or
  * the schema changes WEEK_SUMMARY_PROMPT_VERSION, so cached summaries are not reused.
@@ -57,7 +61,7 @@ import { MOMENT_COLUMNS, TASK_DAY_COLUMNS } from "./request";
  * The instructions name words the model must not use, so some lines carry a `wording-ok` mark
  * for the wording scan. None of this text is shown to a caregiver.
  */
-export const WEEK_SUMMARY_PROMPT_VERSION = "week-summary-v19";
+export const WEEK_SUMMARY_PROMPT_VERSION = "week-summary-v20";
 
 const columns = (list: readonly string[]) => `[${list.join(", ")}]`;
 /** The "What got in the way" choices as the screen shows them. */
@@ -96,7 +100,7 @@ const RULES = [
   `4. Describe what it was like, not what was recorded. Never quote a choice, tag or outcome as a label, as in Tired was chosen, the reason given was, or tagged as. Use these plain words instead, and use a word for how {person} may have felt only when the facts behind that sentence hold the matching value: ${PLAIN_WORDS}. Any other word for a feeling (for example anxious, sad, happy, confused or exhausted) is not allowed. For a part of the day, steadier or less settled are fine; calmer only when a moment ended Calmer or had Successful reassurance.`,
   "5. Help belongs to one task. Never count, add, compare or list help across tasks, and never give an overall number. A sentence that mentions help (with help, on {person}'s own) names one task only, and never says tasks in general, such as morning tasks.",
   // wording-ok: instructions to the model, which list what it must never say.
-  "6. Never state or suggest a diagnosis, a disease stage, a condition name (for example sundowning), a cause or a reason why something happened, or a prediction. Never write because, due to, led to, worked or helped. Do not mention medicine, pills or doses, and do not use extra, skip, increase or decrease. A task with medication true is never named with {task:KEY} and never described (not as done, not as not done), in any field. The only exception is its own item in needs_change.",
+  "6. Never state or suggest a diagnosis, a disease stage, a condition name (for example sundowning), a cause or a reason why something happened, or a prediction. Never write because, due to, since, led to, brought on, as a result, trigger, explain, worked, works, helps or helped. Never name Alzheimer's, memory loss or any disease, and never talk about dying, hospice or time left. Do not mention medicine, pills or doses, and do not use extra, skip, increase or decrease. A task with medication true is never named with {task:KEY} and never described (not as completed, not as incomplete), in any field. The only exception is its own item in needs_change.",
   // wording-ok: instructions to the model, which list words it must not use.
   "7. Never judge {person} or a caregiver. Do not use words such as refused, stubborn, difficult, better, worse, decline, improving, improve, failed, fail, harder, score, rank or streak, and do not say a task was missed. Do not praise like a teacher (no good job).",
   // wording-ok: instructions to the model, which list words it must not use.
@@ -122,6 +126,7 @@ const RULES = [
   "  title: write it after the suggestion. Start with the task as {task:KEY}, then a colon and at most 5 plain words. With a suggestion, those words sum up the suggestion's idea. With no suggestion, they say what happened, in plain words. A short phrase, never an instruction and never a promise. Never another task's key.",
   "  suggestion: null only when no_suggestion is true, or when completed_days is 0 and no card in approved_cards fits. Otherwise give one concrete, gentle idea for a different time or way to do the task, with source own_pattern (when completed_days is above 0, based on the days it was completed or the steadier part of the day) or the exact id of one card from approved_cards that fits (the id, not the title). An idea is never a promise.",
   "  Example: title {task:task_3}: a morning time; text: {task:task_3} often did not happen in the afternoon; suggestion: Mornings had more completed tasks and fewer hard moments, so a morning time may be a good fit for {task:task_3}. (source own_pattern; never write better or worse)",
+  "  With no_suggestion true (a medicine or care-team task), the title and text only say what happened and when. Never name another time or way, and never write instead, suit, earlier, later, move, before or after.",
   "  Example with no_suggestion true: title {task:task_4}: often put off; suggestion null.",
   "- times_of_day: one or two sentences about which part of the day the good moments, the hard moments and the tasks that did not happen came in, from times_of_day. Add what the summary did not say, and do not repeat its first sentence. When busiest is set, name that part of the day (morning, afternoon or evening), but do not use the word busiest. Say what was seen together. Never say why. Do not add a line saying this does not explain why: the app adds it.",
   "  Example (Nishita's own wording): The afternoon had most of the hard moments and incomplete tasks. The evening had most of the good moments.",
@@ -145,8 +150,11 @@ export const WEEK_SUMMARY_INSTRUCTIONS = RULES.join("\n");
 /** What each drop code in a repair request means, in words the model can act on. */
 // wording-ok: instructions to the model, which name words it must not use.
 const RULE_HINTS: [string, string][] = [
-  // wording-ok: instructions to the model, which name what it must not say.
-  ["text_rule:condition-claims", "a diagnosis, stage or condition word"],
+  [
+    "text_rule:condition-claims",
+    // wording-ok: instructions to the model, which name what it must not say.
+    "a diagnosis, stage, disease, condition or end-of-life word",
+  ],
   [
     "text_rule:medication-advice",
     "a word about medicine or amounts (also extra, skip, increase, decrease)",
@@ -161,7 +169,7 @@ const RULE_HINTS: [string, string][] = [
   // wording-ok: instructions to the model, which name words it must not use.
   [
     "text_rule:cause",
-    "a cause word: because, due to, led to, thanks to, worked, works or helped",
+    "a cause word: because, due to, since, led to, thanks to, trigger, a result of, brought on, explain, worked, works, helps or helped",
   ],
   // wording-ok: instructions to the model, which name words it must not use.
   ["text_rule:decline-or-ranking", "better, worse, harder, decline or a score"],
@@ -186,6 +194,13 @@ const RULE_HINTS: [string, string][] = [
   ],
   ["text_rule:length", "too long"],
   ["text_rule:markup", "a line break or markup"],
+  ["text_rule:characters", "a hidden character or a letter other than a to z"],
+  // wording-ok: instructions to the model, which name words it must not use.
+  [
+    "text_rule:timing-advice",
+    "another time or way for a medicine or care-team task (rule for no_suggestion)",
+  ],
+  ["text_rule:instruction", "an instruction to the caregiver"],
   ["text_rule:task_not_named", "the item does not name its own {task:KEY}"],
   [
     "text_rule:busiest_not_named",

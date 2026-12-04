@@ -512,7 +512,7 @@ Spec: `mvp-requirements`. Built from `requirements.md` (R1 to R20, OD-1 to OD-45
     - Status 2026-11-28: ticked, merged (#56).
     - _Requirements: 8.1, 8.2, 8.4, 8.5, 8.7, 4.9_
 
-  - [ ] 5.2 Build the progress screens (Suchith)
+  - [-] 5.2 Build the progress screens (Suchith)
     - OD-44: the Trends tab and screens are shown to the owner, and to members with "Can see trends" (R8.13, task 1.14).
     - ProgressTile, EvidenceDrawer (each figure links to the entries and who recorded them), NotEnoughEntries, the trend note, and a first tile "Comfort and participation". Items are labeled Recorded.
     - Done when: a period with too little data shows "Not enough entries to show a trend" and fills nothing in.
