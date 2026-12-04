@@ -755,6 +755,93 @@ describe("the kind of dose concern is saved (task 2.10, R4.13)", () => {
       medication_concern_kind: null,
     });
   });
+  it("a dose-concern entry is never a verified dose, for any kind (R4.13, S-4)", async () => {
+    for (const kind of ["unsure", "missed", "double"]) {
+      // The way the screen saves it: no entry type, so nothing is marked as given.
+      const clientId = randomUUID();
+      const saved = await rpc(
+        "owner",
+        "save_task_entry",
+        medArgs({
+          p_client_id: clientId,
+          p_medication_concern: true,
+          p_medication_concern_kind: kind,
+        }),
+      );
+      expect(saved.error, kind).toBeNull();
+      const row = (
+        await db.query(
+          "select id, med_entry_type from public.task_entries where client_id = $1",
+          [clientId],
+        )
+      ).rows[0];
+      expect(row.med_entry_type, kind).toBeNull();
+      expect(
+        await count(
+          "select count(*) from public.medication_administrations where id = $1",
+          [row.id],
+        ),
+        kind,
+      ).toBe(0);
+      // Sending a verified dose with the concern, even as the owner and "completed", is refused.
+      const both = await rpc(
+        "owner",
+        "save_task_entry",
+        medArgs({
+          p_status: "completed",
+          p_med_entry_type: "administration_verified",
+          p_medication_concern: true,
+          p_medication_concern_kind: kind,
+        }),
+      );
+      expect(both.error?.hint, kind).toBe("dose_concern_not_verified");
+      // Nor can an edit add the concern to a verified dose, or verify an entry with a concern.
+      const verified = medArgs({
+        p_status: "completed",
+        p_med_entry_type: "administration_verified",
+      });
+      const first = await rpc("owner", "save_task_entry", verified);
+      expect(first.error, kind).toBeNull();
+      const addConcern = await rpc("owner", "save_task_entry", {
+        ...verified,
+        p_expected_version: first.data.version,
+        p_medication_concern: true,
+        p_medication_concern_kind: kind,
+      });
+      expect(addConcern.error?.hint, kind).toBe("dose_concern_not_verified");
+      const concernFirst = medArgs({
+        p_status: "completed",
+        p_medication_concern: true,
+        p_medication_concern_kind: kind,
+      });
+      const c = await rpc("owner", "save_task_entry", concernFirst);
+      expect(c.error, kind).toBeNull();
+      const verify = await rpc("owner", "save_task_entry", {
+        ...concernFirst,
+        p_expected_version: c.data.version,
+        p_med_entry_type: "administration_verified",
+      });
+      expect(verify.error?.hint, kind).toBe("dose_concern_not_verified");
+    }
+    // A direct write is refused the same way.
+    const clientId = randomUUID();
+    await rpc(
+      "owner",
+      "save_task_entry",
+      medArgs({
+        p_client_id: clientId,
+        p_medication_concern: true,
+        p_medication_concern_kind: "missed",
+        p_status: "completed",
+      }),
+    );
+    await expect(
+      db.query(
+        "update public.task_entries set med_entry_type = 'administration_verified' where client_id = $1 and circle_id = $2",
+        [clientId, circle.circleId],
+      ),
+    ).rejects.toMatchObject({ hint: "dose_concern_not_verified" });
+  });
   it("any other kind is refused with a hint", async () => {
     const r = await rpc(
       "familyCaregiver",
