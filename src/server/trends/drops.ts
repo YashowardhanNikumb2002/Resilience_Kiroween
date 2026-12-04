@@ -52,6 +52,9 @@ export const TREND_DROP_CODES = [
   "no_item_passed",
   "entry_mismatch",
   "suggestion_rule",
+  "unknown_pattern",
+  "not_about_pattern",
+  "wrong_direction",
   "other",
   ...TEXT_RULES.map((r) => `text_rule:${r}`),
 ] as const;
@@ -59,7 +62,7 @@ export type TrendDropCode = string;
 /** The section names as the log writes them (the model's names for inferences). */
 export type TrendDropSection = InferenceSection | "unknown";
 export type TrendDrop = {
-  item: "section" | "item" | "inference";
+  item: "section" | "item" | "inference" | "pattern";
   section: TrendDropSection;
   code: TrendDropCode;
 };
@@ -111,6 +114,9 @@ const REASONS: Record<string, string> = {
   entry_id: "entry_mismatch",
   suggestion_not_allowed: "suggestion_rule",
   suggestion_source: "suggestion_rule",
+  unknown_pattern: "unknown_pattern",
+  not_about_pattern: "not_about_pattern",
+  wrong_direction: "wrong_direction",
 };
 
 /** The drop code of a validator reason. Unknown reasons become "other", never the reason text. */
@@ -156,6 +162,12 @@ export function trendDrops(v: TrendValidation): TrendDrop[] {
   for (const d of v.droppedInferences)
     drops.push({
       item: "inference",
+      section: isInferenceSection(d.section) ? d.section : "unknown",
+      code: dropCode(d.reason),
+    });
+  for (const d of v.droppedPatternTexts ?? [])
+    drops.push({
+      item: "pattern",
       section: isInferenceSection(d.section) ? d.section : "unknown",
       code: dropCode(d.reason),
     });

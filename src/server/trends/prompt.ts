@@ -26,6 +26,9 @@ import { MOMENT_COLUMNS, TASK_DAY_COLUMNS } from "./request";
  * mean for {person}; the reader may be spoken to as you; related facts are joined instead of one
  * fact per sentence; nothing is said twice (in a text or across sections); more plain verbs than
  * went ahead; a calmer moment is told in the order it happened. Every safety rule of v9 stays.
+ * v11 (2026-12-03): code_found_patterns. Code compared the period with the person's earlier days,
+ * checked every number and chose where each pattern shows; the model only words each one in
+ * pattern_texts (draft R8.35, R8.36). Not in the repair answer.
  *
  * DRAFT: Nishita approves a sample output before the demo uses it. Changing the instructions or
  * the schema changes WEEK_SUMMARY_PROMPT_VERSION, so cached summaries are not reused.
@@ -33,7 +36,7 @@ import { MOMENT_COLUMNS, TASK_DAY_COLUMNS } from "./request";
  * The instructions name words the model must not use, so some lines carry a `wording-ok` mark
  * for the wording scan. None of this text is shown to a caregiver.
  */
-export const WEEK_SUMMARY_PROMPT_VERSION = "week-summary-v10";
+export const WEEK_SUMMARY_PROMPT_VERSION = "week-summary-v11";
 
 const columns = (list: readonly string[]) => `[${list.join(", ")}]`;
 /** The "What got in the way" choices as the screen shows them. */
@@ -105,6 +108,8 @@ const RULES = [
   "  section: where the pattern shows, at most 2 patterns per section. Put each pattern where it belongs. went_well only for tasks that went ahead (status completed), {person}'s own choices (status own_choice), good moments (moment_polarity good) or calmer moments (outcome more_comfortable), and never with not_done or not_done_choice anywhere in the claim. needs_change only for tasks that did not happen (status not_done). times_of_day only when the claim has a time_group condition. summary for any other pattern. A pattern in the wrong section is dropped.",
   "  entry_ids: all the entry keys of the matching items, or some of them when count is set.",
   "  The app shows a pattern only when at least 3 items match, the entry ids fit and every number is right, so count carefully. A pattern that does not hold is dropped.",
+  // wording-ok: instructions to the model, which list words it must not use.
+  "- pattern_texts: for every item in code_found_patterns, give one item with its id as pattern_id and text of one or two short sentences, at most 35 words. Code found the pattern by comparing with the earlier days and checked every number, so you only put it into plain words. Do not change, add or round a number, and use at most one number in a sentence. Name the part of the day (time_group), or the weekday for unusual_day. direction more_not_done means more tasks did not happen than before, and fewer_not_done means fewer did, so say it the right way round. kind period_vs_earlier compares this period with the earlier days, change_over_time says the level changed from started_weekday on (never give a date), after_hard_moment compares tasks that came after a hard moment earlier the same day with the other tasks of that part of the day, and unusual_day is one day (named by its weekday, never a date) where far more or fewer tasks did not happen than on a usual day (before.percent is the usual share). Say what was seen together. Use may, might, seems or seen together. Never say why, never tell the caregiver what to do, and use no feeling word. Do not mention caregivers. If code_found_patterns is empty, give an empty list. The same rules as the other text apply.",
   "If a section is not in sections_with_enough_entries, still fill the field with a short neutral sentence; it will not be shown.",
 ];
 
@@ -230,12 +235,22 @@ export const WEEK_SUMMARY_SCHEMA = {
     "needs_change",
     "times_of_day",
     "inferences",
+    "pattern_texts",
   ],
   properties: {
     summary: str,
     went_well: { type: "array", items: WENT_WELL_ITEM },
     needs_change: { type: "array", items: NEEDS_CHANGE_ITEM },
     times_of_day: TIMES_OF_DAY,
+    pattern_texts: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["pattern_id", "text"],
+        properties: { pattern_id: str, text: str },
+      },
+    },
     inferences: {
       type: "array",
       items: {

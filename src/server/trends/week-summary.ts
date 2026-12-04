@@ -2,7 +2,9 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { GuidanceModel } from "@/server/guidance/model";
 import { trendDrops, type TrendDrop } from "./drops";
+import { buildCodePatternRefs } from "./code-patterns";
 import type { WeekFacts } from "./facts";
+import type { CodeFoundPattern, PatternSection } from "./pattern-section";
 import { WEEK_SUMMARY_PROMPT_VERSION } from "./prompt";
 import { mergeRepair, repairPlan } from "./repair";
 import {
@@ -130,6 +132,11 @@ export function weekFactsHash(
 export async function weekSummarySections(input: {
   facts: WeekFacts;
   approvedCards: ApprovedCardRef[];
+  /**
+   * Patterns that code found by comparing with the earlier days, already merged and capped
+   * (`mergeCodeFoundPatterns`). Default none. The model only words them (draft R8.35).
+   */
+  codeFound?: { section: PatternSection; pattern: CodeFoundPattern }[];
   aiAllowed: boolean;
   model: GuidanceModel | null;
   cache: TrendSummaryCache | null;
@@ -150,13 +157,15 @@ export async function weekSummarySections(input: {
     return { sections: fixed, outcome: "nothing_to_word" };
 
   const selection = selectNeedsChange(facts);
+  const codePatterns = buildCodePatternRefs(facts, input.codeFound ?? []);
   const { request, entryIds } = buildWeekSummaryRequest(
     facts,
     fixed,
     selection,
+    codePatterns,
   );
   const hash = weekFactsHash(request, entryIds, approvedCards, model.modelId);
-  const ctx = { facts, fixed, selection, approvedCards };
+  const ctx = { facts, fixed, selection, approvedCards, codePatterns };
 
   if (cache) {
     let cached: unknown = null;

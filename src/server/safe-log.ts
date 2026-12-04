@@ -82,13 +82,20 @@ export const AI_FAILURE_CODES = [
   "cache_write_failed",
   // Anything else thrown while the summary was written; the screen shows the fixed sentences.
   "unexpected",
+  // The code-found patterns could not be worked out; the screen shows the summary without them.
+  "code_patterns_failed",
   ...AI_REPAIR_CODES,
 ] as const;
 /** Which answer a check line is about: the first one, or the one merged after the repair call. */
 export const AI_STAGES = ["first", "repair"] as const;
 const HTTP_FAILURE = /^http_[1-5][0-9]{2}$/;
 /** Where a dropped part of the AI week summary was (task 5.3, R8.27). */
-export const AI_DROP_ITEMS = ["section", "item", "inference"] as const;
+export const AI_DROP_ITEMS = [
+  "section",
+  "item",
+  "inference",
+  "pattern",
+] as const;
 export const AI_DROP_SECTIONS = [
   "summary",
   "went_well",

@@ -12,7 +12,8 @@ import {
 } from "@/content/ai-output-patterns";
 import { PROGRESS_LABELS, TREND_ITEMS_MAX } from "@/content/progress-labels";
 import { verifyClaim, type CitedRecord, type Claim } from "./claims";
-import type { WeekFacts } from "./facts";
+import type { CodePatternRef } from "./code-patterns";
+import type { TimeGroup, WeekFacts } from "./facts";
 import {
   checkPlacement,
   INFERENCES_PER_SECTION_MAX,
@@ -98,6 +99,19 @@ export type AiInferenceOut = {
   claim: Claim;
   entry_ids: string[];
 };
+/**
+ * The AI's wording of one code-found pattern (draft R8.35). Code owns the id, the section, the
+ * entry ids and the basis lines; the model only supplies `text`.
+ */
+export type AiPatternTextOut = {
+  pattern_id: string;
+  section: InferenceSection;
+  /** The part of the day the pattern is about, so an AI pattern that repeats it can be left out. */
+  time_group: TimeGroup | null;
+  text: string;
+  entry_ids: string[];
+  basis: string[];
+};
 /** The output after validation: a section that failed is null. This is what the cache stores. */
 export type ValidTrendOutput = {
   summary: string | null;
@@ -106,6 +120,8 @@ export type ValidTrendOutput = {
   times_of_day: { text: string } | null;
   /** Only the inferences that passed; an empty list when none did. */
   inferences: AiInferenceOut[];
+  /** Only the code-found pattern texts that passed. Absent in outputs cached before prompt v10. */
+  pattern_texts?: AiPatternTextOut[];
 };
 export type TrendValidation = {
   output: ValidTrendOutput;
@@ -134,6 +150,12 @@ export type TrendValidation = {
     reason: string;
     section: InferenceSection | null;
   }[];
+  /** Why each dropped code-found pattern text was dropped, by its place in the list (codes only). */
+  droppedPatternTexts?: {
+    index: number;
+    reason: string;
+    section: InferenceSection | null;
+  }[];
 };
 export type ValidationContext = {
   facts: WeekFacts;
@@ -141,6 +163,8 @@ export type ValidationContext = {
   fixed: TrendSections;
   selection: NeedsChangeSelection[];
   approvedCards: ApprovedCardRef[];
+  /** The code-found patterns that were sent (the same ids as in the request). Default: none. */
+  codePatterns?: CodePatternRef[];
 };
 
 export const SUMMARY_MAX_WORDS = 80;
@@ -665,6 +689,48 @@ export function validateTrendOutput(
     });
   }
 
+  // Code-found pattern texts (draft R8.35): one text per pattern code sent, checked one by one. A
+  // failing text is dropped and never makes the screen fall back. A text is kept only when the
+  // screen is the AI version and its section has AI text, as for inferences.
+  const droppedPatternTexts: NonNullable<
+    TrendValidation["droppedPatternTexts"]
+  > = [];
+  const refs = ctx.codePatterns ?? [];
+  const texts = raw.pattern_texts;
+  if (refs.length > 0 && Array.isArray(texts)) {
+    const used = new Set<string>();
+    const kept: AiPatternTextOut[] = [];
+    texts.forEach((item, index) => {
+      if (index >= refs.length) {
+        droppedPatternTexts.push({ index, reason: "too_many", section: null });
+        return;
+      }
+      const checked = checkPatternText(item, refs, facts, t.taskKeys, used);
+      if (typeof checked === "string") {
+        const named = isObj(item)
+          ? refs.find((r) => r.id === item.pattern_id)?.section
+          : undefined;
+        droppedPatternTexts.push({
+          index,
+          reason: checked,
+          section: named ?? null,
+        });
+        return;
+      }
+      if (!complete || !sectionPassed[checked.section]) {
+        droppedPatternTexts.push({
+          index,
+          reason: "section_fixed",
+          section: checked.section,
+        });
+        return;
+      }
+      used.add(checked.pattern_id);
+      kept.push(checked);
+    });
+    if (kept.length > 0) output.pattern_texts = kept;
+  }
+
   return {
     output,
     complete,
@@ -672,6 +738,69 @@ export function validateTrendOutput(
     rejected,
     droppedItems,
     droppedInferences,
+    ...(droppedPatternTexts.length > 0 ? { droppedPatternTexts } : {}),
+  };
+}
+
+/** Words that say the opposite way round from the pattern's direction (draft R8.35). */
+const MORE_WORDS =
+  /\b(?:more (?:often|tasks|days)|more than|increased?|rose|up from)\b/i;
+const FEWER_WORDS =
+  /\b(?:fewer|less often|less than|decreased?|dropped|down from)\b/i;
+
+/**
+ * One code-found pattern text: the checked text, or a short reason code. The id must be one code
+ * sent and used once. The text goes through the same text checks as an inference, with only that
+ * pattern's own numbers allowed, a hedge word, no instruction or talk about caregivers, feeling
+ * words only from the cited entries, the pattern's part of the day named, and no wording that
+ * says the opposite direction. Code, not the model, supplies the section, the entry ids and the
+ * basis lines.
+ */
+export function checkPatternText(
+  item: unknown,
+  refs: CodePatternRef[],
+  facts: WeekFacts,
+  taskKeys: Set<string>,
+  used: Set<string>,
+): AiPatternTextOut | string {
+  if (
+    !isObj(item) ||
+    typeof item.pattern_id !== "string" ||
+    typeof item.text !== "string"
+  )
+    return "shape";
+  const ref = refs.find((r) => r.id === item.pattern_id);
+  if (!ref) return "unknown_pattern";
+  if (used.has(ref.id)) return "duplicate";
+  const why = checkAiText(
+    item.text,
+    { maxWords: INFERENCE_MAX_WORDS, maxChars: INFERENCE_MAX_CHARS },
+    {
+      taskKeys,
+      numbers: new Set(ref.numbers),
+      cited: recordedIn(facts, new Set(ref.entryIds)),
+    },
+  );
+  if (why) return why;
+  const text = item.text.trim();
+  const plain = text.replace(PLACEHOLDER, " ");
+  if (!INFERENCE_HEDGE.test(plain)) return "not_hedged";
+  const hit = firstPatternMatch(plain, INFERENCE_OUTPUT_PATTERNS);
+  if (hit) return `pattern:${hit}`;
+  const named = ref.timeGroup
+    ? BAND_WORDS[ref.timeGroup].test(plain)
+    : ref.weekday !== null &&
+      new RegExp(`\\b${ref.weekday}s?\\b`, "i").test(plain);
+  if (!named) return "not_about_pattern";
+  const wrongWay = ref.direction === "more_not_done" ? FEWER_WORDS : MORE_WORDS;
+  if (wrongWay.test(plain)) return "wrong_direction";
+  return {
+    pattern_id: ref.id,
+    section: ref.section,
+    time_group: ref.timeGroup,
+    text,
+    entry_ids: [...ref.entryIds],
+    basis: [...ref.basis],
   };
 }
 
@@ -788,6 +917,16 @@ export function namesOnlyOwnTask(title: string, taskKey: string): boolean {
   const keys = [...title.matchAll(/\{task:([^}]+)\}/g)].map((m) => m[1]);
   return keys.includes(taskKey) && keys.every((k) => k === taskKey);
 }
+/** Whether a claim is about exactly one part of the day, and that part is one of `bands`. */
+function aboutBands(claim: Claim, bands: Set<TimeGroup>): boolean {
+  if (bands.size === 0) return false;
+  return claim.where.some(
+    (c) =>
+      c.field === "time_group" &&
+      c.values.length === 1 &&
+      bands.has(c.values[0] as TimeGroup),
+  );
+}
 export function applyTrendOutput(
   fixed: TrendSections,
   valid: ValidTrendOutput,
@@ -797,15 +936,32 @@ export function applyTrendOutput(
     return { ...fixed, sectionSources: { ...fixed.sectionSources } };
   // The verified inferences go under their own section's AI text only (R8.27), never with a
   // Suggestion; the fixed version never has one.
+  // Code-found patterns take the slots first, then the AI's own (draft R8.39), at most
+  // INFERENCES_PER_SECTION_MAX together (R8.27).
   const inferencesFor = (section: InferenceSection) => {
-    const list = (valid.inferences ?? [])
+    const fromCode = (valid.pattern_texts ?? [])
+      .filter((p) => p.section === section)
+      .map((p) => ({
+        text: p.text,
+        entryIds: [...p.entry_ids],
+        basis: [...p.basis],
+      }));
+    // An AI pattern about the same part of the day as a code-found one in the same section is
+    // left out (draft criterion 39); the code-found one has the stronger evidence.
+    const codeBands = new Set(
+      (valid.pattern_texts ?? [])
+        .filter((p) => p.section === section)
+        .flatMap((p) => (p.time_group ? [p.time_group] : [])),
+    );
+    const fromAi = (valid.inferences ?? [])
       .filter((i) => i.section === section)
-      .slice(0, INFERENCES_PER_SECTION_MAX)
+      .filter((i) => !aboutBands(i.claim, codeBands))
       .map((i) => ({
         text: i.text,
         entryIds: [...i.entry_ids],
         basis: describeClaim(i.claim),
       }));
+    const list = [...fromCode, ...fromAi].slice(0, INFERENCES_PER_SECTION_MAX);
     return list.length > 0 ? { inferences: list } : {};
   };
   const out: TrendSections = {

@@ -1,5 +1,6 @@
 import "server-only";
 import { weekdayOf } from "./claims";
+import type { CodePatternRef } from "./code-patterns";
 import type { WeekFacts } from "./facts";
 import type { NeedsChangeSelection } from "./select";
 import { timeBands, busiestBand, type TrendSections } from "./sections";
@@ -76,6 +77,22 @@ export type MomentTuple = [
   outcome: string | null,
   tip_tried: boolean,
 ];
+/** One code-found pattern as sent: code verified every number; the model only words it. */
+export type CodePatternRequest = {
+  id: string;
+  section: string;
+  kind: string;
+  time_group: string | null;
+  /** The weekday of an unusual day (never a date), else null. */
+  weekday: string | null;
+  direction: string;
+  now: { task_days: number; not_done: number; percent: number };
+  before: { task_days: number; not_done: number; percent: number };
+  points_difference: number;
+  /** The weekday the new level began, for a change over time. */
+  started_weekday: string | null;
+  entry_ids: string[];
+};
 export type WeekSummaryFacts = {
   period: { from: string; to: string; days: number };
   /** Day keys used in the tuples: `d1` is the first day of the period. */
@@ -102,6 +119,11 @@ export type WeekSummaryFacts = {
   went_well_candidates: WentWellCandidate[];
   /** The items code picked for "What might need a change"; the model words each one (R8.16). */
   needs_change_items: NeedsChangeCandidate[];
+  /**
+   * Patterns that code found by comparing with the earlier days (draft R8.29 to R8.40). Empty
+   * when there are none. The model words each one and may not change a number.
+   */
+  code_found_patterns: CodePatternRequest[];
   /** Counts per part of the day, from code; the model only words them (R8.17). */
   times_of_day: {
     bands: { group: string; good: number; hard: number; not_done: number }[];
@@ -132,6 +154,7 @@ export function buildWeekSummaryRequest(
   facts: WeekFacts,
   fixed: TrendSections,
   selection: NeedsChangeSelection[],
+  codePatterns: CodePatternRef[] = [],
 ): WeekSummaryRequest {
   const entryIds: string[] = [];
   const keyOfEntry = new Map<string, string>();
@@ -228,6 +251,27 @@ export function buildWeekSummaryRequest(
             entry_ids: es(s.entryIds),
           }))
         : [],
+    code_found_patterns: codePatterns.map((p) => ({
+      id: p.id,
+      section: p.section,
+      kind: p.kind,
+      time_group: p.timeGroup,
+      weekday: p.weekday,
+      direction: p.direction,
+      now: {
+        task_days: p.now.rows,
+        not_done: p.now.notDone,
+        percent: p.now.percent,
+      },
+      before: {
+        task_days: p.before.rows,
+        not_done: p.before.notDone,
+        percent: p.before.percent,
+      },
+      points_difference: Math.abs(p.pointsDifference),
+      started_weekday: p.startDay ? weekdayOf(p.startDay) : null,
+      entry_ids: es(p.entryIds),
+    })),
     times_of_day: {
       bands: bands.map((b) => ({
         group: b.group,

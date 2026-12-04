@@ -18,6 +18,10 @@ import {
   type TaskEntryRow,
 } from "./trends/facts";
 import { guidanceModelFromEnv } from "./guidance/model";
+import {
+  codePatternsEnabled,
+  loadCodeFoundPatterns,
+} from "./trends/code-found";
 import { AI_REPAIR_CODES, safeLog, safeLogError } from "./safe-log";
 import { approvedCardRefs, type ApprovedCardRef } from "./trends/request";
 import {
@@ -407,8 +411,27 @@ export async function loadProgress(
       });
     const writeSections = async (): Promise<WrittenSections> => {
       const ai = await aiSetup(supabase, circleId, from, to);
+      // Patterns code found against the earlier days (exploration, flag off by default). Only
+      // when the circle's AI opt-in and AI are on; with AI off nothing shows for them.
+      const codeFound =
+        ai.allowed && codePatternsEnabled()
+          ? await loadCodeFoundPatterns({
+              supabase,
+              circleId,
+              timeZone,
+              facts,
+              taskDefinitions: defRows,
+              members: (members.data ?? []) as MemberRow[],
+              onFailure: () =>
+                safeLogError("ai_week_summary_failed", {
+                  circleId,
+                  aiCode: "code_patterns_failed",
+                }),
+            })
+          : [];
       const { sections: unnamed } = await weekSummarySections({
         facts,
+        codeFound,
         approvedCards: ai.approvedCards,
         aiAllowed: ai.allowed,
         model: ai.model,
