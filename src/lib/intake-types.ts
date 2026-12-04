@@ -28,6 +28,7 @@ export type DraftTask = {
   dueTime: string | null;
   isMedicationRelated: boolean;
   category: Category;
+  details: string | null;
 };
 export type DraftRoutine = {
   templateId: string;

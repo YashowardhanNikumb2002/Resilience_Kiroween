@@ -33,10 +33,15 @@ const BY_HINT: Record<string, [number, OwnerErrorCode]> = {
   title_required: [422, "RECOMMENDATION_TITLE_REQUIRED"],
   details_too_long: [422, "RECOMMENDATION_DETAILS_TOO_LONG"],
   medication_words: [422, "RECOMMENDATION_MEDICATION_WORDS"],
+  // Extra details on a task (review on #115, migration 20261202081000).
+  diagnosis_words: [422, "DIAGNOSIS_WORDS"],
   recommendation_decided: [409, "RECOMMENDATION_DECIDED"],
   time_group_required: [422, "RECOMMENDATION_TIME_REQUIRED"],
   shift_label_invalid: [422, "RECOMMENDATION_SHIFT_NAME"],
   dates_invalid: [422, "RECOMMENDATION_DATES_INVALID"],
+  task_details_too_long: [422, "TASK_DETAILS_TOO_LONG"],
+  // No extra details on a medication task (review on #3, migration 20261202085000).
+  details_on_medication_task: [422, "DETAILS_ON_MEDICATION_TASK"],
   answers_invalid: [422, "ANSWERS_INVALID"],
   situations_invalid: [422, "ANSWERS_INVALID"],
   preferred_name_invalid: [422, "PREFERRED_NAME_INVALID"],

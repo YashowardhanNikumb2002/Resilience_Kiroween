@@ -248,6 +248,44 @@ describe("adding an item (R13.1, R13.2)", () => {
       );
     }
   });
+  it("a diagnosis or a stage in the details is refused when adding, so Confirm cannot fail on it (review on #115)", async () => {
+    for (const details of [
+      "Moderate dementia, so keep it short.",
+      "He was diagnosed last year.",
+      "Late stage: use simple words.",
+    ]) {
+      const { error } = await rpc("owner", "add_clinician_recommendation", {
+        p_circle_id: circle.circleId,
+        p_client_id: randomUUID(),
+        p_kind: "routine_change",
+        p_title: "Rest after lunch",
+        p_details: details,
+        p_clinician_name: "Dr. Rivera (fictional)",
+        p_recommended_on: "2026-11-20",
+      });
+      expect(error?.hint, details).toBe("diagnosis_words");
+    }
+  });
+  it("editing the details of an item to a diagnosis is refused, and an ordinary item still confirms with its details on the task", async () => {
+    const r = await add("owner", {
+      p_kind: "activity",
+      p_title: "Use the blue cup",
+      p_details: "Use the blue cup at lunch.",
+    });
+    await expect(
+      db.query(
+        "update public.clinician_recommendations set details = $2 where id = $1",
+        [r.id, "Severe Alzheimer's, so use the blue cup."],
+      ),
+    ).rejects.toMatchObject({ hint: "diagnosis_words" });
+    const { data, error } = await decide("owner", r, "confirm");
+    expect(error).toBeNull();
+    const { rows } = await db.query(
+      "select details from public.task_definitions where id = $1",
+      [(data as Rec).task_definition_id],
+    );
+    expect(rows[0].details).toBe("Use the blue cup at lunch.");
+  });
 });
 
 describe("medication schedule references are off in P0 (OD-35, done-when)", () => {

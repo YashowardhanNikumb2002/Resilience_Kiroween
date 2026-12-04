@@ -14,6 +14,7 @@ type Task = {
   timeGroup: string;
   dueTime: string;
   medication: boolean;
+  details: string;
 };
 const text = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -25,6 +26,7 @@ function tasksOf(answers: Record<string, unknown>): Task[] {
     timeGroup: text(t.time_group),
     dueTime: text(t.due_time).slice(0, 5),
     medication: t.is_medication_related === true,
+    details: text(t.details),
   }));
 }
 function Row({
@@ -112,7 +114,7 @@ export function IntakeSummary({
                 L.groups[t.timeGroup as keyof typeof L.groups] ?? t.timeGroup
               }${t.dueTime ? ` · ${t.dueTime}` : ""}${
                 t.medication ? ` · ${L.medicationReminderTag}` : ""
-              }`,
+              }${t.details ? `\n  ${t.details}` : ""}`,
           )
           .join("\n"),
       });
