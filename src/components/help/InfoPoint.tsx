@@ -25,7 +25,8 @@ import {
  * popover under the button, so the button stays in line with the text beside it. The popover is placed
  * against the nearest positioned ancestor, so give that ancestor `relative` and center the button in it.
  * `variant="compact"` keeps the default look with a smaller visible circle (28 px) inside the 44 by 44 px
- * button, for lists such as the join screen. Its explanation box is narrower (16 rem) with less padding.
+ * button, for lists such as the join screen. Its explanation opens as a small popover (16 rem) under the button, aligned to its right edge,
+ * so the row does not move.
  * The button stays 44 by 44 px in every variant.
  */
 export function InfoPoint({
@@ -118,7 +119,13 @@ export function InfoPoint({
   }, [open]);
 
   return (
-    <div className="inline-flex max-w-full min-w-0 flex-col items-start gap-2">
+    <div
+      className={
+        compact
+          ? "relative inline-flex max-w-full min-w-0 flex-col items-end"
+          : "inline-flex max-w-full min-w-0 flex-col items-start gap-2"
+      }
+    >
       <button
         ref={buttonRef}
         type="button"
@@ -153,7 +160,7 @@ export function InfoPoint({
           quiet
             ? "absolute top-full left-1/2 z-20 mt-1 w-[min(22rem,calc(100vw-2rem))] min-w-0 -translate-x-1/2 rounded-lg border border-border bg-surface p-3 text-sm text-ink shadow-card"
             : compact
-              ? "w-full max-w-64 min-w-0 rounded-lg border border-border bg-surface p-2 text-sm text-ink"
+              ? "absolute top-full right-0 z-20 mt-1 w-[min(16rem,calc(100vw-3rem))] rounded-lg border border-border bg-surface p-2 text-sm text-ink shadow-card"
               : "w-full max-w-sm min-w-0 rounded-lg border border-border bg-surface p-3 text-sm text-ink"
         }
       >
