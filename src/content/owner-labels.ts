@@ -19,6 +19,8 @@ export const OWNER_LABELS = {
 } as const;
 
 export const ACCESS_LABELS = {
+  medicationLocked:
+    "Everyone in the care circle can mark a medication task as confirmed. This cannot be changed.",
   heading: "Access settings",
   backToMembers: "Back to Members",
   intro:
@@ -59,6 +61,7 @@ export const MEMBER_LABELS = {
   medicationYes: "Can confirm medication given",
   medicationNo: "Cannot confirm medication given",
   roleSelectLabel: "Role",
+  ownRoleLocked: "You cannot change your own role.",
   saveRole: "Save role",
   savingRole: "Saving",
   roleSaved: "Role saved.",

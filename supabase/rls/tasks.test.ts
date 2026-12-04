@@ -239,14 +239,12 @@ describe("medication entries (R4.12, S-4, property G)", () => {
     ).toBe(1);
   });
 
-  it("only a member allowed to verify can record a verified dose", async () => {
-    await expect(
-      entry(
-        "professionalHelper",
-        { status: "completed", med_entry_type: "administration_verified" },
-        ids.morningMeds,
-      ),
-    ).rejects.toThrow(/allowed to verify medication/);
+  it("every active member can record a verified dose, a removed member cannot", async () => {
+    await entry(
+      "professionalHelper",
+      { status: "completed", med_entry_type: "administration_verified" },
+      ids.morningMeds,
+    );
     await expect(
       entry(
         "removedMember",

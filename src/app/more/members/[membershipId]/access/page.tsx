@@ -63,7 +63,6 @@ export default async function AccessPage({
         canEditPlan={member.can_edit_plan as boolean}
         canSeeTrends={member.can_see_trends as boolean}
         canSeeOtherShifts={member.can_see_other_shifts as boolean}
-        canVerifyMedication={member.can_verify_medication as boolean}
         handoffSections={sections}
       />
     </div>

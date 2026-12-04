@@ -6,7 +6,7 @@
  * - the CHECK rules on their own. Each rule is run with triggers switched off for one
  *   transaction (session_replication_role = replica), so the CHECK itself has to refuse the
  *   row, not a trigger in front of it;
- * - the medication verify permission follows the grant on the membership, not the role;
+ * - every member holds the medication verify grant (2026-12-04), and the database keeps it on;
  * - a recommendation links to at most one result, and a decision cannot be forged by a
  *   direct write.
  */
@@ -335,7 +335,7 @@ describe("CHECK rules on clinician recommendations (R13.7, R13.8)", () => {
     );
   });
 });
-describe("the medication verify permission follows the grant, not the role (R4.12, S-4)", () => {
+describe("every member holds the medication verify grant (R4.12, S-4, 2026-12-04)", () => {
   const verified = () => ({
     p_circle_id: circle.circleId,
     p_client_id: randomUUID(),
@@ -354,33 +354,30 @@ describe("the medication verify permission follows the grant, not the role (R4.1
       .eq("user_id", h.people[persona].userId);
     if (error) throw new Error(error.message);
   };
-  it("a helper the owner has given the grant can record a verified dose, and loses it with the grant", async () => {
-    await setGrant("professionalHelper", true);
-    try {
-      expect(
-        (await rpc("professionalHelper", "save_task_entry", verified())).error,
-      ).toBeNull();
-    } finally {
-      await setGrant("professionalHelper", false);
-    }
-    const { error } = await rpc(
-      "professionalHelper",
-      "save_task_entry",
-      verified(),
+  it("every member can record a verified dose; a write that turns the grant off is kept on (2026-12-04)", async () => {
+    await setGrant("professionalHelper", false);
+    const { rows } = await db.query(
+      "select can_verify_medication from public.memberships where circle_id = $1 and user_id = $2",
+      [circle.circleId, h.people.professionalHelper.userId],
     );
-    expect(error?.hint).toBe("cannot_verify_medication");
-  });
-  it("only the owner always holds the grant: the database refuses to remove it from the owner (R20)", async () => {
-    // A family caregiver's grant is now a switch the owner can change (R20). Only the owner's is locked.
-    for (const persona of ["owner"] as Persona[]) {
-      await expect(setGrant(persona, false), persona).rejects.toThrow(
-        /memberships_owner_verifies/,
-      );
+    expect(rows[0].can_verify_medication).toBe(true);
+    for (const persona of [
+      "owner",
+      "familyCaregiver",
+      "professionalHelper",
+    ] as Persona[]) {
       expect(
         (await rpc(persona, "save_task_entry", verified())).error,
         persona,
       ).toBeNull();
     }
+  });
+  it("the check refuses a membership without the grant, even with triggers off", async () => {
+    await refusedByCheck(
+      "memberships_everyone_verifies",
+      "update public.memberships set can_verify_medication = false where circle_id = $1 and user_id = $2",
+      [circle.circleId, h.people.professionalHelper.userId],
+    );
   });
   it("unverified medication entry types need no grant, and are never counted as given", async () => {
     const args = {

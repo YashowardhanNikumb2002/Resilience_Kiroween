@@ -332,50 +332,27 @@ describe("who may close a carried-over item (R5.10, 3.7)", () => {
     expect(error?.hint).toBe("how_invalid");
     expect((await itemRow(meds)).state).toBe("open");
   });
-  it("a medication check needs the owner, a family caregiver or a member allowed to verify medication", async () => {
+  it("every member can complete a medication check; a helper closes one only from their own shift (2026-12-04)", async () => {
     const m1 = await item(ids.h1, "Morning medicines");
     const m2 = await item(ids.h2, "Evening medicines");
-    // The helper is on shift one, yet closing the check unfinished is still refused.
-    for (const how of ["completed", "closed"]) {
-      const { error } = await rpc(
-        "professionalHelper",
-        "close_carried_over_item",
-        {
-          p_item_id: m1,
-          p_how: how,
-          p_reason: "Checked.",
-        },
-      );
-      expect(error?.message, how).toBe(DENIED);
-    }
-    expect((await itemRow(m1)).state).toBe("open");
-    const grant = (value: boolean) =>
-      db.query(
-        "update public.memberships set can_verify_medication = $3 where circle_id = $1 and user_id = $2",
-        [circle.circleId, h.people.professionalHelper.userId, value],
-      );
-    await grant(true);
-    try {
-      // With the grant the helper can complete it, but not close it for a shift they were not on.
-      const off = await rpc("professionalHelper", "close_carried_over_item", {
-        p_item_id: m2,
-        p_how: "closed",
-        p_reason: "Checked.",
-      });
-      expect(off.error?.message).toBe(DENIED);
-      await must("professionalHelper", "close_carried_over_item", {
-        p_item_id: m2,
-        p_how: "completed",
-      });
-      expect((await itemRow(m2)).closed_by).toBe(
-        h.people.professionalHelper.userId,
-      );
-      expect(await audit("carried_over_closed", m2)).toEqual([
-        { how: "completed", kind: "medication_check" },
-      ]);
-    } finally {
-      await grant(false);
-    }
+    // Everyone holds the verify grant now, so the helper can complete it, but not close it
+    // unfinished for a shift they were not on.
+    const off = await rpc("professionalHelper", "close_carried_over_item", {
+      p_item_id: m2,
+      p_how: "closed",
+      p_reason: "Checked.",
+    });
+    expect(off.error?.message).toBe(DENIED);
+    await must("professionalHelper", "close_carried_over_item", {
+      p_item_id: m2,
+      p_how: "completed",
+    });
+    expect((await itemRow(m2)).closed_by).toBe(
+      h.people.professionalHelper.userId,
+    );
+    expect(await audit("carried_over_closed", m2)).toEqual([
+      { how: "completed", kind: "medication_check" },
+    ]);
     await must("owner", "close_carried_over_item", {
       p_item_id: m1,
       p_how: "completed",

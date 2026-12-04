@@ -216,7 +216,7 @@ afterAll(async () => {
 });
 
 describe("role defaults (R20.2, proposed)", () => {
-  it("a family caregiver starts with medication on and every handoff part; a helper starts with everything off", async () => {
+  it("a family caregiver starts with medication on and every handoff part; a helper starts with only medication on", async () => {
     const fam = (await must("owner", "member_access_of", {
       p_circle_id: circle.circleId,
       p_user_id: h.people.familyCaregiver.userId,
@@ -235,7 +235,7 @@ describe("role defaults (R20.2, proposed)", () => {
     expect(helper).toMatchObject({
       can_edit_plan: false,
       can_see_other_shifts: false,
-      can_verify_medication: false,
+      can_verify_medication: true, // everyone verifies (2026-12-04)
       handoff_sections: [],
     });
   });
@@ -268,7 +268,7 @@ describe("role defaults (R20.2, proposed)", () => {
       );
       expect(after.rows[0]).toEqual({
         can_edit_plan: false,
-        can_verify_medication: false,
+        can_verify_medication: true,
         n: 0,
       });
     } finally {
@@ -430,17 +430,14 @@ describe("each switch off denies and on allows (R20.4)", () => {
         expect(await canReadShiftTasks(p), `${p} ${on}`).toBe(on);
       }
     });
-    it(`Can verify medication: ${p}`, async () => {
-      for (const on of [false, true, false]) {
-        await must("owner", "set_member_access", {
-          p_circle_id: circle.circleId,
-          p_user_id: h.people[p].userId,
-          p_changes: { can_verify_medication: on },
-        });
-        const { error } = await verifyMedication(p);
-        if (on) expect(error, `${p} on`).toBeNull();
-        else expect(error?.hint, `${p} off`).toBe("cannot_verify_medication");
-      }
+    it(`Can verify medication is always on: ${p}`, async () => {
+      const { error: off } = await rpc("owner", "set_member_access", {
+        p_circle_id: circle.circleId,
+        p_user_id: h.people[p].userId,
+        p_changes: { can_verify_medication: false },
+      });
+      expect(off?.hint, `${p} off`).toBe("medication_always_on");
+      expect((await verifyMedication(p)).error, `${p}`).toBeNull();
     });
   }
   it("the owner always can", async () => {

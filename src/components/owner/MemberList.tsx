@@ -59,55 +59,58 @@ function Member({ m }: { m: MemberRow }) {
         </p>
         <p className="text-base text-muted">
           {LABELS.role[m.role]}. {MEMBER_LABELS.joined} {m.joinedOn}.{" "}
-          {m.canVerifyMedication
-            ? MEMBER_LABELS.medicationYes
-            : MEMBER_LABELS.medicationNo}
-          .
+          {MEMBER_LABELS.medicationYes}.
         </p>
       </div>
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="flex min-w-48 flex-1 flex-col gap-1">
-          <label htmlFor={`role-${m.id}`} className="text-base font-medium">
-            {MEMBER_LABELS.roleSelectLabel}
-          </label>
-          <RoleSelect
-            id={`role-${m.id}`}
-            value={role}
-            onChange={(e) => setRole(e.target.value as MemberRow["role"])}
+      {m.isYou ? (
+        <p className="text-base text-muted">{MEMBER_LABELS.ownRoleLocked}</p>
+      ) : (
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="flex min-w-48 flex-1 flex-col gap-1">
+            <label htmlFor={`role-${m.id}`} className="text-base font-medium">
+              {MEMBER_LABELS.roleSelectLabel}
+            </label>
+            <RoleSelect
+              id={`role-${m.id}`}
+              value={role}
+              onChange={(e) => setRole(e.target.value as MemberRow["role"])}
+            >
+              {ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {LABELS.role[r]}
+                </option>
+              ))}
+            </RoleSelect>
+          </div>
+          <Button
+            variant="outline"
+            type="button"
+            onClick={saveRole}
+            disabled={busy || role === m.role}
           >
-            {ROLES.map((r) => (
-              <option key={r} value={r}>
-                {LABELS.role[r]}
-              </option>
-            ))}
-          </RoleSelect>
+            {busy && !asking
+              ? MEMBER_LABELS.savingRole
+              : MEMBER_LABELS.saveRole}
+          </Button>
+          {!m.isYou && !asking && (
+            <>
+              <Button
+                variant="outline"
+                type="button"
+                onClick={() => setAsking(true)}
+              >
+                {MEMBER_LABELS.removeButton}
+              </Button>
+              <Link
+                href={`/more/members/${m.id}/access`}
+                className="btn-primary inline-flex min-h-11 items-center justify-center px-5 font-semibold"
+              >
+                {MEMBER_LABELS.accessSettings}
+              </Link>
+            </>
+          )}
         </div>
-        <Button
-          variant="outline"
-          type="button"
-          onClick={saveRole}
-          disabled={busy || role === m.role}
-        >
-          {busy && !asking ? MEMBER_LABELS.savingRole : MEMBER_LABELS.saveRole}
-        </Button>
-        {!m.isYou && !asking && (
-          <>
-            <Button
-              variant="outline"
-              type="button"
-              onClick={() => setAsking(true)}
-            >
-              {MEMBER_LABELS.removeButton}
-            </Button>
-            <Link
-              href={`/more/members/${m.id}/access`}
-              className="btn-primary inline-flex min-h-11 items-center justify-center px-5 font-semibold"
-            >
-              {MEMBER_LABELS.accessSettings}
-            </Link>
-          </>
-        )}
-      </div>
+      )}
       {asking && (
         <div
           role="group"
