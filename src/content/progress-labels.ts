@@ -34,6 +34,20 @@ const wasWere = (n: number, one: string, many: string) =>
  */
 const TIMES_OF_DAY_CAVEAT = "This shows when things happened, not why.";
 
+/**
+ * How the screen and the AI call the days a trend covers, instead of "the period" (Nishita,
+ * 2026-12-03: "not sure what it refers to"). Code fills this in; the AI is given these exact
+ * words and told never to write "period". Draft for Nishita.
+ */
+export function periodWords(days: number): string {
+  return days === 7 ? "this week" : `the last ${days} days`;
+}
+
+/** "this week" or "in the last 14 days": the phrase after a count, as in "3 of 9 not done ...". */
+export function periodPhrase(days: number): string {
+  return days === 7 ? "this week" : `in the last ${days} days`;
+}
+
 /** The time-of-day groups of the routine (task_time_group, without named shifts). */
 export type TimeBandKey = "morning" | "afternoon" | "evening";
 
@@ -211,9 +225,9 @@ export const PROGRESS_LABELS = {
   // ---- Fixed sentences (draft, Nishita; H1 to H5 in the decision record) ---------------------
   sentences: {
     tasksDone: (done: number, total: number) =>
-      `{person} completed ${done} of ${total} recorded tasks.`,
+      `${done} of the ${total} tasks recorded were done.`,
     ownChoices: (n: number) =>
-      `{person} made their own choice about ${count(n, "task", "tasks")} that ${n === 1 ? "was" : "were"} offered or declined.`,
+      `{person} chose not to do ${count(n, "task", "tasks")}, and that choice was respected.`,
     moments: (good: number, hard: number) =>
       `${count(good, "good moment", "good moments")} and ${count(hard, "hard moment", "hard moments")} were recorded.`,
     calmerAfterTip: (n: number) =>
@@ -222,9 +236,9 @@ export const PROGRESS_LABELS = {
       `${n === 1 ? "One thing" : `${n} things`} might need a change. See below.`,
     tasksDoneTitle: "Tasks done",
     tasksDoneItem: (done: number) =>
-      `{person} completed ${count(done, "task", "tasks")}.`,
+      `${count(done, "task was", "tasks were")} done.`,
     allRecordedDays: (taskKey: string, days: number) =>
-      `{task:${taskKey}} was completed on all ${days} recorded days.`,
+      `{task:${taskKey}} was done on all ${days} recorded days.`,
     ownChoicesTitle: "Own choices",
     goodMomentsTitle: "Good moments",
     goodMomentsItem: (n: number) =>
@@ -245,14 +259,14 @@ export const PROGRESS_LABELS = {
     ownChoicesNote: 'What matters to {person}: "{quote}"',
     smoothTitle: "A smooth part of the day",
     smoothBand: (band: string, done: number) =>
-      `In the ${band}, ${count(done, "task was", "tasks were")} completed and no hard moments were recorded.`,
+      `In the ${band}, ${count(done, "task was", "tasks were")} done and no hard moments were recorded.`,
     notDoneDays: (taskKey: string, days: number, total: number) =>
       `{task:${taskKey}} was not done on ${days} of ${total} recorded days.`,
-    stillOpen: "It is still open at the end of this period.",
+    stillOpen: "It is still open.",
     carriedOnly: (taskKey: string) =>
-      `{task:${taskKey}} was carried over and is still open at the end of this period.`,
+      `{task:${taskKey}} was carried over and is still open.`,
     ownPatternSuggestion: (taskKey: string, days: number) =>
-      `{task:${taskKey}} was completed on ${count(days, "recorded day", "recorded days")}. What was different on ${days === 1 ? "that day" : "those days"} may give an idea for how or when to offer it.`,
+      `{task:${taskKey}} was done on ${count(days, "recorded day", "recorded days")}. What was different on ${days === 1 ? "that day" : "those days"} may give an idea for how or when to offer it.`,
     busiestBand: (band: string) =>
       `Most hard moments and tasks not done were recorded in the ${band}. ${TIMES_OF_DAY_CAVEAT}`,
     /** Ends every "Times of day" text, fixed or AI; the server adds it after validation. */

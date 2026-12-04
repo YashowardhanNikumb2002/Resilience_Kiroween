@@ -557,7 +557,7 @@ describe("a good answer, the cache and the names", () => {
     expect(stored.size).toBe(2);
   });
 
-  it("a cached row is checked again: a tampered row shows the fixed sentences", async () => {
+  it("a cached row is checked again: a tampered row is never shown, and the model is asked again", async () => {
     const f = answering();
     const cache: TrendSummaryCache = {
       read: async () => ({
@@ -575,9 +575,9 @@ describe("a good answer, the cache and the names", () => {
       model: model(f.fn),
       cache,
     });
-    expect(r.outcome).toBe("cache");
-    expect(r.sections).toEqual(fixedSections(facts));
-    expect(f.calls).toHaveLength(0);
+    expect(r.outcome).not.toBe("cache");
+    expect(JSON.stringify(r.sections)).not.toContain("late stage");
+    expect(f.calls).toHaveLength(1);
   });
 });
 
@@ -907,6 +907,8 @@ describe("the one repair call (R8.19, design step 6)", () => {
           key: null,
           written: "She said no to some things this week.",
           rules: ["text_rule:pronoun"],
+          // The exact word the check rejected, so the rewrite can leave it out.
+          flagged: ["she"],
         },
         {
           section: "needs_change",

@@ -47,6 +47,8 @@ export type TaskDefinitionRow = {
   due_time: string | null;
   is_medication_related: boolean;
   origin: "caregiver" | "clinician_recommendation" | "plan_suggestion";
+  /** The task's category (`task_category`). Left out in older rows, which read as "other". */
+  category?: "meal" | "personal_care" | "activity" | "rest" | "other";
 };
 export type TaskEntryRow = {
   id: string;
@@ -115,8 +117,16 @@ export type TaskDayFact = {
 export type TaskFact = {
   taskKey: string;
   timeGroup: TimeGroup | null;
-  /** Clinician-recommended or medication task: no suggestion, only the care-team line (R8.16). */
+  /**
+   * No suggestion, only the care-team line (R8.16): a clinician-recommended or medication task,
+   * or a task tied to a time of day (a meal, or rest), where "try another time" makes no sense.
+   */
   noSuggestion: boolean;
+  /**
+   * A medication task. The AI text never names it or says how it went (S-4); its own "What might
+   * need a change" item (R8.16) is the one place it appears.
+   */
+  medication?: boolean;
   days: TaskDayFact[];
 };
 export type MomentFact = {
@@ -141,6 +151,8 @@ export type CarriedFact = {
   kind: "todo" | "medication_check";
   openAtEnd: boolean;
   noSuggestion: boolean;
+  /** A medication item: named only in its own "What might need a change" item. */
+  medication?: boolean;
   reasonChoices: NotDoneChoice[];
 };
 export type WeekFacts = {
@@ -231,6 +243,13 @@ function roleKeys(members: MemberRow[]): (userId: string) => RoleKey {
   return (userId) => map.get(userId) ?? "member";
 }
 const unique = <T>(xs: T[]) => [...new Set(xs)];
+/**
+ * Tasks tied to a time of day: moving a meal or a rest to "a morning time" is not an idea a
+ * caregiver can use (2026-12-03, a live check suggested it for lunch). They get the care-team
+ * line instead of a suggestion, like the tasks in R8.16. Bedtime is a personal care task, so it
+ * is not covered here (open item in the pull request).
+ */
+export const TIME_BOUND_CATEGORIES: readonly string[] = ["meal", "rest"];
 
 // ---- The builder -------------------------------------------------------------------------------
 
@@ -304,7 +323,10 @@ export function buildWeekFacts(rows: WeekRows): WeekFactsResult {
       taskKey: keyOfTask.get(taskId)!,
       timeGroup: taskTimeGroup(def),
       noSuggestion:
-        def.is_medication_related || def.origin === "clinician_recommendation",
+        def.is_medication_related ||
+        def.origin === "clinician_recommendation" ||
+        TIME_BOUND_CATEGORIES.includes(def.category ?? "other"),
+      medication: def.is_medication_related,
       days,
     });
   }
@@ -359,7 +381,10 @@ export function buildWeekFacts(rows: WeekRows): WeekFactsResult {
       noSuggestion:
         c.kind === "medication_check" ||
         (def?.is_medication_related ?? false) ||
-        def?.origin === "clinician_recommendation",
+        def?.origin === "clinician_recommendation" ||
+        TIME_BOUND_CATEGORIES.includes(def?.category ?? "other"),
+      medication:
+        c.kind === "medication_check" || (def?.is_medication_related ?? false),
       reasonChoices: unique(c.reason_choices ?? []),
     });
   }

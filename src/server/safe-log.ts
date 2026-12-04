@@ -79,6 +79,7 @@ export const AI_FAILURE_CODES = [
   // also after the repair call when there was one.
   "invalid_output",
   "cache_read_failed",
+  "cache_stale",
   "cache_write_failed",
   // Anything else thrown while the summary was written; the screen shows the fixed sentences.
   "unexpected",

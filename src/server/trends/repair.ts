@@ -1,7 +1,17 @@
 import "server-only";
+import {
+  AI_OUTPUT_PATTERNS,
+  INFERENCE_OUTPUT_PATTERNS,
+  TRENDS_OUTPUT_PATTERNS,
+  type AiPatternGroup,
+} from "@/content/ai-output-patterns";
 import { dropCode } from "./drops";
 import type { WeekSummaryFacts } from "./request";
-import type { TrendValidation } from "./validate";
+import {
+  directionWordsIn,
+  stateWordsIn,
+  type TrendValidation,
+} from "./validate";
 
 /**
  * The one optional repair call of the AI week summary (task 5.3, design "AI week summary", step 6,
@@ -30,6 +40,13 @@ export type RepairPart = {
   written: unknown;
   /** Drop codes (drops.ts), never text. */
   rules: string[];
+  /**
+   * The exact words of the model's own text that the checks rejected (a ranking word, a
+   * pronoun, "period"), so the rewrite can leave them out. Only the model's own words, never
+   * data from the records. Left out when there are none. Live check 2026-12-03: with codes
+   * alone, the second try often failed on a different word.
+   */
+  flagged?: string[];
 };
 export type WeekSummaryRepair = { failed: RepairPart[] };
 /** What the server keeps for the merge; never sent. */
@@ -41,6 +58,44 @@ export type RepairPlan = {
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
+/** Every string in a part of an answer (titles, texts, suggestion texts). */
+function stringsIn(v: unknown, out: string[] = []): string[] {
+  if (typeof v === "string") out.push(v);
+  else if (Array.isArray(v)) v.forEach((x) => stringsIn(x, out));
+  else if (isObj(v))
+    for (const [k, x] of Object.entries(v))
+      if (k !== "entry_ids" && k !== "key" && k !== "task_key")
+        stringsIn(x, out);
+  return out;
+}
+const GROUPS: AiPatternGroup[] = [
+  ...AI_OUTPUT_PATTERNS,
+  ...TRENDS_OUTPUT_PATTERNS,
+  ...INFERENCE_OUTPUT_PATTERNS,
+];
+/**
+ * The words in what the model wrote that the wording checks match, lower case, at most 8. Pure.
+ * Placeholders are skipped, as the checks skip them.
+ */
+export function flaggedWords(
+  written: unknown,
+  withDirectionWords = false,
+): string[] {
+  const found = new Set<string>();
+  for (const text of stringsIn(written)) {
+    const plain = text.replace(/\{[^{}]*\}/g, " ");
+    for (const g of GROUPS)
+      for (const p of g.patterns) {
+        const re = new RegExp(p.source, `${p.flags.replace("g", "")}g`);
+        for (const m of plain.matchAll(re))
+          found.add(m[0].trim().toLowerCase());
+      }
+    for (const w of stateWordsIn(plain)) found.add(w);
+    if (withDirectionWords)
+      for (const w of directionWordsIn(plain)) found.add(w);
+  }
+  return [...found].filter(Boolean).slice(0, 8);
+}
 /** Reasons that do not need a rewrite: nothing to word (R8.9), or an extra copy. */
 const NOT_FAILED = new Set(["not_enough", "nothing_to_word", "unknown_item"]);
 /** Why a pattern sentence is dropped without a rewrite. */
@@ -72,13 +127,18 @@ export function repairPlan(
     key: string | null,
     written: unknown,
     reasons: string[],
-  ) =>
+  ) => {
+    // For a code-found pattern's sentence, the words that say "more" or "fewer" are listed too:
+    // they are what the direction check reads (live check 2026-12-03).
+    const flagged = flaggedWords(written, section === "pattern_text");
     failed.push({
       section,
       key,
       written: written === undefined ? null : written,
       rules: [...new Set(reasons.map(dropCode))],
+      ...(flagged.length > 0 ? { flagged } : {}),
     });
+  };
 
   const s = v.rejected.summary;
   if (s !== undefined && !NOT_FAILED.has(s))

@@ -31,6 +31,12 @@ export type FeatureRow = {
 export type DetectOptions = {
   /** At least this many not-done entries behind a pattern (OI-8). */
   minPeriodEntries: number;
+  /**
+   * The not-done entries behind a pattern come from at least this many different days. One bad
+   * day with several tasks not done is an unusual day (unusual-day.ts), not a pattern of a part
+   * of the day: a live check on 2026-12-03 reported "mornings" from one such day.
+   */
+  minPeriodDays: number;
   /** At least this many rows in the group in the earlier days, so the baseline is steady. */
   minBaselineRows: number;
   /** Smallest difference in share, in percentage points (R8.11 uses 10). */
@@ -42,6 +48,7 @@ export type DetectOptions = {
 /** Proposals for Yash (open item 3 in the draft). */
 export const DEFAULT_DETECT_OPTIONS: DetectOptions = {
   minPeriodEntries: 3,
+  minPeriodDays: 3,
   minBaselineRows: 10,
   minPointsDifference: 10,
   alpha: 0.05,
@@ -211,8 +218,12 @@ export function compareToBaseline(
     const { target: inPeriod, other } = spec.split(period, baseline);
     const p = tally(inPeriod);
     const b = tally(other);
+    const notDoneDays = new Set(
+      inPeriod.filter((r) => r.notDone).map((r) => r.day),
+    ).size;
     const testable =
       p.notDone >= options.minPeriodEntries &&
+      notDoneDays >= options.minPeriodDays &&
       b.rows >= options.minBaselineRows;
     const periodShare = p.rows === 0 ? 0 : p.notDone / p.rows;
     const baselineShare = b.rows === 0 ? 0 : b.notDone / b.rows;

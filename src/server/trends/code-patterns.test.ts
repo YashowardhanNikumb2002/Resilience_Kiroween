@@ -472,7 +472,7 @@ describe("repairing a failed sentence for a code-found pattern", () => {
     went_well: req.went_well_candidates.map((c) => ({
       key: c.key,
       title: "Steady starts",
-      text: "The routine went ahead.",
+      text: "The routine got done.",
       entry_ids: c.entry_ids,
     })),
     needs_change: req.needs_change_items.map((n) => ({

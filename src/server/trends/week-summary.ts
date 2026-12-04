@@ -174,16 +174,18 @@ export async function weekSummarySections(input: {
     } catch {
       log("cache_read_failed");
     }
-    // Checked again on the way out: the stored row is data, not trusted output.
-    if (cached !== null && cached !== undefined)
-      return {
-        sections: applyTrendOutput(
-          fixed,
-          validateTrendOutput(cached, ctx).output,
-          approvedCards,
-        ),
-        outcome: "cache",
-      };
+    // Checked again on the way out: the stored row is data, not trusted output. A row that no
+    // longer passes the current checks (the wording rules were tightened since it was saved) is
+    // not shown as the dry fixed version: it is ignored and the model is asked again.
+    if (cached !== null && cached !== undefined) {
+      const stored = validateTrendOutput(cached, ctx);
+      if (stored.complete)
+        return {
+          sections: applyTrendOutput(fixed, stored.output, approvedCards),
+          outcome: "cache",
+        };
+      log("cache_stale");
+    }
   }
 
   // One budget for both calls (design step 6): the repair call gets only the time that is left.

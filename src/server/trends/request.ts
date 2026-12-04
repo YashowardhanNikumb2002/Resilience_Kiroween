@@ -1,4 +1,5 @@
 import "server-only";
+import { periodWords } from "@/content/progress-labels";
 import { weekdayOf } from "./claims";
 import type { CodePatternRef } from "./code-patterns";
 import type { WeekFacts } from "./facts";
@@ -83,8 +84,10 @@ export type CodePatternRequest = {
   section: string;
   kind: string;
   time_group: string | null;
-  /** The weekday of an unusual day (never a date), else null. */
+  /** The weekday of an unusual day, else null. */
   weekday: string | null;
+  /** The date of an unusual day in words ("November 27"), else null. */
+  date: string | null;
   direction: string;
   now: { task_days: number; not_done: number; percent: number };
   before: { task_days: number; not_done: number; percent: number };
@@ -94,13 +97,21 @@ export type CodePatternRequest = {
   entry_ids: string[];
 };
 export type WeekSummaryFacts = {
-  period: { from: string; to: string; days: number };
+  period: {
+    from: string;
+    to: string;
+    days: number;
+    /** The only words for the time span: "this week" or "the last 14 days" (never "period"). */
+    words: string;
+  };
   /** Day keys used in the tuples: `d1` is the first day of the period. */
   days: Record<string, { date: string; weekday: string }>;
   tasks: {
     task_key: string;
     time_group: string | null;
     no_suggestion: boolean;
+    /** A medication task: never name it and never say how it went, except its own item. */
+    medication: boolean;
     /** One tuple per recorded day, columns TASK_DAY_COLUMNS. */
     days: TaskDayTuple[];
   }[];
@@ -111,6 +122,7 @@ export type WeekSummaryFacts = {
     task_key: string;
     open_at_end: boolean;
     no_suggestion: boolean;
+    medication: boolean;
     reason_choices: string[];
   }[];
   /** Sections with fewer than the minimum entries are not worded (R8.9). */
@@ -191,12 +203,14 @@ export function buildWeekSummaryRequest(
       from: facts.period.from,
       to: facts.period.to,
       days: facts.period.days,
+      words: periodWords(facts.period.days),
     },
     days,
     tasks: facts.tasks.map((t) => ({
       task_key: t.taskKey,
       time_group: t.timeGroup,
       no_suggestion: t.noSuggestion,
+      medication: t.medication ?? false,
       days: t.days.map((day): TaskDayTuple => {
         const status: TaskDayState[] = [];
         if (day.completed) status.push("completed");
@@ -226,6 +240,7 @@ export function buildWeekSummaryRequest(
       task_key: c.taskKey,
       open_at_end: c.openAtEnd,
       no_suggestion: c.noSuggestion,
+      medication: c.medication ?? false,
       reason_choices: [...c.reasonChoices],
     })),
     sections_with_enough_entries: (
@@ -257,6 +272,7 @@ export function buildWeekSummaryRequest(
       kind: p.kind,
       time_group: p.timeGroup,
       weekday: p.weekday,
+      date: p.dateWords,
       direction: p.direction,
       now: {
         task_days: p.now.rows,

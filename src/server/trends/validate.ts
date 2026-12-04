@@ -239,6 +239,18 @@ export function factTaskKeys(facts: WeekFacts): Set<string> {
   ]);
 }
 
+/**
+ * The keys of medication tasks. AI text never names one, in any section, except in that task's
+ * own "What might need a change" item (R8.16, S-4): the app documents medication and never
+ * comments on it, so "the medication reminder went ahead" is not a sentence it may write.
+ */
+export function medicationTaskKeys(facts: WeekFacts): Set<string> {
+  return new Set([
+    ...facts.tasks.filter((t) => t.medication).map((t) => t.taskKey),
+    ...facts.carriedOver.filter((c) => c.medication).map((c) => c.taskKey),
+  ]);
+}
+
 /** The numbers code can derive from the facts; any number in AI text must be one of them. */
 export function allowedNumbers(
   facts: WeekFacts,
@@ -450,8 +462,12 @@ export function validateTrendOutput(
   }
   const { facts, fixed, selection, approvedCards } = ctx;
   const allIds = factEntryIds(facts);
+  const medication = medicationTaskKeys(facts);
   const base = {
-    taskKeys: factTaskKeys(facts),
+    // A medication task cannot be named, except in its own item below.
+    taskKeys: new Set(
+      [...factTaskKeys(facts)].filter((k) => !medication.has(k)),
+    ),
     numbers: allowedNumbers(facts, fixed, selection),
   };
   // The whole period, for the two sections that describe all of it.
@@ -572,8 +588,12 @@ export function validateTrendOutput(
         !subsetOf(item.entry_ids, new Set(s.entryIds))
       )
         return "entry_id";
-      // State words come from the item's own entries and its "What got in the way" choices.
-      const tc = forEntries(s.entryIds, s.reasons);
+      // State words come from the item's own entries and its "What got in the way" choices. The
+      // item's own task may be named, even a medication task (R8.16).
+      const tc = {
+        ...forEntries(s.entryIds, s.reasons),
+        taskKeys: new Set([...base.taskKeys, s.taskKey]),
+      };
       const why =
         checkAiText(
           item.title,
@@ -747,6 +767,15 @@ const MORE_WORDS =
   /\b(?:more (?:often|tasks|days)|more than|increased?|rose|up from)\b/i;
 const FEWER_WORDS =
   /\b(?:fewer|less often|less than|decreased?|dropped|down from)\b/i;
+/** The direction words a text uses, for the repair call's list of words to leave out. */
+export function directionWordsIn(text: string): string[] {
+  const plain = text.replace(PLACEHOLDER, " ");
+  return [MORE_WORDS, FEWER_WORDS].flatMap((re) =>
+    [...plain.matchAll(new RegExp(re.source, "gi"))].map((m) =>
+      m[0].toLowerCase(),
+    ),
+  );
+}
 
 /**
  * One code-found pattern text: the checked text, or a short reason code. The id must be one code
@@ -873,6 +902,28 @@ export function stateWordsRecorded(text: string, cited: CitedRecord): boolean {
   return !INFERENCE_STATE_WORDS_NEVER.test(rest);
 }
 
+/**
+ * The words for how the person may feel that a text uses (the plain words of INFERENCE_STATE_WORDS
+ * and the never-allowed ones). For the repair call: when a text failed the state-word check, the
+ * model is told which of its own words to leave out. Words only, from the model's own text.
+ */
+export function stateWordsIn(text: string): string[] {
+  let rest = text.replace(PLACEHOLDER, " ");
+  const found: string[] = [];
+  for (const p of STATE_PHRASES) {
+    const hits = rest.match(p.pattern);
+    if (!hits) continue;
+    found.push(...hits.map((h) => h.toLowerCase().replace(/\s+/g, " ")));
+    rest = rest.replace(p.pattern, " ");
+  }
+  const never = new RegExp(
+    INFERENCE_STATE_WORDS_NEVER.source,
+    `${INFERENCE_STATE_WORDS_NEVER.flags.replace("g", "")}g`,
+  );
+  found.push(...(rest.match(never) ?? []).map((h) => h.toLowerCase()));
+  return [...new Set(found)];
+}
+
 /** One inference: the checked inference, or a short reason code. */
 export function checkInference(
   item: unknown,
@@ -926,6 +977,78 @@ function aboutBands(claim: Claim, bands: Set<TimeGroup>): boolean {
       c.values.length === 1 &&
       bands.has(c.values[0] as TimeGroup),
   );
+}
+const sentencesOf = (t: string) => t.split(/(?<=[.!?])\s+/).filter(Boolean);
+/** The words of a sentence, for comparing two sentences; names are kept as their placeholders. */
+const wordSet = (sentence: string) =>
+  new Set(
+    sentence
+      .toLowerCase()
+      .replace(/\{task:([a-z0-9_]+)\}/g, " task_$1 ")
+      .replace(/\{person\}/g, " person ")
+      .replace(/[^a-z0-9_ ]+/g, " ")
+      .split(/\s+/)
+      .filter((w) => w.length > 2 || /\d/.test(w)),
+  );
+/** Two sentences that share most of their words say the same thing. */
+export const SAME_SENTENCE_SHARE = 0.7;
+function saysTheSame(a: Set<string>, b: Set<string>): boolean {
+  if (a.size === 0 || b.size === 0) return false;
+  let shared = 0;
+  for (const w of a) if (b.has(w)) shared += 1;
+  return shared / (a.size + b.size - shared) >= SAME_SENTENCE_SHARE;
+}
+const RESPECTED = /\brespected\b/i;
+/**
+ * A sentence that repeats an earlier sentence on the screen is taken out (Nishita, 2026-12-03:
+ * "significant repetition of information with no new content"). The screen is read from the top:
+ * the summary, "What went well", "What might need a change", then "Times of day". A text always
+ * keeps at least one sentence. "The choice was respected" lives in "What went well" when it has
+ * an item that says so, and is taken out of the other sections. Only whole sentences are
+ * removed, so no wording is added and nothing the safety checks passed is changed.
+ */
+export function dropRepeatedSentences(sections: TrendSections): TrendSections {
+  const seen: Set<string>[] = [];
+  const wentWellSaysRespected =
+    sections.wentWell.status === "ok" &&
+    sections.wentWell.items.some((i) => RESPECTED.test(i.text));
+  const clean = (text: string, fromWentWell = false): string => {
+    const all = sentencesOf(text);
+    const kept = all.filter((sentence) => {
+      if (!fromWentWell && wentWellSaysRespected && RESPECTED.test(sentence))
+        return false;
+      const words = wordSet(sentence);
+      return !seen.some((s) => saysTheSame(s, words));
+    });
+    const result = kept.length > 0 ? kept : all.slice(0, 1);
+    for (const sentence of result) seen.push(wordSet(sentence));
+    return result.join(" ");
+  };
+  const out: TrendSections = { ...sections };
+  if (sections.summary.status === "ok")
+    out.summary = { ...sections.summary, text: clean(sections.summary.text) };
+  if (sections.wentWell.status === "ok")
+    out.wentWell = {
+      ...sections.wentWell,
+      items: sections.wentWell.items.map((i) => ({
+        ...i,
+        text: clean(i.text, true),
+      })),
+    };
+  if (sections.needsChange.status === "ok")
+    out.needsChange = {
+      ...sections.needsChange,
+      items: sections.needsChange.items.map((i) => ({
+        ...i,
+        text: clean(i.text),
+      })),
+    };
+  if (sections.timesOfDay.status === "ok")
+    out.timesOfDay = {
+      ...sections.timesOfDay,
+      text: clean(sections.timesOfDay.text),
+    };
+  return out;
 }
 export function applyTrendOutput(
   fixed: TrendSections,
@@ -1051,5 +1174,5 @@ export function applyTrendOutput(
       text: withCaveat(valid.times_of_day.text),
       ...inferencesFor("times_of_day"),
     };
-  return out;
+  return dropRepeatedSentences(out);
 }

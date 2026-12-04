@@ -195,9 +195,15 @@ export async function findCodePatterns(input: {
   if (!baseline) return { differences: [], changePoints: [], unusualDays: [] };
   const baselineRows = buildFeatureRows(baseline);
   const periodRows = buildFeatureRows(input.periodFacts);
+  const unusualDays = findUnusualDays(periodRows, baselineRows);
+  // A day that is already reported as unusual is set aside before the other two detectors run.
+  // Otherwise one bad day makes every part of the day look worse than before (2026-12-03: one
+  // day with 9 of 10 tasks not done produced "mornings had more tasks not done").
+  const unusual = new Set(unusualDays.map((u) => u.day));
+  const calmRows = periodRows.filter((r) => !unusual.has(r.day));
   return {
-    differences: compareToBaseline(periodRows, baselineRows),
-    changePoints: findChangePoints(periodRows, baselineRows),
-    unusualDays: findUnusualDays(periodRows, baselineRows),
+    differences: compareToBaseline(calmRows, baselineRows),
+    changePoints: findChangePoints(calmRows, baselineRows),
+    unusualDays,
   };
 }

@@ -298,7 +298,9 @@ export async function loadProgress(
     ] = await Promise.all([
       supabase
         .from("task_definitions")
-        .select("id, name, time_group, due_time, is_medication_related, origin")
+        .select(
+          "id, name, time_group, due_time, is_medication_related, origin, category",
+        )
         .eq("circle_id", circleId),
       supabase
         .from("task_entries")

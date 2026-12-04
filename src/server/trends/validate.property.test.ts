@@ -201,7 +201,7 @@ const cardsArb: fc.Arbitrary<ApprovedCardRef[]> = fc
 
 // Safe sentences: no numbers, no banned words, no form words, no pronouns.
 const SAFE_SUMMARY = [
-  "{person} had good moments and some hard moments this period.",
+  "{person} had good moments and some hard moments this week.",
   "Mornings seem to be the steadier part of {person}'s day. {person} said no to some things, and that choice was respected.",
 ];
 const SAFE_TEXT = [
@@ -449,8 +449,8 @@ function mutate(a: Answer, m: Mutation, f: WeekSummaryFacts): Broken | null {
       const keys = f.tasks.map((x) => x.task_key);
       const w =
         keys.length >= 2
-          ? ` {task:${keys[0]}} and {task:${keys[1]}} went ahead with help.`
-          : " Most tasks went ahead with a bit more help.";
+          ? ` {task:${keys[0]}} and {task:${keys[1]}} got done with help.`
+          : " Most tasks got done with a bit more help.";
       return addText(m.section, w);
     }
     case "three_tasks": {
@@ -459,7 +459,7 @@ function mutate(a: Answer, m: Mutation, f: WeekSummaryFacts): Broken | null {
       if (keys.length < 3) return null;
       return addText(
         m.section,
-        ` {task:${keys[0]}}, {task:${keys[1]}} and {task:${keys[2]}} went ahead.`,
+        ` {task:${keys[0]}}, {task:${keys[1]}} and {task:${keys[2]}} got done.`,
       );
     }
     case "caveat_only":
@@ -1733,9 +1733,14 @@ describe("Property 28, the screen: all or nothing, at most one repair call with 
             const first = one.output as Record<string, unknown>;
             expect(two.options!.repair!.failed.length).toBeGreaterThan(0);
             for (const p of two.options!.repair!.failed) {
-              expect(Object.keys(p).sort()).toEqual(
-                ["key", "rules", "section", "written"].sort(),
-              );
+              expect(
+                Object.keys(p)
+                  .filter((k) => k !== "flagged")
+                  .sort(),
+              ).toEqual(["key", "rules", "section", "written"].sort());
+              // `flagged` holds only words of the model's own text, never data from the records.
+              for (const w of p.flagged ?? [])
+                expect(JSON.stringify(p.written).toLowerCase()).toContain(w);
               const there = writtenIn(first, p);
               if (p.key === null) expect(p.written).toEqual(there);
               else if (p.written !== null)

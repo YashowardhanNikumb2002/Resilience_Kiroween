@@ -30,11 +30,11 @@ describe("AI text in plain words (R8.18, terminology)", () => {
   it("accepts the target tone", () => {
     expect(
       check(
-        "{person}'s mornings were the steadiest part of the week. {task:task_1} and {task:task_2} went ahead on most days. Afternoons were less settled: both hard moments came then, and so did most of the tasks that did not happen, when {person} often seemed worn out. {person} said no to {task:task_3} on two days, and that choice was respected. After one hard moment, {person} was calmer later on.",
+        "{person}'s mornings were the steadiest part of the week. {task:task_1} and {task:task_2} got done on most days. Afternoons were less settled: both hard moments came then, and so did most of the tasks that did not happen, when {person} often seemed worn out. {person} said no to {task:task_3} on two days, and that choice was respected. After one hard moment, {person} was calmer later on.",
       ),
     ).toBeNull();
     expect(
-      check("{task:task_3} went ahead with a bit more help on some days."),
+      check("{task:task_3} got done with a bit more help on some days."),
     ).toBeNull();
   });
 
@@ -53,14 +53,14 @@ describe("AI text in plain words (R8.18, terminology)", () => {
 
   it.each([
     "{task:task_1} was completed.",
-    "It went ahead on most recorded days.",
+    "It got done on most recorded days.",
     "The entries show a calm week.",
     "The status changed.",
     "The support level was the same.",
     "{person} was independent at breakfast.",
-    "{task:task_1} went ahead after a verbal cue.",
-    "{task:task_1} went ahead with a visual cue.",
-    "{task:task_1} went ahead with full assistance.",
+    "{task:task_1} got done after a verbal cue.",
+    "{task:task_1} got done with a visual cue.",
+    "{task:task_1} got done with full assistance.",
     "{task:task_1} was not attempted.",
     "{task:task_1} was postponed.",
     "{task:task_1} was offered.",
@@ -97,40 +97,38 @@ describe("AI text in plain words (R8.18, terminology)", () => {
   });
 
   it("rejects help next to two tasks or tasks in general, with no number", () => {
-    expect(check("{task:task_1} and {task:task_2} went ahead with help.")).toBe(
+    expect(check("{task:task_1} and {task:task_2} got done with help.")).toBe(
       "help_across_tasks",
     );
-    expect(check("Most tasks went ahead with some support.")).toBe(
+    expect(check("Most tasks got done with some support.")).toBe(
       "help_across_tasks",
     );
     // Two tasks without help, or help with one task, are fine.
-    expect(check("{task:task_1} and {task:task_2} went ahead.")).toBeNull();
+    expect(check("{task:task_1} and {task:task_2} got done.")).toBeNull();
   });
 
   it("rejects more than one number in a sentence, digits or words", () => {
-    expect(check("It went ahead on 1 day and 0 days.")).toBe(
+    expect(check("It got done on 1 day and 0 days.")).toBe("too_many_numbers");
+    expect(check("It got done one day and 2 mornings.")).toBe(
       "too_many_numbers",
     );
-    expect(check("It went ahead one day and 2 mornings.")).toBe(
-      "too_many_numbers",
-    );
-    expect(check("It went ahead on 2 days. It did not on 3 days.")).toBeNull();
+    expect(check("It got done on 2 days. It did not on 3 days.")).toBeNull();
   });
 });
 
 describe("groups, not lists (prompt v7)", () => {
   it("rejects more than two task names in one sentence", () => {
     expect(
-      check("{task:task_1}, {task:task_2} and {task:task_3} went ahead."),
+      check("{task:task_1}, {task:task_2} and {task:task_3} got done."),
     ).toBe("too_many_tasks");
     // Two per sentence, the same task twice, or three across sentences are fine.
-    expect(check("{task:task_1} and {task:task_2} went ahead.")).toBeNull();
+    expect(check("{task:task_1} and {task:task_2} got done.")).toBeNull();
     expect(
-      check("{task:task_1} went ahead, and {task:task_1} was steady."),
+      check("{task:task_1} got done, and {task:task_1} was steady."),
     ).toBeNull();
     expect(
       check(
-        "{task:task_1} and {task:task_2} went ahead. {task:task_3} was steady.",
+        "{task:task_1} and {task:task_2} got done. {task:task_3} was steady.",
       ),
     ).toBeNull();
   });
@@ -196,7 +194,7 @@ describe("one bad item is dropped; the screen is AI only when every part passed 
   const wentWellItems = fixed.wentWell.items.map((i) => ({
     key: i.key,
     title: "Steady mornings",
-    text: "The morning routine went ahead on most days.",
+    text: "The morning routine got done on most days.",
     entry_ids: i.entryIds.slice(0, 1),
   }));
   const bath = {
@@ -205,7 +203,7 @@ describe("one bad item is dropped; the screen is AI only when every part passed 
     text: "{task:task_1} often did not happen in the afternoon, when {person} seemed worn out.",
     entry_ids: ["bath-0", "bath-1", "bath-2"],
     suggestion: {
-      text: "On the days {task:task_1} went ahead, the time of day may give an idea for when to do it.",
+      text: "On the days {task:task_1} got done, the time of day may give an idea for when to do it.",
       source: "own_pattern",
     },
   };
@@ -354,12 +352,12 @@ describe("one bad item is dropped; the screen is AI only when every part passed 
     const items = fixed.wentWell.items.map((i) => ({
       key: i.key,
       title: "Steady mornings",
-      text: "The morning routine went ahead on most days.",
+      text: "The morning routine got done on most days.",
       entry_ids: i.entryIds.slice(0, 1),
     }));
     items[0] = {
       ...items[0],
-      text: "{task:task_1}, {task:task_2} and {task:task_3} went ahead on some days.",
+      text: "{task:task_1}, {task:task_2} and {task:task_3} got done on some days.",
     };
     const r = validateTrendOutput(answer([bath, walk], items), vctx);
     expect(r.output.went_well?.map((i) => i.key)).toEqual(keys.slice(1));

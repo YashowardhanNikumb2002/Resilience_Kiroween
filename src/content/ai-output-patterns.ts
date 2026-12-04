@@ -175,6 +175,17 @@ export const TRENDS_OUTPUT_PATTERNS: AiPatternGroup[] = [
     ],
   },
   {
+    // Words a caregiver does not use (Nishita, 2026-12-03: "not sure what 'went ahead' means" and
+    // "what is the period?"). The AI says "was done", and "this week" or "the last 14 days".
+    id: "plain-words",
+    patterns: [
+      /\bperiod\b/i,
+      /\b(?:went|goes|going|gone) ahead\b/i,
+      /\b(?:was|were) part of\b/i,
+      /\bmiss(?:ed|es|ing)?\b/i,
+    ],
+  },
+  {
     // Quoting the form instead of describing the week (R8.28): "Tired was chosen", "given as
     // the reason". The plain words in INFERENCE_STATE_WORDS say the same thing.
     id: "form-labels",
