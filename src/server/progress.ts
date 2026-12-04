@@ -18,6 +18,7 @@ import {
   type TaskEntryRow,
 } from "./trends/facts";
 import { guidanceModelFromEnv } from "./guidance/model";
+import { buildChartData, type ChartData } from "./trends/charts";
 import {
   codePatternsEnabled,
   loadCodeFoundPatterns,
@@ -106,6 +107,8 @@ export type ProgressData =
       /** Entries in the period where a red-flag rule matched; the notice shows first (R8.21). */
       escalationEntryIds: string[];
       evidence: Record<string, EvidenceEntry>;
+      /** The numbers behind the charts (no names, no free text). */
+      charts: ChartData;
       /** "Try this in the plan" shows only to someone who may save the routine (R20). */
       canEditPlan: boolean;
       /** The test-only "Write the AI summary again" button shows (AI_TRENDS_REGENERATE). */
@@ -606,6 +609,7 @@ export async function loadProgress(
       sections,
       escalationEntryIds: facts.escalationEntryIds,
       evidence,
+      charts: buildChartData(facts),
       canEditPlan: editPlan.data === true,
       canRegenerate: aiTrendsRegenerateEnabled(),
       sharedWith: sharedIds

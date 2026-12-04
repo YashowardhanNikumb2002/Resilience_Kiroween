@@ -4,19 +4,21 @@ import { PROGRESS_LABELS as L } from "@/content/progress-labels";
 /** The period choice. Plain links, so it works without script and by keyboard. */
 export function PeriodPicker({ days }: { days: number }) {
   return (
-    <nav aria-label={L.periodLabel} className="flex flex-wrap gap-2">
+    <nav
+      aria-label={L.periodLabel}
+      className="flex gap-1 rounded-full border border-border p-1"
+    >
       {L.periods.map((p) => (
         <Link
           key={p.days}
           href={`/progress?days=${p.days}`}
           aria-current={p.days === days ? "page" : undefined}
-          className={`inline-flex min-h-11 items-center rounded-full border-2 px-4 font-semibold ${
-            p.days === days
-              ? "border-primary bg-primary text-onprimary underline"
-              : "border-primary/40 text-ink"
+          aria-label={p.label}
+          className={`inline-flex min-h-11 flex-1 items-center justify-center rounded-full px-3 font-semibold ${
+            p.days === days ? "bg-primary text-onprimary underline" : "text-ink"
           }`}
         >
-          {p.label}
+          {p.short}
         </Link>
       ))}
     </nav>

@@ -60,9 +60,9 @@ export const PROGRESS_LABELS = {
   title: "Trends",
   periodLabel: "Period",
   periods: [
-    { days: 7, label: "Last 7 days" },
-    { days: 14, label: "Last 14 days" },
-    { days: 30, label: "Last 30 days" },
+    { days: 7, label: "Last 7 days", short: "7 days" },
+    { days: 14, label: "Last 14 days", short: "14 days" },
+    { days: 30, label: "Last 30 days", short: "30 days" },
   ],
   // ---- Section titles (draft, Nishita) -------------------------------------------------------
   /** 2026-12-03, Nishita: "A summary of {time period}". Was "The week in short" / "The last 14 days in short". */
@@ -70,6 +70,36 @@ export const PROGRESS_LABELS = {
   wentWellTitle: "What went well",
   needsChangeTitle: "What might need a change",
   timesOfDayTitle: "Times of day",
+  // ---- Charts (draft, Nishita; 2026-12-04) -----------------------------------------------------
+  highlightsTitle: "Highlights",
+  dayByDayTitle: "Day by day",
+  dayByDayText: "Tasks completed and not completed each day.",
+  showAsList: "Show as a list",
+  /** Under the summary strip. "Steady" always comes with this definition. */
+  steadyMeans:
+    "Steady means most tasks were completed and there were no hard moments.",
+  stripLegend: {
+    steady: "Steady",
+    less: "Less settled",
+    none: "Nothing recorded",
+  },
+  stripLabel: "Each day, by part of the day",
+  chartCompleted: "Completed",
+  chartIncomplete: "Not completed",
+  chartGood: "Good moments",
+  chartHard: "Hard moments",
+  /** The note above the day bars when one day had no completed tasks. */
+  noneCompletedCallout: (day: string) => `${day}: none could be completed`,
+  taskStripLabel: "Each day for this task",
+  taskStripLegend: {
+    c: "Completed",
+    x: "Not completed",
+    n: "Nothing recorded",
+  },
+  goodDaysLabel: "Good moments each day",
+  /** Screen-reader text for a chart (the list under "Show as a list" has the same numbers). */
+  chartAria: (what: string) =>
+    `Chart: ${what}. The same numbers are in the list below.`,
   /** While the four sections are written (draft, Nishita). Read out once by screen readers. */
   loadingStatus: "Loading the trends for this period.",
   /** On each section's loading card (draft, Nishita). */

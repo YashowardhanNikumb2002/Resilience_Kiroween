@@ -5,6 +5,13 @@ import {
   DRAWER_SUMMARY_CLASS,
   EvidenceDrawer,
 } from "@/components/progress/EvidenceDrawer";
+import {
+  BandBars,
+  DailyBars,
+  DayStrip,
+  HeartStrip,
+  TaskStrip,
+} from "@/components/progress/charts/Charts";
 import { PatternList } from "@/components/progress/PatternList";
 import { RefreshTrends } from "@/components/progress/RefreshTrends";
 import { formatDay, formatWrittenAt } from "@/components/progress/format";
@@ -18,6 +25,7 @@ import { InfoLabel } from "@/components/safety/InfoLabel";
 import { PROGRESS_LABELS as L } from "@/content/progress-labels";
 import { LABELS, STANDARD_TEXTS } from "@/content/standard-texts";
 import type { EvidenceEntry, ProgressData } from "@/server/progress";
+import type { ChartData } from "@/server/trends/charts";
 import type { NeedsChangeItem, TrendItem } from "@/server/trends/sections";
 
 type Trends = Extract<ProgressData, { view: "trends" }>;
@@ -39,7 +47,7 @@ function wentWellIcon(key: string): IconName {
  * text beside it, and an optional small grey note. The icon is decorative; the title is the
  * item's heading. Items are separated by thin dividers in the list.
  */
-function WentWellItem({ item }: { item: TrendItem }) {
+function WentWellItem({ item, chart }: { item: TrendItem; chart: ChartData }) {
   return (
     <li className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
       <span
@@ -52,6 +60,7 @@ function WentWellItem({ item }: { item: TrendItem }) {
         <h3 className="text-lg font-bold">{item.title}</h3>
         <p>{item.text}</p>
         {item.note && <p className="text-sm text-muted">{item.note}</p>}
+        {item.key === "good_moments" && <HeartStrip chart={chart} />}
       </div>
     </li>
   );
@@ -63,10 +72,12 @@ function ChangeItem({
   item,
   canEditPlan,
   evidence,
+  chart,
 }: {
   item: NeedsChangeItem;
   canEditPlan: boolean;
   evidence: Record<string, EvidenceEntry>;
+  chart: ChartData;
 }) {
   // "Something else" is what the caregiver chose when none of the reasons fit. Where they also
   // wrote a note on that entry, the note is the context (Nishita, 2026-12-03). Newest first.
@@ -78,6 +89,9 @@ function ChangeItem({
     <li className="flex flex-col gap-2 rounded-2xl border border-border p-3">
       <h3 className="text-lg font-bold">{item.title}</h3>
       <p>{item.text}</p>
+      {chart.taskStrips[item.key] && (
+        <TaskStrip marks={chart.taskStrips[item.key]} chart={chart} />
+      )}
       <div>
         <h4 className="font-semibold">{L.inTheWayHeading}</h4>
         {item.reasons.length > 0 ? (
@@ -205,12 +219,54 @@ async function TrendCards({ data }: { data: Trends }) {
         {(ok) => (
           <>
             <p className="text-lg">{ok.text}</p>
+            <DayStrip chart={data.charts} />
             {src.summary === "ai" && (
               <PatternList items={ok.inferences} {...common} />
             )}
           </>
         )}
       </TrendSection>
+      <h2 className="-mb-2 text-xl font-bold">{L.highlightsTitle}</h2>
+      <TrendSection
+        title={L.timesOfDayTitle}
+        state={s.timesOfDay}
+        source={src.timesOfDay}
+        {...common}
+      >
+        {(ok) => (
+          <>
+            {/* Words first, numbers one tap away (2026-12-03, Nishita's review: "not to show
+                how many times", a report without explanation). The bars and the counts in words
+                stay together in the drawer, so nothing there relies on color alone (A-3). */}
+            <p className="text-lg">{ok.text}</p>
+            <BandBars bands={ok.bands} />
+            <details>
+              <summary className={DRAWER_SUMMARY_CLASS}>{L.showAsList}</summary>
+              <div className="mt-2">
+                <TimesOfDay bands={ok.bands} busiest={ok.busiest} />
+              </div>
+            </details>
+            {src.timesOfDay === "ai" && (
+              <PatternList items={ok.inferences} {...common} />
+            )}
+          </>
+        )}
+      </TrendSection>
+      {s.timesOfDay.status === "ok" && (
+        <section
+          className="card-surface flex flex-col gap-3"
+          aria-label={L.dayByDayTitle}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-2xl font-bold text-primary">
+              {L.dayByDayTitle}
+            </h2>
+            <InfoLabel kind="recorded" />
+          </div>
+          <p className="text-lg">{L.dayByDayText}</p>
+          <DailyBars chart={data.charts} />
+        </section>
+      )}
       <TrendSection
         title={L.wentWellTitle}
         state={s.wentWell}
@@ -224,7 +280,7 @@ async function TrendCards({ data }: { data: Trends }) {
             ) : (
               <ul className="flex flex-col divide-y divide-primary/20">
                 {ok.items.map((i) => (
-                  <WentWellItem key={i.key} item={i} />
+                  <WentWellItem key={i.key} item={i} chart={data.charts} />
                 ))}
               </ul>
             )}
@@ -252,37 +308,12 @@ async function TrendCards({ data }: { data: Trends }) {
                     item={i}
                     canEditPlan={data.canEditPlan}
                     evidence={evidence}
+                    chart={data.charts}
                   />
                 ))}
               </ul>
             )}
             {src.needsChange === "ai" && (
-              <PatternList items={ok.inferences} {...common} />
-            )}
-          </>
-        )}
-      </TrendSection>
-      <TrendSection
-        title={L.timesOfDayTitle}
-        state={s.timesOfDay}
-        source={src.timesOfDay}
-        {...common}
-      >
-        {(ok) => (
-          <>
-            {/* Words first, numbers one tap away (2026-12-03, Nishita's review: "not to show
-                how many times", a report without explanation). The bars and the counts in words
-                stay together in the drawer, so nothing there relies on color alone (A-3). */}
-            <p className="text-lg">{ok.text}</p>
-            <details>
-              <summary className={DRAWER_SUMMARY_CLASS}>
-                {L.timesOfDayNumbers}
-              </summary>
-              <div className="mt-2">
-                <TimesOfDay bands={ok.bands} busiest={ok.busiest} />
-              </div>
-            </details>
-            {src.timesOfDay === "ai" && (
               <PatternList items={ok.inferences} {...common} />
             )}
           </>
