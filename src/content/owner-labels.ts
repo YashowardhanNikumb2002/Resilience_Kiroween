@@ -12,6 +12,9 @@ export const OWNER_LABELS = {
   auditLink: "Activity log",
   backToMore: "Back",
   signOutLink: "Sign out",
+  sourceCodeLink: "Source code (opens GitHub)",
+  sourceCodeUrl:
+    "https://github.com/YashowardhanNikumb2002/Resilience_Kiroween",
   notOwnerBody:
     "Only the owner of the care circle can open this page. Ask the owner if you need something changed.",
   loadFailed:
