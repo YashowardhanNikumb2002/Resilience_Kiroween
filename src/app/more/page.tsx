@@ -129,6 +129,14 @@ export default async function MorePage() {
       <Link href={`/onboarding/${ONBOARDING_STAGES[0].slug}`} className={link}>
         {ONBOARDING_LABELS.replayLink}
       </Link>
+      <a
+        href={OWNER_LABELS.sourceCodeUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={link}
+      >
+        {OWNER_LABELS.sourceCodeLink}
+      </a>
       <Link href="/sign-out" className={link}>
         {OWNER_LABELS.signOutLink}
       </Link>
