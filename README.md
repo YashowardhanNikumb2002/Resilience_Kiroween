@@ -1,25 +1,205 @@
+<div align="center">
+
 # Thistled Hearth
 
-An evidence-informed, person-centered support platform for people living with Alzheimer's disease and the family members and professionals who care for them. Built for the [Kiroween 2026](https://kiroween.devpost.com/) hackathon.
+**Calm, person-centered support for families caring for someone with Alzheimer's disease.**
 
-> **Status (December 2, 2026): building the P0 demo.** Requirements, design and the task plan are written, and the app is in progress. The demo runs at <https://resilience-kiroween.netlify.app> with fictional data. It is updated only at checkpoints, so it can be behind `main`.
->
-> **Fictional data only.** This project is a hackathon prototype. It is not a diagnostic tool, not medical advice, and not a clinically validated product. It never diagnoses, and it never changes medications or care instructions.
+Plan the day. Hand off the shift. Log a hard moment or a good one. Get tips from reviewed sources, with a safety notice always first.
 
-## What it aims to do
+[![Live demo](https://img.shields.io/badge/LIVE%20DEMO-Open%20the%20app-7c5cc4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://resilience-kiroween.netlify.app)
+[![Kiroween 2026](https://img.shields.io/badge/KIROWEEN-2026-f59e0b?style=for-the-badge&logo=devpost&logoColor=white)](https://kiroween.devpost.com/)
+[![Built with Kiro](https://img.shields.io/badge/BUILT%20WITH-Kiro-8b5cf6?style=for-the-badge&logo=ghost&logoColor=white)](https://kiro.dev)
 
-A mobile-friendly web app built for family caregivers. It is designed to help them feel prepared and less alone while protecting the person's dignity, autonomy, preferences and continuity of care, with room for comfort and good moments. We have not tested whether it improves quality of life:
+<img alt="Next.js" src="https://img.shields.io/badge/Next.js-App%20Router-111827?style=flat-square&logo=nextdotjs&logoColor=white" />
+<img alt="React" src="https://img.shields.io/badge/React-19-20232a?style=flat-square&logo=react&logoColor=61dafb" />
+<img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white" />
+<img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind-CSS-0f172a?style=flat-square&logo=tailwindcss&logoColor=38bdf8" />
+<img alt="Supabase" src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-1c1c1c?style=flat-square&logo=supabase&logoColor=3ecf8e" />
+<img alt="Netlify" src="https://img.shields.io/badge/Netlify-hosted-0e1e25?style=flat-square&logo=netlify&logoColor=00c7b7" />
+<img alt="License" src="https://img.shields.io/badge/license-AGPL--3.0--only-2563eb?style=flat-square&logo=gnu&logoColor=white" />
+<img alt="Fictional data" src="https://img.shields.io/badge/data-100%25%20fictional-16a34a?style=flat-square" />
 
-- Short caregiver onboarding in plain language
-- Individual profile with preferences, strengths, routines and support needs
-- Daily tasks with a status (completed, declined, postponed and so on) recorded separately from the level of support needed
-- A Schedule tab with each caregiver's shifts, set up by the owner (the primary caregiver)
-- Shift handoffs: the caregiver signs the shift, chooses which unfinished tasks carry over, and leaves notes for whoever is next
-- "Log a moment": one button on every screen to save a hard moment or a good one, in non-judgmental language, with details added later
-- Tips beside a logged moment, with cited sources and honest uncertainty, drawn only from a reviewed knowledge library. A safety notice is always shown above them.
-- A progress overview built around comfort, participation and continuity, not clinical scores
+[Try the demo](https://resilience-kiroween.netlify.app) · [How it works](#how-it-works) · [Run it locally](#run-it-locally) · [Safety](#safety-by-design) · [Docs](#documents)
 
-Forum, wearable data and doctor-visit notes are later-phase or preview features. See the requirements for exact priorities (P0, P1, P2).
+</div>
+
+> [!IMPORTANT]
+> **Fictional data only.** Thistled Hearth is a hackathon prototype. It is not a diagnostic tool, not medical advice, not a medical device and not clinically validated. It never diagnoses, and it never changes medications or care instructions. The live demo is published from the `release` branch at checkpoints, so it can be behind `main`.
+
+---
+
+## Why this exists
+
+Caring for someone with Alzheimer's is often shared between relatives and paid helpers, and the knowledge lives in someone's head, a text thread or a paper note. When the shift changes, details are lost. When a hard moment happens, caregivers are alone with it at the worst time.
+
+Thistled Hearth gives a care circle one calm place to keep what matters: who the person is, what a good day looks like, what has been done, and what is still open. It protects the person's dignity, choices and preferences, and it leaves room for comfort and good moments.
+
+We have not tested whether it improves quality of life. Everything it shows is descriptive: what caregivers recorded, never why something changed.
+
+## What you can do
+
+| | Feature | What it does |
+|---|---|---|
+| 🧭 | **Short onboarding** | Plain-language orientation for each role, and a tour of the app. |
+| 👤 | **Person-first profile** | Preferred name, preferences, strengths, routines, support needs and "what matters to me". |
+| ✅ | **Daily tasks** | Each task has a status (completed, offered, declined, postponed, not attempted, needs follow-up). The support level is a separate field. |
+| 📅 | **Schedule** | The owner (the primary caregiver) sets each caregiver's shifts. |
+| 🤝 | **Shift handoff** | The caregiver signs the shift, chooses which unfinished tasks carry over, and leaves notes for whoever is next. |
+| 🌱 | **Log a moment** | One button on every screen. Save a hard moment or a good one in non-judgmental words, then add details later. |
+| 📚 | **Tips with sources** | Tips appear beside a logged moment. They come only from a reviewed knowledge library, cite their sources and state their uncertainty. A safety notice always sits above them. |
+| 📈 | **Trends** | A calm week view built around comfort, participation and continuity, not clinical scores: what went well, what might need a change, and times of day. Every figure links to the entries behind it. An optional AI week summary is off unless the owner opts in and it is switched on, and the fixed sentences always work without it. Trends say "observed together", never "caused by". |
+| 🔐 | **Care circle access** | Owner sign-up creates one care circle. Everyone else joins by a one-time invite link, with a role and per-member access, enforced in the database. |
+
+Forum, wearable data and doctor-visit notes are later-phase or preview features. The requirements list exact priorities (P0, P1, P2).
+
+## How it works
+
+### The big picture
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser: installable web app, 360 px first"]
+    UI["React UI + Tailwind"]
+    Draft["Local drafts"]
+    Static["Static safety text and red-flag rules"]
+  end
+  subgraph Netlify["Netlify: Next.js App Router"]
+    SC["Server components (reads)"]
+    RH["Route handlers (writes, guidance)"]
+    GD["Guidance module"]
+    LOG["Safe logger"]
+  end
+  subgraph Supabase["Supabase"]
+    AUTH["Auth (JWT)"]
+    PG[("Postgres + Row Level Security")]
+    LIB[("Approved knowledge library")]
+    AUD[("Audit log, append-only")]
+  end
+  UI --> SC
+  UI --> RH
+  UI -. "keeps drafts" .-> Draft
+  UI -. "works without the server" .-> Static
+  SC -->|"user's JWT"| PG
+  RH -->|"user's JWT"| PG
+  RH --> GD
+  GD -->|"approved entries only"| LIB
+  PG -->|"triggers"| AUD
+  UI --> AUTH
+  AI["Optional AI week summary<br/>opt-in and flag, fixed sentences as fallback"]
+  RH -. "minimal context" .-> AI
+```
+
+There is no separate backend server. The browser talks to Next.js, and Next.js talks to Supabase **with the signed-in person's token**, so database security rules apply to every query. The service-role key is used only by maintenance scripts and never reaches the browser or Netlify.
+
+### Log a moment: safety first, then tips
+
+```mermaid
+flowchart TD
+  A["Caregiver taps Log a moment"] --> B["Moment is saved first"]
+  B --> C["Red-flag rules check the words<br/>in the browser and on the server"]
+  C --> D{"Red flag?"}
+  D -- "yes" --> E["Urgent notice in red,<br/>shown before any tip"]
+  D -- "no" --> F["Standard safety notice at the top"]
+  E --> G{"Approved library entry matches?"}
+  F --> G
+  G -- "yes" --> H["Tip with source,<br/>uncertainty and 'Context used'"]
+  G -- "no" --> I["General safety and<br/>escalation information"]
+  H --> J["Offer to record what happened"]
+  I --> J
+```
+
+Nothing is made up. If no reviewed entry fits, the app says so and shows general safety information instead. Red-flag rules cover a sudden change from baseline, a fall or injury, new confusion, a medication concern, an unsafe exit and immediate danger.
+
+### Handoff between caregivers
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor A as Caregiver on shift
+  participant App as Thistled Hearth
+  actor B as Next caregiver
+  A->>App: Complete tasks, log moments
+  A->>App: Choose which unfinished tasks carry over
+  A->>App: Write notes for whoever is next, sign the shift
+  App->>App: Save handoff, write audit entry
+  B->>App: Open the app
+  App-->>B: Handoff card: carried-over items and new information
+  B->>App: Complete or close each carried-over item
+  App->>App: Record who, when, and the source of each change
+```
+
+### Who can see what
+
+```mermaid
+flowchart TB
+  O["Care-circle owner<br/>sets up profile, schedule, invites, access"]
+  F["Family caregiver"]
+  P["Professional helper<br/>narrower permissions"]
+  C["Clinician<br/>labeled source in the first build"]
+  Circle[("One care circle<br/>one person's record")]
+  X["Anyone outside the circle"]
+  O --> Circle
+  F --> Circle
+  P --> Circle
+  C -. "entered and labeled by a caregiver" .-> Circle
+  X -. "denied by default" .-x Circle
+```
+
+Row Level Security denies by default. A person sees only the records of their own care circle, within their role. Members join only through one-time invite links that expire. Every record keeps its author, time, source type and edit history.
+
+## Safety by design
+
+These rules apply to every spec, screen, test and prompt in this repository.
+
+| The app never | The app always |
+|---|---|
+| Diagnoses, names a stage or gives a risk score | Labels information as **Recorded**, **Pattern noticed** or **Suggestion** |
+| Predicts how long someone has | Shows the escalation notice before any suggestion when a red flag appears |
+| Suggests or changes medication, doses or timing | Takes guidance only from approved library entries |
+| Presents AI output as medical advice | Keeps task status and support level as separate fields |
+| Changes a care plan or clinician instruction without a visible human confirmation in the audit log | Treats the person's preferences and preferred name as first-class data |
+| Suggests lying, coercion or infantilizing language | Keeps a written audit trail with author, time and source |
+| Uses real patient data, or forum posts as a guidance source | Enforces access in the database, not only in the interface |
+
+Guidance disclaimer shown with every tip: "This is general information only, not medical advice or diagnoses. You make the care decisions. In an emergency, call 911."
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| App | Next.js (App Router), React, TypeScript |
+| Styling | Tailwind CSS, shadcn/ui components, mobile-first at 360 px, WCAG 2.2 AA target |
+| Data and auth | Supabase: Postgres, Auth, Row Level Security, triggers for the audit log |
+| Hosting | Netlify (production deploys from the `release` branch only) |
+| Tests | Vitest unit and property tests, database tests, five-person security tests, Playwright end-to-end |
+| CI | GitHub Actions: checks, secret scan, database tests |
+| Built with | [Kiro](https://kiro.dev): specs, steering files, hooks and a safety-reviewer agent |
+
+## Run it locally
+
+Short version. The full instructions, including the local database, are in [Running the project](#running-the-project).
+
+```bash
+nvm use                       # Node 26, see .nvmrc
+npm ci
+cp .env.example .env.local    # names only are committed; fill in values
+npm run dev                   # http://localhost:3000
+```
+
+## Roadmap
+
+```mermaid
+flowchart LR
+  A["Requirements,<br/>design, tasks<br/>✅ done"] --> B["Steering files for<br/>safety, wording, stack<br/>✅ done"]
+  B --> C["P0 end-to-end demo<br/>✅ live, journeys J1, J2, J3, J7 pass"]
+  C --> D["Trends and optional<br/>AI week summary<br/>✅ built"]
+  D --> E["Demo video and<br/>submission<br/>🔨 in progress"]
+  E --> F["After the hackathon:<br/>forum, wearables previews"]
+```
+
+Priorities: **P0** core demo, **P1** differentiators, **P2** prototypes. Submission deadline: **December 4, 2026, 2:00 PM PT**. Task details and the cut order are in [`tasks.md`](.kiro/specs/mvp-requirements/tasks.md).
+
+---
 
 ## Documents
 
@@ -87,15 +267,6 @@ The project follows a requirements-first workflow in Kiro: spec, then design, th
 | `.kiro/settings/mcp.json` | The optional read-only Supabase MCP server for the local database (see below) |
 
 Every use of Kiro that changed an outcome, and every Kiro feature that did not help, is recorded in the usage log (`docs/kiro-usage-log/`).
-
-## Roadmap
-
-1. Requirements, design and task plan (done, revised as decisions come in)
-2. Steering files for safety rules, terminology and stack (done)
-3. P0 end-to-end demo (in progress, see `tasks.md`)
-4. Demo video and submission
-
-Submission deadline: **December 4, 2026, 2:00 PM PT**.
 
 ## Running the project
 
