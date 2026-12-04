@@ -6,6 +6,7 @@ import {
   INFERENCE_OUTPUT_PATTERNS,
   INFERENCE_STATE_WORDS,
   INFERENCE_STATE_WORDS_NEVER,
+  NO_SUGGESTION_ITEM_PATTERNS,
   TRENDS_OUTPUT_PATTERNS,
   firstPatternMatch,
   type StateWordSource,
@@ -55,7 +56,8 @@ import {
  *   rule-selected items, at most once each; a suggestion appears only on an item without
  *   `noSuggestion`, cites `own_pattern` (only with a completed day) or a supplied card id; the
  *   busiest part of the day, when there is one, is named;
- * - text: lengths, the shared AI pattern lists and the trends list (which includes form and
+ * - text: NFKC form, no hidden or look-alike characters (only the letters a to z), lengths,
+ *   the shared AI pattern lists and the trends list (which includes form and
  *   status words and pronouns), only the `{person}` and `{task:<key>}` placeholders for keys in
  *   the facts, only numbers that code can derive from the facts, at most one number per
  *   sentence, at most two task names per sentence, no support-level count, no help word in
@@ -185,6 +187,11 @@ export const NUMBERS_PER_SENTENCE_MAX = 1;
 /** At most this many different `{task:...}` names in one sentence of AI text (no lists). */
 export const TASKS_PER_SENTENCE_MAX = 2;
 const CAVEAT = PROGRESS_LABELS.sentences.timesOfDayCaveat;
+/** The lists for the title and text of an item with `noSuggestion` (S-3). */
+const NO_SUGGESTION_GROUPS = [
+  ...INFERENCE_OUTPUT_PATTERNS.filter((g) => g.id === "instruction"),
+  ...NO_SUGGESTION_ITEM_PATTERNS,
+];
 const PLACEHOLDER = /\{([^{}]*)\}/g;
 const BAND_WORDS = {
   morning: /\bmornings?\b/i,
@@ -315,6 +322,29 @@ type TextContext = {
   cited?: CitedRecord;
 };
 
+/**
+ * Every string in a model output (or a cached one) in Unicode NFKC form, so the checks and the
+ * screen read the same characters: full-width or other compatibility forms become plain letters.
+ */
+export function normalizeStrings(v: unknown): unknown {
+  if (typeof v === "string") return v.normalize("NFKC");
+  if (Array.isArray(v)) return v.map(normalizeStrings);
+  if (isObj(v))
+    return Object.fromEntries(
+      Object.entries(v).map(([k, x]) => [k, normalizeStrings(x)]),
+    );
+  return v;
+}
+/**
+ * Characters that are not plain English text: invisible format characters (zero-width space,
+ * soft hyphen, direction marks), other control, private-use or unassigned characters, line and
+ * paragraph separators, combining marks left after NFKC, and any letter other than a to z. That
+ * covers letters outside the Latin script (a Cyrillic "а" that looks like a Latin "a") and
+ * accented Latin letters ("stàge"), which would also slip past the word lists. Curly quotes,
+ * dashes and other punctuation pass. A rejected text only means the fixed sentences show.
+ */
+const NOT_PLAIN_CHARS = /[\p{C}\p{Zl}\p{Zp}\p{M}]|(?![A-Za-z])\p{L}/u;
+
 /** One AI text: null when it passes, else a short reason code. */
 export function checkAiText(
   value: unknown,
@@ -322,12 +352,14 @@ export function checkAiText(
   ctx: TextContext,
 ): string | null {
   if (typeof value !== "string") return "not_text";
-  const text = value.trim();
+  const text = value.normalize("NFKC").trim();
   if (!text) return "empty";
   if (text.length > (limits.maxChars ?? TEXT_MAX_CHARS)) return "too_long";
   if (words(text) > limits.maxWords) return "too_many_words";
   // Control characters (including new lines) and markup are not plain sentences.
   if (/[\u0000-\u001f\u007f<>]/.test(text)) return "markup";
+  // Hidden or look-alike characters could slip a listed word past the checks (review on #11).
+  if (NOT_PLAIN_CHARS.test(text)) return "characters";
   for (const [, inner] of text.matchAll(PLACEHOLDER)) {
     if (inner === "person") continue;
     const m = /^task:([a-z0-9_]+)$/.exec(inner);
@@ -391,9 +423,11 @@ const subsetOf = (xs: string[], allowed: Set<string>) =>
   xs.every((x) => allowed.has(x));
 
 export function validateTrendOutput(
-  raw: unknown,
+  input: unknown,
   ctx: ValidationContext,
 ): TrendValidation {
+  // Checked and kept in NFKC form, so what passed is exactly what shows (review on #11).
+  const raw = normalizeStrings(input);
   const output: ValidTrendOutput = {
     summary: null,
     went_well: null,
@@ -557,6 +591,15 @@ export function validateTrendOutput(
           tc,
         ) ?? checkAiText(item.text, { maxWords: ITEM_TEXT_MAX_WORDS }, tc);
       if (why) return why;
+      // A medication or clinician-recommended task gets no suggestion, and its title and text
+      // may not carry one either: no instruction and no other time or way (S-3, review on #11).
+      if (s.noSuggestion) {
+        const hit = firstPatternMatch(
+          `${item.title} ${item.text}`.replace(PLACEHOLDER, " "),
+          NO_SUGGESTION_GROUPS,
+        );
+        if (hit) return `pattern:${hit}`;
+      }
       const own = `{task:${s.taskKey}}`;
       if (!`${item.title} ${item.text}`.includes(own)) return "task_not_named";
       let suggestion: AiSuggestionOut | null = null;

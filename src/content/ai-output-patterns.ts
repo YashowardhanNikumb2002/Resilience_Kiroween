@@ -34,6 +34,20 @@ export const AI_OUTPUT_PATTERNS: AiPatternGroup[] = [
       /\blife expectancy\b/i,
       /\bend of (?:his |her |their )?life\b/i,
       /\bnear(?:ing)? the end\b/i,
+      // PROPOSED 2026-12-03 (review on #11), for Nishita to approve: condition names and
+      // end-of-life words (S-1, S-13).
+      /\balzheimer/i,
+      /\bdisease\b/i,
+      /\bcognitive\b/i,
+      /\bmemory (?:loss|problems?)\b/i,
+      /\bdeteriorat/i,
+      /\btime (?:left|remaining)\b/i,
+      /\bhospice\b/i,
+      /\bpalliative\b/i,
+      /\bterminal(?:ly)?\b/i,
+      /\bdying\b/i,
+      /\bdie[sd]?\b/i,
+      /\bdeath\b/i,
     ],
   },
   {
@@ -135,6 +149,17 @@ export const TRENDS_OUTPUT_PATTERNS: AiPatternGroup[] = [
       /\bworked\b/i,
       /\bhelped\b/i,
       /\bworks\b/i,
+      // PROPOSED 2026-12-03 (review on #11), for Nishita to approve: more cause words (S-1).
+      // "since" fails unless a time word follows ("since Monday", "since last week"), so the
+      // causal use ("since mornings seem steadier") fails. "explain" fails unless "not" comes
+      // just before it, so "this does not explain why" may still be written.
+      /\bhelps\b/i,
+      /\btrigger\w*/i,
+      /\b(?:as )?a result\b/i,
+      /\bresult(?:s|ed|ing)? (?:in|from)\b/i,
+      /\b(?:brought|brings?|bringing) on\b/i,
+      /(?<!\bnot\s)\bexplain\w*/i,
+      /\bsince\b(?!\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|last|yesterday|then|earlier|the (?:start|beginning)\b))/i,
     ],
   },
   {
@@ -226,6 +251,44 @@ export const INFERENCE_OUTPUT_PATTERNS: AiPatternGroup[] = [
       /\bstaff\b/i,
       /\baides?\b/i,
       /\bnurses?\b/i,
+    ],
+  },
+];
+
+/**
+ * Extra checks for the title and text of a "What might need a change" item that may not have a
+ * suggestion: a medication or clinician-recommended task (`noSuggestion`, S-3, S-5). The text
+ * may say what happened and when ("did not happen in the afternoon"). It may not propose another
+ * time or way, because that is a timing change only the care plan or the prescriber makes.
+ * Used together with the "instruction" group of INFERENCE_OUTPUT_PATTERNS.
+ *
+ * PROPOSED 2026-12-03 (review on #11), for Nishita to approve.
+ */
+export const NO_SUGGESTION_ITEM_PATTERNS: AiPatternGroup[] = [
+  {
+    id: "timing-advice",
+    patterns: [
+      /\binstead\b/i,
+      /\bsuits?\b/i,
+      /\bsuited\b/i,
+      /\bsuitable\b/i,
+      /\bworth\b/i,
+      /\bcould\b/i,
+      /\bwould\b/i,
+      /\bmay (?:work|help|be good|be easier)\b/i,
+      /\bmov(?:e|ed|es|ing)\b/i,
+      /\bswitch/i,
+      /\bshift(?:ed|ing|s)?\b/i,
+      /\bearlier\b/i,
+      /\blater\b/i,
+      /\banother (?:time|way|part of the day)\b/i,
+      /\ba different (?:time|way|part of the day)\b/i,
+      /\b(?:a|the) (?:morning|afternoon|evening|night) time\b/i,
+      /\bchang(?:e|ed|es|ing) (?:the )?tim/i,
+      /\bbefore\b/i,
+      /\bafter\b/i,
+      /\b\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)/i,
+      /\bo'?clock\b/i,
     ],
   },
 ];
