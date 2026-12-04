@@ -599,14 +599,9 @@ describe("routine template: explicit save (R4.14)", () => {
         is_medication_related: true,
       },
     ];
-    // A family caregiver edits the plan only when the owner switched it on (R20.1, task 1.14).
-    const switchOn = await rpc("owner", "set_member_access", {
-      p_circle_id: circle.circleId,
-      p_user_id: h.people.familyCaregiver.userId,
-      p_changes: { can_edit_plan: true },
-    });
-    expect(switchOn.error).toBeNull();
-    const { data, error } = await save("familyCaregiver", {
+    // Only the owner saves the routine (proposed R4.19, task 2.13). A member with "Can edit the
+    // plan" sends a request instead, tested in plan-task-requests.test.ts.
+    const { data, error } = await save("owner", {
       p_expected_version: template.version,
       p_tasks: tasks,
     });

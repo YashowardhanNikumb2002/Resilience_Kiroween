@@ -17,8 +17,9 @@ let h: Harness;
 let db: pg.Client;
 const made: string[] = [];
 const PASSWORD = testPassword();
-// The database switch (owner_signup_settings()) is off in the migration. These tests turn it on
-// for this file and put it back after. Only this file signs up owners, so nothing else sees it.
+// The database switch (owner_signup_settings()) is on since 20261203200000 (it was off in
+// 20261128030000). These tests make sure it is on, switch it off where a test needs that, and leave
+// it on after, as the migrations do. Only this file signs up owners, so nothing else sees it.
 async function setOwnerSignup(on: boolean) {
   await db.query(
     `create or replace function public.owner_signup_settings()
@@ -53,7 +54,7 @@ afterAll(async () => {
     await admin.from("care_circles").delete().in("created_by", made);
   }
   for (const id of made) await admin.auth.admin.deleteUser(id);
-  await setOwnerSignup(false);
+  await setOwnerSignup(true);
   await db?.end();
   await h?.cleanup();
 });
@@ -100,7 +101,7 @@ describe("owner sign-up (OD-40)", () => {
 });
 
 describe("the owner sign-up switch (review on #40)", () => {
-  it("is off in the migration: nothing is open until the team turns it on", async () => {
+  it("while the switch is off, owner sign-up is refused", async () => {
     await setOwnerSignup(false);
     try {
       const refused = await signUpOwner("off");

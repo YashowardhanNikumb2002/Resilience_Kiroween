@@ -10,6 +10,21 @@ export function formatDate(iso: string): string {
     day: "numeric",
   });
 }
+/** Date and time in the care circle's time zone, for example "Dec 3, 2026, 3:17 PM". */
+export function formatDateTimeIn(iso: string, timeZone: string): string {
+  try {
+    return new Date(iso).toLocaleString("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  } catch {
+    return formatDateTime(iso);
+  }
+}
 export function formatDateTime(iso: string): string {
   return `${new Date(iso).toLocaleString("en-US", {
     timeZone: "UTC",
