@@ -107,7 +107,7 @@ Key rules shown in the diagram:
 flowchart TD
   A["Caregiver taps Log a moment (one tap from any screen); the safety notice is at the top"] --> B["Moment button tapped or a few words typed; the record is saved first"]
   B --> RF1["Client: keyword red-flag rules from static bundle"]
-  RF1 --> N1["Safety notice always at the top; turns urgent red if matched (S-3, R14.6)"]
+  RF1 --> N1["Safety notice always at the top; turns urgent orange if matched (S-3, R14.6)"]
   B --> S1["POST /api/guidance"]
   S1 --> RF2["Server: keyword rules + record-based rules (fail closed)"]
   RF2 --> C{"Any confirmed field usable for guidance?"}
@@ -484,7 +484,7 @@ stateDiagram-v2
 - `outcome` enum (`more_comfortable`, `still_distressed`, `declined_help`, `needs_follow_up`), optional.
 - Links (R6.8): `task_entry_id`, `handoff_id`, `guidance_request_id`, `guidance_option_id`. Reverse direction is a query (task and handoff screens list linked observations).
 - The four checks (R6.9) are rows in `abc_cause_checks`. The UI shows them under the heading "Things to check" and saves them as "Things I checked", with the helper line "Ideas that could help. Tick any that fit, or add your own." No column holds a computed "function" or cause (R6.7).
-- `escalation_shown` (boolean, true when the S-3 notice was in its urgent red state at save: a red-flag rule matched, rule evaluation failed, or the answer to "Is anyone in danger?" was yes). Since OD-44 the notice is always on screen in its cream state, which does not count, so the record flag (OI-1, part A) and R5.12 only pick up urgent moments.
+- `escalation_shown` (boolean, true when the S-3 notice was in its urgent orange state at save: a red-flag rule matched, rule evaluation failed, or the answer to "Is anyone in danger?" was yes). Since OD-44 the notice is always on screen in its cream state, which does not count, so the record flag (OI-1, part A) and R5.12 only pick up urgent moments.
 - Provenance, `version`. Index: `(circle_id, observed_at desc)`, `(task_entry_id)`, `(handoff_id)`.
 
 **behavior_tags** (P0 seed table). `key`, `polarity` (`concern`, `positive`, `neutral`), `sort_order`, `on_default_bar`. Labels are not a column: they live in `BEHAVIOR_TAGS` in `src/content/standard-texts.ts` (3.1, one home for wording). Seeded from R6.4: concern tags (agitation, repeated questions, wandering or exit-seeking, distress during hygiene, sleep or late-day changes, communication frustration, medication-related, changes around meals or preferred activities), plus positive and neutral tags (successful reassurance, enjoyable activity). Read-only to apps. The label for the medication tag is a copy question (gap G10). Proposed 2026-11-25 (R14.18, accepted by Yash 2026-11-25): add the positive tags `shared_a_laugh` and `felt_close`. The default bar is five concern and three positive tags (`successful_reassurance`, `enjoyable_activity`, `shared_a_laugh`; Nishita swapped `felt_close` for `shared_a_laugh` on 2026-12-02). Labels are Nishita's (OI-13).
@@ -568,7 +568,7 @@ Scope: the two MVP scenarios from OD-2: `outing_conflict` ("Stroll & Purpose") a
 
 | Part | Source | Notes |
 |---|---|---|
-| Escalation notice | Static constant | Always at the top of Log a moment; urgent red when any red-flag rule matched (R7.9, R14.6). |
+| Escalation notice | Static constant | Always at the top of Log a moment; urgent orange when any red-flag rule matched (R7.9, R14.6). |
 | Plain-language explanation | `scenario_cards.plain_explanation` | Short, no cause stated (S-2). |
 | Up to three options | `scenario_card_options` | Each shows source title, publisher, review date, link. |
 | Relation to recorded preferences | `preference_template` filled from profile fields | Only from confirmed fields marked usable for guidance. Otherwise omitted, with the line "General guidance only". |
@@ -620,7 +620,7 @@ Behavior:
 
 ### Log a moment: the record, the safety notice and the tips (R14, R7, OD-4, OD-44)
 Since OD-44 this is the only logging and guidance path. A text button "Log a moment" (no icon) floats above the navigation bar on every screen and opens one sheet. A moment-button tap or saved words create the record first (Property T); there is no separate bar, "right now" screen or `/guidance` flow. The sheet shows, from the top: (1) the safety notice, (2) the line "Save a hard moment or a good one. You can add more later.", (3) "Is anyone in danger?" for a hard moment, (4) the moment buttons (the owner's first choices, then "More") and a box for a few words, (5) up to three tips beside them, which update as the choice or the words change, and (6) the optional details: before, after, the four checks, "I tried this" and "Did it help?". The heading "What happened?" is not used (R6.12). Closing the sheet keeps the record; with no details it is marked "to finish".
-- **The safety notice is always shown (R14.6).** Both S-3 lines sit at the top in `--accent` text on `--accentbg` (contrast about 6.4 to 1). When a red-flag rule matches (R7.9), rule evaluation fails, or the answer to "Is anyone in danger?" is yes, it switches to `--urgent` on `--urgentbg` (about 6.5 to 1), adds the word "Urgent" with a warning icon (R17.4), pulses twice over about one second, and stays red. The pulse is a CSS animation of the notice only, never repeated, below three flashes per second (WCAG 2.3.1), and `prefers-reduced-motion` removes it. It is above every tip in the visual and the reading order (Property K). A yes, or a red-flag match on the moment's own typed words, sets `escalation_shown` on the record, so the record flag (OI-1, part A) and R5.12 pick it up. Red that comes only from the record signals (for example a recent marked moment) or from failed rule evaluation turns the notice red but does not mark the new moment, so one marked moment does not mark every moment of the next 24 hours (task 3.3).
+- **The safety notice is always shown (R14.6).** Both S-3 lines sit at the top in `--accent` text on `--accentbg` (contrast about 6.4 to 1). When a red-flag rule matches (R7.9), rule evaluation fails, or the answer to "Is anyone in danger?" is yes, it switches to `--urgent` on `--urgentbg` (about 4.7 to 1), adds the word "Urgent" with a warning icon (R17.4), pulses twice over about one second, and stays orange. The pulse is a CSS animation of the notice only, never repeated, below three flashes per second (WCAG 2.3.1), and `prefers-reduced-motion` removes it. It is above every tip in the visual and the reading order (Property K). A yes, or a red-flag match on the moment's own typed words, sets `escalation_shown` on the record, so the record flag (OI-1, part A) and R5.12 pick it up. Red that comes only from the record signals (for example a recent marked moment) or from failed rule evaluation turns the notice orange but does not mark the new moment, so one marked moment does not mark every moment of the next 24 hours (task 3.3).
 - **Tips come from approved cards only.** The matcher selects scenario cards by the tapped tag and the words typed. A tag counts as one keyword group through `scenario_cards.match_tags` (a list of `behavior_tags` keys, added in task 3.3, imported from `library.json` like `match_keywords`). Proposed mapping, for Nishita to see before it ships: `distress_during_hygiene` to "A declined task", `wandering_or_exit_seeking` to "Wants to go out", `repeated_questions` to "Asks the same question again", `sleep_or_late_day_changes` to "Restless late in the day". Each tip shows its source, review date and an uncertainty statement. With no approved match, the screen says so and shows general safety information (R7.4). The intent in OD-4 is a "Help now" answer that is better than a web search because it uses only approved sources. It is informational. Every action is the caregiver's decision.
 - **The four checks.** They are our own list (`body`, `needs`, `surroundings`, `approach`) and are shown under the heading "Things to check" and saved as "Things I checked", with the helper line "Ideas that could help. Tick any that fit, or add your own." They are a prompt informed by expert consensus and are labeled untested (literature review V2, OD-21 gate). They are not DICE and are never called evidence-based, validated or effective. **A fixed step is always shown with the four checks:** "A new or sudden change means contacting the person's clinician." The step is a shared constant (wording approved by Nishita) and is not part of any rule that can be switched off. They support asking a clinician when the body check applies (S-3). They never produce a cause (R6.7).
 - **Danger guidance.** When a caregiver reports a physically dangerous situation, the content is limited to: keep a safe distance, remove hazards, call emergency services and tell them the person has dementia, and contact the clinician. It contains no restraint advice (R14.7) and no medication advice. It does not repeat the research statement that medication may come first for aggression that risks harm, because the product never makes or suggests medication decisions (S-4).
@@ -778,7 +778,7 @@ Each tile has a minimum entry count (proposed 3 entries in the period, OI-8). Be
 ### Theme, night view and info points (R17, OD-23, OD-24)
 **Tier (OD-35).** P0 builds every screen on these tokens from the first day, with the day palette and the info points. The night values, the three-way switch and the head boot script are added at a Dec 1 checkpoint if the screens are stable, and otherwise move to P1. The night view is not claimed as accessible or calming until it is tested with older caregivers (R-15).
 
-**Tokens.** Colors are CSS variables on `:root` (day) and `[data-theme="night"]` (night), mapped in the Tailwind configuration, so the layout is identical in both views. Palette: Soft lavender (OD-24). Contrast ratios below were recomputed on 2026-11-21: every text pair is at least 6.4 to 1 (AA needs 4.5 to 1).
+**Tokens.** Colors are CSS variables on `:root` (day) and `[data-theme="night"]` (night), mapped in the Tailwind configuration, so the layout is identical in both views. Palette: Soft lavender (OD-24). Contrast ratios below were recomputed on 2026-11-21: every text pair is at least 4.7 to 1 (AA needs 4.5 to 1). Palette change 2026-12-04: the yellowish brown became teal and red became clay orange; the night values below are proposals, to be checked when the night view is built.
 
 | Token | Day | Night | Use |
 |---|---|---|---|
@@ -788,10 +788,11 @@ Each tile has a minimum entry count (proposed 3 entries in the period, OI-8). Be
 | `muted` | `#5A5266` | `#B3ABC0` | Secondary text |
 | `primary` | `#5B4B8A` | `#BFB1EA` | Actions, links, focus ring |
 | `onprimary` | `#FFFFFF` | `#1E1738` | Text on `primary` |
-| `accent` | `#7A4A1F` | `#E6BE8A` | Warm label text |
-| `accentbg` | `#F7ECDD` | `#3A2F22` | Warm label tint |
-| `urgent` | `#A3231B` | `#F4ABA4` | Escalation notice only |
-| `urgentbg` | `#FDECEA` | `#3C2523` | Escalation notice tint |
+| `accent` | `#0B5F61` | `#8FD6D3` | Calm label text (teal) |
+| `accentbg` | `#E4F3F2` | `#143432` | Calm label tint |
+| `accentfill` | `#1F8A8C` | `#4FB5B3` | Graphics only: chart bars and rings (3 to 1 or more against the surfaces, not for text) |
+| `urgent` | `#B14A1B` | `#F4A97F` | Escalation notice and alerts (clay orange, never red) |
+| `urgentbg` | `#FDEBDD` | `#3A2417` | Escalation notice tint |
 | `border` (new, proposed) | `#857C93` | `#847C91` | Field outlines, card edges, icon buttons (3 to 1 or more) |
 
 - **Non-text contrast.** `border` is 3.3 to 4.3 to 1 against `bg`, `surface`, `accentbg` and `urgentbg` in both views. The focus ring reuses `primary` (6.8 to 8.7 to 1 against the surfaces). WCAG needs 3 to 1 for these (R17.2).

@@ -10,10 +10,11 @@ export const dayTokens = {
   muted: "#5A5266",
   primary: "#5B4B8A",
   onprimary: "#FFFFFF",
-  accent: "#7A4A1F",
-  accentbg: "#F7ECDD",
-  urgent: "#A3231B", // Escalation notice only (R17.4).
-  urgentbg: "#FDECEA",
+  accent: "#0B5F61", // Teal: calm labels and the safety notice at rest.
+  accentbg: "#E4F3F2",
+  accentfill: "#1F8A8C", // Teal for graphics only (chart bars, rings). Not for text.
+  urgent: "#B14A1B", // Clay orange: escalation notice and alerts, not red (R17.4).
+  urgentbg: "#FDEBDD",
   border: "#857C93",
 } as const;
 
@@ -38,9 +39,10 @@ export const allowedPairs: readonly AllowedPair[] = [
   ...text("ink", ["bg", "surface"]),
   ...text("muted", ["bg", "surface"]),
   ...text("primary", ["bg", "surface"]),
-  ...text("onprimary", ["primary"]),
+  ...text("onprimary", ["primary", "urgent"]),
   ...text("accent", ["accentbg", "surface"]),
   ...text("urgent", ["urgentbg", "surface"]),
+  ...ui("accentfill", ["bg", "surface", "accentbg"]),
   ...ui("border", ["bg", "surface", "accentbg", "urgentbg"]),
   // The focus ring reuses `primary`.
   ...ui("primary", ["bg", "surface", "accentbg", "urgentbg"]),

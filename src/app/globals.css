@@ -11,10 +11,13 @@
   --muted: #5a5266;
   --primary: #5b4b8a;
   --onprimary: #ffffff;
-  --accent: #7a4a1f;
-  --accentbg: #f7ecdd;
-  --urgent: #a3231b;
-  --urgentbg: #fdecea;
+  --accent: #0b5f61;
+  --accentbg: #e4f3f2;
+  /* A mid teal for graphics only (chart bars, rings, icons). It is below 4.5 to 1 as text. */
+  --accentfill: #1f8a8c;
+  /* Clay orange: urgent notices and alerts such as form errors (R17.4). It replaces red. */
+  --urgent: #b14a1b;
+  --urgentbg: #fdebdd;
   --border: #857c93;
 }
 /* A card fill: our surface color with a light purple tint. Text on it keeps 6.6 to 1 or more (primary) and 13 to 1 (ink). */
@@ -60,6 +63,7 @@
   --color-onprimary: var(--onprimary);
   --color-accent: var(--accent);
   --color-accentbg: var(--accentbg);
+  --color-accentfill: var(--accentfill);
   --color-urgent: var(--urgent);
   --color-urgentbg: var(--urgentbg);
   --color-border: var(--border);
@@ -136,7 +140,7 @@ input[type="checkbox"]:disabled {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
-/* The urgent safety notice in Log a moment pulses twice in about one second, once, and stays red
+/* The urgent safety notice in Log a moment pulses twice in about one second, once, and stays orange
    (R14.6, R17.2). Two pulses a second is under the three-flash limit (WCAG 2.3.1). Reduced motion
    removes it (rule below). */
 @keyframes notice-pulse {
