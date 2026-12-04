@@ -9,6 +9,7 @@ import { HandoffView } from "@/components/shift/HandoffView";
 import { ShiftNotice } from "@/components/shift/ShiftNotice";
 import { SubmittedFocus } from "@/components/shift/SubmittedFocus";
 import { HANDOFF_LABELS, SHIFT_LABELS } from "@/content/shift-labels";
+import { UI_LABELS } from "@/content/ui-labels";
 import { isUuid } from "@/server/member-api";
 import { loadHandoffForm } from "@/server/handoff-form";
 
@@ -21,10 +22,10 @@ export const dynamic = "force-dynamic";
 function Back() {
   return (
     <Link
-      href="/shift"
+      href="/today"
       className="inline-flex min-h-11 items-center self-start font-semibold text-primary underline"
     >
-      {HANDOFF_LABELS.backToShift}
+      {UI_LABELS.backToToday}
     </Link>
   );
 }
@@ -115,7 +116,9 @@ export default async function HandoffPage({
             <div className="card-surface">
               <AddToProfileForm
                 handoffId={data.handoff.id}
-                isHelper={data.role === "professional_helper"}
+                savesDirectly={
+                  data.role === "owner" || data.role === "family_caregiver"
+                }
               />
             </div>
           )}

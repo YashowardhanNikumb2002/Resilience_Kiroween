@@ -304,10 +304,53 @@
       }
     ]
   },
+  "_intake_note": "Step 1 of the intake (the four Essentials sections), loaded as already sent so the demo owner opens Today, not the setup (review on #113). Each answer is copied from the profile_fields above; nothing new about Hal. Step 2 is left open.",
+  "intake": [
+    {
+      "section": "identity_connection",
+      "answers": {
+        "preferred_name": "Hal",
+        "fields": {
+          "what_matters_to_me": "I like having a job to do. Please ask me, don't tell me. I drove a bus for 31 years and I like being on time.",
+          "relationships": "Ruth (wife, married 54 years), Maria (daughter), Noah (grandson).",
+          "languages": "English",
+          "past_work": "",
+          "interests": "Buses and old routes, old swing songs, his tomato plants, family photos, Western movies."
+        }
+      }
+    },
+    {
+      "section": "daily_support",
+      "answers": {
+        "fields": {
+          "daily_rhythm": "Up at 7:00 AM, bed at 9:00 PM. Garden before lunch. Rests after lunch.",
+          "meals": "Likes oatmeal at breakfast. Eats best when the plate is set in front of him and someone sits with him. Drinks more when handed a glass.",
+          "mobility": "Walks without a cane. Steadier with a hand near his elbow on uneven ground.",
+          "communication": "Speak on his right side. Face him. Short sentences, one thing at a time.",
+          "heat": "Gets tired and unwell faster in midday heat. Prefers outings before 10:00 AM or after 4:00 PM."
+        }
+      }
+    },
+    {
+      "section": "hearing_vision",
+      "answers": {
+        "fields": {
+          "hearing": "Hears less in his left ear. Hearing aids go in and out, often removed. Reading glasses."
+        }
+      }
+    },
+    {
+      "section": "stressful_situations",
+      "answers": {
+        "situations": [],
+        "other": "Noisy rooms. Being rushed. Being corrected about the date. Bath time when he is tired."
+      }
+    }
+  ],
   "schedule": {
-    "_note": "Seed v2, part 2 (task 3.11, OD-44). A fortnight of shifts around the day the demo is reset, from the usual caregivers in Nishita's persona pack v3 (section 8, availability): Denise 7:00 AM to 11:00 AM on weekdays, Maria covers weekend mornings (she fills any gaps), Ruth 11:00 AM to 7:00 PM and Noah 7:00 PM to 10:30 PM every day. Noah has no overnights. Each shift gets the tasks the persona pack gives that caregiver. Times are in the circle's time zone. The weekend rule is Kiro's, for Nishita to confirm.",
+    "_note": "Seed v2, part 2 (task 3.11, OD-44). A fortnight of shifts around the day the demo is reset, from the usual caregivers in Nishita's persona pack v3 (section 8, availability): Denise 7:00 AM to 11:00 AM on weekdays, Maria covers weekend mornings (she fills any gaps), Ruth 11:00 AM to 7:00 PM and Noah 7:00 PM to 10:30 PM every day. Noah has no overnights. Each shift gets the tasks the persona pack gives that caregiver. Times are in the circle's time zone. The weekend rule is Kiro's, for Nishita to confirm. Since 2026-12-02 (task 6.5, Kiro's proposal for Nishita to confirm): Maria also has a night shift, 10:30 PM to 7:00 AM every day, so a judge can start a shift at any hour, and the schedule runs 60 days after the reset so the demo still has shifts until Jan 29, 2027.",
     "days_before": 6,
-    "days_after": 7,
+    "days_after": 60,
     "shifts": [
       {
         "caregiver": "helper",
@@ -360,6 +403,14 @@
         "end": "22:30",
         "isodow": [1, 2, 3, 4, 5, 6, 7],
         "tasks": ["Bedtime routine"]
+      },
+      {
+        "caregiver": "owner",
+        "label": "Night",
+        "start": "22:30",
+        "end": "07:00",
+        "isodow": [1, 2, 3, 4, 5, 6, 7],
+        "tasks": ["Bedtime routine", "Wake up and wash up"]
       }
     ],
     "availability": [
@@ -392,5 +443,75 @@
         "limits": "Cannot do overnights."
       }
     ]
+  },
+  "demo_handoff": {
+    "_note": "Task 3.10, conflict 1 option A (Nishita, 2026-11-29): the persona pack's Ruth-to-Noah handoff (section 7), reshaped into the OD-44 form. reset_demo() writes it on Ruth's Day shift the day before the reset: the task entries and the two moments are the records the summary comes from, then a submitted handoff with Nishita's note (approved as drafted), initials RB, the walk added to the next shift and the bath not added, and the Add to profile note. 'Photos and favorite movies' is recorded as completed because the good moment happened over a photo; this, and the reason choices, are Kiro's reading of section 7, for Nishita to confirm.",
+    "day": -1,
+    "author": "caregiver_a",
+    "shift_label": "Day",
+    "signed_at": "18:55",
+    "initials": "RB",
+    "note": "Restless around 4:30, settled after tea and a song. It's cooler after 7, so a short walk then if he's up for it. Offer the bath again tomorrow before tea, with the TV off. Please check his hearing aid batteries.",
+    "entries": [
+      {
+        "task": "Lunch and water",
+        "status": "completed",
+        "support_level": "visual_cue_or_setup"
+      },
+      {
+        "task": "Walk, 15 minutes",
+        "status": "postponed",
+        "not_done_choices": ["other"],
+        "context_note": "Hot afternoon."
+      },
+      {
+        "task": "Bath or wash up",
+        "status": "declined",
+        "not_done_choices": ["tired", "too_noisy"]
+      },
+      {
+        "task": "Dinner",
+        "status": "completed",
+        "support_level": "visual_cue_or_setup"
+      },
+      {
+        "task": "Photos and favorite movies",
+        "status": "completed",
+        "support_level": "independent"
+      }
+    ],
+    "carry": {
+      "Walk, 15 minutes": "add",
+      "Bath or wash up": "dont_add"
+    },
+    "moments": [
+      {
+        "tag": "distress_during_hygiene",
+        "at": "16:35",
+        "antecedent": "Ruth said it was bath time. The TV was loud and he had just woken from a nap.",
+        "behavior": "Said \"not now\" and shook his head at the bathroom door.",
+        "consequence": "Ruth turned off the TV and offered tea first. He said \"after my tea,\" then said no again later.",
+        "outcome": "about_the_same",
+        "checks": [
+          {
+            "area": "body",
+            "item_key": "tired"
+          },
+          {
+            "area": "surroundings",
+            "item_key": "too_noisy"
+          }
+        ]
+      },
+      {
+        "tag": "felt_close",
+        "at": "18:10",
+        "behavior": "Told Ruth the whole route of his old bus while looking at a photo of it."
+      }
+    ],
+    "profile_note": {
+      "group": "daily_support",
+      "text": "Bath goes better with the TV off and tea first."
+    }
   }
 }

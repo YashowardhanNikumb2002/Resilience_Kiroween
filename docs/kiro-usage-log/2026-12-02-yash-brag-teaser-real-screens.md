@@ -1,0 +1,6 @@
+### 2026-12-02 · Yash · Built the brag teaser, then reworked it into an animated teaser
+
+- Asked Kiro to make the `/brag` teaser once Log a moment (3.3) and the handoff rework (3.10) were merged. Kiro followed the `/brag-slim` method by hand (not installed as a Kiro skill). The first version was a 23-second walkthrough of real screens at 360 px on the local Supabase stack.
+- Yash said a teaser should not give the whole design away. Kiro rebuilt it as a 24-second animated piece: the pain point (scattered notes and texts that scatter off screen), the wordmark, then three differences shown as small cropped pieces of the real UI (Hal's profile quote, a Suggestion card with its source line, a walk item moving from Ruth's lane to Noah's). Soundtrack synthesized, no third-party audio.
+- Kiro found the local stack runs on a second Docker profile (`colima-resilience`). Another dev server held the repo's `.next` lock, so Kiro ran the app from a temporary git worktree with webpack and removed the worktree after. It checked the target was 127.0.0.1 before every `demo:reset`.
+- Not done: Nishita has not approved the on-screen words or the share copy, and the team has not decided whether the source name (Alzheimer's Association, as text) may appear. The video files stay outside the repo.

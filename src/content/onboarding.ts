@@ -1,4 +1,3 @@
-import type { NavIcon } from "@/content/ui-labels";
 import type { OnboardingPartKey } from "@/content/ui-labels";
 
 /**
@@ -8,9 +7,12 @@ import type { OnboardingPartKey } from "@/content/ui-labels";
  *
  * Wording status:
  * - `STAGE_ONE_INTRO` is approved by Nishita (2026-11-26).
- * - Section texts are not written yet. Nishita adds them in `ONBOARDING_SECTION_TEXT`; until then
- *   each section shows `ONBOARDING_SECTION_PLACEHOLDER`.
- * - Stage titles and the tour cards are drafts from the decision record. Nishita approves them.
+ * - The texts of Understand change and Support a choice are approved by Nishita (2026-11-28,
+ *   `docs/decisions/blockers-answers-2026-11-28.md`). Notice context and Coordinate care are not
+ *   written yet (Nishita asked for them in small chunks, still open), so they show
+ *   `ONBOARDING_SECTION_PLACEHOLDER`.
+ * - Stage titles are approved. The tour is a draft again since 2026-11-29: it now explains the
+ *   bar at the bottom (see ONBOARDING_TOUR).
  *
  * Budget (Yash, R1.5): about 1,000 words in all at 200 words a minute. The intro and the tour use
  * about 150, which leaves about 200 words for each section.
@@ -49,43 +51,77 @@ export const STAGE_ONE_INTRO =
  */
 export const ONBOARDING_SECTION_TEXT: Partial<
   Record<OnboardingPartKey, readonly string[]>
-> = {};
+> = {
+  // Approved by Nishita on 2026-11-28. One line for each paragraph. The last sentence is her
+  // wording of 2026-11-30 (docs/decisions/blockers-pack-2-answers-2026-11-30.md).
+  understand_change: [
+    "Alzheimer's changes the brain over time. It can affect memory, words, daily routines, judgment and feelings. The person may ask the same question again, lose track of time, or find a familiar task hard. Some days are better than others, and for some people late afternoon and evening are harder.",
+    "These changes are part of the condition. They are not the person being difficult, and they are not something you did wrong.",
+    "Much stays: their likes, their history, their humor, and the need to feel safe, useful and respected. Feelings often last longer than the memory of what happened.",
+    "A slow change over weeks is worth writing down and sharing with the care team. A sudden change is different. If a change is sudden, such as new confusion, a fall, or a big change from their usual self, contact their clinician right away.",
+  ],
+  // Approved by Nishita on 2026-11-28. One line for each paragraph.
+  support_a_choice: [
+    "People living with dementia still want a say in their day. Small choices keep that alive.",
+    'Offer two simple options: "Tea or juice?" "Now or after lunch?"',
+    "Give one step at a time, in short words.",
+    "Wait. It can take longer to understand and answer.",
+    "Ask before you help, especially with bathing, dressing or touch.",
+    'If they say "not now", that is an answer. Try again later, or a different way.',
+    'Try not to argue or correct them when it does not matter. If they say it is 1985, you do not need to win the point. Answer the feeling: "You sound worried. I\'m here."',
+    "Always be truthful. You can choose what to talk about, but never trick, threaten or rush them.",
+  ],
+};
 
 export const ONBOARDING_SECTION_PLACEHOLDER =
   "The text for this section is being written.";
 
-/** Tour of the app on step 2, as annotated cards (form A). Pictures and words only: nothing here saves a record. Drafts. */
+/**
+ * The quick tour on step 2 (2026-11-29, Suchith): one card for each item of the bar at the bottom,
+ * in the order of NAV_ITEMS, keyed by its address. Pictures and words only: nothing here is a
+ * link or saves a record. Draft wording for Nishita, about 210 words, over the budget above (Nishita to choose what to cut). The Today card ends with her approved Handoff line (2026-11-29) and the Log a moment card is her wording; the other cards are still drafts. The Tasks card's last sentence is her wording of 2026-11-30.
+ *
+ * This replaced the four earlier tour cards ("Today", "A hard moment?", "Handoff" and "Little i
+ * buttons"). "Handoff" and "Little i buttons" were approved by Nishita on 2026-11-28, so the
+ * replacement needs her approval; the earlier texts are in git history and in
+ * docs/decisions/nishita-answers-in-one-place.md. The "replay this tour" line now sits on More.
+ */
 export const ONBOARDING_TOUR = {
   heading: "A quick tour",
-  cards: [
-    {
-      icon: "tasks",
+  intro:
+    "The bar at the bottom of every screen takes you around the app. Here is what each part is for.",
+  items: {
+    // #159 folded the Shift tab into Today, so the Shift card's text moved here (Yash with Kiro,
+    // 2026-12-02, on #113). The last sentence is Nishita's approved Handoff line of 2026-11-29, as
+    // written. The card as a whole is a draft: Nishita decides the final Today card.
+    "/today": {
       title: "Today",
-      // Corrected wording from the safety review on #51 (support level only for tasks that were done). Draft.
-      text: "Tap a task. Choose what happened. If it was done, choose how much help it took. Support level is not a grade.",
+      text: "Your starting point. Start your shift here and read what the last caregiver left for you. At the end of a shift, the handoff shows what you recorded. Choose which unfinished tasks go to the next caregiver, add a note if you like, and sign with your initials.",
     },
-    {
-      icon: "suggestion",
-      // Nishita's wording (2026-11-29, section 5), with her 2026-12-02 fix: ideas show only for a hard moment.
-      title: "Log a moment: good or hard",
-      text: 'Tap "Log a moment" to save the moment. For a hard moment, it shows ideas from approved sources. Logged moments will be saved and you can add details to finish the note later.',
+    "/tasks": {
+      title: "Tasks",
+      text: "Today's plan in the morning, afternoon and evening. Tap a task and choose what happened. If it was done, choose how much help it took. Support level is not used as grading.",
     },
-    {
-      icon: "schedule",
-      title: "Handoff",
-      text: "At the end of a shift, write what happened. The next caregiver sees it first, with anything left to do.",
+    // Task 3.11 added the Schedule tab (#139). Draft, for Nishita.
+    "/schedule": {
+      title: "Schedule",
+      text: 'The week\'s shifts by day, and who works each one. Your own shifts are marked "Your shift". The owner makes the schedule.',
     },
-    {
-      icon: "info",
-      title: "Little i buttons",
-      text: "Tap an i anywhere to see what a screen is for. You can replay this tour from the menu.",
+    // The tab is "Trends" since OD-45 (#141). The address stays /progress.
+    "/progress": {
+      title: "Trends",
+      text: "What caregivers recorded over the past days and weeks. It describes what was recorded. It does not diagnose or explain why something changed.",
     },
-  ],
-} as const satisfies {
-  heading: string;
-  cards: readonly {
-    icon: NavIcon | "suggestion" | "info";
-    title: string;
-    text: string;
-  }[];
-};
+    "/more": {
+      title: "More",
+      text: "The person's profile, items from the care team, your availability and settings. You can replay this tour from here.",
+    },
+  },
+  // Log a moment is a button above the bar, not a bar item, so it has its own card (shown after
+  // the five bar cards, with the `suggestion` icon). Nishita's wording of 2026-11-29, with her
+  // changes of 2026-11-30 ("For a hard moment") and 2026-12-02 (ideas show only for a hard moment).
+  logAMoment: {
+    title: "Log a moment: good or hard",
+    text: 'Tap "Log a moment" to save the moment. For a hard moment, it shows ideas from approved sources. Logged moments will be saved and you can add details to finish the note later.',
+  },
+} as const;

@@ -12,7 +12,6 @@ export const BRAND_WORDMARK = "Resilience";
 export const NAV_ITEMS = [
   { href: "/today", label: "Today", icon: "today" },
   { href: "/tasks", label: "Tasks", icon: "tasks" },
-  { href: "/shift", label: "Shift", icon: "shift" },
   // Task 3.11 (R19.1, OD-44): the Schedule tab. "Schedule" approved by Nishita on 2026-11-29.
   { href: "/schedule", label: "Schedule", icon: "schedule" },
   // OD-45: the tab is "Trends"; the route stays /progress.
@@ -244,6 +243,8 @@ export const ONBOARDING_LABELS = {
   partDone: "Done",
   partNotDone: "Not done yet",
   openPart: "Open",
+  // Draft wording, Nishita approves.
+  lockedStep: "Finish the step above first.",
   continueToStep2: "Continue to step 2",
   nextStep: "Next step",
   finish: "Finish",

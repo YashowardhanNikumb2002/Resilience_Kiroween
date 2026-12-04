@@ -70,6 +70,7 @@ export const SHIFT_LABELS = {
   tasksHeading: "Tasks",
   // Nishita, 2026-11-30 (blockers pack 2) and 2026-12-02 (docs/decisions/nishita-answers-2026-12-02.md).
   writeHandoff: "End of shift: review and sign the handoff",
+  // Nishita, 2026-12-02 (replaces #130, section A): the carried-over task buttons and the reason box.
   markDone: "Mark as done",
   closeWithReason: "Close without completing task",
   closeReasonLabel: "Reason",
@@ -131,7 +132,6 @@ export const HANDOFF_LABELS = {
     "We filled this in from what was recorded this shift. Change anything that is not right.",
   noShift:
     "There is no shift to hand off right now. You can write a handoff from two hours before your shift starts until 12 hours after it ends.",
-  backToShift: "Back to Shift",
   coverage: "Coverage",
   coverageWho: "Who covered this shift",
   coverageDate: "Date",
@@ -190,6 +190,7 @@ export const HANDOFF_LABELS = {
   copied: "Your notes were added to the handoff.",
   submittedTitle: "Handoff submitted",
   submittedAt: (time: string) => `Submitted at ${time}`,
+  // Nishita, 2026-11-30 (#130): the same words here and in SHIFT_HANDOFF_SUBMITTED.
   otherSubmitted:
     "A handoff for this shift was already submitted. You can add your notes to it as an extra note.",
   leftoverDraft:
@@ -202,11 +203,12 @@ export const HANDOFF_LABELS = {
     `This note is ${length} characters. One note can hold ${max}. Shorten it or split it into two notes. Nothing was cut.`,
   addendumSaved: "Note added.",
   profileHeading: "Add to the profile",
-  // Nishita, 2026-12-02: one text for a professional helper (the note waits for approval) and one
-  // for an owner or family caregiver (the note is saved straight away). Both keep the medication line.
-  profileHelpHelper:
+  // Nishita, 2026-12-02 (replaces #130, check 6): one help text for a professional helper, whose
+  // note waits for approval, and one for an owner or family caregiver, whose note is saved at once.
+  // Both keep the medication sentence.
+  profileHelp:
     "Information about the person you are providing care for, such as what helps or what to avoid. If anything has changed or needs to be updated, you can add it here and it will be sent for approval. Medication information belongs in Care instructions, entered from the care team.",
-  profileHelpMember:
+  profileHelpDirect:
     "Information about the person you are providing care for, such as what helps or what to avoid. If anything has changed or needs to be updated, you can add it here and it is added to the profile right away. Medication information belongs in Care instructions, entered from the care team.",
   profileGroup: "Part of the profile",
   profileText: "Note",
@@ -246,6 +248,7 @@ export const SHIFT_ERRORS = {
   // Dots, spaces and hyphens are removed first, so "J.R." signs as "JR".
   INITIALS_FORMAT: "Use 1 to 4 letters from A to Z, for example RB.",
   CARRY_CHOICE_REQUIRED: "Choose what to do with each unfinished task.",
+  // Nishita, 2026-11-30 (#130): the same words as HANDOFF_LABELS.otherSubmitted.
   SHIFT_HANDOFF_SUBMITTED:
     "A handoff for this shift was already submitted. You can add your notes to it as an extra note.",
   HANDOFF_SUBMITTED:

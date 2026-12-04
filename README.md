@@ -2,7 +2,7 @@
 
 An evidence-informed, person-centered support platform for people living with Alzheimer's disease and the family members and professionals who care for them. Built for the [Kiroween 2026](https://kiroween.devpost.com/) hackathon.
 
-> **Status: requirements stage.** There is no application code yet. The requirements spec is drafted and under team review.
+> **Status (December 2, 2026): building the P0 demo.** Requirements, design and the task plan are written, and the app is in progress. The demo runs at <https://resilience-kiroween.netlify.app> with fictional data. It is updated only at checkpoints, so it can be behind `main`.
 >
 > **Fictional data only.** This project is a hackathon prototype. It is not a diagnostic tool, not medical advice, and not a clinically validated product. It never diagnoses, and it never changes medications or care instructions.
 
@@ -13,9 +13,10 @@ A mobile-friendly web app built for family caregivers. It is designed to help th
 - Short caregiver onboarding in plain language
 - Individual profile with preferences, strengths, routines and support needs
 - Daily tasks with a status (completed, declined, postponed and so on) recorded separately from the level of support needed
-- Shift handoffs that the next caregiver must acknowledge
-- ABC (Antecedent, Behavior, Consequence) observations in non-judgmental language
-- Guidance with cited sources and honest uncertainty, drawn from a reviewed knowledge library
+- A Schedule tab with each caregiver's shifts, set up by the owner (the primary caregiver)
+- Shift handoffs: the caregiver signs the shift, chooses which unfinished tasks carry over, and leaves notes for whoever is next
+- "Log a moment": one button on every screen to save a hard moment or a good one, in non-judgmental language, with details added later
+- Tips beside a logged moment, with cited sources and honest uncertainty, drawn only from a reviewed knowledge library. A safety notice is always shown above them.
 - A progress overview built around comfort, participation and continuity, not clinical scores
 
 Forum, wearable data and doctor-visit notes are later-phase or preview features. See the requirements for exact priorities (P0, P1, P2).
@@ -24,12 +25,16 @@ Forum, wearable data and doctor-visit notes are later-phase or preview features.
 
 | Document | Purpose |
 |---|---|
-| [`docs/research/Project_Resilience_Expanded_RD_Case_Study_v2.md`](docs/research/Project_Resilience_Expanded_RD_Case_Study_v2.md) | The approved R&D case study by Nishita Amle. Source of truth for product intent. Converted from the original `.docx` on the `docs` branch, then revised by Nishita after the November 2026 team decisions. |
+| R&D case study (private) | The approved R&D case study by Nishita Amle, the source of truth for product intent. It holds personal details, so it stays in the team's private repository and is not published here. |
 | [`docs/research/literature-review-brief.md`](docs/research/literature-review-brief.md) | Brief for Suchith's independent literature review: starting sources, questions to answer, what to deliver. |
-| [`docs/strategy/judging-alignment.md`](docs/strategy/judging-alignment.md) | How our tools and Kiro features map to the hackathon judging criteria, and the bonus prizes. |
+| [`docs/research/`](docs/research/) | The literature review answers, the feature evidence register, the four-checks evidence map and the comparative analysis. |
 | [`docs/review/palette-mockups.html`](docs/review/palette-mockups.html) | Six color palettes in day and night views (decision OD-24). Option D, Soft lavender, was chosen. Open in a browser. |
 | [`docs/legal/README.md`](docs/legal/README.md) | Checklist for protecting the project (license, notices, team agreement, what stays private). Drafts only, not legal advice. |
 | [`.kiro/specs/mvp-requirements/requirements.md`](.kiro/specs/mvp-requirements/requirements.md) | MVP requirements: roles, user stories with acceptance criteria, safety and privacy rules, hackathon constraints, decisions log and traceability to the case study. |
+| [`.kiro/specs/mvp-requirements/design.md`](.kiro/specs/mvp-requirements/design.md) | Architecture, data model, security rules, screens and correctness properties. |
+| [`.kiro/specs/mvp-requirements/tasks.md`](.kiro/specs/mvp-requirements/tasks.md) | The implementation plan: tasks, owners, due dates and the cut order if time runs short. |
+| [`docs/decisions/`](docs/decisions/) | Decision records (OD-*) and Nishita's answers on wording and workflow, for example OD-44 on how the caregivers' work fits together. |
+| [`docs/kiro-usage-log.md`](docs/kiro-usage-log.md) and [`docs/kiro-usage-log/`](docs/kiro-usage-log/) | How we used Kiro, one dated entry per file, with a coverage checklist (hackathon requirement HC-7). |
 
 ## Team
 
@@ -71,15 +76,24 @@ Decision OD-37.
 
 ## How we work with Kiro
 
-The project follows a requirements-first workflow in Kiro: spec, then design, then tasks, then implementation. Specs live in `.kiro/specs/`. Steering files, hooks and other Kiro configuration will also live under `.kiro/`. The `.kiro` directory is intentionally committed.
+The project follows a requirements-first workflow in Kiro: spec, then design, then tasks, then implementation. The `.kiro` directory is intentionally committed.
+
+| Path | What it does |
+|---|---|
+| `.kiro/specs/mvp-requirements/` | The spec: requirements, design and tasks |
+| `.kiro/steering/` | Rules Kiro follows on every task: product safety, terminology and copy, tech stack and workflow, the usage log, and Nishita's open items |
+| `.kiro/hooks/` | `commit-guard` (scans changes before Kiro commits, see below) and `usage-log-reminder` (when Kiro finishes a turn without a usage-log entry, it is asked to add one) |
+| `.kiro/agents/` | `safety-reviewer`, a read-only agent that checks user-facing text against the safety and wording rules |
+| `.kiro/settings/mcp.json` | The optional read-only Supabase MCP server for the local database (see below) |
+
+Every use of Kiro that changed an outcome, and every Kiro feature that did not help, is recorded in the usage log (`docs/kiro-usage-log/`).
 
 ## Roadmap
 
-1. Requirements review and open decisions (in progress)
-2. Steering files for safety rules, terminology and stack
-3. `design.md`: architecture, data model, authorization, tech stack evaluation
-4. `tasks.md` and implementation, starting with the P0 end-to-end demo
-5. Deployed demo with synthetic data, demo video and submission
+1. Requirements, design and task plan (done, revised as decisions come in)
+2. Steering files for safety rules, terminology and stack (done)
+3. P0 end-to-end demo (in progress, see `tasks.md`)
+4. Demo video and submission
 
 Submission deadline: **December 4, 2026, 2:00 PM PT**.
 
@@ -139,10 +153,11 @@ supabase test db --remote                  # the same database checks as CI, on 
 
 ## Checks that run on every pull request
 
-GitHub Actions (`.github/workflows/ci.yml`) runs two jobs on every pull request and every push to `main`:
+GitHub Actions (`.github/workflows/ci.yml`) runs three jobs on every pull request and every push to `main`:
 
-- **Checks:** lint, type check, format check, unit tests, the standard-text check, the banned-wording scan, the dependency-license scan, and the build.
+- **Checks:** lint, type check, format check, the check that nothing in `.kiro` is ignored, unit tests, the standard-text check, the usage-log format check, the banned-wording scan, the dependency-license scan, and the build.
 - **Secret scan:** gitleaks over the whole git history, with our own rules for Supabase keys and demo passwords (`.gitleaks.toml`).
+- **Database:** starts a local Supabase in the runner and runs `npm run db:test` and `npm run db:test:rls`.
 
 Run the same checks on your computer before you push:
 
@@ -156,13 +171,13 @@ Good to know:
 
 - **A red check is a stop sign.** This repository is private on a free GitHub plan, so GitHub cannot force checks to pass before a merge. Please wait for green.
 - **Banned wording.** `npm run scan:wording` reads text people can read (strings and JSX text in `src/`, and files in `content/` and `seed/`) and fails on wording our safety rules forbid. If a use is deliberate, add a comment `wording-ok: <reason>` on that line or the line above, and explain it in the pull request.
-- **Licenses.** `npm run scan:licenses` reads `package-lock.json`. The policy in `scripts/license-policy.json` is a draft until the project license is decided (OD-18). It lists, but does not fail, weak-copyleft packages that need a person to look.
-- **Unit tests.** `npm test` runs Vitest. Database security tests run separately with `npm run db:test` and `npm run db:test:rls`, and in the CI "Database" job.
+- **Licenses.** `npm run scan:licenses` reads `package-lock.json`. The policy in `scripts/license-policy.json` is still a draft: the project license is decided (OD-18), but the policy has not yet been reviewed against `AGPL-3.0-only` (task 6.6). It lists, but does not fail, weak-copyleft packages that need a person to look.
+- **Unit tests.** `npm test` runs Vitest. Database security tests run separately with `npm run db:test` and `npm run db:test:rls`, and in the CI Database job.
 
 ### Safeguards on your computer
 
-- **Git pre-commit hook.** `npm install` points this clone at `.githooks/pre-commit` (`npm run hooks:install` does it by hand). This sets `core.hooksPath` for this repository and replaces any hooks path you had set for it. **Install gitleaks** (`brew install gitleaks`): without it the hook only warns, and 8 of the 19 hook tests are skipped while `npm test` still shows green. CI always has it. Before every commit it blocks environment files (`.env.local` and the like), a `.gitignore` rule that hides `.kiro`, secrets (cloud keys, Supabase keys, demo passwords), and real-looking personal data in `src/`, `seed/` and `content/` (real email addresses, US phone numbers, social security numbers). Use fictional values: an `example.com` email, a `555-01xx` phone number.
-- **It needs gitleaks.** Install it once with `brew install gitleaks`. Without it the hook warns and lets the commit through, and CI still scans every pull request.
+- **Git pre-commit hook.** `npm install` points this clone at `.githooks/pre-commit` (`npm run hooks:install` does it by hand). This sets `core.hooksPath` for this repository and replaces any hooks path you had set for it. Before every commit it blocks environment files (`.env.local` and the like), a `.gitignore` rule that hides `.kiro`, secrets (cloud keys, Supabase keys, demo passwords), and real-looking personal data in `src/`, `seed/` and `content/` (real email addresses, US phone numbers, social security numbers). Use fictional values: an `example.com` email, a `555-01xx` phone number.
+- **It needs gitleaks.** Install it once with `brew install gitleaks`. Without it the hook warns and lets the commit through, and the gitleaks-based hook tests are skipped while `npm test` still shows green. CI always has gitleaks and scans every pull request.
 - **Kiro commit guard.** `.kiro/hooks/commit-guard.json` stops the Kiro agent from running a commit with the no-verify flag (or `-n`), and scans the uncommitted changes before the commit runs. Hooks run shell scripts on your computer, so review any change to files in `.kiro/hooks/`.
 - **Not a wall.** The guard only recognises a commit command that starts a command, and a person can still bypass it on purpose. CI is the backstop.
 
@@ -174,7 +189,7 @@ Good to know:
 
 ## License
 
-The code is licensed under the GNU Affero General Public License v3.0 only (`AGPL-3.0-only`), decided on 2026-11-29 (OD-18). If you run a modified version as a service that other people use over a network, you must offer those users the source of your version under the same license. The `LICENSE` file and the file headers are added when the repository is published (task 6.6). The wording is drafted in [`docs/legal/notices.md`](docs/legal/notices.md).
+The code is licensed under the GNU Affero General Public License v3.0 only (`AGPL-3.0-only`), decided on 2026-11-29 (OD-18). If you run a modified version as a service that other people use over a network, you must offer those users the source of your version under the same license. The full license text is in [`LICENSE`](LICENSE).
 
 - The knowledge-library entries the demo uses are public under the same license. Each source links to a publisher, and the publisher's own text and terms are not covered by our license.
 - "Project Resilience" is a project name. The license does not grant any right to the name or a logo.

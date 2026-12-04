@@ -15,11 +15,11 @@ import { usePostShift } from "./postShift";
  */
 export function AddToProfileForm({
   handoffId,
-  isHelper,
+  savesDirectly,
 }: {
   handoffId: string;
-  /** A professional helper's note waits for approval, so the help text says so (Nishita, 2026-12-02). */
-  isHelper: boolean;
+  /** An owner or family caregiver: the note goes straight into the profile (R3, #130). */
+  savesDirectly: boolean;
 }) {
   const router = useRouter();
   const postShift = usePostShift();
@@ -60,9 +60,9 @@ export function AddToProfileForm({
         {HANDOFF_LABELS.profileHeading}
       </h2>
       <p className="text-muted">
-        {isHelper
-          ? HANDOFF_LABELS.profileHelpHelper
-          : HANDOFF_LABELS.profileHelpMember}
+        {savesDirectly
+          ? HANDOFF_LABELS.profileHelpDirect
+          : HANDOFF_LABELS.profileHelp}
       </p>
       <label htmlFor={`profile-group-${handoffId}`} className="font-medium">
         {HANDOFF_LABELS.profileGroup}
