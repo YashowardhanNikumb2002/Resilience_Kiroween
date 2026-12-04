@@ -30,7 +30,7 @@ Insights come from layers, not from an AI reading every row. Code shapes the dat
 | `docs/kiro-usage-log/2026-12-03-suchith-trends-baseline-detectors-draft.md` | Usage-log entry. Add your own entry for your part. |
 | `.kiro/specs/trends-ai-theme-analysis/requirements.md` | A separate, earlier draft about themes in note text (embeddings and clustering). It needs OD-46 option B, which is still open. It is not part of this work. |
 
-Checked: eslint, `tsc` (no errors in `src/server`) and 289 tests in `src/server` pass, and `npm run check` was run (result in the pull request). Not checked: a run against a real database (the demo seed has one recorded day), and a live model call with patterns.
+Checked: eslint, `tsc` (no errors in `src/server`) and 289 tests in `src/server` pass, and `npm run check` was run (result in the pull request). Not checked: a run against a real database (the demo seed has one recorded day). A live model check was done (see "Live check" below).
 
 ## How `detect.ts` works
 
@@ -87,3 +87,14 @@ Read `docs/decisions/trends-baseline-and-detectors-draft.md`, then `src/server/t
 - **Drop codes:** a dropped pattern text is logged as `aiItem: pattern` with the codes `unknown_pattern`, `not_about_pattern`, `wrong_direction` or the usual text-rule codes. Codes and section only, never text.
 - **Pre-existing flaky test, not caused by this work:** `validate.property.test.ts`, "any fault is caught: ...", fails on a random seed about 1 run in 6 to 10. Seed 1323377994 fails the same way on the original `validate.ts`, so this work did not cause it. Counterexample: a task with no part of the day, three carried-over items and a `duplicate_item` fault. It can fail `npm run check` at random. Someone should look at it.
 - **History seed for a database run: not done.** It would write fake entries into the demo circle, which Nishita's persona pack feeds, so ask her first. A script that adds history only to a local database, and never to the demo host, would avoid that.
+
+## Live check (2026-12-03, Suchith's OpenAI key, generated fictional facts only)
+
+Four runs through the real model (`gpt-6-luna`, about 8,000 tokens in and 1,500 out per call, a fraction of a cent each). What they found:
+
+- **Ranking was wrong, now fixed.** Two unusual days (83 and 43 points) pushed a broad afternoon pattern out of the cap, because one day has few rows and so a large difference in points. Patterns are now kept by strength of evidence (smallest p-value), then size (`mergeCodeFoundPatterns`, with a regression test).
+- **The model broke two rules in its first pattern sentences:** no hedge word, and two numbers in one sentence ("59% ... compared with 23%"). Both are caught by `checkPatternText`. Fixes: the prompt now says to always use may, might, seems or seen together and that "7 of 10" counts as two numbers, with two example sentences; and a failed pattern sentence now gets one repair attempt (`pattern_text` in `repair.ts`), also when the four sections passed.
+- **An example sentence of mine was itself invalid** ("about half of them": the validator bans "them"). Caught by running the examples through the validator before relying on them.
+- **With no recorded moments in the facts, the whole screen failed every time** (the model wrote "steadier" and "less settled", which need a recorded tag), so no patterns showed. That is the existing all-or-nothing rule, not this work. Real entries have tags.
+- **With moments recorded, 3 of 3 runs showed the AI screen after one repair call, with both code-found patterns shown** (an afternoon change and an unusual Monday), before the AI's own pattern, as designed. The summary failed its first check in all 3 runs ("better" or a similar ranking word), and the repair fixed it. That costs a second call on every uncached visit. It is a prompt problem for the summary section, not for patterns.
+- **Not checked:** a different model, real caregiver entries, and the display of these patterns in #15's `PatternList`.

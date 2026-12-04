@@ -211,9 +211,7 @@ export async function weekSummarySections(input: {
   let validation = check(first.output, "first");
 
   // The one repair call: only when the first answer is not complete, and only the failed parts.
-  const plan = validation.complete
-    ? null
-    : repairPlan(validation, first.output, request);
+  const plan = repairPlan(validation, first.output, request);
   if (plan) {
     const left = model.timeoutMs - (now() - started);
     if (left <= 0) log("repair_no_time");

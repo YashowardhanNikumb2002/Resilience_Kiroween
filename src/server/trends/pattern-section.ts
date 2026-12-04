@@ -8,6 +8,11 @@ import type { UnusualDay } from "./unusual-day";
  * R8.34 and R8.39, `docs/decisions/trends-baseline-and-detectors-draft.md`). Proposal for Yash and
  * Nishita: none of this is approved, and it holds no wording.
  *
+ * Which patterns survive the cap: the ones with the strongest evidence (smallest p-value), then the
+ * largest difference. A single day has few task rows, so its difference in points is large by
+ * chance alone; ranking by points let two unusual days push out a broad pattern in a live check
+ * (2026-12-03).
+ *
  * Section rule (R8.27: a pattern shows only where it fits, so a positive pattern cannot push out
  * one about a real change):
  * - more tasks not done than before ("rise")  -> "What might need a change" (`needsChange`)
@@ -62,7 +67,12 @@ export function mergeCodeFoundPatterns(
     if (!seen || Math.abs(p.pointsDifference) > Math.abs(seen.pointsDifference))
       best.set(key, p);
   }
-  return capPerSection([...best.values()], sectionOfPattern, perSection).map(
-    (pattern) => ({ section: sectionOfPattern(pattern), pattern }),
-  );
+  return capPerSection(
+    [...best.values()],
+    sectionOfPattern,
+    perSection,
+    (a, b) =>
+      a.pValue - b.pValue ||
+      Math.abs(b.pointsDifference) - Math.abs(a.pointsDifference),
+  ).map((pattern) => ({ section: sectionOfPattern(pattern), pattern }));
 }

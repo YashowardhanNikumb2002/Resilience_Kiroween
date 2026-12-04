@@ -185,14 +185,15 @@ export function capPerSection<T extends { pointsDifference: number }>(
   patterns: T[],
   sectionOf: (pattern: T) => string,
   perSection = 2,
+  /** The order to keep in. Default: largest difference first. */
+  order: (a: T, b: T) => number = (a, b) =>
+    Math.abs(b.pointsDifference) - Math.abs(a.pointsDifference),
 ): T[] {
   const count = new Map<string, number>();
-  return [...patterns]
-    .sort((a, b) => Math.abs(b.pointsDifference) - Math.abs(a.pointsDifference))
-    .filter((p) => {
-      const s = sectionOf(p);
-      const n = count.get(s) ?? 0;
-      count.set(s, n + 1);
-      return n < perSection;
-    });
+  return [...patterns].sort(order).filter((p) => {
+    const s = sectionOf(p);
+    const n = count.get(s) ?? 0;
+    count.set(s, n + 1);
+    return n < perSection;
+  });
 }

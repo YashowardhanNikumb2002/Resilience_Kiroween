@@ -137,3 +137,30 @@ describe("mergeCodeFoundPatterns with an unusual day", () => {
     expect(out[0].pattern.pointsDifference).toBe(55);
   });
 });
+
+describe("which patterns survive the cap", () => {
+  const day = (d: string, pointsDifference: number) => ({
+    day: d,
+    weekday: 3,
+    rows: 10,
+    notDone: 8,
+    percent: 80,
+    typicalPercent: 15,
+    pointsDifference,
+    zScore: 4,
+    pValue: 0.00001,
+    entryIds: [`u-${d}`],
+  });
+  it("keeps a broad pattern with strong evidence over single days with larger point differences", () => {
+    // From a live check: two unusual days (83 and 43 points) pushed out an afternoon pattern.
+    const broad = { ...diff("timeGroup", "afternoon", 28), pValue: 1e-9 };
+    const out = mergeCodeFoundPatterns([broad], [], 2, [
+      day("2026-12-02", 83),
+      day("2026-12-03", 43),
+    ]);
+    const kept = out.filter((o) => o.section === "needsChange");
+    expect(kept).toHaveLength(2);
+    expect(kept[0].pattern.kind).toBe("groupDifference");
+    expect(kept[1].pattern.pointsDifference).toBe(83);
+  });
+});

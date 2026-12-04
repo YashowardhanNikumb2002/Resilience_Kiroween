@@ -5,6 +5,9 @@
 import { describe, expect, it } from "vitest";
 import { buildLogLine } from "@/server/safe-log";
 import { trendDrops } from "./drops";
+import type { GuidanceModel } from "@/server/guidance/model";
+import type { WeekSummaryFacts } from "./request";
+import { weekSummarySections } from "./week-summary";
 import { buildCodePatternRefs, type CodePatternRef } from "./code-patterns";
 import type { GroupDifference } from "./detect";
 import type { ChangePoint } from "./change-point";
@@ -460,5 +463,101 @@ describe("an unusual day in the AI wording step", () => {
         new Set(),
       ),
     ).toBe("not_about_pattern");
+  });
+});
+
+describe("repairing a failed sentence for a code-found pattern", () => {
+  const answer = (req: WeekSummaryFacts, text: string) => ({
+    summary: "A short summary.",
+    went_well: req.went_well_candidates.map((c) => ({
+      key: c.key,
+      title: "Steady starts",
+      text: "The routine went ahead.",
+      entry_ids: c.entry_ids,
+    })),
+    needs_change: req.needs_change_items.map((n) => ({
+      task_key: n.task_key,
+      title: `{task:${n.task_key}}: a time`,
+      text: `{task:${n.task_key}} did not happen on some days.`,
+      entry_ids: n.entry_ids,
+      suggestion: null,
+    })),
+    times_of_day: {
+      text: "Most tasks that did not happen came in the afternoon.",
+    },
+    inferences: [],
+    pattern_texts: [{ pattern_id: "p1", text }],
+  });
+  const run = async (first: string, second: string | null) => {
+    const calls: { repair: unknown }[] = [];
+    const model = {
+      modelId: "test",
+      timeoutMs: 1000,
+      async summarizeWeek(
+        req: WeekSummaryFacts,
+        _cards: unknown,
+        call?: { repair?: unknown },
+      ) {
+        calls.push({ repair: call?.repair });
+        if (call?.repair)
+          return {
+            ok: true as const,
+            output: {
+              summary: null,
+              went_well: [],
+              needs_change: [],
+              times_of_day: null,
+              pattern_texts:
+                second === null ? [] : [{ pattern_id: "p1", text: second }],
+            },
+          };
+        return { ok: true as const, output: answer(req, first) };
+      },
+    } as unknown as GuidanceModel;
+    const out = await weekSummarySections({
+      facts,
+      approvedCards: [],
+      aiAllowed: true,
+      model,
+      cache: null,
+      codeFound: mergeCodeFoundPatterns([diff], []),
+    });
+    const shown =
+      out.sections.needsChange.status === "ok"
+        ? (out.sections.needsChange.inferences ?? []).map((i) => i.text)
+        : [];
+    return { calls, outcome: out.outcome, source: out.sections.source, shown };
+  };
+  it("makes no second call when every sentence passes", async () => {
+    const r = await run(
+      "Afternoons may have had more tasks that did not happen than before.",
+      null,
+    );
+    expect(r.calls).toHaveLength(1);
+    expect(r.shown).toEqual([
+      "Afternoons may have had more tasks that did not happen than before.",
+    ]);
+  });
+  it("asks once more for only the failed sentence, and shows the rewrite", async () => {
+    const r = await run(
+      "Afternoons had more tasks that did not happen.",
+      "Afternoons may have had more tasks that did not happen than before.",
+    );
+    expect(r.calls).toHaveLength(2);
+    expect(JSON.stringify(r.calls[1].repair)).toContain("pattern_text");
+    expect(r.outcome).toBe("repaired");
+    expect(r.source).toBe("ai");
+    expect(r.shown).toEqual([
+      "Afternoons may have had more tasks that did not happen than before.",
+    ]);
+  });
+  it("drops only that pattern when the rewrite also fails, and the screen stays the AI version", async () => {
+    const r = await run(
+      "Afternoons had more tasks that did not happen.",
+      "Afternoons had more tasks still.",
+    );
+    expect(r.calls).toHaveLength(2);
+    expect(r.source).toBe("ai");
+    expect(r.shown).toEqual([]);
   });
 });

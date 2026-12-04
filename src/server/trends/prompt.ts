@@ -109,7 +109,7 @@ const RULES = [
   "  entry_ids: all the entry keys of the matching items, or some of them when count is set.",
   "  The app shows a pattern only when at least 3 items match, the entry ids fit and every number is right, so count carefully. A pattern that does not hold is dropped.",
   // wording-ok: instructions to the model, which list words it must not use.
-  "- pattern_texts: for every item in code_found_patterns, give one item with its id as pattern_id and text of one or two short sentences, at most 35 words. Code found the pattern by comparing with the earlier days and checked every number, so you only put it into plain words. Do not change, add or round a number, and use at most one number in a sentence. Name the part of the day (time_group), or the weekday for unusual_day. direction more_not_done means more tasks did not happen than before, and fewer_not_done means fewer did, so say it the right way round. kind period_vs_earlier compares this period with the earlier days, change_over_time says the level changed from started_weekday on (never give a date), after_hard_moment compares tasks that came after a hard moment earlier the same day with the other tasks of that part of the day, and unusual_day is one day (named by its weekday, never a date) where far more or fewer tasks did not happen than on a usual day (before.percent is the usual share). Say what was seen together. Use may, might, seems or seen together. Never say why, never tell the caregiver what to do, and use no feeling word. Do not mention caregivers. If code_found_patterns is empty, give an empty list. The same rules as the other text apply.",
+  "- pattern_texts: for every item in code_found_patterns, give one item with its id as pattern_id and text of one or two short sentences, at most 35 words. Code found the pattern by comparing with the earlier days and checked every number, so you only put it into plain words. Do not change, add or round a number, and use at most one number in a sentence (a pair such as 7 of 10 counts as two, so say 7 tasks or about half). Name the part of the day (time_group), or the weekday for unusual_day. direction more_not_done means more tasks did not happen than before, and fewer_not_done means fewer did, so say it the right way round. kind period_vs_earlier compares this period with the earlier days, change_over_time says the level changed from started_weekday on (never give a date), after_hard_moment compares tasks that came after a hard moment earlier the same day with the other tasks of that part of the day, and unusual_day is one day (named by its weekday, never a date) where far more or fewer tasks did not happen than on a usual day (before.percent is the usual share). Say what was seen together. Use may, might, seems or seen together. Always include one of may, might, seems or seen together. Never say why, never tell the caregiver what to do, and use no feeling word. Examples: Afternoons may have had more tasks that did not happen in this period than in the weeks before. On Wednesday, far more tasks than usual seem not to have happened. Do not mention caregivers. If code_found_patterns is empty, give an empty list. The same rules as the other text apply.",
   "If a section is not in sections_with_enough_entries, still fill the field with a short neutral sentence; it will not be shown.",
 ];
 
@@ -164,6 +164,12 @@ const RULE_HINTS: [string, string][] = [
     "text_rule:busiest_not_named",
     "it does not name the busiest part of the day",
   ],
+  ["text_rule:hedge", "no hedge word: use may, might, seems or seen together"],
+  [
+    "not_about_pattern",
+    "it does not name the pattern's part of the day or weekday",
+  ],
+  ["wrong_direction", "it says the opposite of the pattern's direction"],
   ["shape", "not the shape the schema asks for"],
   ["empty", "empty"],
   ["missing_item", "this item was missing; word it"],
@@ -178,7 +184,7 @@ const RULE_HINTS: [string, string][] = [
 
 const REPAIR_RULES = [
   "This is a second try. Your first answer broke some rules, so parts of it could not be shown. The input has the same facts as before, and repair.failed lists each failed part: section, key (the item key or task_key; null for a whole section), written (what you wrote) and rules (the codes of the rules it broke).",
-  "Rewrite only those parts, following every rule above, and fix what the codes say. Do not copy the failed wording. For summary or times_of_day, fill that field. For went_well or needs_change with a key, return one item for that key; with key null, return the whole list. Give null for summary or times_of_day, and an empty list for went_well or needs_change, when that part is not in repair.failed.",
+  "Rewrite only those parts, following every rule above, and fix what the codes say. Do not copy the failed wording. For a failed pattern_text part, key is the pattern_id: return one pattern_texts item for that pattern_id, and an empty pattern_texts list when no pattern_text part failed. For summary or times_of_day, fill that field. For went_well or needs_change with a key, return one item for that key; with key null, return the whole list. Give null for summary or times_of_day, and an empty list for went_well or needs_change, when that part is not in repair.failed.",
   `What the codes mean: ${RULE_HINTS.map(([c, h]) => `${c} = ${h}`).join("; ")}. Any other code means a rule above was broken.`,
 ];
 
@@ -218,6 +224,15 @@ const NEEDS_CHANGE_ITEM = {
     },
   },
 } as const;
+const PATTERN_TEXTS = {
+  type: "array",
+  items: {
+    type: "object",
+    additionalProperties: false,
+    required: ["pattern_id", "text"],
+    properties: { pattern_id: str, text: str },
+  },
+} as const;
 const TIMES_OF_DAY = {
   type: "object",
   additionalProperties: false,
@@ -242,15 +257,7 @@ export const WEEK_SUMMARY_SCHEMA = {
     went_well: { type: "array", items: WENT_WELL_ITEM },
     needs_change: { type: "array", items: NEEDS_CHANGE_ITEM },
     times_of_day: TIMES_OF_DAY,
-    pattern_texts: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["pattern_id", "text"],
-        properties: { pattern_id: str, text: str },
-      },
-    },
+    pattern_texts: PATTERN_TEXTS,
     inferences: {
       type: "array",
       items: {
@@ -272,8 +279,15 @@ export const WEEK_SUMMARY_SCHEMA = {
 export const WEEK_SUMMARY_REPAIR_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["summary", "went_well", "needs_change", "times_of_day"],
+  required: [
+    "summary",
+    "went_well",
+    "needs_change",
+    "times_of_day",
+    "pattern_texts",
+  ],
   properties: {
+    pattern_texts: PATTERN_TEXTS,
     summary: { anyOf: [{ type: "null" }, str] },
     went_well: { type: "array", items: WENT_WELL_ITEM },
     needs_change: { type: "array", items: NEEDS_CHANGE_ITEM },
