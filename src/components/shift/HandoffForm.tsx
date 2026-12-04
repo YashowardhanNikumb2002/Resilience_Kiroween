@@ -15,6 +15,7 @@ import {
   HANDOFF_LABELS,
   SHIFT_LABELS,
   shiftErrorText,
+  statusHelpFor,
   normalizeInitials,
 } from "@/content/shift-labels";
 import {
@@ -30,6 +31,7 @@ import type {
   Person,
   SignoffValues,
   SummaryMoment,
+  HandoffPrep,
   SummaryTask,
 } from "./handoffTypes";
 import { usePostShift } from "./postShift";
@@ -65,6 +67,7 @@ export function HandoffForm({
   initialValues,
   tasks,
   moments,
+  prep,
   next,
   people,
   userId,
@@ -75,6 +78,7 @@ export function HandoffForm({
   initialValues: SignoffValues;
   tasks: SummaryTask[];
   moments: SummaryMoment[];
+  prep: HandoffPrep | null;
   next: { caregiverId: string | null; startsAt: string } | null;
   people: Person[];
   userId: string;
@@ -310,6 +314,15 @@ export function HandoffForm({
               )
             : HANDOFF_LABELS.noOneNext}
         </p>
+        {prep && (
+          <div className="flex flex-col gap-1">
+            <h3 className="font-semibold">{HANDOFF_LABELS.prepHeading}</h3>
+            <p>
+              {HANDOFF_LABELS.prepStatus[prep.status] ??
+                HANDOFF_LABELS.prepStatus.pending}
+            </p>
+          </div>
+        )}
         {good.length > 0 && (
           <div className="flex flex-col gap-1">
             <h3 className="font-semibold">
@@ -418,9 +431,11 @@ export function HandoffForm({
                     </span>
                   )}
                 </p>
-                <p className="text-sm text-muted">
-                  {HANDOFF_LABELS.statusHelp[key]}
-                </p>
+                {statusHelpFor(key, t.is_medication_related) && (
+                  <p className="text-sm text-muted">
+                    {statusHelpFor(key, t.is_medication_related)}
+                  </p>
+                )}
                 {reasons && (
                   <p className="text-sm">
                     {SHIFT_LABELS.reasons}: {reasons}

@@ -12,7 +12,12 @@ type SeedShift = {
 type SeedKey = "owner" | "caregiver_a" | "caregiver_b" | "helper";
 const seed = JSON.parse(readFileSync("seed/demo-v1.json", "utf8")) as {
   circle: { time_zone: string };
-  members: { email: string; display_name: string; password_env: string }[];
+  members: {
+    email: string;
+    display_name: string;
+    password_env: string;
+    role: string;
+  }[];
   schedule: { shifts: SeedShift[] };
 };
 const KEYS: SeedKey[] = ["owner", "caregiver_a", "caregiver_b", "helper"];
@@ -36,6 +41,13 @@ export function persona(key: SeedKey): Persona {
     password,
     initials: m.display_name.slice(0, 2).toUpperCase(),
   };
+}
+/** True for the professional helper, who sees the handoff's task table only if the owner allows it. */
+export function isHelper(who: Persona): boolean {
+  return (
+    seed.members.find((m) => m.display_name === who.name)?.role ===
+    "professional_helper"
+  );
 }
 export function personaByName(name: string): Persona {
   const key = KEYS[seed.members.findIndex((m) => m.display_name === name)];

@@ -1060,3 +1060,55 @@ describe("a task carried over again (review on #50)", () => {
     expect(meta.replaced).toBe(1);
   });
 });
+describe("the declined bath in what the next caregiver reads (task 3.10, J3)", () => {
+  const setParts = (parts: string[]) =>
+    must("owner", "set_member_access", {
+      p_circle_id: circle.circleId,
+      p_user_id: h.people.professionalHelper.userId,
+      p_changes: { handoff_sections: parts },
+    });
+  type Item = {
+    task_name: string;
+    status: string | null;
+    support_level: string | null;
+    is_medication_related: boolean;
+  };
+  it("with the task summary part, the next caregiver's handoff lists the bath as declined, with no support level, and the walk as postponed", async () => {
+    await setParts(["task_summary"]);
+    try {
+      const view = (await must("professionalHelper", "read_handoff", {
+        p_handoff_id: ids.handoff,
+      })) as { items: Item[] };
+      const bath = view.items.find((i) => i.task_name === "Bath");
+      expect(bath).toMatchObject({ status: "declined", support_level: null });
+      expect(view.items.find((i) => i.task_name === "Short walk")?.status).toBe(
+        "postponed",
+      );
+      // The declined bath is information only: not among the tasks added to the next shift.
+      const signoff = (await must("professionalHelper", "handoff_signoff", {
+        p_handoff_id: ids.handoff,
+      })) as { added: Item[]; not_added: Item[] | null };
+      expect(signoff.added.map((a) => a.task_name)).not.toContain("Bath");
+      expect(signoff.not_added).toBeNull();
+    } finally {
+      await setParts([]);
+    }
+  });
+  it("the writer's summary and the owner's read both show the bath as declined", async () => {
+    const owner = (await must("owner", "read_handoff", {
+      p_handoff_id: ids.handoff,
+    })) as { items: Item[] };
+    expect(owner.items.find((i) => i.task_name === "Bath")?.status).toBe(
+      "declined",
+    );
+    // The medication task is never added as anything but a check (S-4): its row says so.
+    const meds = owner.items.find((i) => i.task_name === "Morning medicines");
+    expect(meds?.is_medication_related).toBe(true);
+  });
+  it("without the part the next caregiver gets no task rows at all", async () => {
+    const view = (await must("professionalHelper", "read_handoff", {
+      p_handoff_id: ids.handoff,
+    })) as { items: Item[] };
+    expect(view.items).toEqual([]);
+  });
+});

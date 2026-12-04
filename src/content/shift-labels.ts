@@ -86,6 +86,18 @@ export const SHIFT_LABELS = {
 } as const;
 
 /** Wording for the end-of-shift handoff screen (task 3.7). Drafts: Nishita approves the final text. */
+/**
+ * The one line under a task's status at the handoff. A medication task gets no line about being
+ * "moved to later": it is only ever a check against the care plan, never a dose to give later (S-4,
+ * R5.8). The care-plan line shows instead.
+ */
+export const statusHelpFor = (
+  status: string,
+  isMedication: boolean,
+): string | null =>
+  isMedication && status === "postponed"
+    ? null
+    : (HANDOFF_LABELS.statusHelp[status] ?? null);
 export const HANDOFF_LABELS = {
   // Task 3.10 (OD-44). Approved by Nishita on the wording page of 2026-11-29
   // (docs/decisions/wording-review-answers-2026-11-29.md, section 1) unless marked draft.
@@ -113,6 +125,14 @@ export const HANDOFF_LABELS = {
     declined: "They said no this time.",
     offered: "Offered, and they did not take it up.",
     not_recorded: "Nothing was saved for this task.",
+  } as Record<string, string>,
+  // DRAFT for Nishita (task 3.12, R16.5): the preparation task in the handoff. She approves the
+  // wording. The three status lines match the shift screen (next-labels.ts).
+  prepHeading: "Preparing for the next caregiver",
+  prepStatus: {
+    done: "Done",
+    not_needed: "Not needed today",
+    pending: "Not done yet",
   } as Record<string, string>,
   // Drafts (3.10), for Nishita.
   notRecorded: "Not recorded",

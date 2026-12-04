@@ -81,6 +81,15 @@ export function HandoffView({
           <p className="whitespace-pre-line">{signoff.note}</p>
         </div>
       )}
+      {signoff?.prep && (
+        <div className="flex flex-col gap-1">
+          <h3 className="font-semibold">{HANDOFF_LABELS.prepHeading}</h3>
+          <p>
+            {HANDOFF_LABELS.prepStatus[signoff.prep.status] ??
+              HANDOFF_LABELS.prepStatus.pending}
+          </p>
+        </div>
+      )}
       {signoff && signoff.added.length > 0 && (
         <div className="flex flex-col gap-1">
           <h3 className="font-semibold">{HANDOFF_LABELS.addedHeading}</h3>
