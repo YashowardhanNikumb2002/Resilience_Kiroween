@@ -1,0 +1,5 @@
+### 2026-12-04 · suchith · Draft text for Notice context and Coordinate care (onboarding step 2)
+- Asked Kiro to write the two onboarding sections that still showed the placeholder. Kiro searched the decision records and found only the 2.1 to 2.5 outline and a few exact lines, not the full approved text the records refer to.
+- Kiro wrote a draft in `src/content/onboarding.ts` that keeps Nishita's approved lines word for word (the 2.1 opening line, "Support level is not used as grading.", the handoff line from OD-44) and uses a new example (June, with caregivers Sam and Lee, getting dressed) with fictional names outside the demo persona, after Suchith asked to replace the Ruth and Hal bath example. Two approved standard texts are referenced from `standard-texts.ts` instead of copied, after `npm run texts:report` flagged the copies.
+- About 170 and 130 words, inside the budget of about 200 each. The wording scan, the text report, typecheck and the unit tests pass. Not checked in a browser at 360 px, and not yet split into the Back and Next chunks (task 7.11).
+- The text is a proposal. Nishita approves the wording.
