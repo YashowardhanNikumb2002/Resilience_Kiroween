@@ -136,6 +136,20 @@ describe("autosave and who sees the intake (R15.1, matrix)", () => {
       "diagnosis_words",
     );
   });
+  it("medication words in a first-routine task's details are refused when they are saved (S-4, task 2.11)", async () => {
+    const hint = async (details: string) =>
+      (
+        await rpc("owner", "save_intake_section", {
+          p_circle_id: circle.circleId,
+          p_section: "daily_support",
+          p_answers: {
+            routine: [{ name: "Lunch", time_group: "afternoon", details }],
+          },
+          p_expected_version: versions.daily_support ?? null,
+        })
+      ).error?.hint;
+    expect(await hint("Likes pills with lunch.")).toBe("medication_words");
+  });
   it("extra details on a first-routine medication task are refused when they are saved (S-4, review on #3)", async () => {
     const { error } = await rpc("owner", "save_intake_section", {
       p_circle_id: circle.circleId,
