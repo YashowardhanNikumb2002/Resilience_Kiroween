@@ -1,0 +1,4 @@
+### 2026-12-01 · suchith · Progress trends AI mockup
+- Gave Kiro Nishita and Yash's brief for the trends page: an AI week summary, plain-language highlights, things that might need a change, and times of day. Kiro made a 360 px mockup with Playwright from throwaway HTML in the app's own tokens, using the seed persona (Hal) and the approved label texts.
+- Kiro changed parts of the brief to fit the safety rules, and listed each change in the decision doc for the team to check: no "sundowning" or cause, "seemed to help" instead of "worked", "hard moments" instead of "irritability", and support stays per task.
+- Kiro flagged open points: which data AI may read (task notes), that caregiver check-ins are never read, and that R8, the design's progress section and task 5.2 need a spec update first.

@@ -1,0 +1,6 @@
+### 2026-12-03 · yash · Trends in plain words after Nishita's review
+
+- Kiro read Nishita's feedback on Suchith's Trends screenshots ("dry", "a technical report", compare the iPhone Health app) against R8, OD-46 and `ai-uses.md`, and first wrongly said the AI label and the AI summary were not approved; it corrected this after reading `ai-uses.md`.
+- On a branch stacked on #11, Kiro changed the AI prompt to `week-summary-v10` (lead with what stood out, one hedged line on what it may mean, "you" allowed, facts joined, nothing said twice, the calmer-after-a-tip order) and the layout: "Times of day" puts the words first and the bars behind "See the numbers by part of the day"; each AI pattern drops its repeated "Written by AI" chip and keeps one "See what this is based on" link instead of the details plus a second "See the entries".
+- Two draft lines changed for Nishita: the Times of day caveat and the note under "Calmer after a tip". A throwaway test ran the new prompt examples through the AI wording lists; only a draft note failed (an instruction word) and was reworded.
+- Checked in a browser at 360 px on the local stack with AI off (fixed sentences). Not checked: a live AI answer with the v10 prompt, because no AI key is set up on this machine.

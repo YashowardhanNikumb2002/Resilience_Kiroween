@@ -72,6 +72,67 @@ describe("guidance reads only the approved library (task 4.1, R7.5, P-2)", () =>
       ),
     ).toEqual([]);
   });
+  it("lets only the adapter name the OpenAI Responses address (task 5.3)", () => {
+    const url = '"https://api.openai.com/v1/responses"';
+    expect(
+      checkFile(
+        "src/server/guidance/model.ts",
+        `export const OPENAI_RESPONSES_URL = ${url};\nconst send = options.fetchImpl ?? fetch;\nawait send(OPENAI_RESPONSES_URL, init);`,
+      ),
+    ).toEqual([]);
+    // Another address, a direct fetch(...) call, or the same address in another file.
+    expect(
+      checkFile(
+        "src/server/guidance/model.ts",
+        `const u = ${url}; const v = "https://example.org/v1";`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      checkFile(
+        "src/server/guidance/model.ts",
+        "await fetch(OPENAI_RESPONSES_URL)",
+      ),
+    ).toHaveLength(1);
+    expect(
+      checkFile("src/server/guidance/engine.ts", `const u = ${url};`),
+    ).toHaveLength(1);
+  });
+  it("lets trends code import only GuidanceModel and summarizeWeek from the adapter (task 5.3)", () => {
+    const at = "src/server/trends/week-summary.ts";
+    for (const ok of [
+      'import type { GuidanceModel } from "@/server/guidance/model";',
+      'import { type GuidanceModel, summarizeWeek } from "../guidance/model";',
+      'import { summarizeWeek as s } from "@/server/guidance/model.ts";',
+      'import { fixedSections } from "./sections";',
+      'import "server-only";',
+    ])
+      expect(checkFile(at, ok), ok).toEqual([]);
+    for (const bad of [
+      'import { guidanceModelFromEnv } from "@/server/guidance/model";',
+      'import { respond } from "@/server/guidance/respond";',
+      'import type { Input } from "../guidance/input";',
+      'import * as m from "@/server/guidance/model";',
+      'import model from "@/server/guidance/model";',
+      'export { GuidanceModel } from "@/server/guidance/model";',
+      'import "@/server/guidance/engine";',
+      'const m = await import("@/server/guidance/model");',
+      "const m = await import(name);",
+    ])
+      expect(checkFile(at, bad), bad).not.toEqual([]);
+    // The rule covers every file in trends, and no file outside it.
+    expect(
+      checkFile(
+        "src/server/trends/facts.ts",
+        'import { respond } from "@/server/guidance/respond";',
+      ),
+    ).toHaveLength(1);
+    expect(
+      checkFile(
+        "src/server/progress.ts",
+        'import { guidanceModelFromEnv } from "./guidance/model";',
+      ),
+    ).toEqual([]);
+  });
   it("leaves code outside guidance, suggestion and AI paths alone", () => {
     expect(
       checkFile("src/app/handoff/page.tsx", 'db.from("handoffs").select("*")'),

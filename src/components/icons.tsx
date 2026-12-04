@@ -1,7 +1,7 @@
 import type { NavIcon } from "@/content/ui-labels";
 
 /** Small decorative icons. They are hidden from screen readers; a text label always sits beside them. */
-type IconName =
+export type IconName =
   | NavIcon
   | "shift"
   | "warning"
@@ -11,7 +11,12 @@ type IconName =
   | "check"
   | "alert"
   | "info"
-  | "back";
+  | "back"
+  | "heart"
+  | "branch"
+  | "waves"
+  | "sun"
+  | "refresh";
 
 const paths: Record<IconName, string> = {
   today: "M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5",
@@ -32,6 +37,13 @@ const paths: Record<IconName, string> = {
   alert: "M12 8v5M12 17h.01M12 3a9 9 0 100 18 9 9 0 000-18z",
   back: "M14.5 6l-6 6 6 6",
   info: "M12 11v5M12 8h.01M12 3a9 9 0 100 18 9 9 0 000-18z",
+  heart:
+    "M12 19.5s-7.5-4.6-7.5-10.2A4.1 4.1 0 0112 7a4.1 4.1 0 017.5 2.3c0 5.6-7.5 10.2-7.5 10.2z",
+  branch: "M8 20.5v-7a4 4 0 014-4h6.5M15.5 6.5l3 3-3 3M8 13.5V4M5 7l3-3 3 3",
+  waves:
+    "M3 9.5c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0M3 15c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0",
+  sun: "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4",
+  refresh: "M20 11a8 8 0 00-14.5-4.5M4 4v3h3M4 13a8 8 0 0014.5 4.5M20 20v-3h-3",
 };
 
 /** Soft fill shapes for the "filled" look, drawn behind the outline (used for the active tab). */

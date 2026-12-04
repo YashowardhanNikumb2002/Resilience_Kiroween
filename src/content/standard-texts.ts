@@ -72,6 +72,12 @@ export const STANDARD_TEXTS = {
     status: "approved",
   },
   notEnoughEntries: approved("Not enough entries to show a trend", "R8.9"),
+  // Shown with every AI-written summary, suggestion or trend text. Nishita approved this exact
+  // wording on 2026-11-28 (docs/decisions/ai-uses.md, OD-43). Used by the Trends screen (R8.14).
+  aiSuggestiveLabel: approved(
+    "This is suggestive and AI generated, not medical advice",
+    "R8.14, OD-43, docs/decisions/ai-uses.md",
+  ),
   notSavedYet: approved("Not saved yet", "E-4"),
   judgmentalWordPrompt: approved(
     "Could you describe what you saw or heard instead? You can still save it as it is.",

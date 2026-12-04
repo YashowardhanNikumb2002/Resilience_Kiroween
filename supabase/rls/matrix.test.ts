@@ -362,6 +362,15 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
+  // Task 5.3: the AI week summary cache. The matrix seed has none; a helper never reads one
+  // (supabase/rls/trend-summaries.test.ts).
+  trend_summaries: {
+    owner: 0,
+    familyCaregiver: 0,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
 };
 // The column that ties each table to the seeded circle (care_circles is the circle itself).
 const CIRCLE_COLUMN = (table: string) =>
@@ -796,6 +805,22 @@ Object.assign(WRITERS, {
     }),
   },
 });
+// Task 5.3: the owner and family caregivers with "Can see trends" store an AI week summary.
+// (The matrix seed has the AI opt-in off, so the allowed people are refused too, with the hint
+// ai_not_allowed; this list checks only who is refused for their role.)
+Object.assign(WRITERS, {
+  save_trend_summary: {
+    allowed: ["owner", "familyCaregiver"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_period_start: "2099-01-01",
+      p_period_end: "2099-01-07",
+      p_facts_hash: "a".repeat(64),
+      p_output: {},
+      p_ai_model_id: "gpt-6-luna",
+    }),
+  },
+});
 // Task 4.5: whoever may edit the observation links a tip to it; a helper only their own.
 Object.assign(WRITERS, {
   link_guidance_tip: {
@@ -905,6 +930,7 @@ const HELPER_FUNCTIONS = [
   "can_read_handoff",
   "can_read_history",
   "can_read_shift_tasks",
+  "can_read_trend_summaries",
   "has_access",
   "has_role",
   "is_member",
