@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { OwnerNotice } from "@/components/owner/OwnerNotice";
 import { PlanRequestForm } from "@/components/plan-requests/PlanRequestForm";
 import { BackLink } from "@/components/shell/BackLink";
+import { OWNER_LABELS } from "@/content/owner-labels";
 import { PLAN_REQUEST_LABELS as L } from "@/content/plan-request-labels";
 import { TASK_LABELS } from "@/content/task-labels";
 import { formatDateTimeIn } from "@/server/owner-format";
@@ -31,6 +32,7 @@ export default async function RequestTaskPage() {
         b.requestedAt.localeCompare(a.requestedAt),
       )
     : [];
+  // A failed read must not look like "no requests yet".
   return (
     <div className="flex flex-col gap-4">
       <BackLink href="/tasks" label={TASK_LABELS.backToTasks} />
@@ -43,7 +45,11 @@ export default async function RequestTaskPage() {
         <h2 id="mine" className="text-xl font-bold">
           {L.yourRequests}
         </h2>
-        {mine.length === 0 ? (
+        {requests === null ? (
+          <p role="alert" className="card-surface">
+            {OWNER_LABELS.loadFailed}
+          </p>
+        ) : mine.length === 0 ? (
           <p className="text-muted">{L.noneYet}</p>
         ) : (
           <ul className="flex flex-col gap-2">

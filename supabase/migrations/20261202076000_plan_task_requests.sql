@@ -14,12 +14,11 @@
 --   tasks in the routine editor). At most 20 waiting requests per person.
 -- * decide_plan_task_request(): the owner only. Approve (with the task as the owner left it) or
 --   decline. A request is decided once.
--- * save_routine_template(): back to the owner only. Redefined in full from 20261201011000; the
---   role check is the only change. Dated before the proposed task 2.11 (#3), whose
---   20261202082000 redefines this function again with the task details. That copy is owner only
---   once this table exists, so the result is the same in either merge order on a fresh database.
---   On the hosted project, deploy this before #3: a later push of this file would need
---   --include-all and would drop the details.
+-- * save_routine_template(): not redefined here. 20261202082000 (task details, on main) already
+--   makes it owner only once this table exists (it checks to_regclass), so the rule switches on
+--   when this file runs and the task details are kept. An older copy of the function in this file
+--   would run before that one on a fresh database and, if pushed later with --include-all on the
+--   hosted project, would drop the details.
 --
 -- Audit entries hold ids and the decision only, never the task name (P-4).
 
@@ -71,7 +70,7 @@ declare
   v_name text := btrim(coalesce(p_task ->> 'name', ''));
   v_group text := p_task ->> 'time_group';
   v_label text := nullif(btrim(coalesce(p_task ->> 'shift_label', '')), '');
-  v_med boolean := coalesce((p_task ->> 'is_medication_related')::boolean, false);
+  v_med boolean;
   v_due time;
 begin
   if p_task is null or jsonb_typeof(p_task) <> 'object' then
@@ -86,6 +85,11 @@ begin
   if (v_group = 'named_shift') <> (v_label is not null) or length(coalesce(v_label, '')) > 60 then
     raise exception 'A named shift needs its name, up to 60 characters.' using errcode = '22023', hint = 'task_invalid';
   end if;
+  begin
+    v_med := coalesce((p_task ->> 'is_medication_related')::boolean, false);
+  exception when others then
+    raise exception 'Say whether the task is about medication.' using errcode = '22023', hint = 'task_invalid';
+  end;
   begin
     v_due := nullif(p_task ->> 'due_time', '')::time;
   exception when others then
@@ -130,7 +134,10 @@ begin
     perform public.access_denied('cannot_request_task');
   end if;
   v_f := public.plan_task_fields(p_task);
-  -- A limit so requests cannot flood the owner.
+  -- A limit so requests cannot flood the owner. The circle row is locked first (the order
+  -- save_routine_template() and decide_plan_task_request() use), so requests sent at the same
+  -- moment are counted one after the other.
+  perform 1 from public.care_circles where id = p_circle_id for update;
   if (select count(*) from public.plan_task_requests r
        where r.circle_id = p_circle_id and r.created_by = v_user and r.status = 'pending') >= 20 then
     raise exception 'You have 20 requests waiting for the owner.'
@@ -229,112 +236,6 @@ begin
   perform public.write_audit(p_circle_id, 'plan_task_request_decided', 'plan_task_requests', v_r.id,
     jsonb_build_object('decision', p_decision, 'task_definition_id', v_task, 'changed', v_changed));
   return jsonb_build_object('id', v_r.id, 'task_definition_id', v_task);
-end;
-$$;
-
--- ---------------------------------------------------------------------------------------------
--- save_routine_template: the owner only again (2.13). Otherwise unchanged from 20261201011000.
--- ---------------------------------------------------------------------------------------------
-create or replace function public.save_routine_template(
-  p_circle_id uuid,
-  p_template_id uuid,
-  p_expected_version integer,
-  p_name text,
-  p_is_active boolean,
-  p_tasks jsonb
-)
-returns jsonb
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_t public.routine_templates%rowtype;
-  v_task jsonb;
-  v_kept uuid[] := '{}';
-  v_id uuid;
-  v_i integer := 0;
-begin
-  -- The owner only (proposed R4.19). A member with "Can edit the plan" sends a request instead
-  -- (request_plan_task), which the owner decides. The intake draft trigger still keeps
-  -- activating an intake routine to the owner (R15.2).
-  if (select auth.uid()) is null or not public.has_role(p_circle_id, array['owner']::public.circle_role[]) then
-    perform public.access_denied('not_owner');
-  end if;
-  if p_tasks is null or jsonb_typeof(p_tasks) <> 'array' or jsonb_array_length(p_tasks) > 60 then
-    raise exception 'The routine needs a list of up to 60 tasks.' using errcode = '22023', hint = 'tasks_invalid';
-  end if;
-  -- Lock the circle so two activations cannot both pass the one-active check.
-  perform 1 from public.care_circles where id = p_circle_id for update;
-  if p_template_id is null then
-    perform public.check_version(p_expected_version, null);
-    if coalesce(p_is_active, false) then
-      update public.routine_templates set is_active = false, last_saved_at = now(), version = version
-        where circle_id = p_circle_id and is_active;
-    end if;
-    insert into public.routine_templates (circle_id, name, is_active, source_type)
-      values (p_circle_id, btrim(p_name), coalesce(p_is_active, false), 'caregiver')
-      returning * into v_t;
-  else
-    select * into v_t from public.routine_templates
-      where id = p_template_id and circle_id = p_circle_id for update;
-    if v_t.id is null then
-      perform public.access_denied('not_owner_or_no_template');
-    end if;
-    perform public.check_version(p_expected_version, v_t.version);
-    if p_is_active is null then
-      p_is_active := v_t.is_active;  -- not given: keep the current state (review on #45)
-    end if;
-    if coalesce(p_is_active, false) and not v_t.is_active then
-      update public.routine_templates set is_active = false, last_saved_at = now(), version = version
-        where circle_id = p_circle_id and is_active and id <> v_t.id;
-    end if;
-  end if;
-  for v_task in select * from jsonb_array_elements(p_tasks) loop
-    v_i := v_i + 1;
-    v_id := nullif(v_task ->> 'id', '')::uuid;
-    if v_id is null then
-      insert into public.task_definitions (
-        circle_id, template_id, name, time_group, shift_label, due_time, is_medication_related,
-        category, sort_order, source_type
-      ) values (
-        p_circle_id, v_t.id, btrim(v_task ->> 'name'), (v_task ->> 'time_group')::public.task_time_group,
-        nullif(btrim(v_task ->> 'shift_label'), ''), (v_task ->> 'due_time')::time,
-        coalesce((v_task ->> 'is_medication_related')::boolean, false),
-        coalesce((v_task ->> 'category')::public.task_category, 'other'),
-        coalesce((v_task ->> 'sort_order')::integer, v_i), 'caregiver'
-      ) returning id into v_id;
-    else
-      if not exists (select 1 from public.task_definitions d
-                     where d.id = v_id and d.template_id = v_t.id and d.origin = 'caregiver') then
-        perform public.access_denied('not_owner_or_no_task');
-      end if;
-      update public.task_definitions set
-        name = btrim(v_task ->> 'name'),
-        time_group = (v_task ->> 'time_group')::public.task_time_group,
-        shift_label = nullif(btrim(v_task ->> 'shift_label'), ''),
-        due_time = (v_task ->> 'due_time')::time,
-        is_medication_related = coalesce((v_task ->> 'is_medication_related')::boolean, false),
-        category = coalesce((v_task ->> 'category')::public.task_category, 'other'),
-        sort_order = coalesce((v_task ->> 'sort_order')::integer, v_i),
-        is_active = true
-      where id = v_id;
-    end if;
-    v_kept := v_kept || v_id;
-  end loop;
-  -- Tasks left out of the list are switched off, not deleted.
-  update public.task_definitions set is_active = false
-    where template_id = v_t.id and origin = 'caregiver' and is_active and not (id = any (v_kept));
-  -- The explicit save itself: bump the version and write one audit entry (R4.14, R2.8). A new
-  -- template already got its entry from the insert.
-  if p_template_id is not null then
-    update public.routine_templates
-      set name = btrim(p_name), is_active = coalesce(p_is_active, false), last_saved_at = now(),
-          version = v_t.version
-      where id = v_t.id
-      returning * into v_t;
-  end if;
-  return jsonb_build_object('id', v_t.id, 'version', v_t.version);
 end;
 $$;
 

@@ -287,6 +287,75 @@ describe("the owner decides", () => {
   });
 });
 
+describe("limits and refusals", () => {
+  it("a person has at most 20 requests waiting, and a decision is one of approve or decline", async () => {
+    // Brings the helper to 20 waiting (earlier tests left some), then the next one is refused.
+    for (let i = 0; i < 25; i += 1) {
+      const { error } = await request("professionalHelper", {
+        name: `Cap ${i}`,
+        time_group: "evening",
+      });
+      if (error) {
+        expect(error.hint).toBe("too_many_open");
+        break;
+      }
+    }
+    const { rows } = await db.query(
+      "select count(*)::int as n from public.plan_task_requests where circle_id = $1 and created_by = $2 and status = 'pending'",
+      [circle.circleId, h.people.professionalHelper.userId],
+    );
+    expect(rows[0].n).toBe(20);
+    const over = await request("professionalHelper", {
+      name: "One too many",
+      time_group: "evening",
+    });
+    expect(over.error?.hint).toBe("too_many_open");
+    const { rows: one } = await db.query(
+      "select id from public.plan_task_requests where circle_id = $1 and status = 'pending' limit 1",
+      [circle.circleId],
+    );
+    const bad = await decide("owner", one[0].id, "maybe");
+    expect(bad.error).not.toBeNull();
+    const { rows: still } = await db.query(
+      "select status from public.plan_task_requests where id = $1",
+      [one[0].id],
+    );
+    expect(still[0].status).toBe("pending");
+  });
+  it("a bad value for the medication flag is a refused task, not a server error", async () => {
+    const { error } = await request("familyCaregiver", {
+      name: "Odd flag",
+      time_group: "morning",
+      is_medication_related: "perhaps",
+    });
+    expect(error?.hint).toBe("task_invalid");
+  });
+  it("the owner of another circle cannot decide this circle's request", async () => {
+    const other = await seedCircle(h);
+    try {
+      const { rows } = await db.query(
+        "select id from public.plan_task_requests where circle_id = $1 and status = 'pending' limit 1",
+        [circle.circleId],
+      );
+      // The owner of the other circle is the same test person, so ask for the other circle's id
+      // with this circle's request: the request must not be found there.
+      const { error } = await rpc("owner", "decide_plan_task_request", {
+        p_circle_id: other.circleId,
+        p_id: rows[0].id,
+        p_decision: "decline",
+        p_task: null,
+      });
+      expect(error).not.toBeNull();
+      const { rows: still } = await db.query(
+        "select status from public.plan_task_requests where id = $1",
+        [rows[0].id],
+      );
+      expect(still[0].status).toBe("pending");
+    } finally {
+      await other.remove();
+    }
+  });
+});
 describe("two decisions at the same moment", () => {
   it("one request decided twice at once adds one task, and the other call is told it was decided", async () => {
     const { id } = (await must("familyCaregiver", "request_plan_task", {
@@ -315,6 +384,11 @@ describe("two decisions at the same moment", () => {
       "select version from public.routine_templates where id = $1",
       [template],
     );
+    // Read the task list first, so the two calls start together.
+    const { rows: current } = await db.query(
+      "select id, name, time_group from public.task_definitions where template_id = $1 and is_active order by sort_order",
+      [template],
+    );
     const [approve, save] = await Promise.all([
       decide("owner", id, "approve"),
       rpc("owner", "save_routine_template", {
@@ -323,12 +397,7 @@ describe("two decisions at the same moment", () => {
         p_expected_version: t[0].version,
         p_name: "Daily",
         p_is_active: true,
-        p_tasks: (
-          await db.query(
-            "select id, name, time_group from public.task_definitions where template_id = $1 and is_active order by sort_order",
-            [template],
-          )
-        ).rows,
+        p_tasks: current,
       }),
     ]);
     // Whichever ran second either saw a moved version (the save) or ran after it (the approval).

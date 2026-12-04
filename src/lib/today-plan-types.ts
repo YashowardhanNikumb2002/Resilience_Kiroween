@@ -10,6 +10,8 @@ export type PlanTask = {
   shiftLabel: string | null;
   dueTime: string | null;
   isMedication: boolean;
+  /** Extra details for everyone in the care circle (helpers too). Null when empty. */
+  details: string | null;
   /** Set when the task came from a confirmed item the care team recommended (R13.4, R13.6). */
   recommendedBy: { by: string; on: string } | null;
 };

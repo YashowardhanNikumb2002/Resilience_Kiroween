@@ -19,7 +19,7 @@ Update the status as we go. The write-up needs one paragraph per topic, includin
 | Kiro Web | Not used yet | |
 | Kiro Crew | Not used yet | |
 | Spec-driven development (requirements, design, tasks) | Used | Requirements, design and `tasks.md` written and checked; tasks built one at a time from the spec, each with a done-when and a status line. See log. |
-| Vibe coding (for comparison) | Not used yet | Note where we choose vibe over spec, and why. |
+| Vibe coding (for comparison) | Used | 2026-11-29: the extra details on tasks were built from a chat request first, then written into `design.md` and as proposed task 2.7 (renumbered 2.11 on 2026-12-01), because no spec covered them (see log, #115). |
 | Steering docs | Used | Four always-on files: usage log, product safety, terminology and copy, tech stack and workflow. All in `.kiro/steering/`. |
 | Agent hooks | Used | Kiro commit guard (task 0.10, fired live and blocked agent commands). Suchith's usage-log reminder (Stop hook, PR #3). See log. |
 | Custom agents | Used | `safety-reviewer` (task 0.13), a read-only wording and safety check. Built-in sub-agents were also used. See log. |

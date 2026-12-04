@@ -27,13 +27,22 @@ export type RoutineTaskInput = {
   dueTime: string | null;
   isMedicationRelated: boolean;
   category: Category;
+  /**
+   * Extra details shown with the task to everyone in the care circle. Null when empty, which
+   * clears the stored text. Undefined (an API caller that left it out) keeps the stored text.
+   * Always null for a medication task (S-4, review on #3).
+   */
+  details?: string | null;
 };
+/** Same limit as the database (task_definitions.details). */
+export const MAX_DETAILS = 2000;
 export type TaskProblem =
   | "name_required"
   | "name_too_long"
   | "shift_label_required"
   | "shift_label_too_long"
   | "time_invalid"
+  | "details_too_long"
   | "invalid";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TIME = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
@@ -55,6 +64,9 @@ export function taskProblem(t: RoutineTaskInput): TaskProblem | null {
   // A medication reminder gets no time (S-4): the app never suggests when to give a dose.
   if (t.isMedicationRelated && t.dueTime) return "invalid";
   if (t.dueTime !== null && !TIME.test(t.dueTime)) return "time_invalid";
+  // A medication task's details are never sent (see parseRoutineInput), so only others count.
+  if (!t.isMedicationRelated && t.details && t.details.length > MAX_DETAILS)
+    return "details_too_long";
   return null;
 }
 export type RoutineInput = {
@@ -95,6 +107,14 @@ export function parseTask(
     dueTime: asText(r.dueTime) || null,
     isMedicationRelated: r.isMedicationRelated === true,
     category: (r.category ?? "other") as Category,
+    // A medication task has no extra details (S-4): null clears any stored text. Otherwise
+    // a body that leaves "details" out keeps the stored text (review on #3).
+    details:
+      r.isMedicationRelated === true
+        ? null
+        : "details" in r
+          ? asText(r.details)?.trim() || null
+          : undefined,
   };
   const problem = taskProblem(task);
   if (problem) return { ok: false, problem };
@@ -160,6 +180,9 @@ export function toRpcTasks(tasks: RoutineTaskInput[]) {
     due_time: t.dueTime,
     is_medication_related: t.isMedicationRelated,
     category: t.category,
+    // Sent only when given: an empty value clears the stored text, and a task without the key
+    // keeps it (save_routine_template()). A medication task always sends the empty value.
+    ...(t.details !== undefined ? { details: t.details ?? "" } : {}),
     sort_order: i + 1,
   }));
 }

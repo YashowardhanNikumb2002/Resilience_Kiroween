@@ -20,6 +20,14 @@ export const ROUTINE_LABELS = {
   medication: "This task is about medication",
   medicationHelp:
     "A medication task is a reminder and a record only. It has no time, and the app never says when or how much to give.",
+  details: "Extra details (optional)",
+  detailsHelp:
+    // Draft for Nishita (review on #115): the box also refuses a diagnosis or a stage.
+    "Everyone in the care circle sees this with the task. For example: use the blue cup. No medication information, diagnosis or stage.",
+  // Draft for Nishita (review on #3): shown in place of the box when a task with extra details is
+  // switched to medication. Medication tasks have no extra details (S-4).
+  detailsMedicationNote:
+    "Medication tasks have no extra details. If you keep this as a medication task, its extra details are removed when it is saved.",
   remove: "Remove",
   removeNote:
     "Removing a task switches it off. Earlier entries stay in the record.",
@@ -52,6 +60,7 @@ export const ROUTINE_LABELS = {
     shift_label_required: "Enter a shift name.",
     shift_label_too_long: "Use 60 characters or fewer.",
     time_invalid: "Enter a time like 08:30.",
+    details_too_long: "Use 2000 characters or fewer.",
     invalid: "Check this task and try again.",
   },
   nameRequired: "Enter a name for the routine.",

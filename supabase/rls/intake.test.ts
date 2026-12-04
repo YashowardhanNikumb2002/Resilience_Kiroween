@@ -120,6 +120,40 @@ describe("autosave and who sees the intake (R15.1, matrix)", () => {
     });
     expect(versions.identity_connection).toBe(before);
   });
+  it("a diagnosis or a stage in a first-routine task's details is refused when it is saved, not only when sent (review on #115)", async () => {
+    const hint = async (details: string) =>
+      (
+        await rpc("owner", "save_intake_section", {
+          p_circle_id: circle.circleId,
+          p_section: "daily_support",
+          p_answers: {
+            routine: [{ name: "Walk", time_group: "morning", details }],
+          },
+          p_expected_version: versions.daily_support ?? null,
+        })
+      ).error?.hint;
+    expect(await hint("Moderate dementia, offer two choices.")).toBe(
+      "diagnosis_words",
+    );
+  });
+  it("extra details on a first-routine medication task are refused when they are saved (S-4, review on #3)", async () => {
+    const { error } = await rpc("owner", "save_intake_section", {
+      p_circle_id: circle.circleId,
+      p_section: "daily_support",
+      p_answers: {
+        routine: [
+          {
+            name: "Morning pills",
+            time_group: "morning",
+            is_medication_related: true,
+            details: "Crush it in applesauce.",
+          },
+        ],
+      },
+      p_expected_version: versions.daily_support ?? null,
+    });
+    expect(error?.hint).toBe("details_on_medication_task");
+  });
   it("answers must have the expected shape", async () => {
     const hint = async (section: string, answers: unknown) =>
       (
@@ -443,6 +477,28 @@ describe("submitting the intake (2.4 done-when, R15.2)", () => {
       ).rejects.toThrow(/Only the owner/);
     } finally {
       await db.query("rollback");
+    }
+    // The owner_must_activate triggers, called directly as a family caregiver (the routine save
+    // is the owner's only since task 2.13, so the function no longer reaches them). Each statement
+    // gets its own transaction.
+    for (const sql of [
+      "update public.routine_templates set is_active = true where id = $1",
+      "insert into public.task_definitions (circle_id, template_id, name, time_group, is_active, source_type) values ((select circle_id from public.routine_templates where id = $1), $1, 'Direct', 'morning', true, 'caregiver')",
+    ]) {
+      await db.query("begin");
+      try {
+        await db.query("select set_config('request.jwt.claims', $1, true)", [
+          JSON.stringify({
+            sub: h.people.familyCaregiver.userId,
+            role: "authenticated",
+          }),
+        ]);
+        await expect(db.query(sql, [routineId])).rejects.toThrow(
+          /Only the owner can turn on the routine/,
+        );
+      } finally {
+        await db.query("rollback");
+      }
     }
     // Since task 2.13 the routine save is the owner's only, so the role check refuses first.
     const family = await activate("familyCaregiver");

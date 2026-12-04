@@ -46,7 +46,7 @@ export async function loadRoutine(
   let defsQuery = supabase
     .from("task_definitions")
     .select(
-      "id, name, time_group, shift_label, due_time, is_medication_related, category",
+      "id, name, time_group, shift_label, due_time, is_medication_related, category, details",
     )
     .eq("template_id", t.id as string)
     .eq("origin", "caregiver");
@@ -68,6 +68,7 @@ export async function loadRoutine(
         dueTime: d.due_time ? (d.due_time as string).slice(0, 5) : null,
         isMedicationRelated: d.is_medication_related === true,
         category: d.category as Category,
+        details: (d.details as string | null) ?? null,
       })),
     },
   };

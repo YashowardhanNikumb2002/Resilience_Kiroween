@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -88,6 +88,7 @@ export function TaskEntrySheet({
   onSaved: () => void;
 }) {
   const key = draftKey(userId, circleId, task.id, date);
+  const detailsHeadingId = useId();
   const startVersion = entry?.version ?? null;
   // A draft counts only if the entry is still at the version the draft started from. If someone
   // saved in between, restoring it could overwrite their change.
@@ -202,6 +203,18 @@ export function TaskEntrySheet({
           <DialogTitle className="text-xl font-bold">{task.name}</DialogTitle>
           <DialogDescription>{TASK_LABELS.draftKept}</DialogDescription>
         </DialogHeader>
+        {task.details ? (
+          <section
+            // Named by the visible line, so a screen reader says it once (review on #3).
+            aria-labelledby={detailsHeadingId}
+            className="rounded-2xl border-2 border-primary/30 p-3"
+          >
+            <p id={detailsHeadingId} className="font-semibold">
+              {TASK_LABELS.extraDetails}
+            </p>
+            <p className="whitespace-pre-wrap break-words">{task.details}</p>
+          </section>
+        ) : null}
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
           {saved ? (
             <div

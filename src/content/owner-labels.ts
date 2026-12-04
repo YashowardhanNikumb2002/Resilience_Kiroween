@@ -228,6 +228,14 @@ export const OWNER_ERRORS = {
   RECOMMENDATION_TIME_REQUIRED: "Choose when in the day this happens.",
   RECOMMENDATION_SHIFT_NAME: "A named shift needs its name.",
   RECOMMENDATION_DATES_INVALID: "The end date is before the start date.",
+  TASK_DETAILS_TOO_LONG: "Extra details can be up to 2000 characters.",
+  // Draft for Nishita (review on #115): a diagnosis or a stage typed in a task's extra details.
+  DIAGNOSIS_WORDS:
+    "A diagnosis or a stage does not belong here. Write what helps with the task instead.",
+  // Draft for Nishita (review on #3): extra details reached a medication task (S-4). The screens
+  // hide the box for a medication task, so this is a backstop.
+  DETAILS_ON_MEDICATION_TASK:
+    "Medication tasks have no extra details. Remove the details, or leave this task as not medication.",
   ANSWERS_INVALID:
     "Check the answers and try again. Each answer is short text.",
   PREFERRED_NAME_INVALID:

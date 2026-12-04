@@ -26,6 +26,7 @@ const blankRow = (): Row => ({
   dueTime: null,
   isMedicationRelated: false,
   category: "other",
+  details: null,
 });
 /**
  * The owner's routine editor (R4.1, R4.14). Nothing is saved until the owner presses Save.
@@ -126,6 +127,9 @@ export function RoutineEditor({
             dueTime: r.dueTime,
             isMedicationRelated: r.isMedicationRelated,
             category: r.category,
+            // Always sent: without it, every save cleared the extra details (found 2026-11-29).
+            // A medication task sends none, which clears them (S-4, review on #3).
+            details: r.isMedicationRelated ? null : (r.details ?? null),
           })),
         }),
       });
@@ -212,6 +216,7 @@ export function RoutineEditor({
               idPrefix={r.key}
               row={r}
               problem={p}
+              withDetails
               onChange={(patch) => update(r.key, patch)}
             />
             <Button

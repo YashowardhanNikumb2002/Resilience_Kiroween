@@ -3,6 +3,7 @@ import { RoleSelect } from "@/components/owner/RoleSelect";
 import { ROUTINE_LABELS as L } from "@/content/routine-labels";
 import {
   CATEGORIES,
+  MAX_DETAILS,
   TIME_GROUPS,
   type Category,
   type RoutineTaskInput,
@@ -22,12 +23,15 @@ export function RoutineTaskFields({
   problem: p,
   onChange,
   idPrefix,
+  withDetails = false,
 }: {
   row: RoutineTaskInput;
   problem: TaskProblem | undefined;
   onChange: (patch: Partial<RoutineTaskInput>) => void;
   /** Prefix for the field ids. The name field's id is `${idPrefix}-name`. */
   idPrefix: string;
+  /** Show the extra details field. The routine editor only: a task request has no details. */
+  withDetails?: boolean;
 }) {
   return (
     <>
@@ -133,6 +137,34 @@ export function RoutineTaskFields({
       </label>
       {row.isMedicationRelated ? (
         <p className="text-muted">{L.medicationHelp}</p>
+      ) : null}
+      {/* A medication task has no extra details (S-4, review on #3). The typed text stays on the
+          screen in case the switch was a slip, but it is not sent. */}
+      {withDetails ? (
+        row.isMedicationRelated ? (
+          row.details ? (
+            <p className="text-muted">{L.detailsMedicationNote}</p>
+          ) : null
+        ) : (
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${idPrefix}-details`} className="font-medium">
+              {L.details}
+            </label>
+            <span id={`${idPrefix}-details-help`} className="text-muted">
+              {L.detailsHelp}
+            </span>
+            <textarea
+              id={`${idPrefix}-details`}
+              value={row.details ?? ""}
+              maxLength={MAX_DETAILS}
+              rows={3}
+              aria-describedby={`${idPrefix}-details-help`}
+              aria-invalid={p === "details_too_long"}
+              onChange={(e) => onChange({ details: e.target.value || null })}
+              className={`${input} min-h-20`}
+            />
+          </div>
+        )
       ) : null}
       {p ? (
         <p role="alert" className="font-semibold text-urgent">

@@ -41,7 +41,7 @@ const DEFAULT_BAR = [
   "sleep_or_late_day_changes",
   "successful_reassurance",
   "enjoyable_activity",
-  "felt_close",
+  "shared_a_laugh",
 ];
 const bar = async () =>
   (
@@ -103,7 +103,7 @@ describe("the bar and its limits (R14.1, R14.2, property U)", () => {
       "communication_frustration",
       "successful_reassurance",
       "enjoyable_activity",
-      "felt_close",
+      "shared_a_laugh",
     ];
     await must("owner", "save_bar_buttons", {
       p_circle_id: circle.circleId,
@@ -131,8 +131,8 @@ describe("the bar and its limits (R14.1, R14.2, property U)", () => {
           p_tag_keys: tags,
         })
       ).error?.hint;
-    expect(await hint([...DEFAULT_BAR, "shared_a_laugh"])).toBe("bar_too_many");
-    expect(await hint(DEFAULT_BAR.filter((t) => t !== "felt_close"))).toBe(
+    expect(await hint([...DEFAULT_BAR, "felt_close"])).toBe("bar_too_many");
+    expect(await hint(DEFAULT_BAR.filter((t) => t !== "shared_a_laugh"))).toBe(
       "bar_needs_positive",
     );
     expect(await hint([...DEFAULT_BAR.slice(0, 7), "agitation"])).toBe(
@@ -190,13 +190,13 @@ describe("the bar and its limits (R14.1, R14.2, property U)", () => {
   it("the backstop holds the limits even for a write that skips the function", async () => {
     await expect(
       db.query(
-        "insert into public.circle_bar_buttons (circle_id, tag_key, sort_order) values ($1, 'shared_a_laugh', 9)",
+        "insert into public.circle_bar_buttons (circle_id, tag_key, sort_order) values ($1, 'felt_close', 9)",
         [circle.circleId],
       ),
     ).rejects.toThrow(/up to 8 buttons/);
     await expect(
       db.query(
-        "delete from public.circle_bar_buttons where circle_id = $1 and tag_key = 'felt_close'",
+        "delete from public.circle_bar_buttons where circle_id = $1 and tag_key = 'shared_a_laugh'",
         [circle.circleId],
       ),
     ).rejects.toThrow(/good moments/);
@@ -215,7 +215,7 @@ describe("one tap from the bar (R14.3, R14.11)", () => {
     const good = (await must("professionalHelper", "quick_log_observation", {
       p_circle_id: circle.circleId,
       p_client_id: randomUUID(),
-      p_tag_key: "felt_close",
+      p_tag_key: "shared_a_laugh",
       p_note: "Looked at his bus photos together.",
     })) as { id: string; needs_finishing: boolean };
     expect(good.needs_finishing).toBe(false);
@@ -226,7 +226,7 @@ describe("one tap from the bar (R14.3, R14.11)", () => {
     expect(rows[0]).toEqual({
       source: "bar",
       consequence: "Looked at his bus photos together.",
-      tag_keys: ["felt_close"],
+      tag_keys: ["shared_a_laugh"],
     });
   });
   it("any tag on the list (3.3: buttons under More save too), and a note only for a good moment", async () => {
@@ -348,7 +348,7 @@ describe("the ABC form writer (R6.1, R6.2, R14.9, review on #46)", () => {
     const tap = (await must("familyCaregiver", "quick_log_observation", {
       p_circle_id: circle.circleId,
       p_client_id: client,
-      p_tag_key: "felt_close",
+      p_tag_key: "shared_a_laugh",
       p_note: "Sang the old song together.",
     })) as { id: string; version: number };
     const edited = (await must("familyCaregiver", "save_abc_observation", {
@@ -356,7 +356,7 @@ describe("the ABC form writer (R6.1, R6.2, R14.9, review on #46)", () => {
       p_client_id: client,
       p_expected_version: tap.version,
       p_behavior: "",
-      p_tag_keys: ["felt_close", "shared_a_laugh"],
+      p_tag_keys: ["shared_a_laugh", "felt_close"],
     })) as { version: number; needs_finishing: boolean };
     expect(edited.needs_finishing).toBe(false);
     const row = async () =>
@@ -376,7 +376,7 @@ describe("the ABC form writer (R6.1, R6.2, R14.9, review on #46)", () => {
       p_client_id: client,
       p_expected_version: edited.version,
       p_behavior: "",
-      p_tag_keys: ["felt_close"],
+      p_tag_keys: ["shared_a_laugh"],
       p_consequence: "",
     })) as { version: number };
     expect(await row()).toEqual({ needs_finishing: false, consequence: null });
@@ -386,7 +386,7 @@ describe("the ABC form writer (R6.1, R6.2, R14.9, review on #46)", () => {
       p_client_id: client,
       p_expected_version: cleared.version,
       p_behavior: "",
-      p_tag_keys: ["felt_close", "agitation"],
+      p_tag_keys: ["shared_a_laugh", "agitation"],
     })) as { needs_finishing: boolean };
     expect(concern.needs_finishing).toBe(true);
     // A retry without a version returns every field too.
@@ -697,7 +697,7 @@ describe("Pattern noticed cards for the bar (3.2 done-when, R14.16, property AA)
       (f) => f.tag_key === "wandering_or_exit_seeking",
     )!;
     const now = (await bar()).map((t) =>
-      t === "wandering_or_exit_seeking" ? "shared_a_laugh" : t,
+      t === "wandering_or_exit_seeking" ? "felt_close" : t,
     );
     await must("owner", "save_bar_buttons", {
       p_circle_id: circle.circleId,
@@ -787,7 +787,7 @@ describe("Pattern noticed cards for the bar (3.2 done-when, R14.16, property AA)
     await asOwnerRolledBack(async () => {
       // Down to three positive buttons, all on the bar for 40 days with no log in 30.
       await db.query(
-        "delete from public.circle_bar_buttons where circle_id = $1 and tag_key = 'shared_a_laugh'",
+        "delete from public.circle_bar_buttons where circle_id = $1 and tag_key = 'felt_close'",
         [circle.circleId],
       );
       await db.query(
@@ -803,7 +803,7 @@ describe("Pattern noticed cards for the bar (3.2 done-when, R14.16, property AA)
       ).toEqual([]);
       // With a fourth positive button, the old ones may be offered.
       await db.query(
-        "insert into public.circle_bar_buttons (circle_id, tag_key, sort_order) values ($1, 'shared_a_laugh', 8)",
+        "insert into public.circle_bar_buttons (circle_id, tag_key, sort_order) values ($1, 'felt_close', 8)",
         [circle.circleId],
       );
       expect(
@@ -839,7 +839,7 @@ describe("Pattern noticed cards for the bar (3.2 done-when, R14.16, property AA)
   it("a card can only point at observations in its own circle", async () => {
     await expect(
       db.query(
-        "insert into public.review_flags (circle_id, kind, tag_key, window_days, threshold, evidence) values ($1, 'bar_add', 'shared_a_laugh', 7, 4, $2)",
+        "insert into public.review_flags (circle_id, kind, tag_key, window_days, threshold, evidence) values ($1, 'bar_add', 'felt_close', 7, 4, $2)",
         [circle.circleId, [randomUUID()]],
       ),
     ).rejects.toThrow(/its care circle/);

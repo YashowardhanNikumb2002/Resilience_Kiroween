@@ -209,6 +209,11 @@ export function IntakeReview({
                           ? ` · ${L.medicationReminderTag}`
                           : ""}
                       </span>
+                      {t.details ? (
+                        <span className="block whitespace-pre-wrap text-muted">
+                          {t.details}
+                        </span>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

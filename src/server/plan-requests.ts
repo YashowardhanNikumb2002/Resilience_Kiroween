@@ -51,16 +51,30 @@ export async function loadPlanRequests(
     .eq("id", circleId)
     .maybeSingle();
   if (circle.error || !circle.data) return null;
-  const { data, error } = await supabase
-    .from("plan_task_requests")
-    .select(
-      "id, name, time_group, shift_label, due_time, is_medication_related, category, status, created_by, created_at, decided_by, decided_at",
-    )
-    .eq("circle_id", circleId)
-    .order("created_at", { ascending: true })
-    .limit(200);
-  if (error) return null;
-  const rows = (data ?? []) as Row[];
+  // Two reads, so a long history cannot push a waiting request out of the list: every pending
+  // request (oldest first), and the 10 most recently decided.
+  const columns =
+    "id, name, time_group, shift_label, due_time, is_medication_related, category, status, created_by, created_at, decided_by, decided_at";
+  const [pendingRead, decidedRead] = await Promise.all([
+    supabase
+      .from("plan_task_requests")
+      .select(columns)
+      .eq("circle_id", circleId)
+      .eq("status", "pending")
+      .order("created_at", { ascending: true })
+      .limit(500),
+    supabase
+      .from("plan_task_requests")
+      .select(columns)
+      .eq("circle_id", circleId)
+      .neq("status", "pending")
+      .order("decided_at", { ascending: false })
+      .limit(10),
+  ]);
+  if (pendingRead.error || decidedRead.error) return null;
+  const pendingRows = (pendingRead.data ?? []) as Row[];
+  const decidedRows = (decidedRead.data ?? []) as Row[];
+  const rows = [...pendingRows, ...decidedRows];
   const ids = [
     ...new Set(
       rows.flatMap((r) => [r.created_by, r.decided_by]).filter(Boolean),
@@ -76,14 +90,10 @@ export async function loadPlanRequests(
     for (const p of people.data ?? [])
       names.set(p.id as string, p.display_name as string);
   }
-  const all = rows.map((r) => toRequest(r, names, someone));
   return {
     timeZone: circle.data.time_zone as string,
-    pending: all.filter((r) => r.status === "pending"),
-    decided: all
-      .filter((r) => r.status !== "pending")
-      .sort((a, b) => (b.decidedAt ?? "").localeCompare(a.decidedAt ?? ""))
-      .slice(0, 10),
+    pending: pendingRows.map((r) => toRequest(r, names, someone)),
+    decided: decidedRows.map((r) => toRequest(r, names, someone)),
   };
 }
 /** How many requests wait for the owner, for the link in More. Null when it could not be read. */
