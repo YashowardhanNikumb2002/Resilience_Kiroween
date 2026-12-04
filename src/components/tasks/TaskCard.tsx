@@ -59,7 +59,8 @@ export function TaskCard({
         <span className="font-semibold">{status}</span>
       </button>
       {task.details ? (
-        <p className="whitespace-pre-wrap break-words text-base">
+        // About 3 lines on the card (review on #3). The entry sheet shows the full text.
+        <p className="line-clamp-3 whitespace-pre-wrap break-words text-base">
           {task.details}
         </p>
       ) : null}
