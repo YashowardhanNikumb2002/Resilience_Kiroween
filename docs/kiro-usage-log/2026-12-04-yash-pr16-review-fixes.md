@@ -1,0 +1,7 @@
+### 2026-12-04 · Yash · Review fixes and merge of main on PR #16
+
+- Asked Kiro to fix PR #16 (task 2.12 and 2.13) after the review of 2026-12-03 and merge `main` into it. Kiro resolved the conflicts with #3 (`routine-input.ts`, `RoutineEditor.tsx`, the spec files) and put the extra details field into the shared `RoutineTaskFields`, shown in the routine editor only.
+- Kiro found that `20261202082000` on `main` already makes `save_routine_template()` owner only once `plan_task_requests` exists, so the older copy of the function in `20261202076000` was removed. That also drops the `--include-all` deploy-order problem.
+- Spec text (`design.md`, `tasks.md`) now matches the owner-only rule. The request list reads pending and decided requests in separate queries, the request page shows an error when the read fails, the 20-request cap locks the circle row, and a bad medication flag gives `task_invalid`.
+- New database tests: the 20-request cap, an invalid decision, a decision from another circle, the bad flag, and a direct test of the `owner_must_activate` triggers. The deadlock test now builds its task list before the two calls start. All 865 database tests and 332 unit tests pass locally.
+- Not done: a `capture_version` trigger on `plan_task_requests` (it needs a history read policy too), and Nishita's approval of R4.19 and the draft labels. pgTAP did not run here (`supabase test db` found no tests in this worktree).

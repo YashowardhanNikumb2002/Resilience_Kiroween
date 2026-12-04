@@ -3,10 +3,12 @@ import { OwnerNotice } from "@/components/owner/OwnerNotice";
 import { ShiftStartSection } from "@/components/shift/ShiftStartSection";
 import { AvailabilityPrompt } from "@/components/today/AvailabilityPrompt";
 import { IntakePrompt } from "@/components/today/IntakePrompt";
+import { TaskRequestsPrompt } from "@/components/today/TaskRequestsPrompt";
 import { TodaySummary } from "@/components/today/TodaySummary";
 import { UI_LABELS } from "@/content/ui-labels";
 import { loadIntakeProgress, loadMyAvailability } from "@/server/intake";
 import { loadMyCircle } from "@/server/my-circle";
+import { countPendingRequests } from "@/server/plan-requests";
 import { loadDayPlan } from "@/server/today-plan";
 // Always read fresh: a saved entry must show at once.
 export const dynamic = "force-dynamic";
@@ -47,6 +49,11 @@ export default async function TodayPage({
   if (welcome === "1" && needsAvailability) {
     redirect("/more/availability?welcome=1");
   }
+  // Requests to add a task wait for the owner (proposed task 2.13). Unknown reads as none.
+  const waitingRequests =
+    me.role === "owner"
+      ? ((await countPendingRequests(me.supabase, me.circleId)) ?? 0)
+      : 0;
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-[1.75rem] leading-tight font-bold text-primary">
@@ -60,6 +67,9 @@ export default async function TodayPage({
         {/* Step 1 has the bar at the top of every screen. This card is the step 2 reminder. */}
         {progress && progress.essentialsDone && !progress.laterDone ? (
           <IntakePrompt essentialsDone />
+        ) : null}
+        {waitingRequests > 0 ? (
+          <TaskRequestsPrompt waiting={waitingRequests} />
         ) : null}
         {plan ? <TodaySummary plan={plan} /> : <OwnerNotice kind="error" />}
       </ShiftStartSection>

@@ -208,6 +208,15 @@ const READ: Record<string, Record<Persona, Count>> = {
     nonMember: 0,
     removedMember: 0,
   },
+  // Task 2.13: a request to add a task from the family caregiver: the owner and the author read
+  // it, nobody else does.
+  plan_task_requests: {
+    owner: 1,
+    familyCaregiver: 1,
+    professionalHelper: 0,
+    nonMember: 0,
+    removedMember: 0,
+  },
   // A note from the family caregiver: the owner reads it, the author reads it, nobody else does.
   schedule_suggestions: {
     owner: 1,
@@ -560,6 +569,24 @@ Object.assign(WRITERS, {
   close_schedule_suggestion: {
     allowed: ["owner"],
     args: () => ({ p_circle_id: circle.circleId, p_id: ids.suggestion }),
+  },
+  // Task 2.13: nobody in the matrix has "Can edit the plan" on, and the owner adds tasks in the
+  // routine editor, so every persona is refused. plan-task-requests.test.ts covers the switch.
+  request_plan_task: {
+    allowed: [],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_task: { name: "Matrix tea", time_group: "afternoon" },
+    }),
+  },
+  decide_plan_task_request: {
+    allowed: ["owner"],
+    args: () => ({
+      p_circle_id: circle.circleId,
+      p_id: ids.planRequest,
+      p_decision: "decline",
+      p_task: null,
+    }),
   },
   shift_start_panel: {
     allowed: ["owner", "familyCaregiver", "professionalHelper"],
@@ -1068,6 +1095,23 @@ beforeAll(async () => {
     p_shift_id: ids.shift,
     p_enabled: true,
     p_lead_minutes: 10,
+  });
+  // Task 2.13: one request to add a task, sent with the switch on, which is then switched off.
+  await must("owner", "set_member_access", {
+    p_circle_id: c,
+    p_user_id: h.people.familyCaregiver.userId,
+    p_changes: { can_edit_plan: true },
+  });
+  ids.planRequest = (
+    (await must("familyCaregiver", "request_plan_task", {
+      p_circle_id: c,
+      p_task: { name: "Afternoon tea", time_group: "afternoon" },
+    })) as { id: string }
+  ).id;
+  await must("owner", "set_member_access", {
+    p_circle_id: c,
+    p_user_id: h.people.familyCaregiver.userId,
+    p_changes: { can_edit_plan: false },
   });
   ids.suggestion = (
     (await must("familyCaregiver", "suggest_schedule_change", {

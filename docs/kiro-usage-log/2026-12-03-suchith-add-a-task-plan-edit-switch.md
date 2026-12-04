@@ -1,0 +1,4 @@
+### 2026-12-03 · Suchith · Add a task follows "Can edit the plan", rebuilt on main
+- Asked Kiro why a family caregiver with "Can edit the plan" could not add tasks. Kiro read the code and found the database already allowed it, but the Tasks button, the routine page and its API route checked for the owner only.
+- Kiro rebuilt #6 on `main` (its base, the 2.9 branch, was closed as superseded), resolved the conflict by leaving out the extra details box that only exists on the held 2.11 branch, and added one server helper that asks `has_access(circle, 'edit_plan')`, used by the button, the page and the route.
+- Checked with a Playwright script in a local browser at 360 px: Ruth was refused before the switch, could add a task after Maria switched it on (audited as Ruth), and Denise was still refused. Not checked: the More screen link, which stays owner only.

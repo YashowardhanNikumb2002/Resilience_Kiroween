@@ -89,6 +89,47 @@ export type ParsedRoutine =
 const asText = (v: unknown): string | null =>
   typeof v === "string" ? v : null;
 /** Reads an untrusted body. Anything unexpected is BAD_REQUEST. */
+/**
+ * Reads one task from a request body and checks it with taskProblem(). The name and shift name
+ * come back trimmed. Used by the routine save and by a request to add one task (task 2.13).
+ */
+export function parseTask(
+  raw: unknown,
+): { ok: true; task: RoutineTaskInput } | { ok: false; problem: TaskProblem } {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    return { ok: false, problem: "invalid" };
+  const r = raw as Record<string, unknown>;
+  const task: RoutineTaskInput = {
+    id: typeof r.id === "string" ? r.id : null,
+    name: asText(r.name) ?? "",
+    timeGroup: r.timeGroup as TimeGroup,
+    shiftLabel: asText(r.shiftLabel),
+    dueTime: asText(r.dueTime) || null,
+    isMedicationRelated: r.isMedicationRelated === true,
+    category: (r.category ?? "other") as Category,
+    // A medication task has no extra details (S-4): null clears any stored text. Otherwise
+    // a body that leaves "details" out keeps the stored text (review on #3).
+    details:
+      r.isMedicationRelated === true
+        ? null
+        : "details" in r
+          ? asText(r.details)?.trim() || null
+          : undefined,
+  };
+  const problem = taskProblem(task);
+  if (problem) return { ok: false, problem };
+  return {
+    ok: true,
+    task: {
+      ...task,
+      name: task.name.trim(),
+      shiftLabel:
+        task.timeGroup === "named_shift"
+          ? (task.shiftLabel ?? "").trim()
+          : null,
+    },
+  };
+}
 export function parseRoutineInput(body: unknown): ParsedRoutine {
   const bad: ParsedRoutine = { ok: false, code: "BAD_REQUEST" };
   if (!body || typeof body !== "object" || Array.isArray(body)) return bad;
@@ -113,36 +154,9 @@ export function parseRoutineInput(body: unknown): ParsedRoutine {
   if (!Array.isArray(b.tasks) || b.tasks.length > MAX_TASKS) return bad;
   const tasks: RoutineTaskInput[] = [];
   for (const [i, raw] of b.tasks.entries()) {
-    if (!raw || typeof raw !== "object" || Array.isArray(raw))
-      return { ...bad, taskIndex: i, problem: "invalid" };
-    const r = raw as Record<string, unknown>;
-    const task: RoutineTaskInput = {
-      id: typeof r.id === "string" ? r.id : null,
-      name: asText(r.name) ?? "",
-      timeGroup: r.timeGroup as TimeGroup,
-      shiftLabel: asText(r.shiftLabel),
-      dueTime: asText(r.dueTime) || null,
-      isMedicationRelated: r.isMedicationRelated === true,
-      category: (r.category ?? "other") as Category,
-      // A medication task has no extra details (S-4): null clears any stored text. Otherwise
-      // a body that leaves "details" out keeps the stored text (review on #3).
-      details:
-        r.isMedicationRelated === true
-          ? null
-          : "details" in r
-            ? asText(r.details)?.trim() || null
-            : undefined,
-    };
-    const problem = taskProblem(task);
-    if (problem) return { ...bad, taskIndex: i, problem };
-    tasks.push({
-      ...task,
-      name: task.name.trim(),
-      shiftLabel:
-        task.timeGroup === "named_shift"
-          ? (task.shiftLabel ?? "").trim()
-          : null,
-    });
+    const parsed = parseTask(raw);
+    if (!parsed.ok) return { ...bad, taskIndex: i, problem: parsed.problem };
+    tasks.push(parsed.task);
   }
   return {
     ok: true,
