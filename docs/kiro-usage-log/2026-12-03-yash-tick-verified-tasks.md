@@ -1,0 +1,4 @@
+### 2026-12-03 · yash · Four sub-agents checked unticked tasks against their "Done when" lines
+- Asked Kiro to confirm 14 built-but-unticked tasks and tick the done ones. Kiro split them into four groups and ran four read-only sub-agents in parallel, each reading the plan, the code and the existing tests, and running the relevant ones.
+- Result: 7 tasks ticked (1.11, 2.4, 2.13, 3.3 with 3.4 and 4.4, 4.5). The other 10 stayed unticked, each with a named gap: for example 3.10 and 3.12 (the handoff does not show the prepare task), 2.11 (no test that the intake refuses medication words), 2.12 (no wording that the task joins the routine), and 0.4, 0.6, 1.7 (texts still drafts or placeholders, nav links to a missing `/progress`).
+- Kiro also ran the J7 end-to-end test at 360 px against the local database (2 passed). The ticks rest on tests that pass, not on the old status lines (one agent found a stale line in 0.4).
