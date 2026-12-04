@@ -202,7 +202,7 @@ const cardsArb: fc.Arbitrary<ApprovedCardRef[]> = fc
 // Safe sentences: no numbers, no banned words, no form words, no pronouns.
 const SAFE_SUMMARY = [
   "{person} had good moments and some hard moments this week.",
-  "Mornings seem to be the steadier part of {person}'s day. {person} said no to some things, and that choice was respected.",
+  "Mornings seem to be the steadier part of {person}'s day, with most tasks completed. {person} said no to some things, and that choice was respected.",
 ];
 const SAFE_TEXT = [
   "{person} had time together with the care circle.",
@@ -256,7 +256,7 @@ function keyedAnswer(
     times_of_day: {
       text: f.times_of_day.busiest
         ? `Most hard moments came in the ${f.times_of_day.busiest}, and were seen together with tasks that did not happen.`
-        : "Moments came at different times of day.",
+        : "Moments came throughout the day.",
     },
   };
 }
@@ -1831,7 +1831,7 @@ describe("Property 28, state words: a paraphrase only when the cited entries rec
         (facts, word, inSummary, pick) => {
           const { fixed, ctx, request, entryIds } = setup(facts, []);
           const answer = grounded(request, entryIds, [], pick);
-          const sentence = ` {person} seemed ${word} at times.`;
+          const sentence = ` {person} seemed ${word} at times, with some tasks and moments.`;
           const sources = INFERENCE_STATE_WORDS.filter((e) =>
             e.words.includes(word),
           );

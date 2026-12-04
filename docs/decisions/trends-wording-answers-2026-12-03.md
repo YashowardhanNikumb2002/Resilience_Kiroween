@@ -167,3 +167,15 @@ She approved the six safeguards on the round 2 page and chose **every note in th
 6. The team checks the AI provider's terms for health notes first.
 
 This changes R8.20 ("SHALL NOT send free-text notes") and OD-46 option B, so it needs a requirement change, the provider check (HC-9) and a build. It is not built. Open for Yash and Suchith: where the replacement list comes from, what happens to the saved summary (a sentence that came from a note is stored), and how a sentence that came from a note is shown as **Recorded**, **Pattern noticed** or **Suggestion**, because the entries behind it cannot be counted the way structured entries can.
+
+## Round 3 (live, same day, said by Nishita to Yash)
+
+| What she said | Done (PR #19, prompt v19) |
+|---|---|
+| Header: "a summary of {time period}" | The summary card is titled by code: "A summary of this week", "A summary of the last 14 days", "A summary of the last 30 days". |
+| "Warm moments together": change "different times of" to "throughout" | The AI writes "throughout the day", and "different times of day" is rejected like "period" and "went ahead". |
+| "What is 'steady' referring to? If a word is going to be used, let's have context attached to it." | A sentence that says steady, steadier or settled must also say in terms of what: tasks, moments or routines. Live: "Mornings and evenings were steadier, with many tasks completed and good moments, while afternoons had more hard moments and tasks that did not happen." The closing line reads "...the steadier times for Hal's tasks and moments", and the walk idea reads "Mornings had more completed tasks and fewer hard moments, so a morning time may be a good fit for {task}." A title is too short to carry this, so titles are exempt. |
+| Friday, November 27: "none of the tasks could be completed" | When every task that day was incomplete, the sentence must read "On Friday, November 27, none of the tasks could be completed." The check rejects any other wording for that case. Kiro noted that "could" says more than the records do: some of those tasks were declined by choice, which is not "could not". Her wording is used. She can change it to "none of the tasks were completed". |
+| "Something else": same, add context | **Not applied.** She gave no wording, and the records often hold nothing more. Options for her: (A) show the caregiver's own note next to "Something else" when one was written, and "no detail written" when not (needs the screen to read notes); (B) relabel it "Another reason, not in the list" on this screen; (C) ask the caregiver to add a short note when they choose it (a change to the task sheet). |
+
+Also: the sentence "{task} is not happening often." is now written by code for a meal or rest card, so the AI cannot move it to another card (a live run put it on the walk).

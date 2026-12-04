@@ -65,8 +65,8 @@ export const PROGRESS_LABELS = {
     { days: 30, label: "Last 30 days" },
   ],
   // ---- Section titles (draft, Nishita) -------------------------------------------------------
-  summaryTitle: (days: number) =>
-    days === 7 ? "The week in short" : `The last ${days} days in short`,
+  /** 2026-12-03, Nishita: "A summary of {time period}". Was "The week in short" / "The last 14 days in short". */
+  summaryTitle: (days: number) => `A summary of ${periodWords(days)}`,
   wentWellTitle: "What went well",
   needsChangeTitle: "What might need a change",
   timesOfDayTitle: "Times of day",

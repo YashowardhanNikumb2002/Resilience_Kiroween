@@ -181,6 +181,8 @@ export const TRENDS_OUTPUT_PATTERNS: AiPatternGroup[] = [
       /\bperiod\b/i,
       /\b(?:went|goes|going|gone) ahead\b/i,
       /\b(?:was|were) part of\b/i,
+      // Nishita, 2026-12-03: say "throughout the day".
+      /\bdifferent times of (?:the )?day\b/i,
       /\bmiss(?:ed|es|ing)?\b/i,
     ],
   },

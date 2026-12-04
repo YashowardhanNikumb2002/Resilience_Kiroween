@@ -140,9 +140,13 @@ describe("checkPatternText", () => {
   });
   it("rejects an id code did not send, and a repeated id", () => {
     expect(check("Afternoons may be harder.", "p9")).toBe("unknown_pattern");
-    expect(check("Afternoons may be steadier.", "p1", new Set(["p1"]))).toBe(
-      "duplicate",
-    );
+    expect(
+      check(
+        "Afternoons may be steadier, with more tasks completed.",
+        "p1",
+        new Set(["p1"]),
+      ),
+    ).toBe("duplicate");
   });
   it("rejects a number code did not give", () => {
     expect(check("Afternoons may have had 19 tasks that did not happen.")).toBe(

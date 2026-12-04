@@ -312,7 +312,20 @@ export function allowedNumbers(
   return n;
 }
 
-type TextLimits = { maxWords: number; maxChars?: number };
+type TextLimits = {
+  maxWords: number;
+  maxChars?: number;
+  /** A title: too short to carry the context a sentence needs (steady in terms of what). */
+  isTitle?: boolean;
+};
+/**
+ * A word that rates a part of the day needs to say in terms of what (Nishita, 2026-12-03: "'steady'
+ * in terms of what exactly needs to be added"). A sentence with one of these words must also name
+ * what it is about: tasks, moments, routines, completed, incomplete or hard moments.
+ */
+const RATING_WORDS = /\b(?:steady|steadier|steadiest|settled|unsettled)\b/i;
+const RATING_CONTEXT =
+  /\b(?:tasks?|moments?|routines?|completed|incomplete|hard|happen(?:ed)?)\b/i;
 
 /**
  * What the given entries recorded, for the state-word check: every entry of the period when `ids`
@@ -419,6 +432,12 @@ export function checkAiText(
     if (tasksNamed > TASKS_PER_SENTENCE_MAX) return "too_many_tasks";
   }
   if (ctx.cited && !stateWordsRecorded(text, ctx.cited)) return "state_word";
+  if (!limits.isTitle)
+    for (const sentence of text.split(/(?<=[.!?])\s+/)) {
+      const bare = sentence.replace(PLACEHOLDER, " ");
+      if (RATING_WORDS.test(bare) && !RATING_CONTEXT.test(bare))
+        return "steady_context";
+    }
   return null;
 }
 
@@ -538,7 +557,11 @@ export function validateTrendOutput(
       const why =
         checkAiText(
           item.title,
-          { maxWords: TITLE_MAX_WORDS, maxChars: TITLE_MAX_CHARS },
+          {
+            maxWords: TITLE_MAX_WORDS,
+            maxChars: TITLE_MAX_CHARS,
+            isTitle: true,
+          },
           own,
         ) ?? checkAiText(item.text, { maxWords: ITEM_TEXT_MAX_WORDS }, own);
       if (why) return why;
@@ -607,12 +630,19 @@ export function validateTrendOutput(
       const why =
         checkAiText(
           item.title,
-          { maxWords: TITLE_MAX_WORDS, maxChars: TITLE_MAX_CHARS },
+          {
+            maxWords: TITLE_MAX_WORDS,
+            maxChars: TITLE_MAX_CHARS,
+            isTitle: true,
+          },
           tc,
         ) ?? checkAiText(item.text, { maxWords: ITEM_TEXT_MAX_WORDS }, tc);
       if (why) return why;
       const own = `{task:${s.taskKey}}`;
       if (!`${item.title} ${item.text}`.includes(own)) return "task_not_named";
+      // The sentence for a meal or rest belongs to that card only.
+      if (!s.timeBound && /\bis not happening often\b/i.test(String(item.text)))
+        return "wording_rule";
       let suggestion: AiSuggestionOut | null = null;
       if (item.suggestion !== null) {
         const sg = item.suggestion;
@@ -827,6 +857,13 @@ export function checkPatternText(
   if (!INFERENCE_HEDGE.test(plain)) return "not_hedged";
   const hit = firstPatternMatch(plain, INFERENCE_OUTPUT_PATTERNS);
   if (hit) return `pattern:${hit}`;
+  // A day when every task was incomplete is worded the way Nishita chose (2026-12-03).
+  if (
+    ref.kind === "unusual_day" &&
+    ref.now.percent === 100 &&
+    !/\bnone of the tasks could be completed\b/i.test(plain)
+  )
+    return "wording_rule";
   const named = ref.timeGroup
     ? BAND_WORDS[ref.timeGroup].test(plain)
     : ref.weekday !== null &&
@@ -1171,7 +1208,10 @@ export function applyTrendOutput(
         return {
           ...f,
           title: namesOnlyOwnTask(a.title, f.key) ? a.title : f.title,
-          text: a.text,
+          // A meal or rest always reads the same sentence (Nishita, round 2, option C).
+          text: f.timeBound
+            ? `{task:${f.key}} is not happening often.`
+            : a.text,
           suggestion: suggestionOf(a, f),
         };
       }),

@@ -22,6 +22,7 @@ const TEXT_RULES = [
   .map((g) => g.id)
   .concat([
     "hedge",
+    "steady_context",
     "state_word",
     "number",
     "numbers_per_sentence",
@@ -55,6 +56,7 @@ export const TREND_DROP_CODES = [
   "unknown_pattern",
   "not_about_pattern",
   "wrong_direction",
+  "wording_rule",
   "other",
   ...TEXT_RULES.map((r) => `text_rule:${r}`),
 ] as const;
@@ -69,6 +71,7 @@ export type TrendDrop = {
 
 const TEXT_REASONS: Record<string, string> = {
   not_hedged: "hedge",
+  steady_context: "steady_context",
   state_word: "state_word",
   number: "number",
   too_many_numbers: "numbers_per_sentence",
@@ -117,6 +120,7 @@ const REASONS: Record<string, string> = {
   unknown_pattern: "unknown_pattern",
   not_about_pattern: "not_about_pattern",
   wrong_direction: "wrong_direction",
+  wording_rule: "wording_rule",
 };
 
 /** The drop code of a validator reason. Unknown reasons become "other", never the reason text. */

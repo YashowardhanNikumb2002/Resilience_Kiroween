@@ -30,7 +30,7 @@ describe("AI text in plain words (R8.18, terminology)", () => {
   it("accepts the target tone", () => {
     expect(
       check(
-        "{person}'s mornings were the steadiest part of the week. {task:task_1} and {task:task_2} got done on most days. Afternoons were less settled: both hard moments came then, and so did most of the tasks that did not happen, when {person} often seemed worn out. {person} said no to {task:task_3} on two days, and that choice was respected. After one hard moment, {person} was calmer later on.",
+        "{person}'s mornings were the steadiest part of the week, with most tasks completed. {task:task_1} and {task:task_2} got done on most days. Afternoons were less settled: both hard moments came then, and so did most of the tasks that did not happen, when {person} often seemed worn out. {person} said no to {task:task_3} on two days, and that choice was respected. After one hard moment, {person} was calmer later on.",
       ),
     ).toBeNull();
     expect(
@@ -126,11 +126,13 @@ describe("groups, not lists (prompt v7)", () => {
     // Two per sentence, the same task twice, or three across sentences are fine.
     expect(check("{task:task_1} and {task:task_2} got done.")).toBeNull();
     expect(
-      check("{task:task_1} got done, and {task:task_1} was steady."),
+      check(
+        "{task:task_1} got done, and {task:task_1} was steady, with no hard moments.",
+      ),
     ).toBeNull();
     expect(
       check(
-        "{task:task_1} and {task:task_2} got done. {task:task_3} was steady.",
+        "{task:task_1} and {task:task_2} got done. {task:task_3} was steady, with no hard moments.",
       ),
     ).toBeNull();
   });
@@ -220,7 +222,7 @@ describe("one bad item is dropped; the screen is AI only when every part passed 
     needs_change: unknown[],
     went_well: unknown[] = wentWellItems,
   ) => ({
-    summary: "{person} had a steady week.",
+    summary: "{person} had a steady week of tasks and moments.",
     went_well,
     needs_change,
     times_of_day: { text: "Most hard moments came in the afternoon." },
@@ -409,13 +411,13 @@ describe("the Times of day caveat is always the server's", () => {
       summary: null,
       went_well: null,
       needs_change: null,
-      times_of_day: { text: "Moments came at different times of day." },
+      times_of_day: { text: "Moments came throughout the day." },
       inferences: [],
     };
     const shown = applyTrendOutput(fixed, valid, []);
     expect(shown.sectionSources.timesOfDay).toBe("ai");
     expect((shown.timesOfDay as { text: string }).text).toBe(
-      `Moments came at different times of day. ${CAVEAT}`,
+      `Moments came throughout the day. ${CAVEAT}`,
     );
   });
 });

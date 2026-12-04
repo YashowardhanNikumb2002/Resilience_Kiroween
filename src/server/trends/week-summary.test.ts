@@ -196,7 +196,7 @@ function goodAnswer(f: WeekSummaryFacts) {
     times_of_day: {
       text:
         f.times_of_day.busiest === null
-          ? "Moments came at different times of day."
+          ? "Moments came throughout the day."
           : `Most hard moments and tasks that did not happen came in the ${f.times_of_day.busiest}, and were seen together.`,
     },
   };
