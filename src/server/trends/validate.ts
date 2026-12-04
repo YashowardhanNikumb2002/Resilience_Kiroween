@@ -50,7 +50,8 @@ import {
  * each item, the "What got in the way" choices and the grey notes. The model only words them.
  *
  * Checks:
- * - shape: the fields and types of WEEK_SUMMARY_SCHEMA, at most TREND_ITEMS_MAX items per list;
+ * - shape: the fields and types of WEEK_SUMMARY_SCHEMA; at most TREND_ITEMS_MAX items per list
+ *   are kept, and an extra item is dropped alone;
  * - grounding: every entry id comes from the facts, and from the item it is attached to; "What
  *   went well" uses only the candidate keys; "What might need a change" words only the
  *   rule-selected items, at most once each; a suggestion appears only on an item without
@@ -485,6 +486,15 @@ export function validateTrendOutput(
     else output.summary = (raw.summary as string).trim();
   }
 
+  // A list longer than TREND_ITEMS_MAX is not rejected as a whole: an extra item that the facts
+  // do not support is dropped alone, like any other unsupported item, and the items that pass
+  // can never be more than code's own candidates or selected items (review on #11, Property 28).
+  // Only far past the limit is the rest dropped unread, so a long list costs little work.
+  const overLimit = (index: number, kept: number): string | null =>
+    index >= 2 * TREND_ITEMS_MAX || kept >= TREND_ITEMS_MAX
+      ? "too_many_items"
+      : null;
+
   // ---- What went well ----
   // Each item is checked on its own: a failing item is dropped (its reason goes to
   // droppedItems) and the others stay. With candidates, at least one item must pass.
@@ -492,7 +502,6 @@ export function validateTrendOutput(
     if (fixed.wentWell.status !== "ok") return "not_enough";
     const list = raw.went_well;
     if (!Array.isArray(list)) return "shape";
-    if (list.length > TREND_ITEMS_MAX) return "too_many_items";
     const candidates = new Map(
       fixed.wentWell.items.map((i) => [i.key, new Set(i.entryIds)]),
     );
@@ -534,7 +543,7 @@ export function validateTrendOutput(
       };
     };
     list.forEach((item, index) => {
-      const checked = checkItem(item);
+      const checked = overLimit(index, out.length) ?? checkItem(item);
       if (typeof checked === "string")
         return droppedItems.push({
           section: "went_well",
@@ -558,7 +567,6 @@ export function validateTrendOutput(
     if (fixed.needsChange.status !== "ok") return "not_enough";
     const list = raw.needs_change;
     if (!Array.isArray(list)) return "shape";
-    if (list.length > TREND_ITEMS_MAX) return "too_many_items";
     const selected = new Map(selection.map((s) => [s.taskKey, s]));
     if (selected.size === 0)
       return list.length === 0 ? "nothing_to_word" : "unknown_item";
@@ -627,7 +635,7 @@ export function validateTrendOutput(
       };
     };
     list.forEach((item, index) => {
-      const checked = checkItem(item);
+      const checked = overLimit(index, out.length) ?? checkItem(item);
       if (typeof checked === "string")
         return droppedItems.push({
           section: "needs_change",
