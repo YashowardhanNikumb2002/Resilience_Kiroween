@@ -66,4 +66,12 @@ export const ROUTINE_LABELS = {
   nameRequired: "Enter a name for the routine.",
   tooMany: "A routine can hold up to 60 tasks.",
   fixFirst: "Fix the marked tasks, then save again.",
+  // DRAFT for Nishita (gap check, task 2.12): wording is not approved yet.
+  fromTasksNote:
+    "A task you add here joins the daily routine. It shows every day, not only today.",
+  leaveTitle: "Leave without saving?",
+  leaveBody:
+    "You have changes that are not saved. If you leave, they are lost.",
+  leaveStay: "Keep editing",
+  leaveGo: "Leave without saving",
 } as const;
