@@ -4,8 +4,8 @@ import { UI_LABELS } from "@/content/ui-labels";
 /**
  * The safety notice at the top of Log a moment (R14.6, S-3, Property K). Both approved lines always
  * show. Cream (`--accent` on `--accentbg`) by default. On a red flag or a yes to "Is anyone in
- * danger?" it turns urgent red, adds "Urgent" with a warning icon (not color alone, R17.4), pulses
- * twice in about one second and stays red. Reduced motion removes the pulse (globals.css). It takes
+ * danger?" it turns urgent orange (clay), adds "Urgent" with a warning icon (not color alone, R17.4), pulses
+ * twice in about one second and stays orange. Reduced motion removes the pulse (globals.css). It takes
  * only plain props and fetches nothing, so it renders even when everything around it fails (E-7).
  */
 export function SafetyNotice({ urgent }: { urgent: boolean }) {
