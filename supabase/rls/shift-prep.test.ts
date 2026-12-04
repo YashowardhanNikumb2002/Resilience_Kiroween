@@ -7,6 +7,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import pg from "pg";
+import { signAndSubmit } from "./handoff-helpers";
 import {
   createHarness,
   seedCircle,
@@ -328,16 +329,6 @@ describe("marking it done or not needed (R16.5)", () => {
     expect(rows.length).toBeGreaterThan(0);
     expect(JSON.stringify(rows)).not.toContain("must stay out");
   });
-  it("a pending task does not block submitting a handoff", async () => {
-    // The handoff functions do not refer to the preparation task at all.
-    const { rows } = await db.query(
-      `select p.proname from pg_proc p
-        where p.pronamespace = 'public'::regnamespace
-          and p.proname in ('submit_handoff', 'save_handoff_draft')
-          and pg_get_functiondef(p.oid) ilike '%shift_prep%'`,
-    );
-    expect(rows).toEqual([]);
-  });
 });
 describe("removing the task", () => {
   it("the owner removes it, with one audit entry; others cannot", async () => {
@@ -540,6 +531,128 @@ describe("who is with me next (R16.3, R16.7)", () => {
     }
     expect((await card("owner", ids.foreign)).error?.message).toBe(
       "You don't have access.",
+    );
+  });
+});
+
+describe("the handoff carries the preparation task (R16.5, task 3.12)", () => {
+  type Handoffish = {
+    prep?: { status: string } | null;
+    hidden_parts?: string[];
+  };
+  const signoff = async (persona: Persona) =>
+    (await must(persona, "handoff_signoff", {
+      p_handoff_id: ids.handoff,
+    })) as Handoffish;
+  const setAccess = (persona: Persona, parts: string[]) =>
+    must("owner", "set_member_access", {
+      p_circle_id: circle.circleId,
+      p_user_id: h.people[persona].userId,
+      p_changes: { handoff_sections: parts },
+    });
+  beforeAll(async () => {
+    // D: the owner's shift, with the task. E: the helper works next. The family caregiver is on
+    // neither shift. The owner writes the handoff, so no one else is its author.
+    ids.d = (
+      await must(
+        "owner",
+        "save_shift",
+        shiftArgs({
+          p_shift_date: "2099-06-01",
+          p_starts_at: "2099-06-01T08:00:00Z",
+          p_ends_at: "2099-06-01T16:00:00Z",
+          p_caregiver_ids: [h.people.owner.userId],
+        }),
+      )
+    ).id as string;
+    ids.e = (
+      await must(
+        "owner",
+        "save_shift",
+        shiftArgs({
+          p_shift_date: "2099-06-02",
+          p_starts_at: "2099-06-02T08:00:00Z",
+          p_ends_at: "2099-06-02T16:00:00Z",
+          p_caregiver_ids: [h.people.professionalHelper.userId],
+        }),
+      )
+    ).id as string;
+    expect((await setPrep("owner", ids.d, true)).error).toBeNull();
+    const draft = (await must("owner", "save_handoff_draft", {
+      p_circle_id: circle.circleId,
+      p_client_id: randomUUID(),
+      p_expected_version: null,
+      p_shift_id: ids.d,
+      p_coverage_caregiver_id: h.people.owner.userId,
+      p_coverage_date: "2099-06-01",
+      p_coverage_start: "2099-06-01T08:00:00Z",
+      p_coverage_end: "2099-06-01T16:00:00Z",
+      p_next_caregiver_id: h.people.professionalHelper.userId,
+    })) as { id: string };
+    ids.handoff = draft.id;
+  });
+  it("the summary the writer sees shows the task as pending, and a pending task does not block submitting", async () => {
+    const summary = (await must("owner", "handoff_summary", {
+      p_shift_id: ids.d,
+    })) as Handoffish;
+    expect(summary.prep).toMatchObject({ status: "pending" });
+    await signAndSubmit(h.people.owner.client, ids.handoff, "MO");
+    expect((await signoff("owner")).prep).toMatchObject({ status: "pending" });
+  });
+  it("shows done, then not needed today, as the caregiver on the shift marks it", async () => {
+    const row = await prepRow(ids.d);
+    expect(
+      (await updatePrep("owner", ids.d, row.version, "done")).error,
+    ).toBeNull();
+    expect((await signoff("owner")).prep).toMatchObject({ status: "done" });
+    const again = await prepRow(ids.d);
+    expect(
+      (await updatePrep("owner", ids.d, again.version, "not_needed")).error,
+    ).toBeNull();
+    expect((await signoff("owner")).prep).toMatchObject({
+      status: "not_needed",
+    });
+  });
+  it("is part of the task summary: a family caregiver without that part does not get it, and is told the part is hidden; with the part they do", async () => {
+    await setAccess("familyCaregiver", ["good_moments", "incident_details"]);
+    const without = await signoff("familyCaregiver");
+    expect(without.prep ?? null).toBeNull();
+    expect(without.hidden_parts).toEqual(["task_summary"]);
+    await setAccess("familyCaregiver", ["task_summary"]);
+    expect((await signoff("familyCaregiver")).prep).toMatchObject({
+      status: "not_needed",
+    });
+    await setAccess("familyCaregiver", []);
+    expect((await signoff("familyCaregiver")).prep ?? null).toBeNull();
+  });
+  it("the next caregiver always gets it, even with every part off (R5.12)", async () => {
+    await setAccess("professionalHelper", []);
+    expect((await signoff("professionalHelper")).prep).toMatchObject({
+      status: "not_needed",
+    });
+  });
+  it("someone outside the care circle cannot read the preparation status", async () => {
+    const { data, error } = await rpc("nonMember", "handoff_signoff", {
+      p_handoff_id: ids.handoff,
+    });
+    expect(data).toBeNull();
+    expect(error?.message).toBe("You don't have access.");
+  });
+  it("a shift with no preparation task gives null, and the friendly line never appears", async () => {
+    expect(
+      (await must("owner", "handoff_summary", {
+        p_shift_id: ids.c,
+      })) as Handoffish,
+    ).toMatchObject({ prep: null });
+    await updatePrep(
+      "owner",
+      ids.d,
+      (await prepRow(ids.d)).version,
+      "done",
+      "A line that must stay out of the handoff",
+    );
+    expect(JSON.stringify(await signoff("owner"))).not.toContain(
+      "must stay out",
     );
   });
 });

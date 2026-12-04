@@ -7,6 +7,7 @@ import type {
   Person,
   SignoffValues,
   Signoff,
+  HandoffPrep,
   SummaryMoment,
   SummaryTask,
 } from "@/components/shift/handoffTypes";
@@ -42,6 +43,7 @@ export type HandoffForm =
       values: SignoffValues;
       tasks: SummaryTask[];
       moments: SummaryMoment[];
+      prep: HandoffPrep | null;
       next: { caregiverId: string | null; startsAt: string } | null;
     }
   | {
@@ -90,6 +92,7 @@ type Summary = {
   } | null;
   tasks: SummaryTask[];
   moments: SummaryMoment[];
+  prep: HandoffPrep | null;
 };
 /** The saved choices, with the pre-selected one for any unfinished task not chosen yet (R5.8). */
 export function choicesWithDefaults(
@@ -278,6 +281,7 @@ export async function loadHandoffForm(
       },
       tasks: summary.tasks,
       moments: summary.moments,
+      prep: summary.prep ?? null,
       next: summary.next
         ? {
             caregiverId: summary.next.caregiver_id,

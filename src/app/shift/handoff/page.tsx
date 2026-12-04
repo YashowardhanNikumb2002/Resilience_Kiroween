@@ -87,6 +87,7 @@ export default async function HandoffPage({
           initialValues={data.values}
           tasks={data.tasks}
           moments={data.moments}
+          prep={data.prep}
           next={data.next}
           people={data.people}
           userId={data.userId}

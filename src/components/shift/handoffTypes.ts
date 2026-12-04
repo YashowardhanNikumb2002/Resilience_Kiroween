@@ -22,6 +22,12 @@ export type SummaryTask = {
   unfinished: boolean;
   default_choice: CarryChoice | null;
 };
+/** The preparation task of the shift, from handoff_summary() and handoff_signoff() (R16.5). */
+export type HandoffPrep = {
+  status: "pending" | "done" | "not_needed";
+  completed_at: string | null;
+  lead_minutes: number;
+};
 /** A moment logged on the shift (R5.4, R5.15, R14.10). */
 export type SummaryMoment = {
   id: string;
@@ -45,6 +51,8 @@ export type Signoff = {
   not_added: SignoffTask[] | null;
   /** The parts this reader does not get from handoff_signoff() (R20). */
   hidden_parts?: string[];
+  /** The preparation task (R16.5): with the task summary part, or for the next caregiver. */
+  prep?: HandoffPrep | null;
 };
 export type SignoffTask = {
   task_name: string;
