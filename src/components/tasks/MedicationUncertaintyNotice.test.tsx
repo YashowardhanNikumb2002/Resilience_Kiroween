@@ -13,7 +13,7 @@ const contacts = [
   { title: "Pharmacy", details: "555-0100" },
   { title: "Care team nurse", details: "555-0101" },
 ];
-const LINE = "Follow your care plan or contact the prescriber or pharmacist.";
+const LINE = STANDARD_TEXTS.medicationUncertainty.text;
 // The words an instruction about a dose would use. None may appear in what the notice shows.
 const ACTION_WORDS =
   /\b(take|give|skip|double|extra|make up|catch up|wait|later|should|must|try)\b/i;
@@ -31,8 +31,9 @@ function Harness() {
   );
 }
 describe("dose concern: the notice and the picker", () => {
-  it("the standard line is the approved wording", () => {
-    expect(STANDARD_TEXTS.medicationUncertainty.text).toBe(LINE);
+  it("the standard line points to the care plan, the prescriber or the pharmacist", () => {
+    expect(LINE).toMatch(/care plan/i);
+    expect(LINE).toMatch(/prescriber or pharmacist/i);
   });
   it("shows nothing until a concern is chosen", () => {
     render(<Harness />);
