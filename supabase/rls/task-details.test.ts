@@ -104,4 +104,30 @@ describe("extra details on tasks", () => {
     expect(r.error).toBeNull();
     expect((await readDetails("owner"))[0]?.details).toBeNull();
   });
+  it("refuses extra details on a new medication task (S-4, review on #3)", async () => {
+    const { error } = await save([
+      walk({
+        name: "Morning pills",
+        is_medication_related: true,
+        details: "Give at 8 with breakfast.",
+      }),
+    ]);
+    expect(error?.hint).toBe("details_on_medication_task");
+  });
+  it("refuses switching a task with extra details to medication, unless the details are cleared", async () => {
+    let r = await save([walk({ details: "Use the blue cup." })]);
+    expect(r.error).toBeNull();
+    const [task] = await readDetails("owner");
+    expect(task?.details).toBe("Use the blue cup.");
+    // Switched to medication, "details" left out: the stored text would stay, so it is refused.
+    r = await save([walk({ id: task.id, is_medication_related: true })]);
+    expect(r.error?.hint).toBe("details_on_medication_task");
+    expect((await readDetails("owner"))[0]?.details).toBe("Use the blue cup.");
+    // The empty value that src/lib/routine-input.ts sends for a medication task clears it.
+    r = await save([
+      walk({ id: task.id, is_medication_related: true, details: "" }),
+    ]);
+    expect(r.error).toBeNull();
+    expect((await readDetails("owner"))[0]?.details).toBeNull();
+  });
 });

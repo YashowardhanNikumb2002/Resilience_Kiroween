@@ -108,8 +108,9 @@ export function RoutineEditor({
             dueTime: r.dueTime,
             isMedicationRelated: r.isMedicationRelated,
             category: r.category,
-            // Without this, every save cleared the extra details (found 2026-11-29).
-            details: r.details,
+            // Always sent: without it, every save cleared the extra details (found 2026-11-29).
+            // A medication task sends none, which clears them (S-4, review on #3).
+            details: r.isMedicationRelated ? null : (r.details ?? null),
           })),
         }),
       });
@@ -301,26 +302,34 @@ export function RoutineEditor({
             {r.isMedicationRelated ? (
               <p className="text-muted">{L.medicationHelp}</p>
             ) : null}
-            <div className="flex flex-col gap-1">
-              <label htmlFor={`${r.key}-details`} className="font-medium">
-                {L.details}
-              </label>
-              <span id={`${r.key}-details-help`} className="text-muted">
-                {L.detailsHelp}
-              </span>
-              <textarea
-                id={`${r.key}-details`}
-                value={r.details ?? ""}
-                maxLength={MAX_DETAILS}
-                rows={3}
-                aria-describedby={`${r.key}-details-help`}
-                aria-invalid={p === "details_too_long"}
-                onChange={(e) =>
-                  update(r.key, { details: e.target.value || null })
-                }
-                className={`${input} min-h-20`}
-              />
-            </div>
+            {/* A medication task has no extra details (S-4, review on #3). The typed text stays
+                on the screen in case the switch was a slip, but it is not sent. */}
+            {r.isMedicationRelated ? (
+              r.details ? (
+                <p className="text-muted">{L.detailsMedicationNote}</p>
+              ) : null
+            ) : (
+              <div className="flex flex-col gap-1">
+                <label htmlFor={`${r.key}-details`} className="font-medium">
+                  {L.details}
+                </label>
+                <span id={`${r.key}-details-help`} className="text-muted">
+                  {L.detailsHelp}
+                </span>
+                <textarea
+                  id={`${r.key}-details`}
+                  value={r.details ?? ""}
+                  maxLength={MAX_DETAILS}
+                  rows={3}
+                  aria-describedby={`${r.key}-details-help`}
+                  aria-invalid={p === "details_too_long"}
+                  onChange={(e) =>
+                    update(r.key, { details: e.target.value || null })
+                  }
+                  className={`${input} min-h-20`}
+                />
+              </div>
+            )}
             {p ? (
               <p role="alert" className="font-semibold text-urgent">
                 {L.problems[p]}

@@ -136,6 +136,24 @@ describe("autosave and who sees the intake (R15.1, matrix)", () => {
       "diagnosis_words",
     );
   });
+  it("extra details on a first-routine medication task are refused when they are saved (S-4, review on #3)", async () => {
+    const { error } = await rpc("owner", "save_intake_section", {
+      p_circle_id: circle.circleId,
+      p_section: "daily_support",
+      p_answers: {
+        routine: [
+          {
+            name: "Morning pills",
+            time_group: "morning",
+            is_medication_related: true,
+            details: "Crush it in applesauce.",
+          },
+        ],
+      },
+      p_expected_version: versions.daily_support ?? null,
+    });
+    expect(error?.hint).toBe("details_on_medication_task");
+  });
   it("answers must have the expected shape", async () => {
     const hint = async (section: string, answers: unknown) =>
       (

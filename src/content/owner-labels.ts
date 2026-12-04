@@ -230,6 +230,10 @@ export const OWNER_ERRORS = {
   // Draft for Nishita (review on #115): a diagnosis or a stage typed in a task's extra details.
   DIAGNOSIS_WORDS:
     "A diagnosis or a stage does not belong here. Write what helps with the task instead.",
+  // Draft for Nishita (review on #3): extra details reached a medication task (S-4). The screens
+  // hide the box for a medication task, so this is a backstop.
+  DETAILS_ON_MEDICATION_TASK:
+    "Medication tasks have no extra details. Remove the details, or leave this task as not medication.",
   ANSWERS_INVALID:
     "Check the answers and try again. Each answer is short text.",
   PREFERRED_NAME_INVALID:

@@ -24,6 +24,10 @@ export const ROUTINE_LABELS = {
   detailsHelp:
     // Draft for Nishita (review on #115): the box also refuses a diagnosis or a stage.
     "Everyone in the care circle sees this with the task. For example: use the blue cup. No medication information, diagnosis or stage.",
+  // Draft for Nishita (review on #3): shown in place of the box when a task with extra details is
+  // switched to medication. Medication tasks have no extra details (S-4).
+  detailsMedicationNote:
+    "Medication tasks have no extra details. If you keep this as a medication task, its extra details are removed when it is saved.",
   remove: "Remove",
   removeNote:
     "Removing a task switches it off. Earlier entries stay in the record.",

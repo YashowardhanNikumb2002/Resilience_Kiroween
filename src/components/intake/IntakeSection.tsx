@@ -123,7 +123,10 @@ function toAnswers(def: IntakeSectionDef, s: State): Record<string, unknown> {
         ...(!t.isMedication && t.dueTime !== "" ? { due_time: t.dueTime } : {}),
         category: t.category,
         is_medication_related: t.isMedication,
-        ...(t.details.trim() !== "" ? { details: t.details.trim() } : {}),
+        // A medication task has no extra details (S-4, review on #3).
+        ...(!t.isMedication && t.details.trim() !== ""
+          ? { details: t.details.trim() }
+          : {}),
       }));
   }
   return out;
@@ -557,25 +560,38 @@ export function IntakeSection({
                   {t.isMedication ? (
                     <p className="text-muted">{L.medicationNote}</p>
                   ) : null}
-                  <div className="flex flex-col gap-1">
-                    <label htmlFor={`${t.key}-details`} className="font-medium">
-                      {ROUTINE_LABELS.details}
-                    </label>
-                    <span id={`${t.key}-details-help`} className="text-muted">
-                      {ROUTINE_LABELS.detailsHelp}
-                    </span>
-                    <textarea
-                      id={`${t.key}-details`}
-                      value={t.details}
-                      maxLength={2000}
-                      rows={3}
-                      aria-describedby={`${t.key}-details-help`}
-                      onChange={(e) =>
-                        updateTask(t.key, { details: e.target.value })
-                      }
-                      className={`${inputClass} min-h-20`}
-                    />
-                  </div>
+                  {/* A medication task has no extra details (S-4, review on #3). The typed text
+                      stays on the screen in case the switch was a slip, but it is not saved. */}
+                  {t.isMedication ? (
+                    t.details.trim() !== "" ? (
+                      <p className="text-muted">
+                        {ROUTINE_LABELS.detailsMedicationNote}
+                      </p>
+                    ) : null
+                  ) : (
+                    <div className="flex flex-col gap-1">
+                      <label
+                        htmlFor={`${t.key}-details`}
+                        className="font-medium"
+                      >
+                        {ROUTINE_LABELS.details}
+                      </label>
+                      <span id={`${t.key}-details-help`} className="text-muted">
+                        {ROUTINE_LABELS.detailsHelp}
+                      </span>
+                      <textarea
+                        id={`${t.key}-details`}
+                        value={t.details}
+                        maxLength={2000}
+                        rows={3}
+                        aria-describedby={`${t.key}-details-help`}
+                        onChange={(e) =>
+                          updateTask(t.key, { details: e.target.value })
+                        }
+                        className={`${inputClass} min-h-20`}
+                      />
+                    </div>
+                  )}
                   <Button
                     type="button"
                     variant="outline"

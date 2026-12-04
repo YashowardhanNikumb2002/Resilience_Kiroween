@@ -40,6 +40,8 @@ const BY_HINT: Record<string, [number, OwnerErrorCode]> = {
   shift_label_invalid: [422, "RECOMMENDATION_SHIFT_NAME"],
   dates_invalid: [422, "RECOMMENDATION_DATES_INVALID"],
   task_details_too_long: [422, "TASK_DETAILS_TOO_LONG"],
+  // No extra details on a medication task (review on #3, migration 20261202085000).
+  details_on_medication_task: [422, "DETAILS_ON_MEDICATION_TASK"],
   answers_invalid: [422, "ANSWERS_INVALID"],
   situations_invalid: [422, "ANSWERS_INVALID"],
   preferred_name_invalid: [422, "PREFERRED_NAME_INVALID"],
