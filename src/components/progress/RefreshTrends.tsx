@@ -5,8 +5,10 @@ import { Icon } from "@/components/icons";
 import { PROGRESS_LABELS as L } from "@/content/progress-labels";
 /**
  * "Check for new entries": loads the Trends screen again from the server. It never forces a new
- * AI call: a summary is written again only when the entries changed since the saved one, so the
- * button is safe to tap often. The screen stays as it is until the new one is ready.
+ * AI call: a summary is written again only when the entries changed since the saved one. After a
+ * failed call the same entries wait 10 minutes before the next try (the server's backoff, which
+ * is kept per server instance), so tapping again soon after a failure shows the fixed sentences
+ * without a new call. The screen stays as it is until the new one is ready.
  */
 export function RefreshTrends() {
   const router = useRouter();

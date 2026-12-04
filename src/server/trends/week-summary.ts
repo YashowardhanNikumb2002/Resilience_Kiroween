@@ -36,7 +36,8 @@ import {
  *    entry ids before the validator sees it.
  * 3. A cached output with the same hash is validated again and reused. No new call.
  * 4. Otherwise one call. A failure (error, timeout, unreadable answer) gives the fixed sentences
- *    and is not cached, so the next visit tries again.
+ *    and is not cached. With a `backoff`, the same hash is not tried again for a short while
+ *    (FAILURE_BACKOFF_MS), so reloading the screen after a failure makes no new calls.
  * 5. All or nothing (R8.19): the answer is shown only when it is complete (every section passed,
  *    every selected "What might need a change" item worded). When it is not, at most one repair
  *    call (repair.ts) asks the model to rewrite only the failed parts, within what is left of the
@@ -61,6 +62,7 @@ export type WeekSummaryOutcome =
   | "model"
   | "repaired"
   | "invalid_output"
+  | "backoff"
   | ModelFailureCode;
 /** The adapter's failure codes (model.ts), read from its type: trends may import only two names. */
 type ModelFailureCode = Extract<
@@ -85,6 +87,44 @@ export type WeekSummaryReport = {
   inferencesReturned: number;
   inferencesKept: number;
 };
+
+/**
+ * A short memory of failed attempts, by facts hash (review on #11). The hash covers the period,
+ * the entry ids (which belong to one care circle), the model and the prompt version, so one key
+ * is one circle, one period and one set of facts. New entries give a new hash and a new try.
+ */
+export type FailureBackoff = {
+  blocked(factsHash: string): boolean;
+  record(factsHash: string): void;
+};
+/** How long a failed hash waits before the next model call: 10 minutes. */
+export const FAILURE_BACKOFF_MS = 10 * 60 * 1000;
+/**
+ * A backoff held in the server's memory. On a serverless host each warm instance has its own,
+ * so it limits repeated calls but is not a hard cap. Old keys are removed when a new one is added.
+ */
+export function memoryBackoff(
+  ms: number = FAILURE_BACKOFF_MS,
+  now: () => number = Date.now,
+): FailureBackoff {
+  const until = new Map<string, number>();
+  return {
+    blocked(key) {
+      const t = until.get(key);
+      if (t === undefined) return false;
+      if (t > now()) return true;
+      until.delete(key);
+      return false;
+    },
+    record(key) {
+      const t = now();
+      for (const [k, v] of until) if (v <= t) until.delete(k);
+      until.set(key, t + ms);
+    },
+  };
+}
+/** The one backoff the Trends screen uses on this server instance. */
+export const trendFailureBackoff: FailureBackoff = memoryBackoff();
 
 /** The feature flag (design step 4). Only the exact value "true" turns it on. */
 export function aiTrendsEnabled(
@@ -133,6 +173,8 @@ export async function weekSummarySections(input: {
   aiAllowed: boolean;
   model: GuidanceModel | null;
   cache: TrendSummaryCache | null;
+  /** When set, a hash that failed a short while ago makes no new call (fixed sentences). */
+  backoff?: FailureBackoff;
   log?: WeekSummaryLog;
   report?: (r: WeekSummaryReport) => void;
   /** Called after every model call that returned token counts, on success and on failure. */
@@ -177,12 +219,19 @@ export async function weekSummarySections(input: {
       };
   }
 
+  // A recent failure for the same facts: no new call until the backoff ends.
+  // Not logged: each reload would add a line, and nothing new happened.
+  if (input.backoff?.blocked(hash)) {
+    return { sections: fixed, outcome: "backoff" };
+  }
+
   // One budget for both calls (design step 6): the repair call gets only the time that is left.
   const started = now();
   const first = await model.summarizeWeek(request, approvedCards);
   if (first.usage) input.usage?.(first.usage);
   if (!first.ok) {
     log(first.code);
+    input.backoff?.record(hash);
     return { sections: fixed, outcome: first.code };
   }
   const check = (keyed: unknown, stage: WeekSummaryReport["stage"]) => {
@@ -228,6 +277,7 @@ export async function weekSummarySections(input: {
   // All or nothing (R8.19): only a complete answer is shown and cached.
   if (!validation.complete) {
     log("invalid_output");
+    input.backoff?.record(hash);
     return { sections: fixed, outcome: "invalid_output" };
   }
   if (cache) {

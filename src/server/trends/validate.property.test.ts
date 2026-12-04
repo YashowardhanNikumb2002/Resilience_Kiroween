@@ -318,6 +318,7 @@ const BAD_WORDS = [
   "this may explain it",
   "brought on by the noise",
   "the walk helps",
+  "ninety days",
   // Hidden and look-alike characters (a zero-width space, a Cyrillic letter, a soft hyphen).
   "an early st\u200Bage",
   "an early st\u0430ge",
@@ -538,7 +539,7 @@ function textOk(t: string, f: WeekFacts): boolean {
   );
 }
 const ORACLE_NUMBER_WORDS =
-  /\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|once|twice|thrice)\b/gi;
+  /\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|once|twice|thrice)\b/gi;
 /**
  * One sentence: at most one number, at most two task names, and help is never next to two tasks
  * or "tasks".

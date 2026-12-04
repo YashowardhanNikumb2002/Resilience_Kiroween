@@ -28,6 +28,7 @@ import {
 import {
   aiTrendsEnabled,
   aiTrendsRegenerateEnabled,
+  trendFailureBackoff,
   weekSummarySections,
   type TrendSummaryCache,
 } from "./trends/week-summary";
@@ -418,6 +419,12 @@ export async function loadProgress(
           ai.cache && regenerate && aiTrendsRegenerateEnabled()
             ? { read: async () => null, write: ai.cache.write }
             : ai.cache,
+        // After a failure, the same facts wait a short while before the next model call, so
+        // reloading or "Check for new entries" does not repeat it. The testing button skips it.
+        backoff:
+          regenerate && aiTrendsRegenerateEnabled()
+            ? undefined
+            : trendFailureBackoff,
         // Codes only (S-8). The repair codes say what the one repair call did; the rest are failures.
         log: (code) =>
           (AI_REPAIR_CODES as readonly string[]).includes(code)
