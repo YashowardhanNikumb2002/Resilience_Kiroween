@@ -154,10 +154,9 @@ export const TRENDS_OUTPUT_PATTERNS: AiPatternGroup[] = [
   {
     // Form and status words: the caregivers entered these, so the AI text says what the week
     // was like in plain words instead ("went ahead", "did not happen", "said no", "with help").
-    // Only AI text is checked; the fixed sentences may still say completed, offered or declined.
+    // Only AI text is checked; the fixed sentences may still say offered or declined. "Completed" is allowed (Nishita, 2026-12-03).
     id: "form-words",
     patterns: [
-      /\bcomplet(?:e|ed|es|ing|ion)\b/i,
       /\brecorded days?\b/i,
       /\bentr(?:y|ies)\b/i,
       /\bstatus(?:es)?\b/i,

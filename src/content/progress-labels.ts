@@ -31,8 +31,12 @@ const wasWere = (n: number, one: string, many: string) =>
  * The caveat after "Times of day" text (draft, Nishita): seen together, not explained.
  * 2026-12-03 (Yash, with Kiro): was "They may not be connected, and this does not explain why.",
  * which Nishita's review called dry; "They" also had no clear referent.
+ * 2026-12-03, Nishita's answer on the review page, her words: "This is only to show when thing
+ * happened, it does not explain causes." Kiro fixed "thing" to "things" and the comma to a full
+ * stop. She confirms.
  */
-const TIMES_OF_DAY_CAVEAT = "This shows when things happened, not why.";
+const TIMES_OF_DAY_CAVEAT =
+  "This is only to show when things happened. It does not explain causes.";
 
 /**
  * How the screen and the AI call the days a trend covers, instead of "the period" (Nishita,

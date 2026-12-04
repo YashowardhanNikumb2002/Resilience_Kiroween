@@ -51,8 +51,10 @@ describe("AI text in plain words (R8.18, terminology)", () => {
     ).not.toBeNull();
   });
 
+  it("accepts completed, Nishita's word for a task that got done (2026-12-03)", () => {
+    expect(check("{task:task_1} was completed most mornings.")).toBeNull();
+  });
   it.each([
-    "{task:task_1} was completed.",
     "It got done on most recorded days.",
     "The entries show a calm week.",
     "The status changed.",

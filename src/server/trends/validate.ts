@@ -347,6 +347,12 @@ export function recordedIn(
 type TextContext = {
   taskKeys: Set<string>;
   numbers: Set<number>;
+  /**
+   * Numbers allowed in one sentence. Default NUMBERS_PER_SENTENCE_MAX (1). A code-found pattern
+   * may compare two percentages in one sentence (Nishita, 2026-12-03: "About 80% were not done
+   * that day compared to 8%..."); both numbers are checked against the pattern's own numbers.
+   */
+  maxNumbersPerSentence?: number;
   /** When set, words for how the person may feel must come from this record (R8.24). */
   cited?: CitedRecord;
 };
@@ -404,7 +410,11 @@ export function checkAiText(
       [...bare.toLowerCase().matchAll(/\b[a-z]+\b/g)].filter((m) =>
         LIMIT_NUMBER_WORDS.has(m[0]),
       ).length;
-    if (numbersInSentence > NUMBERS_PER_SENTENCE_MAX) return "too_many_numbers";
+    if (
+      numbersInSentence >
+      (ctx.maxNumbersPerSentence ?? NUMBERS_PER_SENTENCE_MAX)
+    )
+      return "too_many_numbers";
     // Groups, not lists: at most two task names in one sentence.
     if (tasksNamed > TASKS_PER_SENTENCE_MAX) return "too_many_tasks";
   }
@@ -807,6 +817,7 @@ export function checkPatternText(
     {
       taskKeys,
       numbers: new Set(ref.numbers),
+      maxNumbersPerSentence: 2,
       cited: recordedIn(facts, new Set(ref.entryIds)),
     },
   );

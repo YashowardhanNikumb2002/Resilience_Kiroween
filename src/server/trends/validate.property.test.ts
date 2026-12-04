@@ -279,8 +279,8 @@ const BAD_WORDS = [
   "medication",
   "is declining",
   "with full assistance on 3 tasks",
-  // Form and status words (AI text only).
-  "it was completed",
+  // Form and status words (AI text only). "Completed" is allowed (Nishita, 2026-12-03).
+  "it went ahead",
   "on most recorded days",
   "with partial physical assistance",
   "after a verbal cue",
@@ -464,7 +464,8 @@ function mutate(a: Answer, m: Mutation, f: WeekSummaryFacts): Broken | null {
     }
     case "caveat_only":
       // Only the server's caveat is left once it is taken out: nothing of the model's to show.
-      a.times_of_day.text = "This shows when things happened, not why.";
+      a.times_of_day.text =
+        "This is only to show when things happened. It does not explain causes.";
       return { section: "timesOfDay" };
     case "unknown_went_well_key":
       if (!a.went_well.length) return null;
@@ -525,7 +526,8 @@ function sentenceOk(sentence: string): boolean {
     !(help && (tasks.size >= 2 || /\btasks\b/i.test(bare)))
   );
 }
-const CAVEAT = "This shows when things happened, not why.";
+const CAVEAT =
+  "This is only to show when things happened. It does not explain causes.";
 const wordCount = (t: string) => t.trim().split(/\s+/).length;
 
 /** What the entries recorded (all of the period without `ids`), read separately from validate.ts. */
