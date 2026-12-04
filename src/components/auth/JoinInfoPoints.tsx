@@ -49,7 +49,7 @@ export function JoinInfoPoints() {
               {row.label}
             </span>
             <InfoPoint topic={row.topic} variant="compact">
-              <p className="text-base">{row.text}</p>
+              <p className="text-sm">{row.text}</p>
             </InfoPoint>
           </li>
         ))}
