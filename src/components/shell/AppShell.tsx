@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { CircleBadge } from "@/components/shell/CircleBadge";
@@ -25,12 +26,20 @@ export function AppShell({ children }: { children: ReactNode }) {
       </a>
       <DemoBanner />
       <header className="px-4 pb-1 pt-4">
-        <p className="text-center font-brand text-4xl font-semibold italic leading-tight text-primary">
+        <p className="text-center font-brand text-3xl font-semibold italic leading-tight text-primary">
           <Link
             href={HOME_PATH}
             aria-label={UI_LABELS.goToToday}
-            className="inline-flex min-h-11 items-center rounded-lg px-2"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2"
           >
+            <Image
+              src="/thistled-hearth-logo.png"
+              alt=""
+              width={44}
+              height={47}
+              priority
+              className="h-auto w-11"
+            />
             {BRAND_WORDMARK}
           </Link>
         </p>
