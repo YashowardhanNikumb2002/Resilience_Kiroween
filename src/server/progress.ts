@@ -179,6 +179,9 @@ const tagOf = (key: string) =>
  * What the AI week summary needs, read as the viewer. With the flag off or no key, nothing is
  * read and no model is made. Any read that fails leaves AI off for this visit.
  */
+type AiOffReason =
+  "off_flag" | "off_no_key" | "off_consent" | "off_setup_read_failed";
+
 async function aiSetup(
   supabase: SupabaseClient,
   circleId: string,
@@ -191,18 +194,21 @@ async function aiSetup(
   cache: TrendSummaryCache | null;
   /** When the summary the cache gave back, or the one just saved, was written. */
   written: { at: string | null };
+  /** Why AI is off for this visit (a log code), or null when it is allowed. */
+  offReason: AiOffReason | null;
 }> {
   const written: { at: string | null } = { at: null };
-  const off = {
+  const off = (offReason: AiOffReason) => ({
     allowed: false,
     model: null,
     approvedCards: [],
     cache: null,
     written,
-  };
-  if (!aiTrendsEnabled()) return off;
+    offReason,
+  });
+  if (!aiTrendsEnabled()) return off("off_flag");
   const model = guidanceModelFromEnv();
-  if (!model) return off;
+  if (!model) return off("off_no_key");
   const [consent, cards] = await Promise.all([
     supabase.rpc("guidance_consent", { p_circle_id: circleId }),
     supabase
@@ -212,7 +218,8 @@ async function aiSetup(
   ]);
   const row = (consent.data ?? [])[0] as
     { ai_assistance?: boolean } | undefined;
-  if (consent.error || cards.error || row?.ai_assistance !== true) return off;
+  if (consent.error || cards.error) return off("off_setup_read_failed");
+  if (row?.ai_assistance !== true) return off("off_consent");
   const cache: TrendSummaryCache = {
     async read(factsHash) {
       const { data, error } = await supabase
@@ -251,6 +258,7 @@ async function aiSetup(
     ),
     cache,
     written,
+    offReason: null,
   };
 }
 
@@ -449,7 +457,7 @@ export async function loadProgress(
                 }),
             })
           : [];
-      const { sections: unnamed } = await weekSummarySections({
+      const { sections: unnamed, outcome } = await weekSummarySections({
         facts,
         codeFound,
         approvedCards: ai.approvedCards,
@@ -503,6 +511,14 @@ export async function loadProgress(
       });
       // Names go in only now, after validation (design step 8); the model never sees them.
       const sections = fill(unnamed);
+      // One line per visit, codes only (S-8), so a visit that made no model call shows in the log
+      // too: why AI was off, a saved answer, the backoff, or what the call did.
+      safeLog("ai_week_summary_outcome", {
+        circleId,
+        aiOutcome:
+          outcome === "ai_off" ? (ai.offReason ?? "off_flag") : outcome,
+        aiScreen: sections.source === "ai" ? "ai" : "fixed",
+      });
       // A time only when the screen shows the AI version (R8.19): a cached or new answer can
       // still fall back to the fixed sentences, which are worked out fresh on every visit.
       return {

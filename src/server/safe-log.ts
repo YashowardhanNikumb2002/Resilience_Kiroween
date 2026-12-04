@@ -23,6 +23,7 @@ export const LOG_EVENTS = [
   "ai_week_summary_dropped",
   "ai_week_summary_usage",
   "ai_week_summary_repair",
+  "ai_week_summary_outcome",
 ] as const;
 
 export const LOG_ROUTES = [
@@ -87,6 +88,24 @@ export const AI_FAILURE_CODES = [
   "code_patterns_failed",
   ...AI_REPAIR_CODES,
 ] as const;
+/**
+ * What one Trends visit did about the AI week summary (ai_week_summary_outcome), so the log
+ * shows visits that made no model call too. The `off_` codes say why AI was off. A model
+ * failure is logged with its own code (AI_FAILURE_CODES or `http_` and three digits).
+ */
+export const AI_OUTCOMES = [
+  "off_flag",
+  "off_no_key",
+  "off_consent",
+  "off_setup_read_failed",
+  "nothing_to_word",
+  "cache",
+  "model",
+  "repaired",
+  "backoff",
+] as const;
+/** Which version the screen showed: the AI text or the fixed sentences. */
+export const AI_SCREENS = ["ai", "fixed"] as const;
 /** Which answer a check line is about: the first one, or the one merged after the repair call. */
 export const AI_STAGES = ["first", "repair"] as const;
 const HTTP_FAILURE = /^http_[1-5][0-9]{2}$/;
@@ -147,6 +166,11 @@ export const FIELD_RULES = {
   aiReturned: isIntInRange(0, 100),
   aiKept: isIntInRange(0, 100),
   aiStage: isOneOf(AI_STAGES),
+  aiOutcome: (value: unknown) =>
+    isOneOf(AI_OUTCOMES)(value) ||
+    isOneOf(AI_FAILURE_CODES)(value) ||
+    isString(HTTP_FAILURE)(value),
+  aiScreen: isOneOf(AI_SCREENS),
   // Token counts of one model call (task 5.3), numbers only.
   aiInputTokens: isIntInRange(0, 10_000_000),
   aiOutputTokens: isIntInRange(0, 10_000_000),
@@ -170,6 +194,8 @@ export interface SafeLogFields {
   aiReturned?: number;
   aiKept?: number;
   aiStage?: (typeof AI_STAGES)[number];
+  aiOutcome?: string;
+  aiScreen?: (typeof AI_SCREENS)[number];
   aiInputTokens?: number;
   aiOutputTokens?: number;
   aiReasoningTokens?: number;
