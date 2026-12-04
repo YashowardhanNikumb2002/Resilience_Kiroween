@@ -2,7 +2,7 @@
 
 ## Introduction
 
-**Project Resilience: MVP Requirements Specification.** Section numbers 1 to 11 below are kept from the reviewed draft. Requirement N under "Requirements" is the item cited elsewhere as RN (for example, Requirement 4 is R4). "Section 2 Terminology" is now the Glossary. The user stories of Requirements 11 and 12 were added for format only, because the draft had none. The team should confirm their wording.
+**Thistled Hearth: MVP Requirements Specification.** Section numbers 1 to 11 below are kept from the reviewed draft. Requirement N under "Requirements" is the item cited elsewhere as RN (for example, Requirement 4 is R4). "Section 2 Terminology" is now the Glossary. The user stories of Requirements 11 and 12 were added for format only, because the draft had none. The team should confirm their wording.
 
 | | |
 |---|---|

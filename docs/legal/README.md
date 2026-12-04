@@ -1,4 +1,4 @@
-# Protecting Project Resilience: checklist
+# Protecting Thistled Hearth: checklist
 
 Not legal advice. A lawyer should review the agreement and the terms of use before anything is signed or published.
 
@@ -17,7 +17,7 @@ Not legal advice. A lawyer should review the agreement and the terms of use befo
 | 6 | Each member confirms their contributions are theirs to license | Each member | **Not done. Do this before the repo goes public** |
 | 7 | Publish from a clean new repository, so the full case study and family story are not in the public history (OI-21) | Yash | Waiting for the team to agree |
 | 8 | Publish late, close to the Dec 4, 2:00 pm PT deadline, once everything else is ready | Yash | Later |
-| 9 | Check that "Project Resilience" is free to use for software. Use ™ for now | Nishita | Not done. I have not searched trademark records |
+| 9 | Check that "Thistled Hearth" is free to use for software. Use ™ for now | Nishita | Not done. I have not searched trademark records |
 | 10 | Scan dependency licenses in the build so an incompatible library cannot slip in | Yash | Later |
 | 11 | Read the AWS and Kiro terms about who owns code Kiro generates | Team | Not done. Nobody has confirmed an answer |
 | 12 | Optional: register the copyright (US Copyright Office) | Nishita, after the repo is public | Later. I have not verified the fee |

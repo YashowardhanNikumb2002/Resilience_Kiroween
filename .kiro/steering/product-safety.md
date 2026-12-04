@@ -4,7 +4,7 @@ inclusion: always
 
 # Product safety rules
 
-Project Resilience supports people living with Alzheimer's disease and their caregivers. These rules apply to every spec, design, code change, test, seed record, UI string and AI prompt in this repo. Source: the approved R&D case study (`docs/research/Project_Resilience_Expanded_RD_Case_Study_v2.md`, sections 8.2, 9.2 and 16) and `.kiro/specs/mvp-requirements/requirements.md` (section 8.2, S-1 to S-12).
+Thistled Hearth supports people living with Alzheimer's disease and their caregivers. These rules apply to every spec, design, code change, test, seed record, UI string and AI prompt in this repo. Source: the approved R&D case study (`docs/research/Project_Resilience_Expanded_RD_Case_Study_v2.md`, sections 8.2, 9.2 and 16) and `.kiro/specs/mvp-requirements/requirements.md` (section 8.2, S-1 to S-12).
 
 If a task would break one of these rules, stop and tell the user. Do not work around the rule.
 

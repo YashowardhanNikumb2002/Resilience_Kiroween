@@ -4,7 +4,7 @@ import "./globals.css";
 import { AppShell } from "@/components/shell/AppShell";
 
 // Fonts are self-hosted at build time (no request to Google when a person opens the app).
-// Figtree is the text font everywhere. Fraunces italic is for the "Resilience" wordmark only.
+// Figtree is the text font everywhere. Fraunces italic is for the "Thistled Hearth" wordmark only.
 // Chosen by Yash, Nishita and Suchith on 2026-11-27.
 const figtree = Figtree({
   subsets: ["latin"],
@@ -19,7 +19,7 @@ const fraunces = Fraunces({
   variable: "--font-fraunces",
 });
 export const metadata: Metadata = {
-  title: "Project Resilience",
+  title: "Thistled Hearth",
   description: "A caregiver support prototype for the Kiroween 2026 hackathon.",
 };
 

@@ -6,7 +6,7 @@ Drafts for Yash and Suchith to apply when the team confirms the license. Not leg
 Use in `LICENSE` header comments, the README and the app footer:
 
 ```
-Project Resilience
+Thistled Hearth
 Copyright (C) 2026 Nishita Amle, Yashowardhan Nikumb and Suchith Pinreddy
 Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0)
 ```
@@ -15,13 +15,13 @@ Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0)
 ```
 ## License
 
-Project Resilience is free software under the GNU Affero General Public
+Thistled Hearth is free software under the GNU Affero General Public
 License, version 3 (AGPL-3.0). You may use, study, copy and change it.
 If you run a modified version as a service that other people use over a
 network, you must offer those users the source code of your modified
 version under the same license. See the LICENSE file.
 
-"Project Resilience" is the name of this project (TM). The license does not
+"Thistled Hearth" is the name of this project (TM). The license does not
 grant any right to use the name or any logo.
 
 This is a hackathon prototype. It uses fictional data only. It is not
@@ -32,7 +32,7 @@ medical advice and it is not a medical device.
 Put at the top of each code file:
 
 ```
-// Project Resilience
+// Thistled Hearth
 // Copyright (C) 2026 Nishita Amle, Yashowardhan Nikumb and Suchith Pinreddy
 // SPDX-License-Identifier: AGPL-3.0-only
 ```
@@ -53,15 +53,15 @@ Show on first sign-in and link from the footer:
 - Guidance comes from sources the team reviewed. It can be incomplete or wrong. You make every decision about care.
 - The demo is provided as is, with no warranty, and the team is not liable for how it is used.
 - Do not misuse the demo: no attempts to break in, no automated mass sign-ups, no uploading other people's information.
-- Resilience is a project name used by its authors. Do not use the name or logo to suggest endorsement.
+- Thistled Hearth is a project name used by its authors. Do not use the name or logo to suggest endorsement.
 
 ## 7. Trademark mark
-Write "Project Resilience (TM)" in the README and the app title bar. The TM symbol means we claim the name. It does not register it. Check that the name is free for software first (checklist step 9).
+Write "Thistled Hearth (TM)" in the README and the app title bar. The TM symbol means we claim the name. It does not register it. Check that the name is free for software first (checklist step 9).
 
 ## 8. Library content notice (OD-18)
 Add to `content/library/README.md` when the repo is published:
 ```
-The paraphrases in library.json were written by the Project Resilience team and are under the same license as the code (AGPL-3.0-only). Each source links to a publisher. The publisher's own text, name and terms are not covered by this license and stay with the publisher.
+The paraphrases in library.json were written by the Thistled Hearth team and are under the same license as the code (AGPL-3.0-only). Each source links to a publisher. The publisher's own text, name and terms are not covered by this license and stay with the publisher.
 ```
 The rules require the repo to hold everything the demo needs, so the entries the demo uses are public. Any larger reviewed library built later goes in a private repository or database, not in `content/library/`. Do not use a non-commercial license on files the app needs, because that may not count as open source for the hackathon.
 
@@ -74,7 +74,7 @@ The app uses two fonts from Google Fonts (design.md, "Typography and look"). `ne
 | Font | Used for | Copyright | License |
 |---|---|---|---|
 | Figtree | All text | Copyright 2022 The Figtree Project Authors ([github.com/erikdkennedy/figtree](https://github.com/erikdkennedy/figtree)) | SIL Open Font License 1.1 ([OFL.txt in google/fonts](https://github.com/google/fonts/blob/main/ofl/figtree/OFL.txt)) |
-| Fraunces | The "Resilience" wordmark only | Copyright 2018 The Fraunces Project Authors ([github.com/undercasetype/Fraunces](https://github.com/undercasetype/Fraunces)) | SIL Open Font License 1.1 ([OFL.txt in google/fonts](https://github.com/google/fonts/blob/main/ofl/fraunces/OFL.txt)) |
+| Fraunces | The "Thistled Hearth" wordmark only | Copyright 2018 The Fraunces Project Authors ([github.com/undercasetype/Fraunces](https://github.com/undercasetype/Fraunces)) | SIL Open Font License 1.1 ([OFL.txt in google/fonts](https://github.com/google/fonts/blob/main/ofl/fraunces/OFL.txt)) |
 
 Checked on 2026-12-02 against the `OFL.txt` file of each font in the official Google Fonts repository. Neither file names a Reserved Font Name. The license text is at [openfontlicense.org](https://openfontlicense.org/open-font-license-official-text/) and is not copied here.
 
