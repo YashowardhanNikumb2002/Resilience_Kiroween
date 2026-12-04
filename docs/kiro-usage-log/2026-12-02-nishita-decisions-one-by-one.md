@@ -1,0 +1,3 @@
+### 2026-12-02 · Nishita · Open decisions answered one at a time
+- Nishita asked for the open decisions one by one, briefly, and with few credits. Kiro read only `nishita-to-do.md` and gave each decision as two lettered options with a safe default. It pushed all of the answers in one commit at the end, not one per answer.
+- She closed six items: owner sign-up stays off, the Best Startup prize is skipped, the evidence rule is risk-based, the record flag counts quick saves, the wider red-flag lists are approved, and six new thought lines are added (62 in the bank). They are in `docs/decisions/decisions-2026-12-02.md`.
