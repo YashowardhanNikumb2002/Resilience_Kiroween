@@ -24,7 +24,9 @@ import {
  * `variant="quiet"` is for a header: a small outlined "i" with no fill, and the explanation opens as a
  * popover under the button, so the button stays in line with the text beside it. The popover is placed
  * against the nearest positioned ancestor, so give that ancestor `relative` and center the button in it.
- * The button stays 44 by 44 px in both variants.
+ * `variant="compact"` keeps the default look with a smaller visible circle (28 px) inside the 44 by 44 px
+ * button, for lists such as the join screen.
+ * The button stays 44 by 44 px in every variant.
  */
 export function InfoPoint({
   topic,
@@ -32,10 +34,11 @@ export function InfoPoint({
   children,
 }: {
   topic: InfoPointTopic;
-  variant?: "default" | "quiet";
+  variant?: "default" | "quiet" | "compact";
   children: ReactNode;
 }) {
   const quiet = variant === "quiet";
+  const compact = variant === "compact";
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -124,7 +127,7 @@ export function InfoPoint({
         aria-label={`${UI_LABELS.infoPointButtonPrefix} ${INFO_POINT_TOPICS[topic]}`}
         onClick={() => setOpen((value) => !value)}
         className={
-          quiet
+          quiet || compact
             ? "inline-flex size-11 items-center justify-center rounded-full border-0 bg-transparent text-base font-semibold text-primary"
             : "inline-flex size-11 items-center justify-center rounded-full border border-border bg-surface text-base font-semibold text-primary"
         }
@@ -134,7 +137,9 @@ export function InfoPoint({
           className={
             quiet
               ? "inline-flex size-6 items-center justify-center rounded-full border border-border text-sm font-semibold text-muted"
-              : undefined
+              : compact
+                ? "inline-flex size-7 items-center justify-center rounded-full border border-border bg-surface text-sm font-semibold text-primary"
+                : undefined
           }
         >
           i
